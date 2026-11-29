@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-0383b070.js";
+            window.path_to_searchindex_js = "searchindex-810b97c8.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-d4c7990f.js"></script>
@@ -15436,6 +15436,19 @@ leaves a manual publish path to remove later); the owner publishing the artifact
 the usual tag path. Left behind: npm platform packages 0.5.2 with no root package that depends on
 them - harmless, deprecated together with 0.2.0..0.5.1. <code>registry-smoke</code> did not run for <code>v0.8.1</code>
 (it triggers only on a successful release run), so the yank waits for <code>v0.8.2</code>’s smoke.</p>
+<h2 id="d-273-rustymls-audit-job-runs-cargo-audit-itself-weekly-runs-also-deny-unsoundyanked-2026-11-29"><a class="header" href="#d-273-rustymls-audit-job-runs-cargo-audit-itself-weekly-runs-also-deny-unsoundyanked-2026-11-29">D-273: <code>rust.yml</code>’s audit job runs <code>cargo audit</code> itself; weekly runs also deny unsound/yanked (2026-11-29)</a></h2>
+<p>The first weekly <code>rust</code> run (T-324, 46265108945) failed in <code>cargo audit</code>. RUSTSEC-2026-0486
+(<code>rustix</code> 1.1.4, unsound xattr functions) is only a warning, but on a <code>schedule</code> event
+<code>rustsec/audit-check@v2</code> opens an issue per advisory, which needs <code>issues: write</code>; D-98 withheld it
+because the action ran only on push/PR then. Pushes stayed green with the same warning.</p>
+<p><strong>Exposure:</strong> none shipped. <code>rustix</code> comes in through <code>tempfile</code> - a dev-dependency (<code>proptest</code>) in
+the root workspace and a build-dependency chain (<code>ext-php-rs</code> -&gt; <code>ureq</code>) in <code>bindings/php</code>; the
+affected functions are Linux/macOS xattr calls. Both lockfiles move to the patched 1.1.6.</p>
+<p><strong>Choice:</strong> <code>cargo audit</code> directly, as five binding workflows already do, instead of granting
+<code>issues: write</code>: fewer permissions (<code>checks: write</code> goes too), one third-party action less, and
+<code>scheduled-failure.yml</code> already opens the issue. Cost: no check-run annotation - the job log has the
+report. The weekly run adds <code>--deny unsound --deny yanked</code>, so an informational advisory like this
+one still surfaces, while a push is not blocked by it.</p>
 
                     </main>
 
