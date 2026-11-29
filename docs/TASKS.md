@@ -10881,7 +10881,8 @@ The 0.8.0 tag waited a month after its green CI; the published artifacts were bu
 push to show it (D-266). This wave closes those gaps. Order = execution order; T-329 is the
 owner's. Pushes batched (`rust`/`miri` are `cancel-in-progress`).
 
-- [ ] **T-324** (S) **Weekly scheduled run of `rust` and every `bindings-*`, with a report.** A
+- [x] **T-324** (first Sunday 2026-11-29: the report works - it opened issue #15 on a real
+  finding, D-273) (S) **Weekly scheduled run of `rust` and every `bindings-*`, with a report.** A
   staggered weekly `schedule:` on `rust.yml` and the eight `bindings-*.yml`. A failure reaches the
   owner through a new `scheduled-failure.yml` (`workflow_run` on those workflows, `schedule` event,
   `failure` conclusion): it opens or comments one issue labelled `scheduled-failure` - GitHub mails

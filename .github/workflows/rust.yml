@@ -10,9 +10,7 @@ on:
     - cron: "0 4 * * 0"
 
 # Workflow-level default: every job here only reads the repo (build/test/lint), so the least-
-# privilege GITHUB_TOKEN scope is read-only contents. `audit` overrides this below since
-# rustsec/audit-check needs `checks: write` to publish its check-run annotations
-# (docs/DECISIONS.md D-98).
+# privilege GITHUB_TOKEN scope is read-only contents (docs/DECISIONS.md D-98, D-273).
 permissions:
   contents: read
 
@@ -143,17 +141,13 @@ jobs:
   audit:
     name: cargo audit (RustSec advisories)
     runs-on: ubuntu-latest
-    # Overrides the workflow-level `contents: read` default: rustsec/audit-check's own README
-    # documents `checks: write` as needed to publish its check-run annotation (docs/DECISIONS.md
-    # D-98) - without it the job would still run but silently lose that annotation.
-    permissions:
-      contents: read
-      checks: write
     steps:
       - uses: actions/checkout@v4
-      - uses: rustsec/audit-check@v2
-        with:
-          token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo install cargo-audit --locked
+      # Vulnerabilities fail every run. Unsound/yanked crates fail only the weekly run, which
+      # reports through scheduled-failure.yml (D-273).
+      - run: cargo audit ${{ github.event_name == 'schedule' && '--deny unsound --deny yanked' || '' }}
 
   deny:
     name: cargo deny (licenses, bans, sources)

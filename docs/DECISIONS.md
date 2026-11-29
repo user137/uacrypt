@@ -16703,3 +16703,20 @@ leaves a manual publish path to remove later); the owner publishing the artifact
 the usual tag path. Left behind: npm platform packages 0.5.2 with no root package that depends on
 them - harmless, deprecated together with 0.2.0..0.5.1. `registry-smoke` did not run for `v0.8.1`
 (it triggers only on a successful release run), so the yank waits for `v0.8.2`'s smoke.
+
+## D-273: `rust.yml`'s audit job runs `cargo audit` itself; weekly runs also deny unsound/yanked (2026-11-29)
+
+The first weekly `rust` run (T-324, 46265108945) failed in `cargo audit`. RUSTSEC-2026-0486
+(`rustix` 1.1.4, unsound xattr functions) is only a warning, but on a `schedule` event
+`rustsec/audit-check@v2` opens an issue per advisory, which needs `issues: write`; D-98 withheld it
+because the action ran only on push/PR then. Pushes stayed green with the same warning.
+
+**Exposure:** none shipped. `rustix` comes in through `tempfile` - a dev-dependency (`proptest`) in
+the root workspace and a build-dependency chain (`ext-php-rs` -> `ureq`) in `bindings/php`; the
+affected functions are Linux/macOS xattr calls. Both lockfiles move to the patched 1.1.6.
+
+**Choice:** `cargo audit` directly, as five binding workflows already do, instead of granting
+`issues: write`: fewer permissions (`checks: write` goes too), one third-party action less, and
+`scheduled-failure.yml` already opens the issue. Cost: no check-run annotation - the job log has the
+report. The weekly run adds `--deny unsound --deny yanked`, so an informational advisory like this
+one still surfaces, while a push is not blocked by it.
