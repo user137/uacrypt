@@ -67,7 +67,7 @@
   --ink:#1C1712; --ink-muted:#5B5040; --rule:rgba(28,23,18,.16);
   --accent:#A6392C; --accent-ink:#FBF3E7;
   --ok:#3F6B45; --ok-bg:rgba(63,107,69,.13);
-  --warn:#93691E; --warn-bg:rgba(147,105,30,.15);
+  --warn:#7D5817; --warn-bg:rgba(147,105,30,.15);
   --neutral:#6B6455; --neutral-bg:rgba(107,100,85,.14);
   --code-bg:#E8DEC7; --code-ink:#2A2318;
   --shadow: 0 1px 0 rgba(28,23,18,.05);
@@ -100,7 +100,7 @@
   --ink:#1C1712; --ink-muted:#5B5040; --rule:rgba(28,23,18,.16);
   --accent:#A6392C; --accent-ink:#FBF3E7;
   --ok:#3F6B45; --ok-bg:rgba(63,107,69,.13);
-  --warn:#93691E; --warn-bg:rgba(147,105,30,.15);
+  --warn:#7D5817; --warn-bg:rgba(147,105,30,.15);
   --neutral:#6B6455; --neutral-bg:rgba(107,100,85,.14);
   --code-bg:#E8DEC7; --code-ink:#2A2318;
 }
@@ -246,7 +246,7 @@ html[data-lang="uk"] [lang="en"]{display:none;}
         <a href="../api/">API</a>
       </div>
       <a class="pill-btn" href="../" hreflang="en" aria-label="Перемкнути на англійську">EN</a>
-      <button class="pill-btn" id="theme-toggle" type="button" aria-label="Toggle dark/light theme">◐</button>
+      <button class="pill-btn" id="theme-toggle" type="button" aria-label="Перемкнути світлу/темну тему">◐</button>
       <a class="gh-link" href="https://github.com/user137/uacrypt">GitHub</a>
     </div>
   </div>
@@ -260,6 +260,8 @@ html[data-lang="uk"] [lang="en"]{display:none;}
 
   <div lang="en">
     <h1>Ukrainian cryptography, engineered like libsodium.</h1>
+    <p class="lede">In plain words: a free program that locks a file with a password or a key,
+    so only the right person can open it. No programming needed for that.</p>
     <p class="lede">uacrypt implements Ukraine's national cryptographic standards — the Kalyna
     block cipher, the Kupyna hash, the Strumok stream cipher, DSTU 4145 signatures, and DSTU 9041
     public-key encryption — as a Rust library with hard, safe-by-default APIs. No mode to
@@ -267,6 +269,8 @@ html[data-lang="uk"] [lang="en"]{display:none;}
   </div>
   <div lang="uk">
     <h1>Українська криптографія, зроблена в дусі libsodium.</h1>
+    <p class="lede">Простими словами: безкоштовна програма, яка замикає файл паролем або
+    ключем, щоб відкрити його могла лише потрібна людина. Програмувати для цього не треба.</p>
     <p class="lede">uacrypt реалізує національні криптографічні стандарти України — блочний шифр
     Калина, геш-функцію Купина, потоковий шифр Струмок, підписи ДСТУ 4145 і асиметричне
     шифрування ДСТУ 9041 — як Rust-бібліотеку з жорсткими, безпечними за замовчуванням API.
@@ -275,10 +279,12 @@ html[data-lang="uk"] [lang="en"]{display:none;}
   </div>
 
   <div class="hero-cta">
-    <a class="btn btn-primary" href="https://github.com/user137/uacrypt" lang="en">View source on GitHub</a>
-    <a class="btn btn-primary" href="https://github.com/user137/uacrypt" lang="uk">Дивитись код на GitHub</a>
-    <a class="btn btn-secondary" href="https://github.com/user137/uacrypt/blob/master/docs/dstu-crypto-project.md" lang="en">Read the spec</a>
-    <a class="btn btn-secondary" href="https://github.com/user137/uacrypt/blob/master/docs/dstu-crypto-project.md" lang="uk">Читати специфікацію</a>
+    <a class="btn btn-primary" href="https://user137.github.io/uacrypt/book/getting-started.html" lang="en">Encrypt a file: step-by-step guide</a>
+    <a class="btn btn-primary" href="https://user137.github.io/uacrypt/book/getting-started-uk.html" lang="uk">Зашифрувати файл: покроковий гайд</a>
+    <a class="btn btn-secondary" href="https://github.com/user137/uacrypt/releases/latest" lang="en">Download</a>
+    <a class="btn btn-secondary" href="https://github.com/user137/uacrypt/releases/latest" lang="uk">Завантажити</a>
+    <a class="btn btn-secondary" href="https://github.com/user137/uacrypt" lang="en">View source on GitHub</a>
+    <a class="btn btn-secondary" href="https://github.com/user137/uacrypt" lang="uk">Дивитись код на GitHub</a>
     <a class="btn btn-secondary" href="../book/" lang="en">Browse the docs</a>
     <a class="btn btn-secondary" href="../book/" lang="uk">Переглянути документацію</a>
   </div>
@@ -288,10 +294,7 @@ html[data-lang="uk"] [lang="en"]{display:none;}
     <p lang="en"><strong>v0.8.2.</strong> <code>dstu-core</code> is live on
     <a href="https://pypi.org/project/dstu-core/">PyPI</a>,
     <a href="https://www.npmjs.com/package/dstu-core">npm</a>, and
-    <a href="https://rubygems.org/gems/dstu_core">RubyGems</a> (Python/Node.js/Ruby bindings, one
-    npm platform package still deferred — see
-    <a href="https://github.com/user137/uacrypt/blob/master/docs/DECISIONS.md">docs/DECISIONS.md</a>
-    D-189).
+    <a href="https://rubygems.org/gems/dstu_core">RubyGems</a> (Python/Node.js/Ruby bindings).
     <code>dstu-core</code>/<code>uacrypt</code> stay published to
     <a href="https://crates.io/crates/dstu-core">crates.io</a> as of 0.3.0. See
     <a href="https://github.com/user137/uacrypt/blob/master/docs/CHANGELOG.md">docs/CHANGELOG.md</a>
@@ -305,10 +308,7 @@ html[data-lang="uk"] [lang="en"]{display:none;}
     <p lang="uk"><strong>v0.8.2.</strong> <code>dstu-core</code> живий на
     <a href="https://pypi.org/project/dstu-core/">PyPI</a>,
     <a href="https://www.npmjs.com/package/dstu-core">npm</a> і
-    <a href="https://rubygems.org/gems/dstu_core">RubyGems</a> (Python/Node.js/Ruby-байндинги, один
-    платформний пакет npm ще відкладено — див.
-    <a href="https://github.com/user137/uacrypt/blob/master/docs/DECISIONS.md">docs/DECISIONS.md</a>
-    D-189).
+    <a href="https://rubygems.org/gems/dstu_core">RubyGems</a> (Python/Node.js/Ruby-байндинги).
     <code>dstu-core</code>/<code>uacrypt</code> лишаються опублікованими на
     <a href="https://crates.io/crates/dstu-core">crates.io</a> з версії 0.3.0. Що змінилось у
     кожному релізі — див.
@@ -394,15 +394,17 @@ html[data-lang="uk"] [lang="en"]{display:none;}
       <p class="algo-gloss" lang="en">"kalyna" — guelder rose / viburnum, a plant name</p>
       <p class="algo-gloss" lang="uk">«калина» — назва рослини, символічної для української культури</p>
       <p class="desc" lang="en">All 5 block/key-size variants; full DSTU 7624 mode coverage
-      (ECB/CBC/CFB/OFB/CTR/CMAC/KW/CCM/GCM/GMAC/XTS).</p>
+      (ECB/CBC/CFB/OFB/CTR/CMAC/KW/KW-P/CCM/GCM/GMAC/XTS).</p>
       <p class="desc" lang="uk">Усі 5 варіантів блоку/ключа; повне покриття режимів DSTU 7624
-      (ECB/CBC/CFB/OFB/CTR/CMAC/KW/CCM/GCM/GMAC/XTS).</p>
+      (ECB/CBC/CFB/OFB/CTR/CMAC/KW/KW-P/CCM/GCM/GMAC/XTS).</p>
       <p class="status-detail" lang="en">Official test vectors, cross-checked against real
-      Bouncy Castle (Java &amp; .NET). CCM/GCM modes are dual-oracle but not yet confirmed
-      against the primary DSTU 7624 text itself — see the callout below.</p>
+      Bouncy Castle (Java &amp; .NET). The CCM/GCM/GMAC modes follow the DSTU 7624:2014 text
+      (draft edition) itself, including where UAPKI and Bouncy Castle read it differently — see
+      the callout below.</p>
       <p class="status-detail" lang="uk">Офіційні тестові вектори, звірені з реальною Bouncy
-      Castle (Java і .NET). Режими CCM/GCM пройшли подвійний оракул, але ще не звірені з самим
-      первинним текстом DSTU 7624 — див. примітку нижче.</p>
+      Castle (Java і .NET). Режими CCM/GCM/GMAC відповідають самому тексту ДСТУ 7624:2014
+      (редакція проєкту), зокрема там, де UAPKI та Bouncy Castle читають його інакше, — див.
+      примітку нижче.</p>
     </article>
 
     <article class="algo-card">
@@ -437,15 +439,15 @@ html[data-lang="uk"] [lang="en"]{display:none;}
       <p class="desc" lang="uk">Генерація keystream, 256 і 512 біт.</p>
       <p class="status-detail" lang="en">Confirmed against DSTU 8845:2019's own worked examples
       (Додаток Д) — a genuine library scan, all 8 official cases match the implementation's output
-      byte-for-byte. Its T<sub>i</sub>[a]/Mul<sub>α</sub>/Mul<sub>α</sub><sup>-1</sup> constant
-      tables are spot-checked against the same scan too (zero mismatches on ~100 sampled entries,
-      not a full transcription); the S-box is shared with Kalyna/Kupyna and already cross-checked
+      byte-for-byte. All of its T<sub>i</sub>[a]/Mul<sub>α</sub>/Mul<sub>α</sub><sup>-1</sup>
+      constant tables are derived in full by unit tests (from the shared S-box/MDS and the
+      designers' published polynomial), not transcribed by hand; the S-box is shared with Kalyna/Kupyna and already cross-checked
       there against real Bouncy Castle.</p>
       <p class="status-detail" lang="uk">Звірено із власними прикладами для перевіряння ДСТУ
       8845:2019 (Додаток Д) — справжній бібліотечний скан, усі 8 офіційних прикладів збігаються з
-      виходом реалізації побайтно. Таблиці констант T<sub>i</sub>[a]/Mul<sub>α</sub>/Mul<sub>α</sub><sup>-1</sup>
-      теж точково звірені з тим самим сканом (жодних розбіжностей на ~100 вибіркових значеннях, не
-      повна транскрипція); S-box спільний з Калиною/Купиною і вже звірений там з реальною Bouncy
+      виходом реалізації побайтно. Усі таблиці констант T<sub>i</sub>[a]/Mul<sub>α</sub>/Mul<sub>α</sub><sup>-1</sup>
+      повністю виводяться unit-тестами (зі спільних S-box/MDS і опублікованого авторами
+      многочлена), а не переписані вручну; S-box спільний з Калиною/Купиною і вже звірений там з реальною Bouncy
       Castle.</p>
     </article>
 
@@ -484,15 +486,19 @@ html[data-lang="uk"] [lang="en"]{display:none;}
       <code>crypto_secretstream</code>.</p>
       <p class="status-detail" lang="en">Vector-confirmed against the standard's own worked
       examples (Додаток Г) for both the recommended <code>l(p)=256</code>/E256/1 curve and its
-      <code>l(p)=512</code>/E512/1 sibling (<code>crypto_box512</code>) — the standard also defines
-      384- and 768-bit variants, not yet implemented. The <code>crypto_box</code> composition
+      <code>l(p)=512</code>/E512/1 sibling (<code>crypto_box512</code>). The
+      <code>l(p)=384</code>/E384/1 curve (<code>crypto_box384</code>) matches the same annex up to
+      its intermediate values only: the annex's printed final ciphertext does not follow DSTU 7624
+      KW-P. The 768-bit variant has no worked example in the standard and is not implemented. The <code>crypto_box</code> composition
       itself (KEM + KDF + <code>crypto_secretstream</code>) isn't DSTU-specified, so it has no
       vector oracle of its own — verified by property and tamper testing instead, the same posture
       as <code>crypto_secretstream</code>.</p>
       <p class="status-detail" lang="uk">Звірено з власними прикладами стандарту (Додаток Г) для
       рекомендованої кривої <code>l(p)=256</code>/E256/1 і для її сестри <code>l(p)=512</code>/
-      E512/1 (<code>crypto_box512</code>) — стандарт також визначає варіанти на 384 і 768 біт, ще
-      не реалізовані. Сама композиція <code>crypto_box</code> (KEM + KDF +
+      E512/1 (<code>crypto_box512</code>). Крива <code>l(p)=384</code>/E384/1
+      (<code>crypto_box384</code>) збігається з тим самим додатком лише до проміжних значень:
+      надрукований там підсумковий шифротекст не відповідає KW-P з ДСТУ 7624. Варіант на 768 біт
+      не має прикладу в стандарті й не реалізований. Сама композиція <code>crypto_box</code> (KEM + KDF +
       <code>crypto_secretstream</code>) не визначена стандартом, тож не має власного тестового
       оракула — верифікована властивісними тестами й тестами на підробку, як і
       <code>crypto_secretstream</code>.</p>
@@ -503,17 +509,21 @@ html[data-lang="uk"] [lang="en"]{display:none;}
   <div class="callout">
     <h4 lang="en">Two constructions worth reading the fine print on</h4>
     <h4 lang="uk">Дві конструкції, варті уваги в деталях</h4>
-    <p lang="en"><strong>Kalyna-CCM/GCM</strong> (used by the low-level <code>hazmat kalyna-ccm</code>
-    CLI command and by <code>crypto_secretbox</code>): dual-oracle verified, but not yet
-    confirmed against the primary DSTU 7624 text for these specific modes. <strong>The AEAD
+    <p lang="en"><strong>Kalyna-CCM/GCM/GMAC</strong> (GCM is what <code>crypto_secretbox</code>
+    and <code>crypto_secretstream</code> use inside): the modes follow the DSTU 7624:2014 text
+    (draft edition). UAPKI and Bouncy Castle read some clauses differently, so their tags differ
+    on some inputs (for example partial blocks, or CCM without associated data) — listed in
+    <a href="https://user137.github.io/uacrypt/book/COMPATIBILITY.html">COMPATIBILITY</a>. <strong>The AEAD
     framing behind <code>uacrypt encrypt</code>/<code>decrypt</code></strong>
     (<code>crypto_secretstream</code>) is provisional in a stronger sense still — it's an
     original, chunked-streaming construction with no DSTU standard defining anything like it, so
     no official vector can ever exist for it. It's verified instead by property, tamper, and
     misuse testing, not by a vector match.</p>
-    <p lang="uk"><strong>Kalyna-CCM/GCM</strong> (використовується у низькорівневій CLI-команді
-    <code>hazmat kalyna-ccm</code> та в <code>crypto_secretbox</code>): пройшли подвійний оракул, але ще
-    не звірені з первинним текстом DSTU 7624 саме для цих режимів. <strong>AEAD-обгортка за
+    <p lang="uk"><strong>Kalyna-CCM/GCM/GMAC</strong> (GCM — те, на чому всередині побудовані
+    <code>crypto_secretbox</code> і <code>crypto_secretstream</code>): режими відповідають тексту
+    ДСТУ 7624:2014 (редакція проєкту). UAPKI та Bouncy Castle читають деякі пункти інакше, тож
+    їхні теги на деяких входах відрізняються (наприклад, неповні блоки або CCM без додаткових
+    даних) — перелік у <a href="https://user137.github.io/uacrypt/book/COMPATIBILITY.html">COMPATIBILITY</a>. <strong>AEAD-обгортка за
     <code>uacrypt encrypt</code>/<code>decrypt</code></strong> (<code>crypto_secretstream</code>)
     — попередня в ще сильнішому сенсі: це власна, чанкована потокова конструкція, для якої в
     DSTU взагалі немає відповідника, тож офіційний тестовий вектор для неї в принципі не може
@@ -523,7 +533,7 @@ html[data-lang="uk"] [lang="en"]{display:none;}
 
   <div class="analog-intro">
     <h3 lang="en">Looking for something familiar?</h3>
-    <h3 lang="uk">Шукаєш щось знайоме?</h3>
+    <h3 lang="uk">Шукаєте щось знайоме?</h3>
     <p lang="en">Rough orientation for readers who don't know these standards by name — not a claim
     of cryptographic equivalence. Real differences exist under every row below.</p>
     <p lang="uk">Приблизний орієнтир для тих, хто не знає ці стандарти на пам'ять — не твердження
@@ -609,11 +619,11 @@ html[data-lang="uk"] [lang="en"]{display:none;}
           для звичайного ECDSA, а не вимога самого стандарту.</span>
         </td>
         <td class="diff">
-          <span lang="en">~7.9x slower signing, ~5.2x slower verifying than OpenSSL's `nistb163`
+          <span lang="en">~7.9x slower signing, ~5.2x slower verifying than OpenSSL's <code>nistb163</code>
           (same binary-field curve family, fairer than the P-256 comparison) — an algorithmic gap
           (no precomputed-table windowing yet), not a hardware asterisk.</span>
-          <span lang="uk">~7.9x повільніше підписування, ~5.2x повільніше перевірка за OpenSSL's
-          `nistb163` (та сама родина кривих у двійковому полі, чесніше порівняння, ніж P-256) —
+          <span lang="uk">~7.9x повільніше підписування, ~5.2x повільніше перевірка за
+          <code>nistb163</code> з OpenSSL (та сама родина кривих у двійковому полі, чесніше порівняння, ніж P-256) —
           алгоритмічний розрив (ще без вікна з попередньо обчисленою таблицею), а не апаратна
           застережка.</span>
         </td>
@@ -624,10 +634,10 @@ html[data-lang="uk"] [lang="en"]{display:none;}
         <td><code>crypto_box_seal</code> (libsodium)</td>
         <td class="diff">
           <span lang="en">A twisted Edwards curve with its own field, not Curve25519 — and a
-          KEM-then-symmetric composition this project designed itself (D-169), since the standard
+          KEM-then-symmetric composition this project designed itself, since the standard
           only defines the asymmetric wrap.</span>
           <span lang="uk">Скручена крива Едвардса з власним полем, не Curve25519 — і композиція
-          «KEM, потім симетричне шифрування», спроєктована власне цим проєктом (D-169), бо
+          «KEM, потім симетричне шифрування», спроєктована власне цим проєктом, бо
           стандарт визначає лише асиметричну обгортку.</span>
         </td>
         <td class="diff">
@@ -645,10 +655,14 @@ html[data-lang="uk"] [lang="en"]{display:none;}
   </table>
   </div>
   <p class="small">
-    <span lang="en">Full numbers and methodology (same dev machine, both directions where they
+    <span lang="en">The speed column was measured in mid-2026 on the developer's machine; later
+    constant-time hardening and hardware acceleration moved some of these numbers in both
+    directions. Current numbers and methodology (same dev machine, both directions where they
     exist, every caveat above stated in detail):
     <a href="https://github.com/user137/uacrypt/blob/master/docs/PERFORMANCE.md">docs/PERFORMANCE.md</a>.</span>
-    <span lang="uk">Повні цифри й методологія (та сама dev-машина, обидва напрями де вони є, кожна
+    <span lang="uk">Стовпець швидкості виміряно в середині 2026 року на машині розробника; пізніші
+    зміни для сталого часу й апаратне прискорення зрушили частину цих цифр в обидва боки.
+    Актуальні цифри й методологія (та сама dev-машина, обидва напрями де вони є, кожна
     застерога вище — розгорнуто):
     <a href="https://github.com/user137/uacrypt/blob/master/docs/PERFORMANCE.md">docs/PERFORMANCE.md</a>.</span>
   </p>
@@ -766,9 +780,13 @@ html[data-lang="uk"] [lang="en"]{display:none;}
   <span class="eyebrow" lang="en">Try it</span>
   <span class="eyebrow" lang="uk">Спробувати</span>
   <div lang="en" class="prose"><h2>The core CLI verbs — still nothing to misconfigure</h2>
-  <p>Mode, nonce, and algorithm are hardcoded — there's nothing left to misconfigure.</p></div>
+  <p>Mode, nonce, and algorithm are hardcoded — there's nothing left to misconfigure.</p>
+  <p>New to the command line? The <a href="https://user137.github.io/uacrypt/book/getting-started.html">step-by-step guide</a>
+  starts from the download and explains every command.</p></div>
   <div lang="uk" class="prose"><h2>Основні дієслова CLI — і досі нічого не можна неправильно налаштувати</h2>
-  <p>Режим, nonce і алгоритм зашиті наглухо — налаштовувати нічого.</p></div>
+  <p>Режим, nonce і алгоритм зашиті наглухо — налаштовувати нічого.</p>
+  <p>Вперше в командному рядку? <a href="https://user137.github.io/uacrypt/book/getting-started-uk.html">Покроковий гайд</a>
+  починає із завантаження й пояснює кожну команду.</p></div>
 
 <pre><code>cargo install uacrypt   # or a prebuilt binary from GitHub Releases
 
@@ -787,7 +805,7 @@ uacrypt sign-pubkey --key signing.key --out verifying.key
 uacrypt sign         --key signing.key   --in message.bin --out message.bin.sig
 uacrypt verify       --key verifying.key --in message.bin --sig message.bin.sig
 
-uacrypt box-keygen --out box.key        # box-keygen512: l(p)=512
+uacrypt box-keygen --out box.key        # box-keygen384 / box-keygen512: larger curves
 uacrypt box-pubkey --key box.key --out box.pub
 uacrypt box-seal   --key box.pub  --in message.bin --out sealed.box
 uacrypt box-open   --key box.key  --in sealed.box   --out opened.bin
@@ -850,8 +868,8 @@ uacrypt key-import --kind symmetric --in old-0.4.key --out key.txt   # once per 
     </div>
     <div class="check">
       <h3>Ruby</h3>
-      <p lang="en">magnus/rb-sys, direct Rust binding — <a href="https://github.com/user137/uacrypt/blob/master/bindings/ruby/README.md">bindings/ruby</a>.</p>
-      <p lang="uk">magnus/rb-sys, прямий Rust-байндінг — <a href="https://github.com/user137/uacrypt/blob/master/bindings/ruby/README.md">bindings/ruby</a>.</p>
+      <p lang="en">magnus/rb-sys, direct Rust binding — <a href="https://github.com/user137/uacrypt/blob/master/bindings/ruby/README.md">bindings/ruby</a> (docs) · <a href="https://rubygems.org/gems/dstu_core">RubyGems</a> (install).</p>
+      <p lang="uk">magnus/rb-sys, прямий Rust-байндінг — <a href="https://github.com/user137/uacrypt/blob/master/bindings/ruby/README.md">bindings/ruby</a> (документація) · <a href="https://rubygems.org/gems/dstu_core">RubyGems</a> (встановлення).</p>
     </div>
     <div class="check">
       <h3>PHP</h3>
@@ -896,7 +914,8 @@ uacrypt key-import --kind symmetric --in old-0.4.key --out key.txt   # once per 
   <span class="eyebrow" lang="en">Status</span>
   <span class="eyebrow" lang="uk">Статус</span>
   <div lang="en" class="prose"><h2>Where this stands, and what's next</h2>
-  <p><code>dstu-core</code>/<code>uacrypt</code> are published to crates.io, PyPI, npm, and RubyGems — see
+  <p><code>dstu-core</code> and the <code>uacrypt</code> CLI are on crates.io, and the Python,
+  Node.js and Ruby bindings on PyPI, npm and RubyGems — see
   <a href="https://github.com/user137/uacrypt/blob/master/docs/CHANGELOG.md">docs/CHANGELOG.md</a>
   for what changed each release, and the status note above for the current per-registry detail.
   The phase-by-phase backlog lives in
@@ -907,7 +926,8 @@ uacrypt key-import --kind symmetric --in old-0.4.key --out key.txt   # once per 
   <a href="https://github.com/user137/uacrypt/blob/master/docs/DECISIONS.md">docs/DECISIONS.md</a>.
   Dual-licensed MIT / Apache-2.0, the Rust ecosystem default.</p></div>
   <div lang="uk" class="prose"><h2>Де зараз проєкт і що далі</h2>
-  <p><code>dstu-core</code>/<code>uacrypt</code> опубліковані на crates.io, PyPI, npm та RubyGems — див.
+  <p><code>dstu-core</code> і CLI <code>uacrypt</code> є на crates.io, а байндинги для Python,
+  Node.js і Ruby — на PyPI, npm і RubyGems — див.
   <a href="https://github.com/user137/uacrypt/blob/master/docs/CHANGELOG.md">docs/CHANGELOG.md</a>
   щодо змін у кожному релізі, і статус-банер вище — щодо деталей по кожному реєстру. Беклог по фазах — у
   <a href="https://github.com/user137/uacrypt/blob/master/docs/TASKS.md">docs/TASKS.md</a>,
@@ -922,6 +942,8 @@ uacrypt key-import --kind symmetric --in old-0.4.key --out key.txt   # once per 
 
 <footer class="container">
   <div class="foot-links">
+    <a href="https://user137.github.io/uacrypt/book/getting-started.html" lang="en">Getting started</a>
+    <a href="https://user137.github.io/uacrypt/book/getting-started-uk.html" lang="uk">З чого почати</a>
     <a href="https://github.com/user137/uacrypt">GitHub</a>
     <a href="../book/">Docs</a>
     <a href="../api/">API</a>
