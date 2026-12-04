@@ -1,6 +1,7 @@
 # uacrypt
 
-CLI over `dstu-core` — Ukrainian DSTU cryptographic standards (Kalyna, Kupyna, Strumok), in the
+CLI over `dstu-core` — Ukrainian DSTU cryptographic standards (Kalyna, Kupyna, Strumok, DSTU 4145
+signatures, DSTU 9041 public-key encryption), in the
 spirit of **libsodium**: mode, nonce, and algorithm choices are hardcoded per command, nothing for
 the caller to misconfigure.
 
@@ -12,7 +13,7 @@ inherits it.
 ## Commands
 
 ```
-cargo build -p uacrypt --release
+cargo install uacrypt   # or download a prebuilt binary from the project's GitHub Releases
 
 uacrypt keygen --out key.bin
 uacrypt encrypt --key key.bin --in message.bin --out sealed.bin
@@ -46,7 +47,7 @@ stdout, and `hash --check` verifies a file of such lines.
 `--in` through Kupyna-256 in fixed-size chunks before signing/checking the digest, so file size is
 not a memory concern. `--key` for `sign` is the signing key `sign-keygen` wrote; `--key` for
 `verify` is the verifying key `sign-pubkey` derived from it (safe to share); the signature itself is
-a raw 42-byte file. `verify` prints `Signature OK` to stderr and exits 0 on a valid signature, or exits with an error (nothing written) if the message, signature, or key don't match.
+a raw 42-byte file (66 bytes for an `m=257` key). `verify` prints `Signature OK` to stderr and exits 0 on a valid signature, or exits with an error (nothing written) if the message, signature, or key don't match.
 
 Lower-level, `hazmat`-scoped commands also exist for anyone who wants direct control instead of the
 misuse-resistant trio above:
@@ -64,10 +65,10 @@ encrypts/authenticates arbitrary-length **short** messages (plaintext and `--aad
 
 `box-seal`/`box-open` are public-key encryption (DSTU 9041, hybrid via KDF) — unlike `encrypt`
 (which needs a shared symmetric key both sides already have), `box-seal` only needs the recipient's
-public key. The `l(p)=512` curve (`box-keygen512`) and the `m=257` signature curve
-(`sign-keygen257`) are chosen at key generation; every other command reads the curve from the key
-— see `docs/CLI.md` in the project repository for the full command reference, including
-these and the remaining `hazmat`-scoped Kalyna modes (GCM/CMAC/GMAC/KW/XTS).
+public key. The `l(p)=384`/`l(p)=512` curves (`box-keygen384`/`box-keygen512`) and the `m=257`
+signature curve (`sign-keygen257`) are chosen at key generation; every other command reads the
+curve from the key — see `docs/CLI.md` in the project repository for the full command reference,
+including these and the remaining `hazmat`-scoped Kalyna modes (GCM/GMAC/KW/XTS).
 
 `uacrypt keygen --out key.bin` generates a fresh 32-byte key from the OS CSPRNG. Since 0.5.0 every
 key file is one text line that names its kind (`UACRYPT-SECRET-SYMMETRIC:<hex>:<check>`), so a

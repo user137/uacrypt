@@ -35,6 +35,7 @@ By participating, you're expected to follow this project's [Code of Conduct](COD
 │   ├── release-readiness.md          # gap analysis: current state vs. a libsodium-equivalent 1.0
 │   ├── user-journey-gaps.md          # persona/journey-organized companion gap analysis
 │   ├── resource-profiles.md          # fused vs small-tables: memory/speed numbers, which to pick
+│   ├── getting-started{,-uk}.md      # step-by-step guide for non-programmers (EN/UK, kept in step)
 │   ├── CLI.md                        # full `uacrypt` CLI walkthrough (every subcommand)
 │   ├── pseudocode/                   # per-algorithm pseudocode, cross-checked against oracles
 │   ├── rust_ai_ruleset.md            # generic Rust ruleset for AI assistants

@@ -195,7 +195,9 @@ attack closes the gap to the full round count for either cipher.
 
 ## Reporting vulnerabilities
 
-Private disclosure only — GitHub Security Advisories. Never a public issue.
+Private disclosure only — GitHub Security Advisories
+([report a vulnerability](https://github.com/user137/uacrypt/security/advisories/new)). Never a
+public issue.
 
 ## Standards baseline (what fixes and the release pipeline cite/follow)
 

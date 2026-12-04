@@ -15,6 +15,10 @@ require "dstu_core"
 DstuCore.self_test
 ```
 
+Prebuilt gems for Ruby 3.1-3.4 on Windows x64 (RubyInstaller, UCRT), Linux x64 and arm64, and
+macOS on Apple Silicon. On any other platform there is no prebuilt gem yet: build from source
+below.
+
 ## Building from source (contributors)
 
 ```sh

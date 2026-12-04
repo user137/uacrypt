@@ -233,7 +233,7 @@ Algorithms in scope:
 
 | File | Read when | Update when | Canonical owner of |
 |---|---|---|---|
-| `docs/CLI.md` | need the `uacrypt` command reference for an external consumer (not this repo's own agent-facing docs) | a CLI subcommand is added/renamed/removed, or its flags change | consumer-facing CLI walkthrough (mdBook chapter, T-186) — README's own quick-start links here for the full command list |
+| `docs/CLI.md`, `docs/getting-started{,-uk}.md` | need the `uacrypt` command reference, or the non-programmer guide, for an external consumer | a CLI subcommand, flag, prompt or error message they quote changes, or a release asset is renamed (the two guides change together) | consumer-facing CLI reference and the EN/UK beginner guides |
 | `docs/TASKS.md` | starting or resuming any work session | a task is started, finished, or newly discovered | phase-by-phase task backlog and progress state — status only, not rationale |
 | `docs/dstu-crypto-project.md` | planning scope, API design, algorithm choices | scope or API-mapping decisions change | project scope, libsodium API mapping |
 | `docs/resource-profiles.md` | choosing/explaining `fused` vs `small-tables`, sizing a target's flash budget | the profile split's memory/speed numbers change, or a new MCU tier is added to the sizing guide | `small-tables` feature memory/speed numbers (D-35/D-38/D-39), per-target profile recommendation |

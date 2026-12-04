@@ -11,6 +11,10 @@ npm install dstu-core
 node -e "require('dstu-core').selfTest()"
 ```
 
+Prebuilt for Node.js 18 or newer on Windows x64, Linux x64 and arm64 (glibc), and macOS on Apple
+Silicon. Other platforms (Intel Mac, Alpine/musl) have no prebuilt addon yet: build from source
+below.
+
 ## Building from source (contributors)
 
 ```sh
@@ -39,13 +43,12 @@ for this directory specifically: `rustup override set stable-x86_64-pc-windows-m
 
 ## Usage
 
-Every function/class below is a named export of `js/index.js` (`require('dstu-core')` once
-published, `require('../js/index.js')` from inside this repo). See `examples/` for complete,
-runnable scripts, and `test/` for the full correctness/rejection/misuse suite each one is verified
-against (D-64/D-65).
+Every function/class below is a named export of `require('dstu-core')` (`require('../js/index.js')`
+from inside this repo). See `examples/` for complete, runnable scripts, and `test/` for the full
+correctness/rejection/misuse suite each one is verified against (D-64/D-65).
 
 ```js
-const dstu = require('./js/index.js');
+const dstu = require('dstu-core');
 
 const key = dstu.secretboxKeygen();
 const sealed = dstu.secretboxSeal(key, Buffer.from('a message worth protecting'));

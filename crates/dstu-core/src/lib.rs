@@ -1,4 +1,4 @@
-//! Rust implementations of Ukrainian DSTU cryptographic standards (Kalyna, Kupyna, Strumok).
+//! Rust implementations of Ukrainian DSTU cryptographic standards (Kalyna, Kupyna, Strumok, DSTU 4145, DSTU 9041).
 //!
 //! **Pre-release and provisional — not independently audited.** Kalyna and Kupyna are
 //! dual-oracle-verified against official test vectors. Kalyna's modes of operation and Kupyna's KMAC

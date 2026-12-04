@@ -4612,7 +4612,7 @@ fn is_version_flag(s: &str) -> bool {
 }
 
 const TOP_LEVEL_HELP: &str = "\
-uacrypt - a CLI over dstu-core, Ukrainian DSTU cryptographic standards (Kalyna, Kupyna, Strumok).
+uacrypt - a CLI over dstu-core: Ukrainian DSTU cryptography (Kalyna, Kupyna, Strumok, DSTU 4145, DSTU 9041).
 
 Pre-release, not independently audited - see docs/SECURITY.md in the project repository for the
 threat model.

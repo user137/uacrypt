@@ -4,6 +4,8 @@
 
 # Using uacrypt
 
+- [Getting started](getting-started.md)
+- [З чого почати (українською)](getting-started-uk.md)
 - [CLI walkthrough](CLI.md)
 - [Compatibility with UAPKI / Bouncy Castle](COMPATIBILITY.md)
 

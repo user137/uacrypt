@@ -1,7 +1,8 @@
 # dstu-core
 
 Rust implementations of Ukrainian DSTU cryptographic standards — Kalyna (DSTU 7624:2014, block
-cipher), Kupyna (DSTU 7564:2014, hash), and Strumok (DSTU 8845:2019, stream cipher) — in the
+cipher), Kupyna (DSTU 7564:2014, hash), Strumok (DSTU 8845:2019, stream cipher), DSTU 4145-2002
+(digital signatures) and DSTU 9041:2020 (asymmetric encryption) — in the
 spirit of **libsodium** (hard, safe defaults, hard to misuse) rather than OpenSSL.
 
 **Pre-1.0, work in progress.** Not audited, not a claim of side-channel resistance.
@@ -18,14 +19,15 @@ tamper, and misuse tests instead.
 
 - **`dstu_core::hazmat::*`** — direct algorithm implementations. No forced RNG dependency, no
   auto-generated nonces; the caller passes keys/nonces/IVs explicitly. `no_std`-compatible.
-  Covers Kalyna (all 5 block/key-size variants) and its 10 DSTU 7624 modes of operation
-  (ECB/CBC/OFB/CFB/CTR/CMAC/KW/GCM/GMAC/XTS), Kupyna (256/512, one-shot and streaming), Kupyna-KMAC
+  Covers Kalyna (all 5 block/key-size variants) and its 12 DSTU 7624 modes of operation
+  (ECB/CBC/OFB/CFB/CTR/CMAC/CCM/KW/KW-P/GCM/GMAC/XTS), Kupyna (256/512, one-shot and streaming), Kupyna-KMAC
   and Kupyna-KDF, Strumok (256/512-bit key), DSTU 4145 (`m=163` and `m=257` curves), and DSTU 9041
-  hybrid asymmetric encryption over a twisted Edwards curve (`l(p)=256`/E256/1 and `l(p)=512`/E512/1).
+  hybrid asymmetric encryption over a twisted Edwards curve (`l(p)=256`/E256/1, `l(p)=384`/E384/1
+  and `l(p)=512`/E512/1).
 - **`dstu_core::crypto_*`** — libsodium-style ergonomic wrappers over `hazmat`: auto-generated
   nonces where the construction needs one, misuse-resistant defaults, a single safe variant per
   primitive instead of every knob `hazmat` exposes. Covers `crypto_secretbox`, `crypto_secretstream`,
-  `crypto_box`/`crypto_box512`, `crypto_sign`/`crypto_sign257`, `crypto_stream`, `crypto_auth`,
+  `crypto_box`/`crypto_box384`/`crypto_box512`, `crypto_sign`/`crypto_sign257`, `crypto_stream`, `crypto_auth`,
   `crypto_kdf`, `crypto_generichash`, and `crypto_pwhash` (Argon2id, not DSTU).
 
 ## Feature flags

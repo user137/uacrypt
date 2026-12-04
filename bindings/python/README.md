@@ -11,6 +11,11 @@ pip install dstu-core
 python -c "import dstu_core; dstu_core.selftest()"
 ```
 
+Prebuilt wheels for Python 3.9 or newer on Windows x64, Linux x64 (glibc 2.17+) and macOS on
+Apple Silicon. There is no source package on PyPI, so on any other platform (Intel Mac, Linux
+arm64 such as a Raspberry Pi, Alpine/musl) `pip` reports "no matching distribution": build from
+source below.
+
 ## Building from source (contributors)
 
 ```sh

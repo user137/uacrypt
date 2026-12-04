@@ -8,6 +8,10 @@
 [![CI](https://github.com/user137/uacrypt/actions/workflows/rust.yml/badge.svg)](https://github.com/user137/uacrypt/actions/workflows/rust.yml)
 [![License: MIT/Apache-2.0](https://img.shields.io/badge/license-MIT%2FApache--2.0-blue.svg)](#license)
 
+**New here and just want to encrypt a file?** Step-by-step guide, no programming needed:
+[English](https://github.com/user137/uacrypt/blob/master/docs/getting-started.md) ·
+[Українською](https://github.com/user137/uacrypt/blob/master/docs/getting-started-uk.md).
+
 A Rust implementation of Ukrainian DSTU cryptographic standards — Kalyna (block cipher), Kupyna
 (hash), Strumok (stream cipher), DSTU 4145 (digital signatures), and DSTU 9041 (asymmetric
 encryption) — in the spirit of **libsodium**: hard, safe defaults, hard to misuse, rather than

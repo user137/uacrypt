@@ -9461,6 +9461,10 @@ Release:
     installer needs `ArchiveBinariesDependOnPath`.
   - Done when: `winget install <id>` on a clean machine gives a working `uacrypt --version`, and
     `docs/CLI.md`/README list it as an install option.
+  - **2026-12-04 (owner):** the install line goes into README "Quick start", `docs/CLI.md`
+    "Installing" and both `docs/getting-started{,-uk}.md` only after microsoft/winget-pkgs#487847
+    merges (open: CLA signed, validation passed, waits for a moderator), and after
+    `winget install User137.uacrypt` is checked to work. That PR carries 0.8.0, not 0.8.2.
 - [x] **T-296** (Low, qa; owner 2026-10-09, 0.6.0) **Done 2026-10-12:** Miri run `38228156411`
   on `995198e`: 54/54 green, longest job `uacrypt` 49.8 min, the 6 `dstu9041_encryption_512`
   shards 31-41 min (was ~3 h in one job). Excluded under Miri (bulk Kalyna-GCM, no unsafe in the

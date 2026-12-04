@@ -2,9 +2,9 @@
 
 **Provisional — not independently audited, no prebuilt binaries published yet.** See the root
 project's `docs/SECURITY.md` and `docs/DECISIONS.md` for the full threat model and
-per-construction status. This crate (`docs/bindings-strategy.md` T-158) is the foundation
-C++/.NET/Java(-via-JNI)/Go bindings build on next — build from source and link the compiled
-library directly, as shown below.
+per-construction status. This crate (`docs/bindings-strategy.md` T-158) is what the .NET, Go and
+C++ bindings link against, and it is usable from any language with a C FFI — build from source and
+link the compiled library directly, as shown below.
 
 Unlike `bindings/python`/`bindings/nodejs`/`bindings/ruby`/`bindings/php` (each its own separate
 Cargo workspace, `docs/DECISIONS.md` D-119), `dstu-core-capi` links no external language runtime
@@ -17,8 +17,7 @@ at build time — it **is** a real member of the repo-root Cargo workspace, so `
 cargo build -p dstu-core-capi --release
 ```
 
-Produces (Windows-GNU host, this dev machine's own default — see `.claude.local.md`;
-Windows-MSVC/Linux/macOS filenames differ, see the table below):
+Produces, per platform:
 
 | Platform | Dynamic library | Import/static library |
 |---|---|---|
@@ -88,12 +87,13 @@ dstu_secretbox_key_free(key);
 | Module | Functions/types | Notes |
 |---|---|---|
 | `crypto_secretbox` | `dstu_secretbox_key_generate`, `_from_bytes`, `_bytes`, `_free`, `dstu_secretbox_seal`, `_open` | Single-message authenticated encryption. `examples/secretbox.c`. |
-| `crypto_box` | `dstu_box_secretkey_*`, `DstuBoxPublicKey`/`dstu_box_publickey_*`, `dstu_box_seal`, `_open` | Public-key encryption (hybrid via KDF over `hazmat::dstu9041`, `l(p)=256`, D-169). `dstu_box_seal`/`_open` are not memory-bounded — the whole message is held in memory. `examples/box.c`. |
-| `crypto_box512` | `dstu_box512_secretkey_*`, `DstuBox512PublicKey`/`dstu_box512_publickey_*`, `dstu_box512_seal`, `_open` | `l(p)=512`/E512/1 sibling of `crypto_box` (T-193/T-204). Same not-memory-bounded caveat. `examples/box512.c`. |
+| `crypto_box` | `dstu_box_secretkey_*`, `DstuBoxPublicKey`/`dstu_box_publickey_*`, `dstu_box_seal`, `_open` | Public-key encryption (hybrid via KDF over `hazmat::dstu9041`, `l(p)=256`, D-169). `dstu_box_seal`/`_open` hold the whole message in memory; `dstu_box_seal_stream`/`_open_stream` write and read the same format in bounded memory, as `uacrypt box-seal`/`box-open` do. `examples/box.c`. |
+| `crypto_box384` | `dstu_box384_secretkey_*`, `DstuBox384PublicKey`/`dstu_box384_publickey_*`, `dstu_box384_seal`, `_open`, `_seal_stream`, `_open_stream` | `l(p)=384`/E384/1 sibling of `crypto_box` (T-297). `examples/box384.c`. |
+| `crypto_box512` | `dstu_box512_secretkey_*`, `DstuBox512PublicKey`/`dstu_box512_publickey_*`, `dstu_box512_seal`, `_open`, `_seal_stream`, `_open_stream` | `l(p)=512`/E512/1 sibling of `crypto_box` (T-193/T-204). `examples/box512.c`. |
 | `crypto_secretstream` | `dstu_secretstream_key_*`, `DstuPushState`/`dstu_secretstream_push_*`, `DstuPullState`/`dstu_secretstream_pull_*`, `DstuTag` | Raw chunked/streaming AEAD push/pull, plus the stream-file codec `DstuFileEncryptor`/`dstu_secretstream_file_encryptor_*` and `DstuFileDecryptor`/`dstu_secretstream_file_decryptor_*` (`uacrypt encrypt`'s file format, T-284) — no idiomatic-C stream wrapper here (a later consumer's own job). `examples/secretstream_file.c`. |
 | `crypto_sign` | `dstu_sign_key_*`, `DstuVerifyingKey`/`dstu_verifying_key_*`, `dstu_sign`, `_digest`, `dstu_verify`, `_digest` | DSTU 4145 `m=163` digital signatures, deterministic nonce (no RNG dependency for signing). `examples/sign.c`. |
 | `crypto_sign257` | `dstu_sign257_key_*`, `DstuVerifyingKey257`/`dstu_verifying_key257_*`, `dstu_sign257`, `_digest`, `dstu_verify257`, `_digest` | `m=257` sibling of `crypto_sign` (T-199/T-204) — the curve real Diia-issued qualified signatures use. Untagged, same as `crypto_sign` — the curve-tag byte lives at the `uacrypt` layer only, D-118. `examples/sign257.c`. |
-| `crypto_pwhash` | `dstu_pwhash_hash_password`, `_verify_password`, `DstuPwhashStrength` | Argon2id (the one deliberately non-DSTU component, D-49/D-50). `examples/misc.c`. |
+| `crypto_pwhash` | `dstu_pwhash_hash_password`, `_verify_password`, `_derive_key`, `DstuPwhashStrength`, `dstu_passphrase_file_seal_stream`, `_open_stream`, `_check_header` | Argon2id (the one deliberately non-DSTU component, D-49/D-50). `dstu_pwhash_derive_key` equals libsodium's `crypto_pwhash`; the `dstu_passphrase_file_*` functions write and read the files `uacrypt encrypt --passphrase` makes (D-219/D-240). `examples/misc.c`. |
 | `crypto_auth` | `dstu_auth_key_*`, `dstu_auth`, `_verify` | Keyed message authentication (Kupyna-KMAC). `examples/misc.c`. |
 | `crypto_kdf` | `dstu_kdf_master_key_*`, `dstu_kdf_derive_subkey` | Deterministic subkey derivation. `examples/misc.c`. |
 | `crypto_generichash` | `dstu_generichash_256`, `_512`, `DstuKupyna256Hasher`/`512Hasher` | One-shot and streaming Kupyna hashing. `examples/misc.c`. |

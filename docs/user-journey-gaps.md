@@ -1,5 +1,10 @@
 # Persona-based user-journey gap analysis
 
+> **Snapshot, not current state (note added 2026-12-04).** The version numbers and "as of" cells
+> below stop at mid-2026 (v0.3.8). Current release state: `README.md` and `docs/CHANGELOG.md`.
+> Since then: a non-programmer persona got its own step-by-step guide (`docs/getting-started.md`,
+> `docs/getting-started-uk.md`), and a winget package is in review (`docs/TASKS.md` T-295).
+
 Requested 2026-07-25, written 2026-07-26 (`docs/TASKS.md` T-114). Distinct from the two gap analyses
 that already exist: `docs/release-readiness.md` is organized by *construction* (is this mode of
 operation current/safe), and `docs/dstu-crypto-project.md`'s "Concrete API shape" table is organized

@@ -5,6 +5,14 @@ All notable changes to this project are documented in this file. Format follows
 
 ## [Unreleased]
 
+- Docs: a step-by-step guide for non-programmers, in English and Ukrainian
+  (`docs/getting-started.md`, `docs/getting-started-uk.md`), linked first from the README.
+  `docs/CLI.md` gains an "Installing" section, puts the everyday commands first and moves version
+  history to "Upgrading from older versions". The crates.io, PyPI, npm and RubyGems READMEs name
+  all five standards, the supported platforms and the current API (the npm example now uses
+  `require('dstu-core')`).
+- `uacrypt --help` and `uacrypt man` name all five standards.
+
 ## [0.8.2] - 2026-11-25
 
 - The Python, Node.js and Ruby packages are 0.5.3, built on `dstu-core` 0.8.2. No code change from
