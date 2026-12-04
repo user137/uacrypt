@@ -35,10 +35,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-810b97c8.js";
+            window.path_to_searchindex_js = "searchindex-5642a443.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-d4c7990f.js"></script>
+        <script src="toc-74ebe3b3.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -4891,6 +4891,9 @@ mdBook for the existing <code>docs/*.md</code> corpus, plus a mandatory <code>ca
 <a href="https://rubygems.org/gems/dstu_core"><img src="https://img.shields.io/gem/v/dstu_core.svg" alt="Gem"></a>
 <a href="https://github.com/user137/uacrypt/actions/workflows/rust.yml"><img src="https://github.com/user137/uacrypt/actions/workflows/rust.yml/badge.svg" alt="CI"></a>
 <a href="#license"><img src="https://img.shields.io/badge/license-MIT%2FApache--2.0-blue.svg" alt="License: MIT/Apache-2.0"></a></p>
+<p><strong>New here and just want to encrypt a file?</strong> Step-by-step guide, no programming needed:
+<a href="https://github.com/user137/uacrypt/blob/master/docs/getting-started.md">English</a> ·
+<a href="https://github.com/user137/uacrypt/blob/master/docs/getting-started-uk.md">Українською</a>.</p>
 <p>A Rust implementation of Ukrainian DSTU cryptographic standards — Kalyna (block cipher), Kupyna
 (hash), Strumok (stream cipher), DSTU 4145 (digital signatures), and DSTU 9041 (asymmetric
 encryption) — in the spirit of <strong>libsodium</strong>: hard, safe defaults, hard to misuse, rather than
@@ -9817,6 +9820,10 @@ exe is not Authenticode-signed, only Sigstore-signed checksums), and whether a z
 installer needs <code>ArchiveBinariesDependOnPath</code>.</li>
 <li>Done when: <code>winget install &lt;id&gt;</code> on a clean machine gives a working <code>uacrypt --version</code>, and
 <code>docs/CLI.md</code>/README list it as an install option.</li>
+<li><strong>2026-12-04 (owner):</strong> the install line goes into README “Quick start”, <code>docs/CLI.md</code>
+“Installing” and both <code>docs/getting-started{,-uk}.md</code> only after microsoft/winget-pkgs#487847
+merges (open: CLA signed, validation passed, waits for a moderator), and after
+<code>winget install User137.uacrypt</code> is checked to work. That PR carries 0.8.0, not 0.8.2.</li>
 </ul>
 </li>
 <li><input disabled="" type="checkbox" checked=""> <strong>T-296</strong> (Low, qa; owner 2026-10-09, 0.6.0) <strong>Done 2026-10-12:</strong> Miri run <code>38228156411</code>

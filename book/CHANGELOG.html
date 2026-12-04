@@ -35,10 +35,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-810b97c8.js";
+            window.path_to_searchindex_js = "searchindex-5642a443.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-d4c7990f.js"></script>
+        <script src="toc-74ebe3b3.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -184,6 +184,15 @@
 <p>All notable changes to this project are documented in this file. Format follows
 <a href="https://keepachangelog.com/en/1.1.0/">Keep a Changelog</a>.</p>
 <h2 id="unreleased"><a class="header" href="#unreleased">[Unreleased]</a></h2>
+<ul>
+<li>Docs: a step-by-step guide for non-programmers, in English and Ukrainian
+(<code>docs/getting-started.md</code>, <code>docs/getting-started-uk.md</code>), linked first from the README.
+<code>docs/CLI.md</code> gains an “Installing” section, puts the everyday commands first and moves version
+history to “Upgrading from older versions”. The crates.io, PyPI, npm and RubyGems READMEs name
+all five standards, the supported platforms and the current API (the npm example now uses
+<code>require('dstu-core')</code>).</li>
+<li><code>uacrypt --help</code> and <code>uacrypt man</code> name all five standards.</li>
+</ul>
 <h2 id="082---2026-11-25"><a class="header" href="#082---2026-11-25">[0.8.2] - 2026-11-25</a></h2>
 <ul>
 <li>The Python, Node.js and Ruby packages are 0.5.3, built on <code>dstu-core</code> 0.8.2. No code change from

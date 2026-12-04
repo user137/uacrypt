@@ -35,10 +35,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-810b97c8.js";
+            window.path_to_searchindex_js = "searchindex-5642a443.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-d4c7990f.js"></script>
+        <script src="toc-74ebe3b3.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -181,138 +181,40 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="using-uacrypt"><a class="header" href="#using-uacrypt">Using <code>uacrypt</code></a></h1>
-<p><strong>Command line rules (0.5.0, T-255).</strong> Every input is a named flag: <code>--key k</code> or <code>--key=k</code>. A flag
-given twice, a flag with no value (<code>--key --in x</code> does not make <code>--in</code> the key path), a value on a
-flag that takes none, an unknown flag and a bare positional argument are all usage errors, with a
-“did you mean” suggestion for a near-miss command, subcommand or flag. A path that really starts
-with <code>--</code> can be passed as <code>--in=--odd-name</code>. <code>uacrypt help</code> prints the overview and <code>uacrypt help &lt;command&gt;</code> the same text as <code>uacrypt &lt;command&gt; --help</code>.</p>
-<p><strong>Exit status.</strong></p>
-<div class="table-wrapper">
-<table>
-<thead>
-<tr><th>Code</th><th>Meaning</th><th>Examples</th></tr>
-</thead>
-<tbody>
-<tr><td>0</td><td>success</td><td>also <code>--help</code>, <code>help</code>, <code>--version</code></td></tr>
-<tr><td>1</td><td>the input was checked and rejected</td><td>authentication failed, bad signature, truncated or malformed ciphertext, an empty or over-long message for a mode that forbids it, a wrong-length signature or tag, a <code>hash --check</code> file that is malformed or lists a file that does not match or cannot be read</td></tr>
-<tr><td>2</td><td>usage error</td><td>unknown command or flag, missing/repeated flag, missing value, missing subcommand, an argument that is not valid Unicode (T-305)</td></tr>
-<tr><td>3</td><td>a file or key could not be used</td><td>missing or unreadable file, a key file of the wrong kind, damaged or not typed (see <a href="#key-files">Key files</a>), wrong-size or invalid key/nonce/IV/tweak, an <code>--out</code> that already exists (see below)</td></tr>
-</tbody>
-</table>
-</div>
-<p>A script can therefore tell “this file was forged” (1) from “I typed the command wrong” (2).</p>
-<p><strong>Existing output files (0.5.0, T-258, <code>docs/DECISIONS.md</code> D-214).</strong> No command replaces an
-existing file unless you pass <code>--force</code>; without it an existing <code>--out</code> (or <code>--nonce</code>/<code>--tag</code> on
-<code>kalyna-ccm</code>/<code>kalyna-gcm encrypt</code>) is refused with exit 3 before any work is done, and the message
-says when it is the <code>--in</code> file itself. <code>--in</code> and <code>--out</code> may name the same file (encrypt or
-decrypt in place) only with <code>--force</code>. An output naming another output or one of the command’s
-key inputs (<code>--key</code>, <code>--iv</code>, <code>--tweak</code>, or a decrypt-side <code>--nonce</code>/<code>--tag</code>) is a usage error
-(exit 2), with or without <code>--force</code>, so <code>decrypt --key k.key --out k.key --force</code> cannot replace
-the key with plaintext. The result is written to a temp file next to the
-output and renamed onto it only when the command succeeds, so a failed command leaves no output file,
-no temp file and, with <code>--force</code>, the old file unchanged. The same holds when the command is
-interrupted (Ctrl-C/Ctrl-Break, SIGINT/SIGTERM/SIGHUP, closing the console window, T-301); only a
-hard kill (<code>kill -9</code>, Task Manager’s End task, power loss) can leave a <code>&lt;out&gt;.uacrypt-tmp-&lt;hex&gt;</code>
-file and an empty <code>&lt;out&gt;</code> behind - delete both by hand, the temp file may hold decrypted data. <code>--force</code> replaces a symlink at the
-output path, never the file it points to. Every output file is created owner-only, also when
-<code>--force</code> replaces a shared file: mode <code>0600</code> on Unix (<code>chmod</code> it to share it), and on Windows a
-protected ACL granting only the current user, with nothing inherited from the folder (T-300;
-<code>icacls</code> to share it). Key files
-(<code>*-keygen</code>, <code>sign-pubkey</code>, <code>box-pubkey</code>, <code>key-import</code>) are never replaced at all and do not
-accept <code>--force</code>: <code>box-pubkey --key box.key --out box.key</code> would otherwise destroy the secret key.
-No other command replaces an existing key file either, with or without <code>--force</code> (T-268,
-<code>docs/DECISIONS.md</code> D-216): an <code>--out</code> that starts like a typed key line (<code>UACRYPT-SECRET-...:</code>
-or <code>uacrypt-...-public:</code>) is refused with exit 3, and so is an existing output that cannot be read
-to check. Delete the file yourself if you really mean to replace it. Raw keys of the lower-level
-commands are not recognised.
-A killed process (power loss, <code>kill -9</code>) can leave an empty output file, which the next run
-refuses until you delete it or pass <code>--force</code>.</p>
-<p><strong>stdin and stdout (0.5.0, T-260, <code>docs/DECISIONS.md</code> D-217).</strong> <code>--in -</code> reads stdin in
-<code>encrypt</code>, <code>decrypt</code>, <code>hash</code>, <code>sign</code>, <code>verify</code>, <code>box-seal</code> and <code>box-open</code>; <code>--out -</code> writes stdout
-in <code>encrypt</code>, <code>decrypt</code>, <code>sign</code>, <code>box-seal</code> and <code>box-open</code>, and prints the public key line of
-<code>sign-pubkey</code>, <code>box-pubkey</code> and <code>key-import</code> (public kinds only):</p>
-<pre><code>tar c docs | uacrypt encrypt --key key.bin --in - --out docs.tar.enc
-uacrypt decrypt --key key.bin --in docs.tar.enc --out - | tar x
-uacrypt sign-pubkey --key signing.key --out -
-cat report.pdf | uacrypt hash --in -          # prints "&lt;hex&gt;  -"
-</code></pre>
+<p>Design rationale for each behaviour below is in <code>docs/DECISIONS.md</code>.</p>
+<h2 id="installing"><a class="header" href="#installing">Installing</a></h2>
 <ul>
-<li>Binary output (everything above except the public keys) is refused with exit 2 when stdout is a
-terminal - it would garble the screen. To read a decrypted text on screen, pipe it: <code>--out - | more</code>. Checked in cmd, PowerShell 7, Git Bash (mintty) and a Linux terminal.</li>
-<li>Secret keys are never written to stdout: <code>--out -</code> on every <code>*-keygen</code> command and on a secret
-<code>key-import</code> is a usage error. <code>--key</code> never reads stdin.</li>
-<li><code>hash --check -</code> reads the checksum list from stdin (like <code>sha256sum -c -</code>, same 16 MiB cap and
-grammar). A line for <code>-</code> inside any list is never read from stdin - an untrusted list must not
-consume or wait on your script’s stdin - so it is reported as <code>-: FAILED (stdin is not read from a check list ...)</code> and counts as a failure; a file really named <code>-</code> is listed as <code>./-</code>. For the
-same reason a list entry is opened only if it is a local regular file: a directory, a device
-(<code>CONIN$</code>, <code>/dev/tty</code>, <code>/dev/zero</code>), a FIFO or, on Windows, a UNC or <code>\\?\</code>/<code>\\.\</code>/<code>\??\</code> path
-is reported as <code>FAILED (not a local regular file ...)</code> without being read (T-303, T-309). A UNC
-or <code>\??\</code> path is refused before any file-system call, so no connection is made; on Windows the
-type check itself opens a device with no access rights, which reads nothing.</li>
-<li>Every other path flag (<code>--key</code>, <code>--sig</code>, <code>key-import --in</code>, and all paths of
-the <code>hazmat</code> commands) refuses <code>-</code> as a usage
-error, so <code>-</code> never silently names a file. A file really named <code>-</code> is <code>./-</code>.</li>
-<li><code>--force</code> with <code>--out -</code> is a usage error: there is no file to replace.</li>
-<li><strong><code>decrypt --out -</code> can print part of a message.</strong> Each chunk is written once its tag verifies,
-so nothing unauthenticated is ever printed, but a stream cut short or tampered with halfway
-prints its verified beginning before the error. The last chunk is printed only once the input
-is known to end right after it, so a file with extra bytes appended never prints its end. The error then ends with “the output already
-written to stdout is INCOMPLETE - discard it”, and the exit status is non-zero (1 for a bad
-file, 3 if stdout itself failed). Check it: in a shell pipeline such as <code>... --out - | tar x</code>
-the pipeline’s status is <code>tar</code>’s unless you <code>set -o pipefail</code>. With <code>--out &lt;file&gt;</code> nothing is
-written unless the whole file verifies. <code>box-open</code> (0.7.0, T-265) behaves the same way.</li>
-<li>Windows (measured 2026-09-24): cmd and PowerShell 7.6 passed a 100 kB <code>encrypt --out -</code> through
-<code>&gt;</code> and through <code>| uacrypt decrypt --in -</code> byte for byte. Windows PowerShell 5.1 re-encodes a
-native command’s output as text, which corrupts binary data: its <code>&gt;</code> turned a 310-byte output
-into 594 bytes starting <code>FF FE</code> (UTF-16), and its <code>|</code> fed <code>decrypt</code> data starting <code>EF</code> (a UTF-8
-byte-order mark). <code>decrypt</code> names this cause when it sees such a start. From 5.1, use
-<code>--out &lt;file&gt;</code> or <code>cmd /c "..."</code>.</li>
-<li>A closed pipe is an error, not a silent stop: <code>decrypt ... --out - | head -c 100</code> makes
-<code>decrypt</code> exit 3 with the INCOMPLETE message once <code>head</code> exits, which fails a <code>set -o pipefail</code>
-pipeline.</li>
-<li><code>encrypt</code>/<code>decrypt</code>/<code>box-seal</code>/<code>box-open</code>/<code>hash</code>/<code>sign</code>/<code>verify</code> read stdin in the same
-fixed-size chunks as a file.</li>
+<li><strong>Prebuilt binary</strong> (no Rust needed): download the archive for your system from
+<a href="https://github.com/user137/uacrypt/releases/latest">GitHub Releases</a> - <code>uacrypt-windows-x86_64.zip</code>,
+<code>uacrypt-linux-x86_64.tar.gz</code> or <code>uacrypt-macos-aarch64.tar.gz</code> (Apple Silicon) - and unpack it.
+It holds one program, <code>uacrypt</code> (<code>uacrypt.exe</code> on Windows); put it in a folder on your <code>PATH</code>, or
+run it from the folder you unpacked it into. It is a command-line program: run it from a terminal
+(PowerShell or Windows Terminal on Windows), not by double-clicking. If macOS refuses to open a
+downloaded copy, run <code>xattr -d com.apple.quarantine uacrypt</code> once. To check that the download
+is genuine, see <a href="#verifying-a-downloaded-release">Verifying a downloaded release</a>.</li>
+<li><strong>From source</strong>, any platform Rust supports: <code>cargo install uacrypt</code>.</li>
 </ul>
-<p><strong>Progress (0.5.0, T-261, <code>docs/DECISIONS.md</code> D-218).</strong> When stderr is a terminal and <code>--in</code> is
-a file of 64 MiB or more, <code>encrypt</code>, <code>decrypt</code>, <code>hash</code>, <code>sign</code> and <code>verify</code> show one line on
-stderr, such as <code>uacrypt: 1.2 GiB / 4.0 GiB (30%)</code>. It is redrawn at most 10 times a second and
-erased before the command prints its result or its error. For stdin, where the size is unknown, it
-is a byte counter (<code>uacrypt: 96.0 MiB read</code>) that appears once 64 MiB have been read. There is no
-flag: with stderr redirected or piped (<code>2&gt;file</code>, <code>2&gt;&amp;1 | ...</code>, a script, CI) nothing is printed at
-all. <code>box-seal</code>/<code>box-open</code> show the same line since 0.7.0 (T-265), and the <code>hazmat</code> commands never do. Known cosmetic limit:
-in <code>decrypt --out - | more</code> on a large file, the line is drawn over the pager’s screen, because
-both share the terminal (do not silence it with <code>2&gt;/dev/null</code> - that hides the INCOMPLETE warning
-too). Ctrl-C leaves the last line on screen without a newline.</p>
-<p><code>uacrypt encrypt</code>/<code>decrypt</code>/<code>hash</code> (<code>docs/TASKS.md</code> T-16, <code>docs/DECISIONS.md</code> D-52) are the real,
+<p><code>uacrypt --version</code> confirms it works; <code>uacrypt help</code> lists the commands.</p>
+<h2 id="everyday-commands"><a class="header" href="#everyday-commands">Everyday commands</a></h2>
+<p><code>uacrypt encrypt</code>/<code>decrypt</code>/<code>hash</code> are the real,
 misuse-resistant top-level commands — mode, nonce, and algorithm are all hardcoded, nothing to
 misconfigure:</p>
-<pre><code>cargo build -p uacrypt --release
-uacrypt keygen --out key.bin
+<pre><code>uacrypt keygen --out key.bin
 uacrypt encrypt --key key.bin --in message.bin --out sealed.bin
 uacrypt decrypt --key key.bin --in sealed.bin --out decrypted.bin
 uacrypt hash --in file.bin &gt; file.bin.kupyna256
 uacrypt hash --check file.bin.kupyna256
 </code></pre>
 <p><strong><code>encrypt</code>/<code>decrypt</code> have no message-length cap and stream <code>--in</code>/<code>--out</code> in fixed-size chunks</strong> —
-as of 2026-07-25 they’re built over <code>dstu_core::crypto_secretstream</code> (<code>docs/TASKS.md</code> T-40/T-70,
-<code>docs/DECISIONS.md</code> D-68), a genuinely chunked construction over <code>hazmat::kalyna_gcm</code>, not the earlier
-whole-buffer <code>crypto_secretbox</code> (<code>docs/TASKS.md</code> T-37, <code>docs/DECISIONS.md</code> D-51/D-63) - a large input file no
-longer means a correspondingly large in-memory buffer. <strong>Breaking wire-format change</strong>: a file the
-prior <code>crypto_secretbox</code>-backed <code>encrypt</code> produced cannot be read by this <code>decrypt</code>, and vice versa</p>
-<ul>
-<li>acceptable pre-1.0. <code>crypto_secretbox</code> itself is unchanged and still available as a library
+they’re built over <code>dstu_core::crypto_secretstream</code>, a genuinely chunked construction over <code>hazmat::kalyna_gcm</code>, not the earlier
+whole-buffer <code>crypto_secretbox</code> - a large input file no
+longer means a correspondingly large in-memory buffer. <code>crypto_secretbox</code> itself is unchanged and still available as a library
 primitive for whole-message use, just no longer what this CLI command uses. <code>--key</code> is a typed
-key file (<a href="#key-files">Key files</a>) holding a 32-byte <code>crypto_secretstream::Key</code> — <code>uacrypt keygen --out key.bin</code> generates one from the OS CSPRNG (<code>docs/TASKS.md</code> T-115). Like every <code>*-keygen</code> command, it refuses to overwrite an
+key file (<a href="#key-files">Key files</a>) holding a 32-byte <code>crypto_secretstream::Key</code> — <code>uacrypt keygen --out key.bin</code> generates one from the OS CSPRNG. Like every <code>*-keygen</code> command, it refuses to overwrite an
 existing <code>--out</code> (with no <code>--force</code> to override it), so a repeated run cannot destroy a key, and writes the key owner-only (mode
-<code>0600</code> on Unix, T-241; a current-user-only ACL on Windows, T-300). <code>encrypt</code> draws a fresh random header internally on every call
-and embeds it in <code>--out</code>; there is no <code>--nonce</code>/<code>--header</code> flag to supply or reuse by mistake.
-<strong>0.4.0 changed the <code>encrypt</code>/<code>box-seal</code> file formats (both curves)</strong> (T-232/T-248,
-<code>docs/DECISIONS.md</code> D-200-D-202). Files written by 0.3.x don’t open with 0.4.0. <code>box-open</code> almost
-always reports them as a different format version; ~1 in 256 happen to start with the current
-version byte and report an authentication failure instead. Decrypt them with the release that
-wrote them, then re-encrypt.</li>
-</ul>
-<p><strong>A passphrase instead of a key file</strong> (0.5.0, T-262, <code>docs/DECISIONS.md</code> D-219), like <code>age -p</code>:</p>
+<code>0600</code> on Unix, a current-user-only ACL on Windows). <code>encrypt</code> draws a fresh random header internally on every call
+and embeds it in <code>--out</code>; there is no <code>--nonce</code>/<code>--header</code> flag to supply or reuse by mistake.</p>
+<p><strong>A passphrase instead of a key file</strong>, like <code>age -p</code>:</p>
 <pre><code>uacrypt encrypt --passphrase --in report.pdf --out report.pdf.enc   # asks twice, no echo
 uacrypt decrypt --in report.pdf.enc --out report.pdf                # asks once
 uacrypt encrypt --passphrase-file pass.txt --in report.pdf --out report.pdf.enc   # scripts
@@ -320,8 +222,8 @@ uacrypt encrypt --passphrase-file pass.txt --in report.pdf --out report.pdf.enc 
 <p><code>decrypt</code> tells a passphrase file from a key-encrypted one by its first byte and says which one
 it needs when given the other. The passphrase goes through Argon2id (<code>dstu_core::crypto_pwhash:: derive_key</code>, libsodium’s <code>crypto_pwhash</code> with its <code>MODERATE</code> limits: 256 MiB of memory, t=3), so
 each <code>encrypt</code> or <code>decrypt</code> with a passphrase takes about a second and 256 MiB on purpose; the
-streaming itself stays bounded as above. Since 0.7.0 every language binding reads and writes the
-same passphrase files (<code>dstu_core::crypto_pwhash::passphrase_file</code>, D-240). The prompt appears only when stderr is a terminal; with
+streaming itself stays bounded as above. Every language binding reads and writes the
+same passphrase files (<code>dstu_core::crypto_pwhash::passphrase_file</code>). The prompt appears only when stderr is a terminal; with
 stderr redirected, pass <code>--passphrase-file</code>. In Git Bash’s mintty window the prompt is refused
 (it would go to a hidden console): use <code>winpty uacrypt ...</code>, cmd, PowerShell or Windows Terminal,
 or <code>--passphrase-file</code>. A passphrase file holds one line; a trailing newline (<code>\n</code> or <code>\r\n</code>) and a
@@ -330,8 +232,7 @@ line, or not UTF-8 is refused. The passphrase is used as UTF-8 bytes with no Uni
 normalisation: a letter such as <code>й</code> typed as one precomposed character and as <code>и</code> plus a combining
 mark are different passphrases. An empty passphrase is refused.</p>
 <p><strong><code>hash</code> has no such limit either</strong> — it streams <code>--in</code> from disk in fixed-size chunks regardless of
-size, fixed to Kupyna-256 (no <code>--variant</code> choice). Since 0.5.0 it works like <code>sha256sum</code> (T-259,
-<code>docs/DECISIONS.md</code> D-215): <code>hash --in &lt;path&gt;</code> prints one line, <code>&lt;64 hex digits&gt;  &lt;path&gt;</code>, to
+size, fixed to Kupyna-256 (no <code>--variant</code> choice). It works like <code>sha256sum</code>: <code>hash --in &lt;path&gt;</code> prints one line, <code>&lt;64 hex digits&gt;  &lt;path&gt;</code>, to
 stdout (the path exactly as given), and writes no file. <code>hash --check &lt;file&gt;</code> reads such lines,
 hashes every listed file and prints <code>&lt;path&gt;: OK</code> or <code>&lt;path&gt;: FAILED</code>; it exits 1 if any file does
 not match or cannot be read. The check file is validated whole before anything is hashed: every
@@ -344,13 +245,11 @@ back by <code>--check</code>. The digests are Kupyna-256, so a <code>sha256sum</
 FAILED. On Windows, PowerShell 7 and cmd write <code>&gt;</code> as plain UTF-8; Windows PowerShell 5.1 writes it
 as UTF-16 (which <code>--check</code> names as such and refuses) and garbles non-ASCII paths even with
 <code>Out-File -Encoding utf8</code>, so from 5.1 use <code>cmd /c "uacrypt hash --in &lt;file&gt; &gt; &lt;list&gt;"</code>. One
-leading UTF-8 BOM is accepted. For a raw binary digest file (the 0.4 <code>hash --out</code> output), use
-<code>kupyna-digest --variant 256 --out</code>.</p>
-<p><code>uacrypt sign-keygen</code>/<code>sign-pubkey</code>/<code>sign</code>/<code>verify</code> (<code>docs/TASKS.md</code> T-124, <code>docs/DECISIONS.md</code> D-73) are the
+leading UTF-8 BOM is accepted.</p>
+<p><code>uacrypt sign-keygen</code>/<code>sign-pubkey</code>/<code>sign</code>/<code>verify</code> are the
 digital-signature equivalent, built over <code>dstu_core::crypto_sign</code> (DSTU 4145): a signature proves a
 file came from whoever holds the signing key and hasn’t been changed since — unlike <code>encrypt</code>, it
-does not hide the file’s contents, only attests to who signed it and that it’s unmodified. Every
-command below was run for real against the release binary before being written here:</p>
+does not hide the file’s contents, only attests to who signed it and that it’s unmodified. For example:</p>
 <pre><code>uacrypt sign-keygen --out signing.key
 uacrypt sign-pubkey --key signing.key --out verifying.key
 uacrypt sign --key signing.key --in message.bin --out message.bin.sig
@@ -374,10 +273,10 @@ uacrypt: verify: signature does not verify - message, signature, or key do not m
 $ echo $?
 1
 </code></pre>
-<p>For DSTU 4145’s <code>m=257</code> curve (<code>docs/TASKS.md</code> T-199, <code>docs/DECISIONS.md</code> D-185), generate the
+<p>For DSTU 4145’s <code>m=257</code> curve, generate the
 key with <code>sign-keygen257</code> instead; the other three commands are the same. The curve is chosen once,
 at key generation, and recorded in the key: <code>sign-pubkey</code>, <code>sign</code> and <code>verify</code> read it from there
-(T-257, D-213), and <code>sign</code> writes a 66-byte signature instead of 42. <code>m=257</code> is what real
+, and <code>sign</code> writes a 66-byte signature instead of 42. <code>m=257</code> is what real
 Diia-issued qualified signatures use in production (confirmed from an actual issued certificate) -
 <code>m=163</code> is the plain <code>sign-keygen</code> only because it shipped first, not because it’s recommended
 over <code>m=257</code>:</p>
@@ -386,8 +285,7 @@ uacrypt sign-pubkey --key signing257.key --out verifying257.key
 uacrypt sign --key signing257.key --in message.bin --out message.bin.sig257
 uacrypt verify --key verifying257.key --in message.bin --sig message.bin.sig257
 </code></pre>
-<p><code>uacrypt box-keygen</code>/<code>box-pubkey</code>/<code>box-seal</code>/<code>box-open</code> (<code>docs/TASKS.md</code> T-178, <code>docs/DECISIONS.md</code>
-D-169) are public-key encryption, built over <code>dstu_core::crypto_box</code> (DSTU 9041, hybrid via KDF):
+<p><code>uacrypt box-keygen</code>/<code>box-pubkey</code>/<code>box-seal</code>/<code>box-open</code> are public-key encryption, built over <code>dstu_core::crypto_box</code> (DSTU 9041, hybrid via KDF):
 unlike <code>encrypt</code> (which needs a shared symmetric key both sides already have), <code>box-seal</code> only needs
 the recipient’s public key — anyone can seal a message only the matching secret key can open:</p>
 <pre><code>uacrypt box-keygen --out box.key
@@ -398,13 +296,10 @@ uacrypt box-open --key box.key --in message.bin.box --out opened.bin
 <p><code>box-keygen</code>’s output (<code>box.key</code>) is secret. <code>box-pubkey</code> derives the matching <code>box.pub</code> (the
 curve point’s <code>x</code>-coordinate only) from it, safe to share or publish. Both are typed key files
 (<a href="#key-files">Key files</a>), so <code>box-seal</code> refuses a secret key by name instead of sealing to it.
-<code>box-seal</code>/<code>box-open</code> stream <code>--in</code> in bounded memory like <code>encrypt</code>/<code>decrypt</code> (0.7.0, T-265,
-<code>docs/DECISIONS.md</code> D-239). Since 0.8.0 (T-310) a file sealed by 0.4-0.6 (format 2) is refused
-as an unsupported version: open it with uacrypt 0.7.x, and re-seal it if you still need it.
-0.6 cannot open 0.7 output.</p>
-<p>For DSTU 9041’s <code>l(p)=384</code> or <code>l(p)=512</code> curve (E384/1, T-297, <code>docs/DECISIONS.md</code> D-245; E512/1,
-T-193, D-182), generate the key with <code>box-keygen384</code> or <code>box-keygen512</code> instead; <code>box-pubkey</code>,
-<code>box-seal</code> and <code>box-open</code> read the curve from the key (T-257, D-213). Keys are 48 or 64 bytes
+<code>box-seal</code>/<code>box-open</code> stream <code>--in</code> in bounded memory like <code>encrypt</code>/<code>decrypt</code>. A file sealed by
+uacrypt 0.4-0.6 is refused: see <a href="#upgrading-from-older-versions">Upgrading from older versions</a>.</p>
+<p>For DSTU 9041’s <code>l(p)=384</code> or <code>l(p)=512</code> curve (E384/1, E512/1), generate the key with <code>box-keygen384</code> or <code>box-keygen512</code> instead; <code>box-pubkey</code>,
+<code>box-seal</code> and <code>box-open</code> read the curve from the key. Keys are 48 or 64 bytes
 instead of 32, and a sealed file under 8 KiB has 231 or 311 bytes of overhead instead of 183. A
 file sealed to one curve’s key is refused by another curve’s key like any other wrong key.</p>
 <pre><code>uacrypt box-keygen512 --out box512.key
@@ -412,19 +307,117 @@ uacrypt box-pubkey --key box512.key --out box512.pub
 uacrypt box-seal --key box512.pub --in message.bin --out message.bin.box512
 uacrypt box-open --key box512.key --in message.bin.box512 --out opened512.bin
 </code></pre>
-<p>Up to 0.4, the non-keygen commands had curve twins (<code>sign-pubkey257</code>, <code>sign257</code>, <code>box-pubkey512</code>,
-<code>box-seal512</code>, <code>box-open512</code>). They are gone in 0.5.0; each name now fails as a usage error
-(exit 2) that names the command to use instead.</p>
+<h2 id="command-line-rules"><a class="header" href="#command-line-rules">Command-line rules</a></h2>
+<p>Every input is a named flag: <code>--key k</code> or <code>--key=k</code>. A flag
+given twice, a flag with no value (<code>--key --in x</code> does not make <code>--in</code> the key path), a value on a
+flag that takes none, an unknown flag and a bare positional argument are all usage errors, with a
+“did you mean” suggestion for a near-miss command, subcommand or flag. A path that really starts
+with <code>--</code> can be passed as <code>--in=--odd-name</code>. <code>uacrypt help</code> prints the overview and <code>uacrypt help &lt;command&gt;</code> the same text as <code>uacrypt &lt;command&gt; --help</code>.</p>
+<p><strong>Exit status.</strong></p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Code</th><th>Meaning</th><th>Examples</th></tr>
+</thead>
+<tbody>
+<tr><td>0</td><td>success</td><td>also <code>--help</code>, <code>help</code>, <code>--version</code></td></tr>
+<tr><td>1</td><td>the input was checked and rejected</td><td>authentication failed, bad signature, truncated or malformed ciphertext, an empty or over-long message for a mode that forbids it, a wrong-length signature or tag, a <code>hash --check</code> file that is malformed or lists a file that does not match or cannot be read</td></tr>
+<tr><td>2</td><td>usage error</td><td>unknown command or flag, missing/repeated flag, missing value, missing subcommand, an argument that is not valid Unicode</td></tr>
+<tr><td>3</td><td>a file or key could not be used</td><td>missing or unreadable file, a key file of the wrong kind, damaged or not typed (see <a href="#key-files">Key files</a>), wrong-size or invalid key/nonce/IV/tweak, an <code>--out</code> that already exists (see below)</td></tr>
+</tbody>
+</table>
+</div>
+<p>A script can therefore tell “this file was forged” (1) from “I typed the command wrong” (2).</p>
+<p><strong>Existing output files.</strong> No command replaces an
+existing file unless you pass <code>--force</code>; without it an existing <code>--out</code> (or <code>--nonce</code>/<code>--tag</code> on
+<code>kalyna-ccm</code>/<code>kalyna-gcm encrypt</code>) is refused with exit 3 before any work is done, and the message
+says when it is the <code>--in</code> file itself. <code>--in</code> and <code>--out</code> may name the same file (encrypt or
+decrypt in place) only with <code>--force</code>. An output naming another output or one of the command’s
+key inputs (<code>--key</code>, <code>--iv</code>, <code>--tweak</code>, or a decrypt-side <code>--nonce</code>/<code>--tag</code>) is a usage error
+(exit 2), with or without <code>--force</code>, so <code>decrypt --key k.key --out k.key --force</code> cannot replace
+the key with plaintext. The result is written to a temp file next to the
+output and renamed onto it only when the command succeeds, so a failed command leaves no output file,
+no temp file and, with <code>--force</code>, the old file unchanged. The same holds when the command is
+interrupted (Ctrl-C/Ctrl-Break, SIGINT/SIGTERM/SIGHUP, closing the console window); only a
+hard kill (<code>kill -9</code>, Task Manager’s End task, power loss) can leave a <code>&lt;out&gt;.uacrypt-tmp-&lt;hex&gt;</code>
+file and an empty <code>&lt;out&gt;</code> behind - delete both by hand, the temp file may hold decrypted data. <code>--force</code> replaces a symlink at the
+output path, never the file it points to. Every output file is created owner-only, also when
+<code>--force</code> replaces a shared file: mode <code>0600</code> on Unix (<code>chmod</code> it to share it), and on Windows a
+protected ACL granting only the current user, with nothing inherited from the folder (<code>icacls</code> to share it). Key files
+(<code>*-keygen</code>, <code>sign-pubkey</code>, <code>box-pubkey</code>, <code>key-import</code>) are never replaced at all and do not
+accept <code>--force</code>: <code>box-pubkey --key box.key --out box.key</code> would otherwise destroy the secret key.
+No other command replaces an existing key file either, with or without <code>--force</code>: an <code>--out</code> that starts like a typed key line (<code>UACRYPT-SECRET-...:</code>
+or <code>uacrypt-...-public:</code>) is refused with exit 3, and so is an existing output that cannot be read
+to check. Delete the file yourself if you really mean to replace it. Raw keys of the lower-level
+commands are not recognised.
+A killed process (power loss, <code>kill -9</code>) can leave an empty output file, which the next run
+refuses until you delete it or pass <code>--force</code>.</p>
+<p><strong>stdin and stdout.</strong> <code>--in -</code> reads stdin in
+<code>encrypt</code>, <code>decrypt</code>, <code>hash</code>, <code>sign</code>, <code>verify</code>, <code>box-seal</code> and <code>box-open</code>; <code>--out -</code> writes stdout
+in <code>encrypt</code>, <code>decrypt</code>, <code>sign</code>, <code>box-seal</code> and <code>box-open</code>, and prints the public key line of
+<code>sign-pubkey</code>, <code>box-pubkey</code> and <code>key-import</code> (public kinds only):</p>
+<pre><code>tar c docs | uacrypt encrypt --key key.bin --in - --out docs.tar.enc
+uacrypt decrypt --key key.bin --in docs.tar.enc --out - | tar x
+uacrypt sign-pubkey --key signing.key --out -
+cat report.pdf | uacrypt hash --in -          # prints "&lt;hex&gt;  -"
+</code></pre>
+<ul>
+<li>Binary output (everything above except the public keys) is refused with exit 2 when stdout is a
+terminal - it would garble the screen. To read a decrypted text on screen, pipe it: <code>--out - | more</code>. Checked in cmd, PowerShell 7, Git Bash (mintty) and a Linux terminal.</li>
+<li>Secret keys are never written to stdout: <code>--out -</code> on every <code>*-keygen</code> command and on a secret
+<code>key-import</code> is a usage error. <code>--key</code> never reads stdin.</li>
+<li><code>hash --check -</code> reads the checksum list from stdin (like <code>sha256sum -c -</code>, same 16 MiB cap and
+grammar). A line for <code>-</code> inside any list is never read from stdin - an untrusted list must not
+consume or wait on your script’s stdin - so it is reported as <code>-: FAILED (stdin is not read from a check list ...)</code> and counts as a failure; a file really named <code>-</code> is listed as <code>./-</code>. For the
+same reason a list entry is opened only if it is a local regular file: a directory, a device
+(<code>CONIN$</code>, <code>/dev/tty</code>, <code>/dev/zero</code>), a FIFO or, on Windows, a UNC or <code>\\?\</code>/<code>\\.\</code>/<code>\??\</code> path
+is reported as <code>FAILED (not a local regular file ...)</code> without being read. A UNC
+or <code>\??\</code> path is refused before any file-system call, so no connection is made; on Windows the
+type check itself opens a device with no access rights, which reads nothing.</li>
+<li>Every other path flag (<code>--key</code>, <code>--sig</code>, <code>key-import --in</code>, and all paths of
+the <code>hazmat</code> commands) refuses <code>-</code> as a usage
+error, so <code>-</code> never silently names a file. A file really named <code>-</code> is <code>./-</code>.</li>
+<li><code>--force</code> with <code>--out -</code> is a usage error: there is no file to replace.</li>
+<li><strong><code>decrypt --out -</code> can print part of a message.</strong> Each chunk is written once its tag verifies,
+so nothing unauthenticated is ever printed, but a stream cut short or tampered with halfway
+prints its verified beginning before the error. The last chunk is printed only once the input
+is known to end right after it, so a file with extra bytes appended never prints its end. The error then ends with “the output already
+written to stdout is INCOMPLETE - discard it”, and the exit status is non-zero (1 for a bad
+file, 3 if stdout itself failed). Check it: in a shell pipeline such as <code>... --out - | tar x</code>
+the pipeline’s status is <code>tar</code>’s unless you <code>set -o pipefail</code>. With <code>--out &lt;file&gt;</code> nothing is
+written unless the whole file verifies. <code>box-open</code> behaves the same way.</li>
+<li>Windows (measured 2026-09-24): cmd and PowerShell 7.6 passed a 100 kB <code>encrypt --out -</code> through
+<code>&gt;</code> and through <code>| uacrypt decrypt --in -</code> byte for byte. Windows PowerShell 5.1 re-encodes a
+native command’s output as text, which corrupts binary data: its <code>&gt;</code> turned a 310-byte output
+into 594 bytes starting <code>FF FE</code> (UTF-16), and its <code>|</code> fed <code>decrypt</code> data starting <code>EF</code> (a UTF-8
+byte-order mark). <code>decrypt</code> names this cause when it sees such a start. From 5.1, use
+<code>--out &lt;file&gt;</code> or <code>cmd /c "..."</code>.</li>
+<li>A closed pipe is an error, not a silent stop: <code>decrypt ... --out - | head -c 100</code> makes
+<code>decrypt</code> exit 3 with the INCOMPLETE message once <code>head</code> exits, which fails a <code>set -o pipefail</code>
+pipeline.</li>
+<li><code>encrypt</code>/<code>decrypt</code>/<code>box-seal</code>/<code>box-open</code>/<code>hash</code>/<code>sign</code>/<code>verify</code> read stdin in the same
+fixed-size chunks as a file.</li>
+</ul>
+<p><strong>Progress.</strong> When stderr is a terminal and <code>--in</code> is
+a file of 64 MiB or more, <code>encrypt</code>, <code>decrypt</code>, <code>hash</code>, <code>sign</code> and <code>verify</code> show one line on
+stderr, such as <code>uacrypt: 1.2 GiB / 4.0 GiB (30%)</code>. It is redrawn at most 10 times a second and
+erased before the command prints its result or its error. For stdin, where the size is unknown, it
+is a byte counter (<code>uacrypt: 96.0 MiB read</code>) that appears once 64 MiB have been read. There is no
+flag: with stderr redirected or piped (<code>2&gt;file</code>, <code>2&gt;&amp;1 | ...</code>, a script, CI) nothing is printed at
+all. <code>box-seal</code>/<code>box-open</code> show the same line, and the <code>hazmat</code> commands never do. Known cosmetic limit:
+in <code>decrypt --out - | more</code> on a large file, the line is drawn over the pager’s screen, because
+both share the terminal (do not silence it with <code>2&gt;/dev/null</code> - that hides the INCOMPLETE warning
+too). Ctrl-C leaves the last line on screen without a newline.</p>
+<h2 id="low-level-hazmat-commands"><a class="header" href="#low-level-hazmat-commands">Low-level <code>hazmat</code> commands</a></h2>
 <p>What exists below this level: the <code>uacrypt hazmat</code> commands (<code>kalyna-block</code>, <code>kalyna-ccm</code>,
 <code>kalyna-gcm</code>, <code>kalyna-gmac</code>, <code>kalyna-kw</code>, <code>kalyna-xts</code>, <code>kupyna-digest</code>, <code>strumok-crypt</code>), raw
 primitives added for binary-level performance comparisons and interop with other DSTU
-implementations (<code>docs/PERFORMANCE.md</code>, <code>docs/DECISIONS.md</code> D-31/D-34) rather than everyday use -
+implementations (<code>docs/PERFORMANCE.md</code>) rather than everyday use -
 <code>hash</code> and <code>encrypt</code>/<code>decrypt</code> above are what most users want. They have no misuse protection (you
 choose the nonce, IV and key bytes; some detect no tampering), so since 0.8.0 they are reachable
 only as <code>uacrypt hazmat &lt;command&gt;</code>: <code>uacrypt hazmat</code> lists them, the everyday help and the shell
 completions do not offer them, and every run prints a one-line warning to stderr naming the
-command to use instead. Their old top-level names (<code>uacrypt kalyna-block</code>, …) fail as a usage
-error (exit 2) that names the new form (T-317, <code>docs/DECISIONS.md</code> D-264).</p>
+command to use instead.</p>
 <p><code>kalyna-block</code> is a single block (no mode, no padding):</p>
 <pre><code>uacrypt hazmat kalyna-block encrypt --variant 128-128 --key key.bin --in block.bin --out ct.bin
 uacrypt hazmat kalyna-block decrypt --variant 128-128 --key key.bin --in ct.bin --out pt.bin
@@ -444,7 +437,7 @@ that detects tampering:</p>
 </code></pre>
 <p><code>--variant</code> is the key size in bits (256 or 512); <code>--iv</code> is always exactly 32 bytes regardless of
 variant.</p>
-<p><code>kalyna-ccm</code> (<code>docs/DECISIONS.md</code> D-41/D-205) additionally encrypts/authenticates <strong>short</strong>
+<p><code>kalyna-ccm</code> additionally encrypts/authenticates <strong>short</strong>
 messages (plaintext and <code>--aad</code> each capped at 255 bytes, see <code>hazmat::kalyna_ccm</code>’s doc comment)
 using Kalyna-CCM as DSTU 7624:2014 §13 defines it. An empty <code>--in</code> is rejected: the standard does not
 define CCM for an empty message. Tags differ from UAPKI’s and Bouncy Castle’s on some inputs, for
@@ -459,17 +452,16 @@ reads <code>--nonce</code> back (the value <code>encrypt</code> produced) as an 
 optional (an empty AAD is used if omitted); <code>decrypt</code> verifies the tag before writing <code>--out</code> and
 fails without writing anything on a mismatch. The standard requires only the nonce’s first
 <code>block − N_Б − 1</code> bytes to be unique per key (11 bytes for a 128-bit block), so a random nonce is good
-for roughly 2^44 messages per key there (<code>docs/DECISIONS.md</code> D-40/D-205).</p>
+for roughly 2^44 messages per key there.</p>
 <p>Four more <code>hazmat</code>-scoped, per-mode benchmarking/interop commands exist alongside <code>kalyna-ccm</code>
-(<code>docs/DECISIONS.md</code> D-31/D-71), all with the same <code>--variant</code> (one of the five Kalyna block/
+, all with the same <code>--variant</code> (one of the five Kalyna block/
 key-size combinations) and <code>--iterations</code> (benchmark timing) flags:</p>
 <ul>
 <li><code>kalyna-gcm encrypt</code>/<code>decrypt</code> — Kalyna-GCM (<code>--nonce</code>/<code>--tag</code> files, <code>--aad</code> optional), the same
-construction <code>crypto_secretbox</code>/<code>crypto_secretstream</code> build on internally (DSTU 7624:2014 §12,
-D-204), exposed here with no message-length cap and no hidden nonce. An empty <code>--in</code> with no
-<code>--aad</code> is rejected (D-207).</li>
+construction <code>crypto_secretbox</code>/<code>crypto_secretstream</code> build on internally (DSTU 7624:2014 §12), exposed here with no message-length cap and no hidden nonce. An empty <code>--in</code> with no
+<code>--aad</code> is rejected.</li>
 <li><code>kalyna-gmac compute</code>/<code>verify</code> — Kalyna-GMAC, a full-block tag, no encryption, no nonce. An empty
-<code>--in</code> is rejected (D-207).</li>
+<code>--in</code> is rejected.</li>
 <li><code>kalyna-kw wrap</code>/<code>unwrap</code> — Kalyna key wrap (1..=20 block-aligned blocks in, one block longer
 out, checksummed).</li>
 <li><code>kalyna-xts encrypt</code>/<code>decrypt</code> — Kalyna-XTS disk-sector mode (confidentiality only, no tag — the
@@ -478,10 +470,7 @@ correct design for this use case, not a gap; caller supplies the <code>--tweak</
 <p>Run any of them with no arguments (or <code>--help</code>) for the full flag reference and an example -
 covered here at a summary level since their shape mirrors <code>kalyna-ccm</code>/<code>kalyna-block</code> above rather
 than needing separate full walkthroughs.</p>
-<p><code>kalyna-cmac</code> was removed in 0.7 (T-298, <code>docs/DECISIONS.md</code> D-247): DSTU 7624:2014 §9’s CMAC is
-not secure against chosen messages (<code>MAC(0-block || Y) = E_K(Y)</code>, so tags can be forged). Running
-it prints that reason; the construction stays in the library as <code>hazmat::kalyna_cmac</code>, for interop
-with the standard’s text only.</p>
+<p><code>kalyna-cmac</code> was removed in 0.7; see <a href="#upgrading-from-older-versions">Upgrading from older versions</a>.</p>
 <p>None of <code>kalyna-block</code>/<code>kupyna-digest</code>/<code>strumok-crypt</code>/<code>kalyna-ccm</code>/<code>kalyna-gcm</code>/
 <code>kalyna-gmac</code>/<code>kalyna-kw</code>/<code>kalyna-xts</code> is the <code>encrypt</code>/<code>decrypt</code>/<code>hash</code> surface above - all eight
 stay as lower-level, hazmat-scoped tools for anyone who explicitly wants that level of control, or
@@ -491,7 +480,7 @@ is benchmarking a specific primitive directly.</p>
 <code>uacrypt man</code> prints the <code>uacrypt(1)</code> manual page (the overview plus every command’s <code>--help</code>).
 Both are built from the same table the argument parser scans with, so they offer exactly the
 flags each command accepts, its subcommands and the fixed values of <code>--variant</code>/<code>--kind</code>; other
-flag values complete as file names (T-264, <code>docs/DECISIONS.md</code> D-257). A script is static -
+flag values complete as file names. A script is static -
 completing never runs <code>uacrypt</code> - so regenerate it after upgrading. The benchmark <code>--iterations</code>
 of <code>sign</code>/<code>verify</code>/<code>box-seal</code>/<code>box-open</code> is not offered (see <code>docs/PERFORMANCE.md</code>).</p>
 <pre><code class="language-sh"># bash (bash-completion 2.x loads this directory on demand)
@@ -511,7 +500,7 @@ Add-Content $PROFILE '. "$HOME\uacrypt-completion.ps1"'
 <h2 id="verifying-a-downloaded-release"><a class="header" href="#verifying-a-downloaded-release">Verifying a downloaded release</a></h2>
 <p>From 0.4.0 on, every GitHub Release carries <code>SHA256SUMS</code>, its Sigstore signature bundle
 <code>SHA256SUMS.sigstore.json</code>, and a CycloneDX SBOM (<code>uacrypt.cdx.json</code>); every asset also has a
-GitHub build-provenance attestation (T-252). Download the asset plus the two <code>SHA256SUMS</code> files into
+GitHub build-provenance attestation. Download the asset plus the two <code>SHA256SUMS</code> files into
 one directory, then:</p>
 <pre><code class="language-sh"># 1. The checksum file was signed by this repository's release workflow, from a release tag
 cosign verify-blob --bundle SHA256SUMS.sigstore.json \
@@ -537,14 +526,13 @@ versions compiled into a downloaded binary against the RustSec advisory database
 <h2 id="file-formats"><a class="header" href="#file-formats">File formats</a></h2>
 <p>What each command writes, byte by byte. Sizes are in bytes, <code>||</code> means concatenation, and
 multi-byte integers are little-endian. <code>uacrypt --version</code> prints the <code>encrypt</code> stream format
-version next to the release version (currently <code>2</code>, D-202); <code>box-seal</code> files carry their own
-version byte (<code>3</code> since 0.7.0, D-239) in front of that stream.</p>
+version next to the release version (currently <code>2</code>); <code>box-seal</code> files carry their own
+version byte (<code>3</code> since 0.7.0) in front of that stream.</p>
 <p><strong>Why containers.</strong> Every everyday command writes a self-describing container, not a bare
 ciphertext. The container holds what decryption needs (the header, the KEM ciphertext), a format
-version where one exists, and the true ciphertext length inside every authentication tag. Since
-T-234 (<code>docs/DECISIONS.md</code> D-204) the Kalyna-GCM/GMAC tag in <code>hazmat</code> binds the exact length itself,
-as DSTU 7624:2014 §12 specifies; the containers bind it a second time, which D-200 added when that
-was not yet so.</p>
+version where one exists, and the true ciphertext length inside every authentication tag. The
+Kalyna-GCM/GMAC tag in <code>hazmat</code> binds the exact length itself, as DSTU 7624:2014 §12 specifies;
+the containers bind it a second time, as defence in depth.</p>
 <div class="table-wrapper">
 <table>
 <thead>
@@ -555,7 +543,7 @@ was not yet so.</p>
 <tr><td><code>encrypt</code></td><td>encrypted file</td><td><code>version (1) || header (32)</code>, then one or more records, each <code>chunk tag (1) || ciphertext length (4) || ciphertext || auth tag (16)</code></td></tr>
 <tr><td><code>encrypt --passphrase</code> / <code>--passphrase-file</code></td><td>encrypted file</td><td><code>0x50 || 0x01 || 0x01 || m_cost KiB (4) || t_cost (4) || p_cost (1) || salt (16)</code>, then the <code>encrypt</code> layout above</td></tr>
 <tr><td><code>box-keygen</code> / <code>box-keygen384</code> / <code>box-keygen512</code> / <code>box-pubkey</code></td><td>secret / public key</td><td>a key line each (the public key is the curve point’s <code>x</code>-coordinate)</td></tr>
-<tr><td><code>box-seal</code></td><td>sealed file</td><td><code>version (1, = 3) || KEM ciphertext (128, or 176/256 for an l(p)=384/512 key) || &lt;the encrypt stream format&gt;</code>: 183, 231 or 311 bytes for an input under 8 KiB, plus 21 per further started 8 KiB (D-239; 0.4-0.6 wrote version 2, one chunk, at 256/512 only, refused since 0.8.0 - uacrypt 0.7.x opens it)</td></tr>
+<tr><td><code>box-seal</code></td><td>sealed file</td><td><code>version (1, = 3) || KEM ciphertext (128, or 176/256 for an l(p)=384/512 key) || &lt;the encrypt stream format&gt;</code>: 183, 231 or 311 bytes for an input under 8 KiB, plus 21 per further started 8 KiB (older versions: see <a href="#upgrading-from-older-versions">Upgrading</a>)</td></tr>
 <tr><td><code>sign-keygen</code> / <code>sign-keygen257</code></td><td>signing key</td><td>a key line (the scalar <code>d</code>, big-endian)</td></tr>
 <tr><td><code>sign-pubkey</code></td><td>verifying key</td><td>a key line (<code>x || y</code>) of the signing key’s curve</td></tr>
 <tr><td><code>sign</code></td><td>signature</td><td>42 raw bytes for an m=163 key, 66 for m=257; <code>verify</code> picks the curve from the verifying key’s kind</td></tr>
@@ -578,7 +566,7 @@ exactly 8192 bytes, so the chunk size is part of the format;</li>
 <li>every record’s auth tag covers its position in the stream, its chunk tag and its exact length,
 so records cannot be reordered, dropped, cut or extended.</li>
 </ul>
-<p>The passphrase header (D-219):</p>
+<p>The passphrase header:</p>
 <ul>
 <li><code>0x50</code> marks a passphrase file (a key-encrypted file starts with its version byte, <code>2</code>), then
 the passphrase container version <code>1</code> and the KDF id <code>1</code> (Argon2id v1.3);</li>
@@ -591,7 +579,7 @@ fails (reported as a wrong passphrase, or a changed file); a changed marker, ver
 cost is refused by name.</li>
 </ul>
 <h3 id="key-files"><a class="header" href="#key-files">Key files</a></h3>
-<p>Since 0.5.0 (<code>docs/TASKS.md</code> T-256, <code>docs/DECISIONS.md</code> D-212) every key a <code>uacrypt</code> command writes
+<p>Every key a <code>uacrypt</code> command writes
 or reads (<code>keygen</code>, <code>sign-*</code>, <code>box-*</code>, <code>encrypt</code>/<code>decrypt</code>, <code>verify</code>) is one ASCII text line:</p>
 <pre><code>&lt;prefix&gt;:&lt;key as lower-case hex&gt;:&lt;check as lower-case hex&gt;
 </code></pre>
@@ -634,13 +622,34 @@ a secret key, the check value of its public key - compare it with the last field
 file you already shared. Like every keygen, it never overwrites an existing file.</p>
 <p><strong>Raw, uncontained outputs.</strong> <code>kalyna-gcm</code> writes the ciphertext, nonce and tag as separate raw
 files, and <code>kalyna-gmac</code> writes a bare tag. They carry no format version and no nonce binding
-(<code>kalyna-gcm</code>’s tag does not cover the nonce, D-63). For files, use <code>encrypt</code> or <code>box-seal</code>.</p>
+(<code>kalyna-gcm</code>’s tag does not cover the nonce). For files, use <code>encrypt</code> or <code>box-seal</code>.</p>
+<h2 id="upgrading-from-older-versions"><a class="header" href="#upgrading-from-older-versions">Upgrading from older versions</a></h2>
+<p><strong><code>encrypt</code> files from 0.3.x and earlier.</strong> A file the
+prior <code>crypto_secretbox</code>-backed <code>encrypt</code> produced cannot be read by this <code>decrypt</code>, and vice versa.</p>
+<p><strong>0.4.0 changed the <code>encrypt</code>/<code>box-seal</code> file formats (both curves)</strong>. Files written by 0.3.x don’t open with 0.4.0. <code>box-open</code> almost
+always reports them as a different format version; ~1 in 256 happen to start with the current
+version byte and report an authentication failure instead. Decrypt them with the release that
+wrote them, then re-encrypt.</p>
+<p><strong><code>box-seal</code> files from 0.4-0.6</strong> (format 2, one chunk, at 256/512 only). Since 0.8.0 such a file is refused
+as an unsupported version: open it with uacrypt 0.7.x, and re-seal it if you still need it.
+0.6 cannot open 0.7 output.</p>
+<p><strong>Key files from 0.4 or older:</strong> convert them with <code>key-import</code>, see <a href="#key-files">Key files</a>.</p>
+<p><strong>Removed command names.</strong> Up to 0.4, the non-keygen commands had curve twins (<code>sign-pubkey257</code>, <code>sign257</code>, <code>box-pubkey512</code>,
+<code>box-seal512</code>, <code>box-open512</code>). They are gone in 0.5.0; each name now fails as a usage error
+(exit 2) that names the command to use instead. Since 0.8.0 the low-level commands live under <code>uacrypt hazmat</code>. Their old top-level names (<code>uacrypt kalyna-block</code>, …) fail as a usage
+error (exit 2) that names the new form.</p>
+<p><code>kalyna-cmac</code> was removed in 0.7: DSTU 7624:2014 §9’s CMAC is
+not secure against chosen messages (<code>MAC(0-block || Y) = E_K(Y)</code>, so tags can be forged). Running
+it prints that reason; the construction stays in the library as <code>hazmat::kalyna_cmac</code>, for interop
+with the standard’s text only.</p>
+<p>For a raw binary digest file (the 0.4 <code>hash --out</code> output), use
+<code>uacrypt hazmat kupyna-digest --variant 256 --out</code>.</p>
 
                     </main>
 
                     <nav class="nav-wrapper" aria-label="Page navigation">
                         <!-- Mobile navigation buttons -->
-                            <a rel="prev" href="introduction.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                            <a rel="prev" href="getting-started-uk.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                             </a>
 
@@ -654,7 +663,7 @@ files, and <code>kalyna-gmac</code> writes a bare tag. They carry no format vers
             </div>
 
             <nav class="nav-wide-wrapper" aria-label="Page navigation">
-                    <a rel="prev" href="introduction.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                    <a rel="prev" href="getting-started-uk.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                     </a>
 
