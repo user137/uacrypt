@@ -35,10 +35,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-5642a443.js";
+            window.path_to_searchindex_js = "searchindex-04deb106.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-74ebe3b3.js"></script>
+        <script src="toc-beb5549c.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -4899,7 +4899,7 @@ mdBook for the existing <code>docs/*.md</code> corpus, plus a mandatory <code>ca
 encryption) — in the spirit of <strong>libsodium</strong>: hard, safe defaults, hard to misuse, rather than
 OpenSSL’s flexible-but-easy-to-misconfigure API. Ships as a Rust crate (<code>dstu-core</code>), a CLI
 (<code>uacrypt</code>), and bindings for eight languages.</p>
-<!-- uacrypt-version: 0.8.2 -->
+<!-- uacrypt-version: 0.9.0 -->
 <p><strong>Pre-1.0. Not audited. Not a claim of side-channel resistance.</strong> <code>dstu-core</code>/<code>uacrypt</code> are on
 <a href="https://crates.io/crates/dstu-core">crates.io</a>; the Python, Node.js, and Ruby bindings are on
 <a href="https://pypi.org/project/dstu-core/">PyPI</a>/<a href="https://www.npmjs.com/package/dstu-core">npm</a>/
@@ -11522,6 +11522,124 @@ retrospective listed it first. T-323 + T-326 cover the main risk (the uacrypt bi
 from an unchecked rustc; a new rustc’s codegen is checked daily) without a manual bump per Rust
 release. A pin would hold for most jobs (incl. <code>bindings-go</code>‘s Windows <code>rustup default</code>), but not
 for the Ruby/PHP Windows legs’ <code>RUSTUP_TOOLCHAIN</code>, nor the containers in T-323’s gap.</li>
+</ul>
+<h2 id="elliptic-curve-exposure-2026-12-08-owner-requested-after-the-2026-12-05-anthropicopenai-statement"><a class="header" href="#elliptic-curve-exposure-2026-12-08-owner-requested-after-the-2026-12-05-anthropicopenai-statement">Elliptic-curve exposure (2026-12-08, owner-requested after the 2026-12-05 Anthropic/OpenAI statement)</a></h2>
+<p>Trigger: a joint Anthropic/OpenAI statement (2026-12-05) on weaknesses “in the underlying
+mathematics” of some widely used cryptography, reported by the press as elliptic-curve, “a weaker
+version”. No algorithm named. Owner: “4145 is at risk, key exchange must stay within safe
+bounds”; picked items 1-2 now, item 3 as a draft (D-274). Facts and module map:
+<code>docs/SECURITY.md</code> “Elliptic-curve exposure”.</p>
+<ul>
+<li><input disabled="" type="checkbox" checked=""> <strong>T-332</strong> (S) <strong><code>m=163</code> is legacy in <code>uacrypt</code>.</strong> Owner chose “soft + <code>sign-keygen</code> -&gt; 257”:
+<code>sign-keygen</code> makes an <code>m=257</code> key, <code>sign-keygen257</code> stays as its older name, the new
+<code>sign-keygen163</code> makes <code>m=163</code>. <code>sign-keygen163</code>, and <code>sign-pubkey</code>/<code>sign</code>/<code>verify</code> given an
+<code>m=163</code> key, print one warning line to stderr (never stdout, once per run even with
+<code>--iterations</code>). <code>verify</code> still accepts <code>m=163</code>. <code>xtask bench</code> keeps benchmarking <code>m=163</code> via
+<code>sign-keygen163</code>, so <code>docs/PERFORMANCE.md</code>’s DSTU 4145 rows stay comparable. Library, capi and
+bindings unchanged apart from module docs. Tests: <code>smoke_weak_curve_warning.rs</code> (new), older
+tests that meant <code>m=163</code> repointed to <code>sign-keygen163</code>.</li>
+<li><input disabled="" type="checkbox" checked=""> <strong>T-333</strong> (S) <strong><code>docs/SECURITY.md</code> “Elliptic-curve exposure”.</strong> Which modules depend on
+ECDLP and what a break costs each (forgery from then on vs. store-now-decrypt-later), what is
+unaffected, the binary-field note (prime <code>m</code>, GHS), NSA’s 2015 CNSA bar. Module docs of
+<code>crypto_sign</code>/<code>crypto_sign257</code>/<code>crypto_box</code>/<code>384</code>/<code>512</code> state their level and point there; so do
+the matching <code>dstu-core-capi</code> modules (plus <code>dstu_sign_key_generate</code>’s header doc) and the API
+tables of the capi and all 8 binding READMEs (owner: “add”, 2026-12-08).</li>
+<li><input disabled="" type="checkbox"> <strong>T-334</strong> (L, owner decision; (a) done, (b) draft only) <strong>Hybrid post-quantum <code>crypto_box</code>
+and a library-level curve marking.</strong> Two parts, either can go alone:
+<ul>
+<li><strong>(a) Marking curves in the library.</strong> Options: (1) doc-only, as T-333 did - zero ripple, but
+a caller sees it only if they read docs; (2) a <code>SecurityLevel</code> const (<code>Legacy80</code>, <code>Bits128</code>,
+<code>Bits192</code>, <code>Bits256</code>) on every curve-based module, exported through capi and the 8 bindings so
+an application can enforce its own minimum - additive, no break; (3) <code>#[deprecated]</code> on
+<code>crypto_sign</code> (<code>m=163</code>) - a compiler warning for every Rust caller, but the 8 bindings and capi
+need <code>#[allow(deprecated)]</code> and their own deprecation notes (Python <code>DeprecationWarning</code>, .NET
+<code>[Obsolete]</code>, Java <code>@Deprecated</code>, …), so it is 10 small edits; (4) a <code>legacy-curves</code> Cargo
+feature gating <code>crypto_sign</code> out of the default build - a real break for every caller,
+bindings included. Recommended: (2) + (3) together; (4) only once <code>m=163</code> has no known user.</li>
+<li><strong>(b) Hybrid <code>crypto_box</code> (“<code>crypto_box_hybrid</code>” or a v4 format).</strong> The KEM seed becomes
+<code>KDF(ss_9041 || ss_mlkem || kem_ct_9041 || kem_ct_mlkem || recipient_pk_9041 || recipient_pk_mlkem)</code>, so a ciphertext stays secret while either half holds - the X25519MLKEM768
+pattern TLS 1.3 deployed (D-47 criterion 1). PQ half: ML-KEM-768 (FIPS 203), an international
+standard where DSTU has a gap (D-03/D-04), not DSTU 8961/9212 (D-08 untouched). Size: +1184
+bytes public key, +1088 bytes per ciphertext. Open questions before any code: which ML-KEM crate
+(supply-chain vetting, <code>no_std</code>, constant-time record), its oracle (NIST ACVP vectors + a
+second implementation, dual-oracle rule), whether it pairs with E256/1 or E384/1 by default
+(CNSA’s bar is P-384), the KDF input order and domain label, a new key-file kind, and capi plus
+8 bindings (the binding gate). Signatures have no such hybrid here: ML-DSA is a separate,
+bigger decision.</li>
+<li><strong>(a) done 2026-12-09 (options 2 + 3, D-275):</strong> <code>CLASSICAL_SECURITY_BITS</code> (<code>u32</code>: 80/128/128/
+192/256) on <code>crypto_sign</code>/<code>crypto_sign257</code>/<code>crypto_box</code>/<code>crypto_box384</code>/<code>crypto_box512</code>,
+<code>DSTU_*_CLASSICAL_SECURITY_BITS</code> in capi, the same constants in all 8 bindings, checked against
+one shared vector (<code>crates/dstu-core/tests/vectors/classical_security_bits.json</code>, D-124).
+<code>crypto_sign</code>’s three types are <code>#[deprecated]</code>; each binding deprecates its <code>m=163</code> API in its
+own way (Python <code>DeprecationWarning</code>, Node JSDoc <code>@deprecated</code>, Ruby <code>:deprecated</code> warning, PHP
+runtime <code>E_DEPRECATED</code>, Java <code>@Deprecated</code>, .NET <code>[Obsolete]</code>, Go <code>Deprecated:</code>, C++
+<code>[[deprecated]]</code> on the three factories), and every binding tests that an <code>m=257</code>/box user sees
+no warning. Part (b) stays open.</li>
+</ul>
+</li>
+</ul>
+<h2 id="one-api-across-the-bindings-2026-12-09-owner-requested-one-api-with-the-same-behavior"><a class="header" href="#one-api-across-the-bindings-2026-12-09-owner-requested-one-api-with-the-same-behavior">One API across the bindings (2026-12-09, owner-requested: “one API with the same behavior”)</a></h2>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>T-335</strong> (L, D-276, <code>docs/api-spec.md</code>) <strong>Shared API spec and behavior cases for all eight
+bindings.</strong> Owner chose option 1 (spec + shared tests, each language keeps its idiom), renames
+with deprecated aliases for one release, gap fill in this task, verify semantics unchanged,
+stream factories canonical, size constants aligned everywhere.
+<ul>
+<li><input disabled="" type="checkbox" checked=""> Spec: <code>crates/dstu-core/tests/vectors/api/operations.json</code> (80 operations, 51 constants,
+aliases) and <code>behavior.json</code> (101 cases, <code>layer</code> core/binding); <code>tests/api_behavior.rs</code> runs
+the core cases; missing size constants added to the core, capi asserts each <code>DSTU_*</code> macro
+equals its core constant.</li>
+<li><input disabled="" type="checkbox" checked=""> Python, Node.js, Ruby, PHP, Java, .NET, Go, C++: existence, constants, aliases and
+behavior tests; renames with aliases; gaps filled (<code>sign_digest</code>/<code>verify_digest</code>, the public
+push/pull session and stream-file codec); Node.js error codes; READMEs. C++’s new spec test is
+in <code>cargo xtask cpp-tidy</code>/<code>cpp-cppcheck</code>’s source list.</li>
+<li><input disabled="" type="checkbox" checked=""> Docs: <code>docs/api-spec.md</code>, D-276, CHANGELOG, <code>docs/bindings-strategy.md</code> step 6.</li>
+<li><input disabled="" type="checkbox" checked=""> Stream session and codec cases (8, added after the advisor review): they found every
+binding reporting some of those calls in the wrong category, fixed in each (D-276).</li>
+<li><input disabled="" type="checkbox" checked=""> The owner’s check (2026-12-09): each binding’s self-test one-liner and every README
+example, run as documented from the source tree, pass in all eight bindings (80 commands).</li>
+<li><input disabled="" type="checkbox"> Remove the deprecated aliases in the release after the one that ships them.</li>
+<li><input disabled="" type="checkbox" checked=""> Fresh review (2026-12-09, owner delegated, D-277). Fixed from it: three runner gaps
+(Java counted reflection’s own
+<code>IllegalArgumentException</code>, Ruby a wrong-arity <code>ArgumentError</code>, .NET a caught panic’s
+<code>InvalidOperationException</code> as the binding’s error); two <code>docs/api-spec.md</code> errors.</li>
+<li><input disabled="" type="checkbox"> Same input, different category across bindings, where two checks fail at once: .NET, Go
+and C++ check lengths and an empty passphrase before the core, the five Rust-linked bindings
+follow the core’s order (<code>passphrase_open</code> with a malformed header and an empty passphrase;
+an 8191-byte <code>seal_chunk</code> or a 15-byte-tag <code>pull</code> after <code>Final</code>). Both answers are errors; pick
+one order and add spec cases. Also: .NET/Go/C++ word <code>DSTU_ERR_FINALIZED</code> as “already
+consumed a Final chunk”, misleading after a stream-file decryptor’s authentication failure.</li>
+<li><input disabled="" type="checkbox" checked=""> An empty passphrase (<code>passphrase_seal</code>/<code>passphrase_open</code>, the <code>for_passphrase</code> streams) is
+the argument category in .NET, Go and C++ (checked before the core) but the crypto error in
+Python, Node.js, Ruby, PHP and Java (the core’s <code>PassphraseFileError::EmptyPassphrase</code>
+passed through), while <code>docs/api-spec.md</code> names it an argument error. Found by the sibling
+sweep for the codec fix. Fixed 2026-12-09 (owner delegated, D-277): the argument category
+in all eight, two <code>layer: "binding"</code> spec cases.</li>
+</ul>
+</li>
+<li><input disabled="" type="checkbox"> <strong>T-336</strong> (M, owner decision) <strong>Even out the bindings’ static analysis.</strong> Each binding has
+a linter, but the depth differs (inventory 2026-12-09, asked by the owner during T-335): no type
+checker for Python (mypy/pyright) or for Node.js’s <code>index.d.ts</code> (<code>tsc</code>); no <code>javac -Xlint</code> or
+checkstyle for Java; .NET fails the build only on nullable warnings, other analyzer findings
+(CA1708 during T-335) only warn; no <code>staticcheck</code> for Go; C++ compiler warnings are not errors
+(five <code>-Warray-bounds</code> false positives in <code>tests/test_dstu.cpp</code> pass silently); no formatter
+check for PHP. Turning any on may fail on existing code first; order and scope are the owner’s.
+Owner (2026-12-09): “do it now”, choices delegated (D-277). Per language: run in report mode,
+fix what it finds, then gate it in the tool’s config, <code>cargo xtask &lt;binding&gt;</code> and
+<code>bindings-&lt;lang&gt;.yml</code>, and name the command in the binding’s README.
+<ul>
+<li><input disabled="" type="checkbox" checked=""> Python: a <code>.pyi</code> stub for <code>_dstu_core</code> + <code>py.typed</code>, <code>mypy --strict</code>, and
+<code>mypy.stubtest</code> against the built module (names and signatures; types kept by hand).</li>
+<li><input disabled="" type="checkbox" checked=""> Node.js: a consumer-style <code>.ts</code> file over the public API, <code>tsc --noEmit --strict</code>
+(pinned <code>typescript</code> devDependency; reverses D-275’s “no TypeScript compiler”).</li>
+<li><input disabled="" type="checkbox" checked=""> Java: <code>-Xlint:all -Werror</code>; the deliberate <code>m=163</code> uses suppressed at the call site.</li>
+<li><input disabled="" type="checkbox" checked=""> .NET: analyzer warnings are errors at a pinned analysis level, library, tests, examples.</li>
+<li><input disabled="" type="checkbox" checked=""> Go: <code>staticcheck</code> (pinned, run through <code>go run</code>, <code>go.mod</code> untouched).</li>
+<li><input disabled="" type="checkbox" checked=""> C++: <code>-Werror</code>/<code>/WX</code> behind a CMake option that only xtask and CI turn on; the five
+<code>-Warray-bounds</code> false positives fixed in place.</li>
+<li><input disabled="" type="checkbox" checked=""> PHP: <code>php-cs-fixer</code> (pinned phar, no Composer, D-144), check mode in CI.</li>
+</ul>
+</li>
 </ul>
 
                     </main>

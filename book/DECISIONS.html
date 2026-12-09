@@ -35,10 +35,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-5642a443.js";
+            window.path_to_searchindex_js = "searchindex-04deb106.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-74ebe3b3.js"></script>
+        <script src="toc-beb5549c.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -11928,7 +11928,7 @@ transcludes the whole README via `# uacrypt</p>
 encryption) — in the spirit of <strong>libsodium</strong>: hard, safe defaults, hard to misuse, rather than
 OpenSSL’s flexible-but-easy-to-misconfigure API. Ships as a Rust crate (<code>dstu-core</code>), a CLI
 (<code>uacrypt</code>), and bindings for eight languages.</p>
-<!-- uacrypt-version: 0.8.2 -->
+<!-- uacrypt-version: 0.9.0 -->
 <p><strong>Pre-1.0. Not audited. Not a claim of side-channel resistance.</strong> <code>dstu-core</code>/<code>uacrypt</code> are on
 <a href="https://crates.io/crates/dstu-core">crates.io</a>; the Python, Node.js, and Ruby bindings are on
 <a href="https://pypi.org/project/dstu-core/">PyPI</a>/<a href="https://www.npmjs.com/package/dstu-core">npm</a>/
@@ -15452,6 +15452,200 @@ affected functions are Linux/macOS xattr calls. Both lockfiles move to the patch
 <code>scheduled-failure.yml</code> already opens the issue. Cost: no check-run annotation - the job log has the
 report. The weekly run adds <code>--deny unsound --deny yanked</code>, so an informational advisory like this
 one still surfaces, while a push is not blocked by it.</p>
+<h2 id="d-274-m163-becomes-legacy-in-uacrypt-the-elliptic-curve-exposure-is-recorded-not-acted-on-further-2026-12-08"><a class="header" href="#d-274-m163-becomes-legacy-in-uacrypt-the-elliptic-curve-exposure-is-recorded-not-acted-on-further-2026-12-08">D-274: <code>m=163</code> becomes legacy in <code>uacrypt</code>; the elliptic-curve exposure is recorded, not acted on further (2026-12-08)</a></h2>
+<p><strong>Context.</strong> On 2026-12-05 Anthropic and OpenAI said they had found weaknesses “in the underlying
+mathematics” of some widely used cryptography, not an immediate threat, not affecting NIST’s
+post-quantum standards; no algorithm named (anthropic.com/news/joint-statement-cryptography, read
+in full 2026-12-08). Press reports from unnamed sources tie it to “a weaker version” of
+elliptic-curve cryptography. Every asymmetric module here rests on ECDLP (<code>docs/SECURITY.md</code>
+“Elliptic-curve exposure”).</p>
+<p><strong>Decision (owner, from three options).</strong> “Soft + <code>sign-keygen</code> -&gt; 257”: the default signing key
+is <code>m=257</code>, <code>m=163</code> keys need <code>sign-keygen163</code>, and every command that makes or uses one warns on
+stderr. <code>verify</code> keeps accepting <code>m=163</code> without a flag. Rejected: warnings only, keeping
+<code>sign-keygen</code> at <code>m=163</code> (the default would stay the weak curve); the hard option, where <code>verify</code>
+refuses <code>m=163</code> unless given <code>--allow-m163</code> (a new knob, and existing signatures would need it).
+Breaking <code>sign-keygen</code>’s curve is allowed by the owner’s standing compatibility stance.</p>
+<p><strong>Forks decided by implementation (reported to the owner together).</strong> <code>sign-keygen257</code> stays as a
+second name for <code>sign-keygen</code> (scripts written to the old recommendation keep working; two names
+for one thing go against D-47, accepted as a transition aid). <code>sign-pubkey</code> warns too (it reads an
+<code>m=163</code> secret key). <code>key-import --kind sign163-*</code> does not warn (it converts, does not use, a key).
+The library, capi and the 8 binding READMEs get documentation notes only: no <code>#[deprecated]</code>,
+which would ripple into all 8 bindings; that choice is T-334(a) (made the next day, D-275).</p>
+<p><strong>Not settled by citation.</strong> The ~80-bit figure for <code>m=163</code> is the generic Pollard-rho estimate
+(D-185). The GHS note in <code>docs/SECURITY.md</code> (Menezes and Qu, CT-RSA 2001) and the SP 800-186
+note were checked against abstracts, NIST’s announcement and citing papers, not the full texts;
+neither paper is in <code>docs/papers/</code>. The 2015 CNSA facts come from NSA’s FAQ, via a third-party copy.</p>
+<h2 id="d-275-curve-strength-is-a-constant-on-every-curve-based-module-crypto_sign-m163-is-deprecated-in-each-languages-own-way-2026-12-09"><a class="header" href="#d-275-curve-strength-is-a-constant-on-every-curve-based-module-crypto_sign-m163-is-deprecated-in-each-languages-own-way-2026-12-09">D-275: Curve strength is a constant on every curve-based module; <code>crypto_sign</code> (<code>m=163</code>) is deprecated in each language’s own way (2026-12-09)</a></h2>
+<p><strong>Context.</strong> T-334(a): after D-274 the weak curve was marked only in <code>uacrypt</code> and in docs. The
+owner chose options 2 + 3 of T-334(a): expose each module’s security level so an application can
+enforce a minimum, and deprecate <code>crypto_sign</code> (<code>m=163</code>) in the library and every binding.</p>
+<p><strong>Decision.</strong> <code>pub const CLASSICAL_SECURITY_BITS: u32</code> in <code>crypto_sign</code> (80), <code>crypto_sign257</code>
+(128), <code>crypto_box</code> (128), <code>crypto_box384</code> (192), <code>crypto_box512</code> (256);
+<code>DSTU_*_CLASSICAL_SECURITY_BITS</code> in capi; the same five values in every binding under its own
+naming. One shared vector, <code>crates/dstu-core/tests/vectors/classical_security_bits.json</code>, is checked
+by the core test and by every binding’s test (D-124). <code>#[deprecated]</code> sits on
+<code>crypto_sign::{SigningKey, VerifyingKey, Signature}</code>.</p>
+<p><strong>Forks decided by implementation (reported to the owner together).</strong></p>
+<ul>
+<li>An integer, not the <code>SecurityLevel</code> enum T-334 sketched: it crosses every FFI as a plain
+constant, and an application checks <code>&gt;= N</code> with one comparison. Named <code>CLASSICAL_</code> so nobody
+reads it as a post-quantum level; the figure is the generic Pollard-rho estimate (D-185).</li>
+<li>The types are deprecated, not the module, so <code>crypto_sign::CLASSICAL_SECURITY_BITS</code> stays
+warning-free. No <code>since</code>: the next version is not decided, and the bindings version separately.
+Every deliberate internal user (<code>uacrypt</code>, capi, binding glue, tests, the fuzz target) has a
+scoped <code>#[allow(deprecated)]</code> with its reason; clippy <code>-D warnings</code> proves none is missed.</li>
+<li>capi: no C deprecation attribute. cbindgen would need compiler-specific macros, so the header
+carries a doc note on <code>dstu_sign_key_generate</code> instead.</li>
+<li>Per binding. Python: wrappers in <code>__init__.py</code> emit <code>DeprecationWarning</code> pointing at the caller.
+Node.js: JSDoc <code>@deprecated</code> in the generated typings, no runtime warning (the TypeScript and
+editor convention). Ruby: a prepended module warns in the <code>:deprecated</code> category, silent unless
+the program enables it (Ruby’s own convention). PHP: ext-php-rs 0.16.3’s <code>FunctionBuilder</code> has no
+way to set <code>ZEND_ACC_DEPRECATED</code>, so each function raises <code>E_DEPRECATED</code> itself through
+<code>php_error</code>, as PHP’s own deprecated functions do, and the phpstan stub carries <code>@deprecated</code>.
+Java: <code>@Deprecated</code> on <code>Sign</code>. .NET: <code>[Obsolete]</code> on <code>SigningKey</code>/<code>VerifyingKey</code>. Go: a
+<code>Deprecated:</code> paragraph on both types and their three constructors.</li>
+<li>C++: <code>[[deprecated]]</code> on the three entry points (<code>SigningKey::Generate</code>/<code>FromBytes</code>,
+<code>VerifyingKey::FromBytes</code>), not on the classes. <code>SigningKey::Verifying()</code> returns a
+<code>VerifyingKey</code>, so deprecated classes would make the public header warn every includer unless it
+silenced itself with compiler-specific pragmas. No <code>m=163</code> key can be had without one of the three.
+CMake checks both directions: a source using only <code>m=257</code> and box is built with deprecation
+warnings as errors, and a ctest builds a source calling <code>SigningKey::Generate</code> and passes only if
+the compiler prints the deprecation message.</li>
+<li>The “no warning for an <code>m=257</code>/box caller” invariant is tested by calling those APIs under a
+warnings-as-errors setting in Python, Ruby, PHP and C++; in Node.js, Java, .NET and Go, where
+the marking is compile-time or documentation-only, the tests check that only the <code>m=163</code>
+declarations carry it.</li>
+<li>PHP: when the caller’s error handler turns <code>E_DEPRECATED</code> into an exception, the function
+returns before doing any work, so only that exception surfaces.</li>
+<li>Java breaks the “types, not the module” rule: its constants live on the classes, so reading
+<code>Sign.CLASSICAL_SECURITY_BITS</code> names the deprecated <code>Sign</code> class and javac warns. Accepted for
+now; moving every constant to one class would change the shape the other four classes follow.</li>
+<li>Node.js had no TypeScript entry: <code>package.json</code> named no <code>types</code> and <code>js/index.js</code> had no
+<code>.d.ts</code> beside it, so TypeScript users got no typings, the <code>@deprecated</code> tags included (a gap
+older than this decision). Fixed: <code>js/index.d.ts</code> re-exports the napi-generated typings and
+declares the stream classes; a structural test keeps it in step, since no TypeScript compiler
+is a dependency of the package.</li>
+</ul>
+<h2 id="d-276-one-api-across-the-eight-bindings-a-machine-readable-spec-and-shared-behavior-cases-2026-12-09"><a class="header" href="#d-276-one-api-across-the-eight-bindings-a-machine-readable-spec-and-shared-behavior-cases-2026-12-09">D-276: One API across the eight bindings: a machine-readable spec and shared behavior cases (2026-12-09)</a></h2>
+<p><strong>Context.</strong> The owner: “standardize the bindings, they differ; one API with the same behavior”,
+then chose option 1 of three (T-335): one machine-readable specification plus shared behavior
+tests, each language keeping its own idiom and shape. An inventory found name drift (self-test,
+one-shot hash, stream class names), surface gaps (<code>sign_digest</code>/<code>verify_digest</code> only in .NET, Go
+and C++; the stream-file codec public only in Node.js and Ruby; the push/pull session not public
+in .NET, Go and C++), size constants under different names or missing, and Node.js throwing one
+plain <code>Error</code> for every failure. Owner decisions (2026-12-09): rename with deprecated aliases for
+one release; fill the gaps in this task; leave verify semantics alone (<code>auth</code> verify throws,
+<code>sign</code> verify returns a boolean); stream factories are the canonical entry; align the size
+constants in all bindings.</p>
+<p><strong>Decision.</strong> <code>crates/dstu-core/tests/vectors/api/operations.json</code> (80 operations, 51 constants,
+the deprecated aliases per binding) and <code>behavior.json</code> (101 cases) are the single source; each
+binding’s own suite checks every name, constant, alias and case against them, and
+<code>crates/dstu-core/tests/api_behavior.rs</code> runs the <code>layer: "core"</code> cases against the library.
+Names are data, one explicit entry per binding, not derived by a casing rule: the two shapes
+(functions over bytes; key objects in .NET, Go, C++) and the stream-interface idioms differ too
+much for a rule. Three error categories, <code>argument</code>, <code>crypto</code>, <code>state</code>, each with one concrete
+class per binding (<code>docs/api-spec.md</code>). Rules and the per-binding error table: <code>docs/api-spec.md</code>.
+The spec is not an oracle: it checks outcomes and categories, never output bytes.</p>
+<p><strong>Forks decided by implementation (reported to the owner together).</strong></p>
+<ul>
+<li>Stream factories are canonical (<code>SecretStreamEncryptor.for_box</code> and the language’s casing); the
+per-source classes (<code>BoxEncryptor</code>, Ruby’s <code>BoxWriter</code>, PHP’s <code>DstuCoreSecretStreamWriter</code>, …)
+are deprecated aliases. Ruby’s per-source classes became <code>private_constant</code>, and its factories
+take a block (the writer completes on success; the reader returns the block’s value).</li>
+<li>The one-shot hash is <code>generichash.hash256</code>/<code>hash512</code> (<code>generichash_hash256</code>,
+<code>GenericHash256</code>, …), the core’s module name; <code>kupyna256</code>/<code>kupyna512</code> are aliases.</li>
+<li>Node.js: errors carry <code>code</code> <code>ERR_DSTU_ARGUMENT</code>/<code>ERR_DSTU_CRYPTO</code>/<code>ERR_DSTU_STATE</code> on a plain
+<code>Error</code>, typed in <code>index.d.ts</code>, rather than an exported <code>DstuError</code> class: Node’s own convention
+(<code>err.code</code>, as on <code>fs</code> and <code>crypto</code> errors).</li>
+<li>The <code>state</code> category maps to the binding’s argument error unless the language has a state
+exception (Java <code>IllegalStateException</code>, .NET <code>InvalidOperationException</code>) or codes (Node.js).
+Consequences: the PHP hasher now throws <code>ValueError</code> after <code>finalize</code> (was
+<code>DstuCoreException</code>); Go and C++ report a secretstream state used after its <code>Final</code> chunk as
+<code>ArgumentError</code> (was <code>CryptoError</code>) - it is misuse, not bad data.</li>
+<li>Java keeps <code>finish</code> for the hasher: <code>finalize</code> is <code>Object.finalize</code>.</li>
+<li>Java and .NET rename <code>Selftest</code> to <code>SelfTest</code> with no alias. Java: <code>Selftest.java</code> and
+<code>SelfTest.java</code> are one file on a case-insensitive file system. .NET: two type names differing
+only by case break case-insensitive .NET languages and trip analyzer CA1708. The other six keep
+their old self-test name as an alias where it differed.</li>
+<li>Ruby predicates use <code>?</code>: <code>finalized?</code>, not <code>is_finalized</code>. Python exposes <code>header</code> and
+<code>is_finalized</code> as properties.</li>
+<li>Size constants got one canonical name per value; the core gained the missing ones as module
+constants (<code>crypto_auth::KEY_BYTES</code>, <code>crypto_box::SECRET_KEY_BYTES</code>, …), and
+<code>dstu-core-capi</code> asserts at compile time that each <code>DSTU_*</code> macro equals its core constant. Old
+names stay as aliases (Python <code>PWHASH_SALTBYTES</code>, Ruby <code>SECRETSTREAM_AUTH_TAG_BYTES</code>, PHP
+<code>DSTU_CORE_PWHASH_SALTBYTES</code> as a deprecated constant).</li>
+<li>PHP: the old class names load through an autoloader that raises <code>E_USER_DEPRECATED</code>; the old
+constant is registered with <code>CONST_DEPRECATED</code>.</li>
+<li>Cases carry <code>layer: "core"</code> or <code>"binding"</code>: argument checks a binding performs before calling
+the core (a wrong-length key the core’s types already refuse) cannot run against the core.</li>
+<li>Java’s public codec classes hold the JNI symbols (<code>SecretStreamFile{Encryptor,Decryptor}_native*</code>);
+the stream classes drive them, as in every binding.</li>
+<li>.NET, Go and C++ run the cases through a table of operation id to call, keys built from bytes
+per step. C++ reads the spec files with a small JSON reader in the test itself: C++17 has none
+in its standard library and the binding takes no test dependency (D-158 point 4).</li>
+<li>The chunk session and the stream-file codec report the spec’s categories, not one class for
+every core error: a wrong-length argument (an auth tag that is not 16 bytes, a <code>feed</code> of other
+than <code>next_len</code> bytes) is <code>argument</code>, a call after the <code>Final</code> chunk or after an error (and the
+unreachable counter exhaustion, as capi already grouped it) is <code>state</code>, everything else
+<code>crypto</code>. Before, Python, Node.js, Ruby, PHP and Java raised their crypto error for all of
+them; .NET, Go and C++ reported a wrong-length <code>feed</code> as an internal error and a second
+<code>finish</code> by the codec’s first error message. Eight <code>layer: "binding"</code> cases pin this. The
+T-238 test (an 8-byte prefix of a real tag) still fails closed, now as an argument error.</li>
+<li>C++ <code>SigningKey::VerifyingKey()</code> returns a type of the same name, so inside the class the
+return type is written <code>::dstu::VerifyingKey</code>. The rename check is a ctest that compiles the old
+names with deprecation warnings as errors and passes only on the rename message.</li>
+</ul>
+<h2 id="d-277-t-335s-open-questions-and-t-336s-tools-decided-on-the-owners-delegation-2026-12-09"><a class="header" href="#d-277-t-335s-open-questions-and-t-336s-tools-decided-on-the-owners-delegation-2026-12-09">D-277: T-335’s open questions and T-336’s tools, decided on the owner’s delegation (2026-12-09)</a></h2>
+<p><strong>Context.</strong> After T-335 the owner was asked four questions and whether to even out the bindings’
+static analysis (T-336); the answer: “the decisions are yours, based on our niche and goals; do
+336 now if possible”. Ranking used, as for every delegated fork: the project’s own rules, then
+safety, then what the language’s users expect.</p>
+<p><strong>Decision.</strong></p>
+<ul>
+<li>An empty passphrase is the <code>argument</code> category in every binding. <code>docs/api-spec.md</code> already
+named it so and .NET, Go and C++ checked it before the core; Python, Node.js, Ruby, PHP and
+Java now map the core’s <code>PassphraseFileError::EmptyPassphrase</code> the same way. Two
+<code>layer: "binding"</code> cases pin it.</li>
+<li>Java and .NET keep <code>SelfTest</code> with no <code>Selftest</code> alias, against the one-release alias rule:
+two names differing only by case cannot coexist there (one file on a case-insensitive file
+system; CA1708 and case-insensitive .NET languages). The project is young and little used, so
+breaking the old name costs little (the owner, 2026-10-23).</li>
+<li>Each binding’s README describes the code beside it, not the last release: PyPI shows the README
+of the release it serves, so <code>dstu_core.self_test()</code> on GitHub and <code>selftest()</code> on PyPI 0.5.3
+each match what their reader installs.</li>
+<li>A truncated secretstream auth tag (T-238) stays rejected, now as the <code>argument</code> error: the tag
+has one fixed length, like a key. It fails closed as before; only the exception class changed.</li>
+<li>The fresh read-only review of T-335 counts as approved by the same delegation.</li>
+<li>T-336, one gate per binding, each run in report mode first and its findings fixed, then made
+required in the tool’s config, <code>cargo xtask &lt;binding&gt;</code> and the binding’s workflow. Every tool
+is pinned to a release at least seven days old whose repository links back to it:
+<ul>
+<li>Python: a <code>.pyi</code> stub for the compiled module plus <code>py.typed</code>, <code>mypy --strict</code> over the
+package and tests (mypy 2.4.1), and <code>mypy.stubtest</code>, which fails when the stub and the built
+module disagree on names, parameters, defaults, <code>__all__</code> or <code>@final</code>. It cannot see a compiled
+function’s types, so those are kept by hand, like PHP’s PHPStan stub. Before it, mypy saw the
+module as <code>Any</code>.</li>
+<li>Java’s spec runner meets one misuse case only through its types: “pwhash: unknown strength”
+passes an index no <code>Strength</code> constant has, so no call happens. The runner counts that
+(<code>ForeclosedByType</code>) as the argument outcome, and counts no other exception it raises itself.</li>
+<li>Node.js: <code>typescript</code> 7.0.2 and <code>@types/node</code> 18 (the <code>engines</code> floor) as exact-pinned dev
+dependencies, which reverses D-275’s “no TypeScript compiler”. <code>tsc --strict</code> checks
+<code>typecheck/consumer.ts</code>, code written as a user would call the API: checking only the
+<code>.d.ts</code> would prove it consistent with itself, not with use. Part of <code>npm run lint</code>.</li>
+<li>Java: <code>-Xlint:all,-options -Werror</code> for main and test sources; <code>-options</code> only drops the
+newer JDKs’ note that <code>release 8</code> is old. Deliberate <code>m=163</code> use is already suppressed at the
+call site, so no finding.</li>
+<li>.NET: <code>TreatWarningsAsErrors</code> in <code>Directory.Build.props</code> for the library, tests and examples,
+with <code>AnalysisLevel</code> pinned to <code>8.0-recommended</code> instead of <code>latest-recommended</code>, so a new SDK
+cannot fail the build by itself. The examples are now built in xtask and CI.</li>
+<li>Go: staticcheck v0.8.2 (2026.2.2) through <code>go run ...@v0.8.2</code>, leaving <code>go.mod</code> untouched.</li>
+<li>C++: <code>-Werror</code>/<code>/WX</code> behind the CMake option <code>DSTU_CORE_CPP_WARNINGS_AS_ERRORS</code>, OFF by
+default and ON in <code>cargo xtask cpp</code>, so it never reaches a consumer’s build.</li>
+<li>PHP: PHP CS Fixer v3.95.31 with <code>@PER-CS</code>, a phar like PHPUnit and PHPStan (no Composer,
+D-144); CI checks the download’s sha256. v3.95.33 was under seven days old.</li>
+</ul>
+</li>
+</ul>
 
                     </main>
 

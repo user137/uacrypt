@@ -35,10 +35,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-5642a443.js";
+            window.path_to_searchindex_js = "searchindex-04deb106.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-74ebe3b3.js"></script>
+        <script src="toc-beb5549c.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -2138,7 +2138,7 @@ larger raw number and a real reason (not just caution) to have skipped the cheap
 alternative.</p>
 <p><strong>Reproducing</strong>: <code>openssl speed -elapsed -seconds 3 ecdsab163</code> / <code>ecdsap256</code> (no legacy provider or
 <code>ia32cap</code> tricks needed - both curves are in the default provider on this build). <code>uacrypt</code> side:
-<code>sign-keygen --out signing.key</code>, <code>sign-pubkey --key signing.key --out verifying.key</code>, a tiny
+<code>sign-keygen163 --out signing.key</code> (<code>sign-keygen</code> before T-332), <code>sign-pubkey --key signing.key --out verifying.key</code>, a tiny
 (few-byte) <code>--in</code> file, then <code>sign --key signing.key --in msg.bin --out msg.sig --iterations 5000</code>
 and <code>verify --key verifying.key --in msg.bin --sig msg.sig --iterations 2000</code>. T-196’s own spike:
 <code>cargo test --release --lib dstu4145::gf2m163::clmul_spike::isolated_timing_clmul_vs_software_multiply -- --ignored --nocapture</code>
@@ -2270,7 +2270,7 @@ iteration came fully off the table, not just partially - a large end-to-end win 
 surprising one.</p>
 <p><strong>Reproducing</strong>: <code>cargo build --release -p uacrypt</code>, then (100 MiB payload, <code>openssl rand -out payload.bin 104857600</code>): <code>kalyna-gcm encrypt/decrypt --variant 256-256 --key ... --nonce ... --in payload.bin --out ... --tag ... --iterations 5</code> (same as the T-195 table’s own command);
 <code>kalyna-xts encrypt --variant 256-256 --key ... --tweak ... --in payload.bin --out ... --iterations 5</code> for the ceiling row (32-byte tweak, not 16 - <code>l(p)</code>-sized key material, distinct from GCM’s
-nonce); <code>sign-keygen</code>/<code>sign-pubkey</code>/<code>sign --iterations 5000</code>/<code>verify --iterations 5000</code> as T-153’s
+nonce); <code>sign-keygen163</code>/<code>sign-pubkey</code>/<code>sign --iterations 5000</code>/<code>verify --iterations 5000</code> as T-153’s
 table. Correctness spot-checked before timing (<code>cmp</code> on the GCM round trip) on every run.</p>
 <h3 id="verify-classic-vs-fast-path-opss--higher-is-better--t-151d-108"><a class="header" href="#verify-classic-vs-fast-path-opss--higher-is-better--t-151d-108"><code>verify</code>: classic vs. fast path (ops/s — higher is better) — T-151/D-108</a></h3>
 <p><strong>The <code>verify/s</code> numbers below predate T-245b (2026-09-23).</strong> Since T-245b, <code>m=163</code> <code>verify</code> also
@@ -2310,7 +2310,7 @@ slower there) from the <code>verify</code> side alone by roughly half - <code>si
 so the <code>sign/s</code> numbers in the table above still reflect the classic (only) implementation.</p>
 <p><strong>Reproducing</strong>: build once with <code>cargo build --release -p uacrypt</code> (default profile) and once
 with <code>cargo build --release -p uacrypt --features dstu-core/small-tables</code>, running each binary’s
-<code>verify --key ... --in ... --sig ... --iterations 5000</code> in turn (same <code>sign-keygen</code>/<code>sign-pubkey</code>/
+<code>verify --key ... --in ... --sig ... --iterations 5000</code> in turn (same <code>sign-keygen163</code>/<code>sign-pubkey</code>/
 <code>sign</code> setup as the table above - <code>sign</code>’s own output is unaffected by either feature, so one
 signature/key pair works for both <code>verify</code> runs).</p>
 <h3 id="gf2163-field-arithmetic-bit-interleave-square--itoh-tsujii-invert--t-153d-109"><a class="header" href="#gf2163-field-arithmetic-bit-interleave-square--itoh-tsujii-invert--t-153d-109">GF(2^163) field arithmetic: bit-interleave <code>square</code> + Itoh-Tsujii <code>invert</code> — T-153/D-109</a></h3>

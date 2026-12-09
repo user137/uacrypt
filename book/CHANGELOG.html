@@ -35,10 +35,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-5642a443.js";
+            window.path_to_searchindex_js = "searchindex-04deb106.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-74ebe3b3.js"></script>
+        <script src="toc-beb5549c.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -184,7 +184,59 @@
 <p>All notable changes to this project are documented in this file. Format follows
 <a href="https://keepachangelog.com/en/1.1.0/">Keep a Changelog</a>.</p>
 <h2 id="unreleased"><a class="header" href="#unreleased">[Unreleased]</a></h2>
+<h2 id="090---2026-12-09"><a class="header" href="#090---2026-12-09">[0.9.0] - 2026-12-09</a></h2>
 <ul>
+<li>The Python, Node.js and Ruby packages are 0.6.0, built on <code>dstu-core</code> 0.9.0.</li>
+</ul>
+<h3 id="added"><a class="header" href="#added">Added</a></h3>
+<ul>
+<li><strong>Every curve-based module states its classical security level</strong> (T-334, <code>docs/DECISIONS.md</code>
+D-275): <code>CLASSICAL_SECURITY_BITS</code> in <code>crypto_sign</code> (80), <code>crypto_sign257</code> (128), <code>crypto_box</code>
+(128), <code>crypto_box384</code> (192) and <code>crypto_box512</code> (256), <code>DSTU_*_CLASSICAL_SECURITY_BITS</code> in the C
+ABI, and the same constants in all eight bindings, so an application can refuse anything below
+its own minimum.</li>
+<li><strong>One API across the eight bindings</strong> (T-335, <code>docs/api-spec.md</code>, D-276): a shared spec
+(<code>crates/dstu-core/tests/vectors/api/</code>) lists every operation and size constant with its name in
+each binding, plus 111 behavior cases every binding’s tests run. To meet it, the bindings that
+lacked them gained <code>sign_digest</code>/<code>verify_digest</code> for both curves, the public chunk session
+(<code>SecretStreamPushState</code>/<code>SecretStreamPullState</code>) and the public stream-file codec
+(<code>SecretStreamFileEncryptor</code>/<code>SecretStreamFileDecryptor</code>), and every size constant under one
+name. Node.js errors now carry a <code>code</code>: <code>ERR_DSTU_ARGUMENT</code>, <code>ERR_DSTU_CRYPTO</code> or
+<code>ERR_DSTU_STATE</code>.</li>
+<li><strong>The Python package ships type hints</strong> (T-336): <code>py.typed</code> and a stub for the compiled module,
+whose names and signatures <code>mypy.stubtest</code> checks against it, so <code>mypy</code>/<code>pyright</code> see real
+signatures instead of <code>Any</code>.</li>
+</ul>
+<h3 id="deprecated"><a class="header" href="#deprecated">Deprecated</a></h3>
+<ul>
+<li><strong><code>crypto_sign</code> (DSTU 4145 <code>m=163</code>, about 80-bit security)</strong> in the library and every binding:
+Rust <code>#[deprecated]</code>, Python <code>DeprecationWarning</code>, Node.js <code>@deprecated</code> typings, Ruby
+<code>:deprecated</code> warnings, PHP <code>E_DEPRECATED</code>, Java <code>@Deprecated</code>, .NET <code>[Obsolete]</code>, Go
+<code>Deprecated:</code>, C++ <code>[[deprecated]]</code>. It keeps working; use <code>crypto_sign257</code> for new keys.</li>
+<li><strong>Binding names the API spec replaced</strong> (T-335), removed in the next release: the one-shot
+hash <code>kupyna256</code>/<code>kupyna512</code> (now <code>generichash_hash256</code>/<code>512</code> in each language’s casing), the
+per-source stream classes (<code>BoxEncryptor</code>, Ruby’s <code>BoxWriter</code>, PHP’s
+<code>DstuCoreSecretStreamWriter</code>, …; now <code>SecretStreamEncryptor.for_box</code> and siblings), Python’s
+<code>selftest</code>, Go’s <code>Selftest</code>, C++’s <code>Selftest</code>, <code>Public</code> and <code>Verifying</code>, and a few old constant
+names (<code>PWHASH_SALTBYTES</code>, …). The full list is <code>deprecated_aliases</code> in
+<code>crates/dstu-core/tests/vectors/api/operations.json</code>.</li>
+</ul>
+<h3 id="fixed"><a class="header" href="#fixed">Fixed</a></h3>
+<ul>
+<li><strong>Node.js: TypeScript sees the package’s types.</strong> <code>package.json</code> named no typings file, so
+TypeScript found none; <code>js/index.d.ts</code> now covers every export, the stream classes included.</li>
+</ul>
+<h3 id="changed"><a class="header" href="#changed">Changed</a></h3>
+<ul>
+<li><strong>Bindings: a few errors changed class</strong> (T-335, D-276). A secretstream state used after its
+<code>Final</code> chunk is now an <code>ArgumentError</code> in Go and C++ (was <code>CryptoError</code>); PHP’s hasher used
+after <code>finalize</code> throws <code>ValueError</code> (was <code>DstuCoreException</code>). Java and .NET renamed <code>Selftest</code>
+to <code>SelfTest</code> with no old name kept: names differing only by case cannot coexist there.
+The chunk session and the stream-file codec now report a wrong-length argument (an auth tag
+that is not 16 bytes, a <code>feed</code> of other than <code>next_len</code> bytes) as the argument error and a call
+after the <code>Final</code> chunk as the state error in every binding; before, the five Rust-linked
+bindings raised their crypto error for both. An empty passphrase is the argument error in every
+binding too (it was the crypto error in Python, Node.js, Ruby, PHP and Java).</li>
 <li>Docs: a step-by-step guide for non-programmers, in English and Ukrainian
 (<code>docs/getting-started.md</code>, <code>docs/getting-started-uk.md</code>), linked first from the README.
 <code>docs/CLI.md</code> gains an “Installing” section, puts the everyday commands first and moves version
@@ -192,6 +244,14 @@ history to “Upgrading from older versions”. The crates.io, PyPI, npm and Rub
 all five standards, the supported platforms and the current API (the npm example now uses
 <code>require('dstu-core')</code>).</li>
 <li><code>uacrypt --help</code> and <code>uacrypt man</code> name all five standards.</li>
+<li><strong>Breaking - <code>uacrypt sign-keygen</code> makes an <code>m=257</code> key</strong> (T-332, <code>docs/DECISIONS.md</code> D-274). The
+<code>m=163</code> curve gives only about 80-bit security: it moves to <code>sign-keygen163</code>, and generating an
+<code>m=163</code> key, or signing, verifying or deriving a verifying key with one, prints a warning to
+stderr (<code>key-import</code> stays silent). Existing <code>m=163</code> keys and
+signatures keep working. <code>sign-keygen257</code> still works, as another name for <code>sign-keygen</code>.</li>
+<li>Docs: <code>docs/SECURITY.md</code> “Elliptic-curve exposure” lists which modules rest on elliptic curves
+and what a break would cost each (T-333). The library, C ABI and binding docs mark <code>crypto_sign</code>
+(<code>m=163</code>) as legacy and point there.</li>
 </ul>
 <h2 id="082---2026-11-25"><a class="header" href="#082---2026-11-25">[0.8.2] - 2026-11-25</a></h2>
 <ul>
@@ -205,7 +265,7 @@ published only its platform packages, not <code>dstu-core</code> itself, which s
 <li>The Python, Node.js and Ruby packages are 0.5.2, built on <code>dstu-core</code> 0.8.1. No API change; the
 Node.js and Ruby packages now actually load (below).</li>
 </ul>
-<h3 id="fixed"><a class="header" href="#fixed">Fixed</a></h3>
+<h3 id="fixed-1"><a class="header" href="#fixed-1">Fixed</a></h3>
 <ul>
 <li><strong>Go binding on Windows links with Rust 1.100</strong> (<code>docs/DECISIONS.md</code> D-266): the cgo link line
 adds <code>-lsynchronization</code>, needed by the Rust standard library’s <code>WaitOnAddress</code> on
@@ -222,14 +282,14 @@ now packs, installs and loads the exact tarballs on each OS before publishing th
 the Windows addon in the root package, so Windows works without the npm-blocked platform package.</li>
 </ul>
 <h2 id="080---2026-10-24"><a class="header" href="#080---2026-10-24">[0.8.0] - 2026-10-24</a></h2>
-<h3 id="added"><a class="header" href="#added">Added</a></h3>
+<h3 id="added-1"><a class="header" href="#added-1">Added</a></h3>
 <ul>
 <li><strong><code>uacrypt completions bash|zsh|fish|powershell</code> and <code>uacrypt man</code></strong> (T-264,
 <code>docs/DECISIONS.md</code> D-257): a tab-completion script for each shell and the <code>uacrypt(1)</code> manual
 page, both generated from the table the argument parser uses, so they offer exactly the flags
 each command accepts. See <code>docs/CLI.md</code> “Shell completions and the man page”.</li>
 </ul>
-<h3 id="changed"><a class="header" href="#changed">Changed</a></h3>
+<h3 id="changed-1"><a class="header" href="#changed-1">Changed</a></h3>
 <ul>
 <li><strong>Breaking - the low-level commands moved under <code>uacrypt hazmat</code></strong> (T-317, <code>docs/DECISIONS.md</code>
 D-264): <code>kalyna-block</code>, <code>kalyna-ccm</code>, <code>kalyna-gcm</code>, <code>kalyna-gmac</code>, <code>kalyna-kw</code>, <code>kalyna-xts</code>,
@@ -249,7 +309,7 @@ both <code>LEGACY_FORMAT_VERSION</code> constants are gone, and <code>uacrypt bo
 as an unsupported version, like every other <code>open</code> already did. To keep such data, open it
 with uacrypt 0.7.x (<code>box-open</code>) or dstu-core 0.7.x (<code>open_v2_legacy</code>) and seal it again.</li>
 </ul>
-<h3 id="fixed-1"><a class="header" href="#fixed-1">Fixed</a></h3>
+<h3 id="fixed-2"><a class="header" href="#fixed-2">Fixed</a></h3>
 <ul>
 <li><strong><code>dstu-core</code> <code>small-tables</code>: no secret-dependent branch in the <code>GF(2^8)</code> multiply</strong> (T-312,
 <code>docs/DECISIONS.md</code> D-259): <code>gf_mul</code>, which every Kalyna/Kupyna round and Strumok’s <code>T</code> call in that profile,
@@ -274,7 +334,7 @@ stream failed”; both already failed closed.</li>
 D-263), retiring the “not transcription-verified in full” caveat.</li>
 </ul>
 <h2 id="070---2026-10-23"><a class="header" href="#070---2026-10-23">[0.7.0] - 2026-10-23</a></h2>
-<h3 id="added-1"><a class="header" href="#added-1">Added</a></h3>
+<h3 id="added-2"><a class="header" href="#added-2">Added</a></h3>
 <ul>
 <li><strong><code>dstu-core</code>: Kupyna-384</strong> (T-254, <code>docs/DECISIONS.md</code> D-242): <code>hazmat::kupyna::Kupyna384</code> and
 <code>Kupyna384Hasher</code>, checked against DSTU 7564 annex Б and Bouncy Castle. <code>hazmat</code> only:
@@ -319,7 +379,7 @@ empty passphrase is refused.</li>
 <code>NewBoxEncryptWriter</code>/<code>NewPassphraseDecryptReader</code>), tested against shared vectors and
 <code>uacrypt</code> in both directions.</li>
 </ul>
-<h3 id="changed-1"><a class="header" href="#changed-1">Changed</a></h3>
+<h3 id="changed-2"><a class="header" href="#changed-2">Changed</a></h3>
 <ul>
 <li>
 <p><strong>Breaking: <code>uacrypt kalyna-cmac</code> removed</strong> (T-298, <code>docs/DECISIONS.md</code> D-247): DSTU 7624 §9’s
@@ -361,7 +421,7 @@ public key once, when it is built, instead of on every <code>open</code>; <code>
 <code>uacrypt.exe</code> no longer needs the Visual C++ redistributable (<code>VCRUNTIME140.dll</code>).</p>
 </li>
 </ul>
-<h3 id="fixed-2"><a class="header" href="#fixed-2">Fixed</a></h3>
+<h3 id="fixed-3"><a class="header" href="#fixed-3">Fixed</a></h3>
 <p>Security advisory GHSA-6x5f-x3rf-6r48 covers T-298, T-299, T-300, T-301 and T-303 below.</p>
 <ul>
 <li><strong><code>dstu-core</code>: DSTU 4145 verifying keys with a coordinate &gt;= 2^m are refused</strong> (T-299,
@@ -389,7 +449,7 @@ without being read.</li>
 dependency of <code>ext-php-rs</code>).</li>
 </ul>
 <h2 id="060---2026-10-11"><a class="header" href="#060---2026-10-11">[0.6.0] - 2026-10-11</a></h2>
-<h3 id="added-2"><a class="header" href="#added-2">Added</a></h3>
+<h3 id="added-3"><a class="header" href="#added-3">Added</a></h3>
 <ul>
 <li><strong><code>dstu-core</code>: one stream-file codec</strong>, <code>crypto_secretstream::FileEncryptor</code>/<code>FileDecryptor</code>
 (T-284, <code>docs/DECISIONS.md</code> D-235): the <code>uacrypt encrypt</code> file format (D-208) implemented once,
@@ -401,7 +461,7 @@ of input. New constants <code>CHUNK_BYTES</code>, <code>FILE_PREFIX_BYTES</code>
 <code>DSTU_ERR_BAD_CHUNK_LENGTH</code> (16), <code>DSTU_ERR_TRAILING_DATA</code> (17).</li>
 <li>New fuzz target <code>crypto_secretstream_file</code>.</li>
 </ul>
-<h3 id="changed-2"><a class="header" href="#changed-2">Changed</a></h3>
+<h3 id="changed-3"><a class="header" href="#changed-3">Changed</a></h3>
 <ul>
 <li><code>uacrypt</code> and all 8 language bindings read and write stream files through the codec. Their
 error messages for a malformed file are now the core’s, the same in every language.</li>
@@ -412,7 +472,7 @@ extra bytes.</li>
 forwards, and <code>close()</code> closes the sink (<code>SecretStreamDecryptor.close()</code> closes its source), as
 <code>java.io</code> filter streams do. <code>close()</code> still never writes the <code>Final</code> chunk.</li>
 </ul>
-<h3 id="fixed-3"><a class="header" href="#fixed-3">Fixed</a></h3>
+<h3 id="fixed-4"><a class="header" href="#fixed-4">Fixed</a></h3>
 <ul>
 <li><strong>C ABI: overlapping input and output buffers are refused</strong> (T-244, D-236): a function returning
 <code>DstuStatus</code> gives <code>DSTU_ERR_INVALID_ARGUMENT</code>, a <code>void</code> one writes nothing. In-place calls were
@@ -527,7 +587,7 @@ or a byte counter for stdin once 64 MiB have been read - only when stderr is a t
 10 redraws a second, erased before the result or error is printed. No flag, no new dependency;
 with stderr redirected or piped nothing changes.</li>
 </ul>
-<h3 id="added-3"><a class="header" href="#added-3">Added</a></h3>
+<h3 id="added-4"><a class="header" href="#added-4">Added</a></h3>
 <ul>
 <li><strong>Passphrase encryption</strong> (T-262, <code>docs/DECISIONS.md</code> D-219), like <code>age -p</code>:
 <code>encrypt --passphrase</code> asks twice on the terminal without echo, <code>encrypt --passphrase-file &lt;path&gt;</code> reads the first line of a file (for scripts); <code>decrypt</code> recognises a passphrase file by
@@ -659,7 +719,7 @@ scalar multiplication.</li>
 so it is unreachable in practice. The new <code>SecretstreamError::CounterExhausted</code> variant is
 <code>DSTU_ERR_FINALIZED</code> in the C ABI (T-245a).</li>
 </ul>
-<h3 id="added-4"><a class="header" href="#added-4">Added</a></h3>
+<h3 id="added-5"><a class="header" href="#added-5">Added</a></h3>
 <ul>
 <li>
 <p>Verifiable releases (T-252). Every GitHub Release now carries <code>SHA256SUMS</code> with a Sigstore
@@ -688,7 +748,7 @@ before a human notices. Escalates to a GitHub Issue only after 3 consecutive sch
 (self-closes once green again). See <code>docs/DECISIONS.md</code> D-196.</p>
 </li>
 </ul>
-<h3 id="fixed-4"><a class="header" href="#fixed-4">Fixed</a></h3>
+<h3 id="fixed-5"><a class="header" href="#fixed-5">Fixed</a></h3>
 <ul>
 <li>
 <p>v0.3.8’s RubyGems publish (Ruby bindings, <code>dstu_core</code>) actually completed - blocked by a pending
@@ -705,7 +765,7 @@ was stated. <code>docs/CLI.md</code> was also missing 9 of <code>uacrypt</code>�
 full finding-class breakdown.</p>
 </li>
 </ul>
-<h3 id="changed-3"><a class="header" href="#changed-3">Changed</a></h3>
+<h3 id="changed-4"><a class="header" href="#changed-4">Changed</a></h3>
 <ul>
 <li>
 <p><strong>Breaking: Kalyna GCM, GMAC, CCM and CMAC now follow the DSTU 7624:2014 text</strong> (checked against
@@ -775,7 +835,7 @@ status blurb the README pass above hadn’t reached. See <code>docs/DECISIONS.md
 </li>
 </ul>
 <h2 id="038---2026-08-13"><a class="header" href="#038---2026-08-13">[0.3.8] - 2026-08-13</a></h2>
-<h3 id="fixed-5"><a class="header" href="#fixed-5">Fixed</a></h3>
+<h3 id="fixed-6"><a class="header" href="#fixed-6">Fixed</a></h3>
 <ul>
 <li><code>publish to RubyGems</code> failed instantly on v0.3.7’s real release run (after all four
 <code>build-ruby-gems</code> platforms passed): <code>rubygems/configure-rubygems-credentials@v1</code> doesn’t exist
@@ -787,7 +847,7 @@ for this same step (<code>v2.1.0</code>). See <code>docs/DECISIONS.md</code> D-1
 </li>
 </ul>
 <h2 id="037---2026-08-13"><a class="header" href="#037---2026-08-13">[0.3.7] - 2026-08-13</a></h2>
-<h3 id="fixed-6"><a class="header" href="#fixed-6">Fixed</a></h3>
+<h3 id="fixed-7"><a class="header" href="#fixed-7">Fixed</a></h3>
 <ul>
 <li>Root <code>README.md</code>’s “Language bindings” table and the website’s “Bindings” section both still
 said “not published to any package registry” and linked only this repo’s own README, even though
@@ -806,7 +866,7 @@ current-state line, pointing to <code>docs/CHANGELOG.md</code> for what changed 
 re-narrating it in the banner itself.</li>
 </ul>
 <h2 id="036---2026-08-13"><a class="header" href="#036---2026-08-13">[0.3.6] - 2026-08-13</a></h2>
-<h3 id="added-5"><a class="header" href="#added-5">Added</a></h3>
+<h3 id="added-6"><a class="header" href="#added-6">Added</a></h3>
 <ul>
 <li><code>build-ruby-gems</code>/<code>publish-rubygems</code> jobs in <code>release.yml</code> (T-164): cross-compiled RubyGems
 native gem publishing for <code>dstu_core</code> (<code>x86_64-linux</code>, <code>aarch64-linux</code>, <code>arm64-darwin</code>,
@@ -814,7 +874,7 @@ native gem publishing for <code>dstu_core</code> (<code>x86_64-linux</code>, <co
 pre-registered pending publisher. Dormant behind the <code>rubygems</code> GitHub Environment approval
 gate until the next tag. See <code>docs/DECISIONS.md</code> D-190.</li>
 </ul>
-<h3 id="fixed-7"><a class="header" href="#fixed-7">Fixed</a></h3>
+<h3 id="fixed-8"><a class="header" href="#fixed-8">Fixed</a></h3>
 <ul>
 <li>The already-live PyPI and npm package pages (<code>dstu-core</code>) still had README/description text
 written pre-publish, claiming “provisional, not yet published” and offering only from-source
@@ -828,13 +888,13 @@ gemspec had a distinct, more serious bug caught in the same sweep: <code>README.
 publish - fixed ahead of that first publish. See <code>docs/DECISIONS.md</code> D-191.</li>
 </ul>
 <h2 id="035---2026-08-13"><a class="header" href="#035---2026-08-13">[0.3.5] - 2026-08-13</a></h2>
-<h3 id="added-6"><a class="header" href="#added-6">Added</a></h3>
+<h3 id="added-7"><a class="header" href="#added-7">Added</a></h3>
 <ul>
 <li><code>dstu-core-linux-arm64-gnu</code> - a new npm platform package for the Node.js bindings
 (<code>aarch64-unknown-linux-gnu</code>), built natively on GitHub’s <code>ubuntu-24.04-arm</code> hosted runner (GA for
 public repos since 2025-08-07), no cross-compile toolchain needed.</li>
 </ul>
-<h3 id="fixed-8"><a class="header" href="#fixed-8">Fixed</a></h3>
+<h3 id="fixed-9"><a class="header" href="#fixed-9">Fixed</a></h3>
 <ul>
 <li>v0.3.4’s npm publish (with the idempotency fix from that release) correctly skipped the two
 already-published platform packages and reached <code>dstu-core-win32-x64-msvc</code>, but that package hit
@@ -847,7 +907,7 @@ this class of npm block (contacting npm support - renaming doesn’t, per a real
 what un-defers it once support clears the name.</li>
 </ul>
 <h2 id="034---2026-08-13"><a class="header" href="#034---2026-08-13">[0.3.4] - 2026-08-13</a></h2>
-<h3 id="fixed-9"><a class="header" href="#fixed-9">Fixed</a></h3>
+<h3 id="fixed-10"><a class="header" href="#fixed-10">Fixed</a></h3>
 <ul>
 <li>v0.3.3’s npm publish got past the provenance/access fix but hit npm’s own spam-detection
 heuristic on the 3rd platform subpackage (<code>dstu-core-win32-x64-msvc</code>) after two succeeded
@@ -865,7 +925,7 @@ npm’s external spam heuristic and rate limits are outside this workflow’s co
 wherever the previous attempt stopped.</li>
 </ul>
 <h2 id="033---2026-08-12"><a class="header" href="#033---2026-08-12">[0.3.3] - 2026-08-12</a></h2>
-<h3 id="fixed-10"><a class="header" href="#fixed-10">Fixed</a></h3>
+<h3 id="fixed-11"><a class="header" href="#fixed-11">Fixed</a></h3>
 <ul>
 <li><code>publish-npm</code>’s <code>napi prepublish</code> step failed publishing every platform subpackage
 (<code>Can't generate provenance for new or private package, you must set access to public</code>) - <code>npm publish --provenance</code> refuses to guess the intended access level for a package that’s never been
@@ -879,13 +939,13 @@ lacking <code>contents: write</code> in this job, failing 401 against) <code>rel
 failed attempt before retrying (<code>registry.npmjs.org/dstu-core*</code> still 404).</li>
 </ul>
 <h2 id="032---2026-08-12"><a class="header" href="#032---2026-08-12">[0.3.2] - 2026-08-12</a></h2>
-<h3 id="added-7"><a class="header" href="#added-7">Added</a></h3>
+<h3 id="added-8"><a class="header" href="#added-8">Added</a></h3>
 <ul>
 <li><code>dstu-core</code> (Python bindings) is now genuinely live on <a href="https://pypi.org/project/dstu-core/">PyPI</a>
 0.1.0 - the 0.3.1 tag’s <code>publish-pypi</code> run actually went through (see Fixed, below), so this is
 the first release to reflect that as real instead of “prepared, not yet live.”</li>
 </ul>
-<h3 id="fixed-11"><a class="header" href="#fixed-11">Fixed</a></h3>
+<h3 id="fixed-12"><a class="header" href="#fixed-12">Fixed</a></h3>
 <ul>
 <li><code>environment: pypi</code>/<code>npm</code> in <code>release.yml</code> were referenced but never actually protected -
 GitHub auto-creates an environment with zero protection rules the first time a workflow
@@ -914,7 +974,7 @@ crates.io/PyPI don’t need re-publishing, just <code>dstu-core</code>/<code>uac
 <code>0.3.2</code> so <code>cargo publish</code> has something new to accept.</li>
 </ul>
 <h2 id="031---2026-08-12"><a class="header" href="#031---2026-08-12">[0.3.1] - 2026-08-12</a></h2>
-<h3 id="added-8"><a class="header" href="#added-8">Added</a></h3>
+<h3 id="added-9"><a class="header" href="#added-9">Added</a></h3>
 <ul>
 <li><code>crypto_box512</code>/<code>crypto_sign257</code>: wired into <code>dstu-core-capi</code> and all eight language bindings
 (Python/Node.js/Ruby/Java/PHP/.NET/Go/C++) - both landed in <code>dstu-core</code> itself already, in 0.3.0
@@ -931,7 +991,7 @@ Packagist is deliberately not part of this pass -
 <code>bindings/php</code> is a compiled <code>ext-php-rs</code> extension, and Packagist only distributes Composer
 (PHP-source) packages (<code>docs/DECISIONS.md</code> D-144).</li>
 </ul>
-<h3 id="fixed-12"><a class="header" href="#fixed-12">Fixed</a></h3>
+<h3 id="fixed-13"><a class="header" href="#fixed-13">Fixed</a></h3>
 <ul>
 <li><code>docs/TASKS.md</code> T-17 and <code>CLAUDE.md</code>’s “MVP scope” both still read “not started” for the
 crates.io publish that actually happened at 0.3.0 above - corrected to reflect reality
@@ -948,7 +1008,7 @@ still pre-1.0, still not independently audited, and the headline provisional gap
 yet confirmed against their primary DSTU texts) are unchanged by this release - see that document
 and <code>docs/DECISIONS.md</code> for the full standing caveats, repeated here exactly as prominently as
 0.2.0’s own notes did below.</p>
-<h3 id="added-9"><a class="header" href="#added-9">Added</a></h3>
+<h3 id="added-10"><a class="header" href="#added-10">Added</a></h3>
 <ul>
 <li><code>hazmat::dstu9041</code>: DSTU 9041:2020 hybrid (ECIES-style) asymmetric encryption over a twisted
 Edwards curve, <code>l(p)=256</code>/E256/1 only (D-47’s “ship the recommended curve first” precedent) -
@@ -997,7 +1057,7 @@ measurement can actually detect unbounded growth. <code>#[ignore]</code>d by def
 5 minutes and was killed before finishing); wired into <code>cargo xtask ci</code>’s optional layers and a
 new CI job matrixed across all three OSes (<code>docs/TASKS.md</code> T-200).</li>
 </ul>
-<h3 id="fixed-13"><a class="header" href="#fixed-13">Fixed</a></h3>
+<h3 id="fixed-14"><a class="header" href="#fixed-14">Fixed</a></h3>
 <ul>
 <li><code>crypto_sign</code>/<code>hazmat::dstu4145</code> (<code>m=163</code>): <code>VerifyingKey::from_uncompressed_bytes</code> accepted a
 caller-supplied public key with no on-curve check, and <code>verify</code> never validated its own <code>q</code>
@@ -1013,7 +1073,7 @@ streaming path opened <code>--out</code> via <code>File::create</code> (truncati
 Found by T-200’s own <code>--in</code>==<code>--out</code> smoke-test probe of the real binary, fixed with the same
 temp-file-then-rename discipline <code>encrypt</code>/<code>decrypt</code> already use (<code>docs/DECISIONS.md</code> D-187).</li>
 </ul>
-<h3 id="changed-4"><a class="header" href="#changed-4">Changed</a></h3>
+<h3 id="changed-5"><a class="header" href="#changed-5">Changed</a></h3>
 <ul>
 <li><code>hazmat::gf2m_wide</code>/<code>hazmat::dstu4145::gf2m163</code>: <code>multiply()</code> now dispatches to a hardware
 carry-less-multiply implementation (<code>PCLMULQDQ</code>/<code>PMULL</code>) at runtime when the CPU supports it and
@@ -1026,7 +1086,7 @@ DSTU 4145 <code>sign</code>/<code>verify</code> up ~26-32x on the dev machine (<
 <h2 id="020---2026-08-02"><a class="header" href="#020---2026-08-02">[0.2.0] - 2026-08-02</a></h2>
 <p>Second tagged release - GitHub Releases only, no crates.io publish (<code>docs/TASKS.md</code> T-17 stays
 separately gated, same posture as v0.1.0).</p>
-<h3 id="added-10"><a class="header" href="#added-10">Added</a></h3>
+<h3 id="added-11"><a class="header" href="#added-11">Added</a></h3>
 <ul>
 <li><code>crypto_sign</code>/<code>uacrypt</code>: DSTU 4145 digital-signature CLI commands - <code>sign-keygen</code>, <code>sign-pubkey</code>,
 <code>sign</code>, <code>verify</code> (<code>docs/TASKS.md</code> T-124).</li>
@@ -1039,14 +1099,14 @@ checked exhaustively over all 2^384 possible inputs (T-145).</li>
 <li>CodeQL advanced-setup CI migration, explicit least-privilege CI permissions (T-143); SonarCloud
 static analysis wired into CI (T-140).</li>
 </ul>
-<h3 id="fixed-14"><a class="header" href="#fixed-14">Fixed</a></h3>
+<h3 id="fixed-15"><a class="header" href="#fixed-15">Fixed</a></h3>
 <ul>
 <li>DSTU 4145 <code>scalar_multiply</code> returned a wrong result for scalars at/near the curve’s own group
 order - reachable in-contract at exactly one boundary value (<code>k == n-1</code>). No forgery risk
 (confirmed via an independent Bouncy Castle cross-check), but a genuine correctness bug every
 <code>sign</code>/<code>verify</code> call went through. See <code>docs/DECISIONS.md</code> D-110.</li>
 </ul>
-<h3 id="changed-5"><a class="header" href="#changed-5">Changed</a></h3>
+<h3 id="changed-6"><a class="header" href="#changed-6">Changed</a></h3>
 <ul>
 <li>Performance: DSTU 4145 <code>sign</code> ~2.6x faster, <code>verify</code> ~4.4x faster (cumulative) - bit-interleave
 GF(2^163) squaring and an Itoh-Tsujii addition-chain field inversion, plus a projective/Shamir’s-
@@ -1076,7 +1136,7 @@ instead.</li>
 <p>First tagged release - GitHub Releases only (<code>docs/TASKS.md</code> T-18); not published to crates.io
 (<code>docs/TASKS.md</code> T-17 stays separately gated on an explicit owner request). Everything below predates
 this tag; there is no reconstructed per-commit history before it.</p>
-<h3 id="added-11"><a class="header" href="#added-11">Added</a></h3>
+<h3 id="added-12"><a class="header" href="#added-12">Added</a></h3>
 <ul>
 <li><code>dstu-core</code>: <code>hazmat</code> primitives for all three in-scope DSTU algorithms - Kupyna (DSTU
 7564:2014, one-shot and streaming), Kalyna (DSTU 7624:2014, single-block encrypt/decrypt across
@@ -1100,7 +1160,7 @@ profile for constrained targets. Cross-compilation confirmed for <code>thumbv7em
 <li>Official DSTU test vectors for Kalyna, Kupyna, and DSTU 4145; dual-oracle verification
 (Bouncy Castle Java/.NET harnesses) for Kalyna and Kupyna.</li>
 </ul>
-<h3 id="changed-6"><a class="header" href="#changed-6">Changed</a></h3>
+<h3 id="changed-7"><a class="header" href="#changed-7">Changed</a></h3>
 <ul>
 <li><code>uacrypt encrypt</code>/<code>decrypt</code>’s on-disk wire format changed twice pre-release: originally a
 single-shot <code>crypto_secretbox</code> blob (255-byte cap), then migrated to uncapped <code>crypto_secretbox</code>

@@ -35,10 +35,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-5642a443.js";
+            window.path_to_searchindex_js = "searchindex-04deb106.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-74ebe3b3.js"></script>
+        <script src="toc-beb5549c.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -288,8 +288,9 @@ crypto-specific hard constraints (<code>docs/SECURITY.md</code>) — not instead
 <p><strong>Covers 5 of the 8 languages this project actually ships bindings in</strong> — Ruby, PHP, and Go rows
 were never added when those three bindings landed (2026-08-02/03, after this table was written).
 Not filled in here from memory to avoid a wrong-but-confident row; each binding’s own linter is
-already real and enforced in CI (<code>rubocop</code> for Ruby, <code>phpstan</code> for PHP, <code>gofmt -l</code>/<code>go vet</code> for Go
-— see <code>xtask/src/main.rs</code>) even though this table doesn’t yet document the per-language naming
+already real and enforced in CI (<code>rubocop</code> for Ruby, <code>phpstan</code> and <code>php-cs-fixer</code> for PHP,
+<code>gofmt -l</code>/<code>go vet</code>/<code>staticcheck</code> for Go — see <code>xtask/src/main.rs</code>; T-336 added <code>mypy</code> for Python,
+<code>tsc</code> for Node.js, <code>-Xlint -Werror</code> for Java, analyzers-as-errors for .NET, <code>-Werror</code> for C++) even though this table doesn’t yet document the per-language naming
 convention each one checks — adding the missing rows is a real, open follow-up, not done as part of
 this pass.</p>
 <div class="table-wrapper">

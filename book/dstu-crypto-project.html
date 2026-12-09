@@ -35,10 +35,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-5642a443.js";
+            window.path_to_searchindex_js = "searchindex-04deb106.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-74ebe3b3.js"></script>
+        <script src="toc-beb5549c.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -400,7 +400,9 @@ need <code>std</code> unconditionally, same reason <code>crypto_secretbox</code>
 <tr><td><code>docs/TASKS.md</code> T-199, D-185/D-186) is a separate, additively-shipped sibling module with the same</td><td></td><td></td></tr>
 <tr><td>shape — the curve real Diia-issued qualified signatures use in production. Both <code>crypto_sign</code> and</td><td></td><td></td></tr>
 <tr><td><code>crypto_sign257</code> are wired into <code>dstu-core-capi</code> plus all eight language bindings (<code>docs/TASKS.md</code></td><td></td><td></td></tr>
-<tr><td>T-204, 2026-08-09/10). The other 8 named curve sizes aren’t wired up.</td><td></td><td></td></tr>
+<tr><td>T-204, 2026-08-09/10). The other 8 named curve sizes aren’t wired up. <code>crypto_sign</code> (<code>m=163</code>, about</td><td></td><td></td></tr>
+<tr><td>80-bit security) is deprecated in the library and every binding, and each curve-based module</td><td></td><td></td></tr>
+<tr><td>exposes <code>CLASSICAL_SECURITY_BITS</code> (T-334(a), D-275).</td><td></td><td></td></tr>
 <tr><td><code>crypto_box</code></td><td><code>hazmat::dstu9041</code></td><td><strong>Done</strong> (<code>docs/TASKS.md</code> T-178, D-169) — <code>dstu_core::crypto_box::{seal,open,SecretKey,PublicKey}</code> plus the bounded <code>seal_stream</code>/<code>open_stream</code>/<code>sealed_len</code> over the stream-file codec (format v3, T-265/D-239; the 0.4-0.6 format is refused since T-310), hybrid via KDF (since T-248/D-201 a <code>Kupyna256Kmac</code> derivation binding `kem_ct</td></tr>
 <tr><td>bindings (<code>docs/TASKS.md</code> T-204, 2026-08-09/10). <code>l(p)=384</code>/E384/1 is <code>dstu_core::crypto_box384</code> (T-297, D-245; key wrap per DSTU 7624 KW-p, D-241), <code>box-keygen384</code> in the CLI, in capi and all eight bindings. <code>l(p)=768</code> not done (no worked example, D-168).</td><td></td><td></td></tr>
 <tr><td><code>crypto_secretbox</code></td><td><code>dstu_core::crypto_secretbox</code> (<code>seal</code>/<code>open</code>/<code>SecretKey</code>), over <code>hazmat::kalyna_gcm::Kalyna256_256Gcm</code></td><td><strong>Implemented, provisional</strong> — single fixed Kalyna-GCM variant (not all five), internal nonce, combined <code>nonce||ciphertext||tag</code> output, no caller-facing AAD (the nonce is passed as <code>kalyna_gcm</code>’s AAD internally, to bind it into the tag — D-63). Migrated 2026-07-25 from an earlier Kalyna-CCM construction, removing its 255-byte message cap entirely. Still not primary-text-confirmed (inherits D-56). See D-51/D-63 in <code>docs/DECISIONS.md</code>.</td></tr>

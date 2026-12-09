@@ -35,10 +35,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-5642a443.js";
+            window.path_to_searchindex_js = "searchindex-04deb106.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-74ebe3b3.js"></script>
+        <script src="toc-beb5549c.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -365,7 +365,8 @@ fixture format from the JSON at test-build time — never hand-transcribe the nu
 suite.</strong> See D-117: <code>dstu_core</code> gains one shared <code>selftest</code> module that re-runs the official KAT
 vectors against the live compiled code and reports pass/fail (which primitive failed, if any).
 Every binding exposes a thin, idiomatically-named wrapper around that single implementation
-(<code>dstu_core.selftest()</code> in Python, <code>selfTest()</code> in Node/Java/.NET, <code>dstu_selftest()</code> in the C ABI)
+(<code>dstu_core.self_test()</code> in Python, <code>selfTest()</code> in Node.js, <code>SelfTest.run()</code>/<code>SelfTest.Run()</code> in
+Java/.NET, <code>dstu_selftest()</code> in the C ABI; every binding’s name is in the API spec, T-335)
 — built once at the core, not reimplemented per language. This lets a consumer verify their exact
 installed binary is producing correct outputs on their exact platform before trusting it with real
 data, the same “don’t just trust it compiled” instinct this project already applies to itself via
@@ -557,7 +558,12 @@ no registry publish.</li>
 <li><input disabled="" type="checkbox"> <code>cargo xtask</code> subcommand + CI wiring (D-12).</li>
 <li><input disabled="" type="checkbox"> Local test suite: official vectors through the binding’s own API (category 1), rejection
 (category 2), misuse (category 3) — D-64/D-65 plus this session’s official-vectors
-requirement.</li>
+requirement. Since T-334/D-275 also: the five <code>CLASSICAL_SECURITY_BITS</code> constants under
+their exact names, checked against <code>tests/vectors/classical_security_bits.json</code>; the
+<code>m=163</code> sign API deprecated in the language’s own way; and a test that an <code>m=257</code>/box
+caller sees no deprecation warning. Since T-335/D-276 also: the binding’s column in the
+shared API spec (<code>crates/dstu-core/tests/vectors/api/operations.json</code>) and a test that runs
+every <code>behavior.json</code> case through it (<code>docs/api-spec.md</code>).</li>
 <li><input disabled="" type="checkbox"> <code>examples/</code> + <code>README.md</code> with the provisional-status banner (T-112).</li>
 <li><input disabled="" type="checkbox"> Doc-map sweep (<code>README.md</code>/<code>dstu-crypto-project.md</code>/<code>release-readiness.md</code>/
 <code>user-journey-gaps.md</code>/<code>cross-language-style-guide.md</code>) + mark the task done in
@@ -1318,7 +1324,7 @@ and <code>docs/cross-language-style-guide.md</code>’s “applies today to” l
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                             </a>
 
-                            <a rel="next prefetch" href="ecosystem-integration.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                            <a rel="next prefetch" href="api-spec.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                             </a>
 
@@ -1332,7 +1338,7 @@ and <code>docs/cross-language-style-guide.md</code>’s “applies today to” l
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                     </a>
 
-                    <a rel="next prefetch" href="ecosystem-integration.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                    <a rel="next prefetch" href="api-spec.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                     </a>
             </nav>

@@ -35,10 +35,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-5642a443.js";
+            window.path_to_searchindex_js = "searchindex-04deb106.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-74ebe3b3.js"></script>
+        <script src="toc-beb5549c.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -232,6 +232,63 @@ are genuinely rejected. The order-4 question D-173 left open is answered (D-248,
 point of order 4 exists on E256/1, E384/1 or E512/1 - <code>a*d</code> is a square, so the two points at
 infinity are rational and of order 2, and <code>E(F_p) = Z/2 x Z/2 x Z/n</code>. The points outside <code>&lt;P&gt;</code>
 have order <code>2n</code>, and <code>point_from_x</code>’s <code>n*Q</code> check rejects all of them.</p>
+<h2 id="elliptic-curve-exposure"><a class="header" href="#elliptic-curve-exposure">Elliptic-curve exposure</a></h2>
+<p>Recorded 2026-12-08 (<code>docs/TASKS.md</code> T-333, <code>docs/DECISIONS.md</code> D-274). On 2026-12-05 Anthropic and
+OpenAI said in a joint statement that their researchers had separately found weaknesses “in some
+of the cryptography that protects the internet”, that “the weaknesses are in the underlying
+mathematics”, that the findings “aren’t an immediate threat to the public”, and that they “do not
+affect NIST’s post-quantum standards” (anthropic.com/news/joint-statement-cryptography). It points readers to “the steps
+the NSA has laid out” in an NSA announcement of 2026-12-02, not read for this section. The
+statement names no algorithm and the methods are not published. Press reports citing unnamed
+people say the work concerns elliptic-curve cryptography and appears to “only affect a weaker
+version of E.C.C.” (The New York Times, 2026-12-07); that is unconfirmed, and nothing says which curves, sizes or fields count as weaker. This section
+therefore records what in this library depends on elliptic curves, not a verdict on any curve.</p>
+<p><strong>What depends on the elliptic-curve discrete logarithm problem (ECDLP).</strong> Generic security below
+is the Pollard-rho estimate, about half the bit size of the group order.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Module</th><th>Curve</th><th>Generic security</th><th>If ECDLP on it falls</th></tr>
+</thead>
+<tbody>
+<tr><td><code>crypto_sign</code></td><td>DSTU 4145, binary field <code>m=163</code></td><td>about 80 bits - legacy, not for new keys (D-185)</td><td>signatures can be forged from then on</td></tr>
+<tr><td><code>crypto_sign257</code></td><td>DSTU 4145, binary field <code>m=257</code></td><td>about 128 bits</td><td>signatures can be forged from then on</td></tr>
+<tr><td><code>crypto_box</code></td><td>DSTU 9041 E256/1, prime field</td><td>about 128 bits</td><td>every stored ciphertext can be opened, however old</td></tr>
+<tr><td><code>crypto_box384</code></td><td>DSTU 9041 E384/1, prime field</td><td>about 192 bits</td><td>as above</td></tr>
+<tr><td><code>crypto_box512</code></td><td>DSTU 9041 E512/1, prime field</td><td>about 256 bits</td><td>as above</td></tr>
+</tbody>
+</table>
+</div>
+<p>The two rows differ in when the damage lands. A broken signature curve lets an attacker forge new
+signatures; a signature checked before the break, with the check recorded, is not affected. A
+broken <code>crypto_box</code> curve exposes every ciphertext an attacker recorded earlier (“store now,
+decrypt later”), so data that must stay secret for years is the more urgent case. Moving to a
+larger curve helps only if the attack’s cost grows with the curve size; if it removes the problem’s
+hardness itself, no curve size helps.</p>
+<p><strong>What does not depend on it.</strong> Kalyna, Kupyna, Strumok and everything built only on them:
+<code>crypto_secretbox</code>, <code>crypto_secretstream</code>, <code>crypto_stream</code>, <code>crypto_auth</code>, <code>crypto_kdf</code>,
+<code>crypto_generichash</code>, and <code>crypto_pwhash</code> (Argon2id). The symmetric half of <code>crypto_box</code> is
+unaffected, but its key comes from the elliptic-curve step.</p>
+<p><strong>Binary fields.</strong> DSTU 4145 works over <code>GF(2^m)</code>. The Weil descent (GHS) attack can break some
+binary curves whose degree <code>m</code> is composite. 163 and 257 are prime, and Menezes and Qu showed that
+the GHS attack fails for binary curves of prime degree in the range used in practice, which
+includes both (“Analysis of the Weil Descent Attack of Gaudry, Hess and Smart”, CT-RSA 2001,
+LNCS 2020; checked against the abstract and citing papers, not the full text). Index-calculus approaches
+through summation polynomials claim subexponential cost for binary curves under heuristic
+assumptions that are disputed, and none is practical at these sizes. Still, binary curves have
+drawn more structural attacks than prime-field ones. Separately, and without giving a security
+reason, NIST SP 800-186 (February 2023) deprecates its own binary curves, saying that the use of
+prime curves “is strongly recommended”. Both are further reasons to treat <code>m=163</code> as legacy.</p>
+<p><strong>Earlier signal: NSA’s 2015 CNSA guidance.</strong> In 2015 NSA replaced Suite B with the CNSA suite:
+national security systems were told to stop using ECDH/ECDSA on P-256 and use P-384 only, while
+preparing for post-quantum algorithms. At that guidance’s bar, the 128-bit rows above
+(<code>crypto_sign257</code>, <code>crypto_box</code>) sit at the dropped P-256 level and <code>crypto_box384</code> at the P-384
+level; <code>crypto_sign</code> (<code>m=163</code>) sits below anything Suite B ever allowed.</p>
+<p><strong>What this project did.</strong> <code>uacrypt</code> makes <code>m=257</code> signing keys by default and warns on every use
+of an <code>m=163</code> key (T-332). The library, the C ABI and all eight bindings deprecate <code>crypto_sign</code>
+(<code>m=163</code>) and expose each curve-based module’s classical security level as a constant
+(<code>CLASSICAL_SECURITY_BITS</code>, T-334(a), D-275), so an application can enforce its own minimum. A hybrid <code>crypto_box</code> that adds a post-quantum KEM is proposed as T-334 and awaits the
+owner’s decision. Revisit this section when details of the attack are published.</p>
 <h2 id="known-cryptanalysis-third-party-literature"><a class="header" href="#known-cryptanalysis-third-party-literature">Known cryptanalysis (third-party literature)</a></h2>
 <p>Three papers sit in <code>docs/papers/</code> and were never actually surfaced anywhere in this project’s
 docs until this note (2026-07-31) — not a font-encoding failure like the ones corrected in
