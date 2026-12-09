@@ -71,5 +71,175 @@ pub mod sign257;
 pub mod stream;
 mod util;
 
+// T-335/D-276: every size constant above is a literal for cbindgen; each must equal the core's own.
+const _: () = {
+    assert!(auth::DSTU_AUTH_KEY_BYTES as u64 == dstu_core::crypto_auth::KEY_BYTES as u64);
+    assert!(auth::DSTU_AUTH_TAG_BYTES as u64 == dstu_core::crypto_auth::TAG_BYTES as u64);
+    assert!(
+        crypto_box::DSTU_BOX_SECRETKEY_BYTES as u64
+            == dstu_core::crypto_box::SECRET_KEY_BYTES as u64
+    );
+    assert!(
+        crypto_box::DSTU_BOX_PUBLICKEY_BYTES as u64
+            == dstu_core::crypto_box::PUBLIC_KEY_BYTES as u64
+    );
+    assert!(
+        crypto_box::DSTU_BOX_CLASSICAL_SECURITY_BITS as u64
+            == dstu_core::crypto_box::CLASSICAL_SECURITY_BITS as u64
+    );
+    assert!(
+        crypto_box::DSTU_BOX_OPEN_MIN_OVERHEAD as u64
+            == dstu_core::crypto_box::OPEN_MIN_OVERHEAD as u64
+    );
+    assert!(
+        crypto_box::DSTU_BOX_SEAL_STREAM_PREFIX_BYTES as u64
+            == dstu_core::crypto_box::SEAL_STREAM_PREFIX_BYTES as u64
+    );
+    assert!(
+        crypto_box::DSTU_BOX_OPEN_STREAM_PREFIX_BYTES as u64
+            == dstu_core::crypto_box::OPEN_STREAM_PREFIX_BYTES as u64
+    );
+    assert!(
+        box384::DSTU_BOX384_SECRETKEY_BYTES as u64
+            == dstu_core::crypto_box384::SECRET_KEY_BYTES as u64
+    );
+    assert!(
+        box384::DSTU_BOX384_PUBLICKEY_BYTES as u64
+            == dstu_core::crypto_box384::PUBLIC_KEY_BYTES as u64
+    );
+    assert!(
+        box384::DSTU_BOX384_CLASSICAL_SECURITY_BITS as u64
+            == dstu_core::crypto_box384::CLASSICAL_SECURITY_BITS as u64
+    );
+    assert!(
+        box384::DSTU_BOX384_OPEN_MIN_OVERHEAD as u64
+            == dstu_core::crypto_box384::OPEN_MIN_OVERHEAD as u64
+    );
+    assert!(
+        box384::DSTU_BOX384_SEAL_STREAM_PREFIX_BYTES as u64
+            == dstu_core::crypto_box384::SEAL_STREAM_PREFIX_BYTES as u64
+    );
+    assert!(
+        box384::DSTU_BOX384_OPEN_STREAM_PREFIX_BYTES as u64
+            == dstu_core::crypto_box384::OPEN_STREAM_PREFIX_BYTES as u64
+    );
+    assert!(
+        box512::DSTU_BOX512_SECRETKEY_BYTES as u64
+            == dstu_core::crypto_box512::SECRET_KEY_BYTES as u64
+    );
+    assert!(
+        box512::DSTU_BOX512_PUBLICKEY_BYTES as u64
+            == dstu_core::crypto_box512::PUBLIC_KEY_BYTES as u64
+    );
+    assert!(
+        box512::DSTU_BOX512_CLASSICAL_SECURITY_BITS as u64
+            == dstu_core::crypto_box512::CLASSICAL_SECURITY_BITS as u64
+    );
+    assert!(
+        box512::DSTU_BOX512_OPEN_MIN_OVERHEAD as u64
+            == dstu_core::crypto_box512::OPEN_MIN_OVERHEAD as u64
+    );
+    assert!(
+        box512::DSTU_BOX512_SEAL_STREAM_PREFIX_BYTES as u64
+            == dstu_core::crypto_box512::SEAL_STREAM_PREFIX_BYTES as u64
+    );
+    assert!(
+        box512::DSTU_BOX512_OPEN_STREAM_PREFIX_BYTES as u64
+            == dstu_core::crypto_box512::OPEN_STREAM_PREFIX_BYTES as u64
+    );
+    assert!(
+        generichash::DSTU_GENERICHASH_256_BYTES as u64
+            == dstu_core::crypto_generichash::HASH256_BYTES as u64
+    );
+    assert!(
+        generichash::DSTU_GENERICHASH_512_BYTES as u64
+            == dstu_core::crypto_generichash::HASH512_BYTES as u64
+    );
+    assert!(kdf::DSTU_KDF_KEY_BYTES as u64 == dstu_core::crypto_kdf::KEY_BYTES as u64);
+    assert!(kdf::DSTU_KDF_CONTEXT_BYTES as u64 == dstu_core::crypto_kdf::CONTEXT_BYTES as u64);
+    assert!(kdf::DSTU_KDF_SUBKEY_BYTES as u64 == dstu_core::crypto_kdf::SUBKEY_BYTES as u64);
+    assert!(pwhash::DSTU_PWHASH_SALTBYTES as u64 == dstu_core::crypto_pwhash::SALT_BYTES as u64);
+    assert!(pwhash::DSTU_PWHASH_KEYBYTES as u64 == dstu_core::crypto_pwhash::KEY_BYTES as u64);
+    assert!(pwhash::DSTU_PWHASH_STRBYTES as u64 == dstu_core::crypto_pwhash::STR_BYTES as u64);
+    assert!(
+        pwhash::DSTU_PASSPHRASE_FILE_HEADER_BYTES as u64
+            == dstu_core::crypto_pwhash::passphrase_file::HEADER_BYTES as u64
+    );
+    assert!(
+        pwhash::DSTU_PASSPHRASE_FILE_SEAL_STREAM_PREFIX_BYTES as u64
+            == dstu_core::crypto_pwhash::passphrase_file::SEAL_STREAM_PREFIX_BYTES as u64
+    );
+    assert!(
+        secretbox::DSTU_SECRETBOX_KEY_BYTES as u64 == dstu_core::crypto_secretbox::KEY_BYTES as u64
+    );
+    assert!(
+        secretbox::DSTU_SECRETBOX_OVERHEAD as u64 == dstu_core::crypto_secretbox::OVERHEAD as u64
+    );
+    assert!(
+        secretstream::DSTU_SECRETSTREAM_KEY_BYTES as u64
+            == dstu_core::crypto_secretstream::KEY_BYTES as u64
+    );
+    assert!(
+        secretstream::DSTU_SECRETSTREAM_HEADER_BYTES as u64
+            == dstu_core::crypto_secretstream::HEADER_BYTES as u64
+    );
+    assert!(
+        secretstream::DSTU_SECRETSTREAM_TAG_BYTES as u64
+            == dstu_core::crypto_secretstream::TAG_BYTES as u64
+    );
+    assert!(
+        secretstream::DSTU_SECRETSTREAM_CHUNK_BYTES as u64
+            == dstu_core::crypto_secretstream::CHUNK_BYTES as u64
+    );
+    assert!(
+        secretstream::DSTU_SECRETSTREAM_FILE_PREFIX_BYTES as u64
+            == dstu_core::crypto_secretstream::FILE_PREFIX_BYTES as u64
+    );
+    assert!(
+        secretstream::DSTU_SECRETSTREAM_RECORD_OVERHEAD_BYTES as u64
+            == dstu_core::crypto_secretstream::RECORD_OVERHEAD_BYTES as u64
+    );
+    assert!(
+        secretstream::DSTU_SECRETSTREAM_MAX_RECORD_BYTES as u64
+            == dstu_core::crypto_secretstream::MAX_RECORD_BYTES as u64
+    );
+    assert!(
+        sign::DSTU_SIGN_PRIVATE_KEY_BYTES as u64
+            == dstu_core::crypto_sign::PRIVATE_KEY_BYTES as u64
+    );
+    assert!(
+        sign::DSTU_SIGN_PUBLIC_KEY_BYTES as u64 == dstu_core::crypto_sign::PUBLIC_KEY_BYTES as u64
+    );
+    assert!(
+        sign::DSTU_SIGN_SIGNATURE_BYTES as u64 == dstu_core::crypto_sign::SIGNATURE_BYTES as u64
+    );
+    assert!(sign::DSTU_SIGN_DIGEST_BYTES as u64 == dstu_core::crypto_sign::DIGEST_BYTES as u64);
+    assert!(
+        sign::DSTU_SIGN_CLASSICAL_SECURITY_BITS as u64
+            == dstu_core::crypto_sign::CLASSICAL_SECURITY_BITS as u64
+    );
+    assert!(
+        sign257::DSTU_SIGN257_PRIVATE_KEY_BYTES as u64
+            == dstu_core::crypto_sign257::PRIVATE_KEY_BYTES as u64
+    );
+    assert!(
+        sign257::DSTU_SIGN257_PUBLIC_KEY_BYTES as u64
+            == dstu_core::crypto_sign257::PUBLIC_KEY_BYTES as u64
+    );
+    assert!(
+        sign257::DSTU_SIGN257_SIGNATURE_BYTES as u64
+            == dstu_core::crypto_sign257::SIGNATURE_BYTES as u64
+    );
+    assert!(
+        sign257::DSTU_SIGN257_DIGEST_BYTES as u64 == dstu_core::crypto_sign257::DIGEST_BYTES as u64
+    );
+    assert!(
+        sign257::DSTU_SIGN257_CLASSICAL_SECURITY_BITS as u64
+            == dstu_core::crypto_sign257::CLASSICAL_SECURITY_BITS as u64
+    );
+    assert!(stream::DSTU_STREAM_KEY_BYTES as u64 == dstu_core::crypto_stream::KEY_BYTES as u64);
+    assert!(stream::DSTU_STREAM_OVERHEAD as u64 == dstu_core::crypto_stream::OVERHEAD as u64);
+};
+
 pub use error::DstuStatus;
 pub use util::dstu_memzero;

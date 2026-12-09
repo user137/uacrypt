@@ -16,12 +16,47 @@ use ext_php_rs::{
     php_function, php_impl, types::ZendHashTable, wrap_function,
 };
 
-use crate::{error::IntoDstuException, util::to_array};
-use dstu_core::crypto_pwhash::passphrase_file::{self, Header, HEADER_BYTES};
+use crate::{
+    error::{value_error, DstuCoreException, IntoDstuException},
+    util::to_array,
+};
+use dstu_core::crypto_pwhash::passphrase_file::{self, Header, PassphraseFileError, HEADER_BYTES};
 use dstu_core::crypto_secretstream::{
-    FileDecryptor, FileEncryptor, Key, PullState, PushState, Tag, CHUNK_BYTES, MAX_RECORD_BYTES,
+    FileDecryptor, FileEncryptor, FileError, Key, PullState, PushState, SecretstreamError, Tag,
+    CHUNK_BYTES, MAX_RECORD_BYTES,
 };
 use dstu_core::{crypto_box, crypto_box384, crypto_box512};
+
+/// The API spec's error categories (T-335, `docs/api-spec.md`): a wrong-length argument and a
+/// call after the stream finished (or its counter ran out) are the caller's mistake (`\ValueError`); everything else is a
+/// failed check on the data (`DstuCoreException`).
+/// An empty passphrase is a caller mistake, the spec's argument category (T-335); any other
+/// passphrase-file error is a failed check on the data.
+fn passphrase_err(e: PassphraseFileError) -> PhpException {
+    match e {
+        PassphraseFileError::EmptyPassphrase => PhpException::new(e.to_string(), 0, value_error()),
+        _ => PhpException::from_class::<DstuCoreException>(e.to_string()),
+    }
+}
+
+fn session_err(e: SecretstreamError) -> PhpException {
+    match e {
+        SecretstreamError::InvalidLength
+        | SecretstreamError::StreamFinalized
+        | SecretstreamError::CounterExhausted => PhpException::new(e.to_string(), 0, value_error()),
+        _ => PhpException::from_class::<DstuCoreException>(e.to_string()),
+    }
+}
+
+/// [`session_err`] for the stream-file codec.
+fn file_err(e: FileError) -> PhpException {
+    match e {
+        FileError::InvalidLength | FileError::Finished | FileError::CounterExhausted => {
+            PhpException::new(e.to_string(), 0, value_error())
+        }
+        _ => PhpException::from_class::<DstuCoreException>(e.to_string()),
+    }
+}
 
 fn tag_from_byte(byte: u8) -> Result<Tag, PhpException> {
     Tag::from_byte(byte).ok_or_else(|| {
@@ -76,7 +111,7 @@ impl SecretStreamPushState {
             .0
             .borrow_mut()
             .push(tag, &plaintext, &mut ciphertext)
-            .dstu()?;
+            .map_err(session_err)?;
         Ok(vec![
             Binary::from(ciphertext),
             Binary::from(auth_tag.to_vec()),
@@ -118,7 +153,7 @@ impl SecretStreamPullState {
             .0
             .borrow_mut()
             .pull(tag_byte, &ciphertext, &auth_tag, &mut plaintext)
-            .dstu()?;
+            .map_err(session_err)?;
         let mut result = ZendHashTable::new();
         result.push(tag.to_byte()).map_err(|e| {
             PhpException::from_message(format!("failed to build result array: {e}"))
@@ -131,7 +166,7 @@ impl SecretStreamPullState {
 }
 
 /// Stream-file writer (T-284): the D-208 framing from the core codec.
-/// `lib/DstuCoreSecretStream.php`'s `DstuCoreSecretStreamWriter` drives it and does only I/O.
+/// `lib/DstuCoreSecretStream.php`'s `DstuCoreSecretStreamEncryptor` drives it and does only I/O.
 /// The constructor takes a stream key; the static `box_seal`/`box384_seal`/`box512_seal`/`passphrase_seal`
 /// (T-269) start the same codec under a `crypto_box` KEM prefix or a passphrase-file header, and
 /// `prefix()` then includes it.
@@ -176,7 +211,7 @@ impl SecretStreamFileEncryptor {
     /// Starts a passphrase file (D-219/D-240); runs Argon2 (256 MiB, t=3) on the calling thread,
     /// as `dstu_core_pwhash_hash_password` does.
     pub fn passphrase_seal(passphrase: Binary<u8>) -> Result<Self, PhpException> {
-        let (inner, prefix) = passphrase_file::seal_stream(&passphrase).dstu()?;
+        let (inner, prefix) = passphrase_file::seal_stream(&passphrase).map_err(passphrase_err)?;
         Ok(Self(RefCell::new(inner), prefix.to_vec()))
     }
 
@@ -192,14 +227,21 @@ impl SecretStreamFileEncryptor {
         let Ok(out) = <&mut [u8; MAX_RECORD_BYTES]>::try_from(record.as_mut_slice()) else {
             unreachable!("record is MAX_RECORD_BYTES long")
         };
-        self.0.borrow_mut().seal_chunk(&chunk, out).dstu()?;
+        self.0
+            .borrow_mut()
+            .seal_chunk(&chunk, out)
+            .map_err(file_err)?;
         Ok(Binary::from(record))
     }
 
     /// Seals the last `0..=CHUNK_BYTES` bytes as the `Final` record.
     pub fn seal_final(&self, last: Binary<u8>) -> Result<Binary<u8>, PhpException> {
         let mut record = vec![0u8; MAX_RECORD_BYTES];
-        let n = self.0.borrow_mut().seal_final(&last, &mut record).dstu()?;
+        let n = self
+            .0
+            .borrow_mut()
+            .seal_final(&last, &mut record)
+            .map_err(file_err)?;
         record.truncate(n);
         Ok(Binary::from(record))
     }
@@ -259,7 +301,7 @@ impl SecretStreamFileDecryptor {
         let header = to_array::<HEADER_BYTES>(&header, "header")?;
         let inner = Header::parse(&header)
             .and_then(|h| h.open_stream(&passphrase))
-            .dstu()?;
+            .map_err(passphrase_err)?;
         Ok(Self(RefCell::new(inner)))
     }
 
@@ -272,7 +314,11 @@ impl SecretStreamFileDecryptor {
     /// else an empty string.
     pub fn feed(&self, data: Binary<u8>) -> Result<Binary<u8>, PhpException> {
         let mut plaintext = vec![0u8; CHUNK_BYTES];
-        let n = self.0.borrow_mut().feed(&data, &mut plaintext).dstu()?;
+        let n = self
+            .0
+            .borrow_mut()
+            .feed(&data, &mut plaintext)
+            .map_err(file_err)?;
         plaintext.truncate(n);
         Ok(Binary::from(plaintext))
     }
@@ -280,7 +326,11 @@ impl SecretStreamFileDecryptor {
     /// End of input: returns the `Final` chunk's plaintext, or throws if the stream is truncated.
     pub fn finish(&self) -> Result<Binary<u8>, PhpException> {
         let mut plaintext = vec![0u8; CHUNK_BYTES];
-        let n = self.0.borrow_mut().finish(&mut plaintext).dstu()?;
+        let n = self
+            .0
+            .borrow_mut()
+            .finish(&mut plaintext)
+            .map_err(file_err)?;
         plaintext.truncate(n);
         Ok(Binary::from(plaintext))
     }

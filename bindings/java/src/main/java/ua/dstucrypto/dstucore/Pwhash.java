@@ -4,6 +4,13 @@ package ua.dstucrypto.dstucore;
  * {@code crypto_pwhash} - Argon2id, the one deliberately non-DSTU component.
  */
 public final class Pwhash {
+    // T-335/D-276: the shared API spec's sizes; ApiSpecTest checks each against the spec.
+    public static final int SALT_BYTES = 16;
+    public static final int KEY_BYTES = 32;
+    public static final int STR_BYTES = 128;
+    public static final int PASSPHRASE_FILE_HEADER_BYTES = 28;
+    public static final int PASSPHRASE_FILE_SEAL_STREAM_PREFIX_BYTES = 61;
+
     static {
         NativeLoader.ensureLoaded();
     }

@@ -137,6 +137,13 @@ pub use file::{
 const TAG_LEN: usize = 16;
 const REKEY_CONTEXT: &[u8] = b"DSTU-secretstream-rekey";
 
+/// Length of a [`Key`].
+pub const KEY_BYTES: usize = 32;
+/// Length of the header [`PushState::init`] returns and [`PullState::init`] takes.
+pub const HEADER_BYTES: usize = 32;
+/// Length of the authentication tag on each chunk.
+pub const TAG_BYTES: usize = TAG_LEN;
+
 /// The stream-file format version (D-208): the first byte of every file `uacrypt encrypt` and the
 /// language bindings' stream writers produce. It is bound into the stream through
 /// [`INITIAL_SUBKEY_LABEL`], so a file whose version byte was changed never opens.

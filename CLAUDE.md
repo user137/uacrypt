@@ -45,10 +45,8 @@ machine-specific paths/gotchas. This is a working dev environment, not a "no too
 workspace (D-119), never a root workspace member. **All eight bindings (Python, Node.js, Ruby,
 PHP, .NET, Java, Go, C++) are done** as of 2026-08-03, all ten standard steps each — see
 `docs/bindings-strategy.md` for the per-binding checklist and `docs/TASKS.md` T-49/T-50/T-160/
-T-159/T-158/T-52/T-51/T-163/T-53 for the full landing history (`crypto_box` added to all eight
-2026-08-06, T-181). **`crypto_box512`/`crypto_sign257`
-(below, T-193/T-199) were added to all eight bindings plus `dstu-core-capi` 2026-08-09/10, T-204**,
-and `crypto_box384` 2026-10-20 (T-297) — every binding wraps the full `crypto_*` surface.
+T-159/T-158/T-52/T-51/T-163/T-53 for the full landing history. Every binding wraps the full
+`crypto_*` surface (box 384/512 and sign257 since T-204/T-297), under one shared API spec (T-335).
 
 **`crates/dstu-core`** — the library (`std`/`no_std`, D-01; `alloc` is a reserved no-op, T-281). All primitives
 below are test-first and pass `cargo test`/`clippy -D warnings`/`fmt --check`/the `no_std` build/
@@ -240,6 +238,7 @@ Algorithms in scope:
 | `docs/release-readiness.md` | assessing distance to a real, complete release; deciding what to build next toward it | a blocking item resolves (esp. D-05), a new construction lands, or the gap analysis otherwise changes | gap analysis between current state and a libsodium-equivalent 1.0 (D-43, T-87) |
 | `docs/user-journey-gaps.md` | assessing whether a real persona (binary user, library user, constrained-target user) can actually complete their journey end to end, not just whether a construction/API exists | a new persona-blocking gap is found or an existing one closes | persona/journey-framed gap analysis (T-114) — complements, doesn't replace, `docs/release-readiness.md`/`docs/dstu-crypto-project.md` |
 | `docs/bindings-strategy.md` | planning or building any Phase 3 language binding (Python/JS/Java/.NET/C++/PHP/Ruby) | binding scope/order changes, a new fork gets resolved, or a phase's status changes | language-binding popularity analysis, C-ABI-vs-native-FFI split, per-binding engineering checklist, phased roadmap (T-158 onward, D-115) |
+| `docs/api-spec.md` | adding or renaming a binding operation, or changing what a binding throws | the naming, error-category or alias rules change | the rules of the shared binding API; its data is `crates/dstu-core/tests/vectors/api/*.json` (T-335, D-276) |
 | `docs/ecosystem-integration.md` | considering OpenSSL/PKCS#11/CMS/browser integration or the UA signature formats/OIDs/legal frame | the integration verdicts (D-265) or the normative acts change | ecosystem-integration research: per-path facts, pitfalls, verdicts, never-do list |
 | `docs/SECURITY.md` | before writing any crypto primitive or adding a dependency | threat model or hard constraints change | threat model, hard constraints, supply-chain vetting |
 | `docs/DECISIONS.md` | need the reason behind an architectural choice | a new architectural decision is made | decisions + rejected alternatives, with citations |

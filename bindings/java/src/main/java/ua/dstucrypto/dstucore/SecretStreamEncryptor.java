@@ -32,19 +32,10 @@ public final class SecretStreamEncryptor extends OutputStream {
         NativeLoader.ensureLoaded();
     }
 
-    // dstu-core's crypto_secretstream::CHUNK_BYTES (D-208): the codec seals and checks it; this
-    // class only needs it to cut input into chunks.
-    static final int CHUNK_BYTES = 8 * 1024;
-    private static final int FILE_PREFIX_BYTES = 33;
-    // The box/passphrase prefix in front of the stream file's own (D-239/D-240); the native side
-    // refuses any other length, so a drift fails every test.
-    private static final int BOX_SEAL_PREFIX_BYTES = 1 + 128 + FILE_PREFIX_BYTES;
-    private static final int BOX384_SEAL_PREFIX_BYTES = 1 + 176 + FILE_PREFIX_BYTES;
-    private static final int BOX512_SEAL_PREFIX_BYTES = 1 + 256 + FILE_PREFIX_BYTES;
-    private static final int PASSPHRASE_SEAL_PREFIX_BYTES = 28 + FILE_PREFIX_BYTES;
+    private static final int CHUNK_BYTES = SecretStream.CHUNK_BYTES;
 
     private final OutputStream out;
-    private long handle;
+    private final SecretStreamFileEncryptor enc;
     private final byte[] buffer = new byte[CHUNK_BYTES];
     private int buffered = 0;
     private boolean completed = false;
@@ -55,18 +46,17 @@ public final class SecretStreamEncryptor extends OutputStream {
     // shape java.io.FilterOutputStream/DeflaterOutputStream use in the JDK itself. There is no
     // meaningful defensive copy of an OutputStream to make here.
     public SecretStreamEncryptor(byte[] key, OutputStream out) throws IOException {
-        this(out, startWithKey(key));
+        this(out, new SecretStreamFileEncryptor(key));
     }
 
     @SuppressFBWarnings(value = "EI_EXPOSE_REP2", justification = "streaming encryptor must retain the caller's sink to write to it, same as java.io.FilterOutputStream")
-    private SecretStreamEncryptor(OutputStream out, Started started) throws IOException {
+    private SecretStreamEncryptor(OutputStream out, SecretStreamFileEncryptor enc) throws IOException {
         this.out = out;
-        this.handle = started.handle;
+        this.enc = enc;
         try {
-            out.write(started.prefix);
+            out.write(enc.prefix());
         } catch (IOException | RuntimeException e) {
-            nativeFree(handle);
-            handle = 0;
+            enc.close();
             throw e;
         }
     }
@@ -76,20 +66,17 @@ public final class SecretStreamEncryptor extends OutputStream {
      * same bytes {@link Box#seal} returns, written chunk by chunk.
      */
     public static SecretStreamEncryptor forBox(byte[] publicKey, OutputStream out) throws IOException {
-        byte[] prefix = new byte[BOX_SEAL_PREFIX_BYTES];
-        return new SecretStreamEncryptor(out, new Started(nativeBoxSeal(publicKey, prefix), prefix));
+        return new SecretStreamEncryptor(out, SecretStreamFileEncryptor.boxSeal(publicKey));
     }
 
     /** {@code crypto_box384} counterpart of {@link #forBox}. */
     public static SecretStreamEncryptor forBox384(byte[] publicKey, OutputStream out) throws IOException {
-        byte[] prefix = new byte[BOX384_SEAL_PREFIX_BYTES];
-        return new SecretStreamEncryptor(out, new Started(nativeBox384Seal(publicKey, prefix), prefix));
+        return new SecretStreamEncryptor(out, SecretStreamFileEncryptor.box384Seal(publicKey));
     }
 
     /** {@code crypto_box512} counterpart of {@link #forBox}. */
     public static SecretStreamEncryptor forBox512(byte[] publicKey, OutputStream out) throws IOException {
-        byte[] prefix = new byte[BOX512_SEAL_PREFIX_BYTES];
-        return new SecretStreamEncryptor(out, new Started(nativeBox512Seal(publicKey, prefix), prefix));
+        return new SecretStreamEncryptor(out, SecretStreamFileEncryptor.box512Seal(publicKey));
     }
 
     /**
@@ -97,24 +84,7 @@ public final class SecretStreamEncryptor extends OutputStream {
      * Runs Argon2id (256 MiB, t=3, about a second) on the calling thread before writing anything.
      */
     public static SecretStreamEncryptor forPassphrase(byte[] passphrase, OutputStream out) throws IOException {
-        byte[] prefix = new byte[PASSPHRASE_SEAL_PREFIX_BYTES];
-        return new SecretStreamEncryptor(out, new Started(nativePassphraseSeal(passphrase, prefix), prefix));
-    }
-
-    private static Started startWithKey(byte[] key) {
-        byte[] prefix = new byte[FILE_PREFIX_BYTES];
-        return new Started(nativeInit(key, prefix), prefix);
-    }
-
-    /** A native encryptor handle and the bytes to write before its first record. */
-    private static final class Started {
-        final long handle;
-        final byte[] prefix;
-
-        Started(long handle, byte[] prefix) {
-            this.handle = handle;
-            this.prefix = prefix;
-        }
+        return new SecretStreamEncryptor(out, SecretStreamFileEncryptor.passphraseSeal(passphrase));
     }
 
     @Override
@@ -145,11 +115,11 @@ public final class SecretStreamEncryptor extends OutputStream {
             int taken = CHUNK_BYTES - buffered;
             System.arraycopy(b, pos, buffer, buffered, taken);
             pos += taken;
-            out.write(nativeSealChunk(handle, buffer, 0));
+            out.write(enc.sealChunk(buffer, 0));
             buffered = 0;
         }
         while (end - pos > CHUNK_BYTES) {
-            out.write(nativeSealChunk(handle, b, pos));
+            out.write(enc.sealChunk(b, pos));
             pos += CHUNK_BYTES;
         }
         System.arraycopy(b, pos, buffer, 0, end - pos);
@@ -165,7 +135,7 @@ public final class SecretStreamEncryptor extends OutputStream {
             return;
         }
         checkOpen();
-        out.write(nativeSealFinal(handle, buffer, buffered));
+        out.write(enc.sealFinal(buffer, buffered));
         buffered = 0;
         completed = true;
         out.flush();
@@ -188,8 +158,7 @@ public final class SecretStreamEncryptor extends OutputStream {
             return;
         }
         closed = true;
-        nativeFree(handle);
-        handle = 0;
+        enc.close();
         out.close();
     }
 
@@ -205,20 +174,4 @@ public final class SecretStreamEncryptor extends OutputStream {
             throw new IllegalStateException("write after complete()");
         }
     }
-
-    private static native long nativeInit(byte[] key, byte[] prefixOut);
-
-    private static native long nativeBoxSeal(byte[] publicKey, byte[] prefixOut);
-
-    private static native long nativeBox384Seal(byte[] publicKey, byte[] prefixOut);
-
-    private static native long nativeBox512Seal(byte[] publicKey, byte[] prefixOut);
-
-    private static native long nativePassphraseSeal(byte[] passphrase, byte[] prefixOut);
-
-    private static native byte[] nativeSealChunk(long handle, byte[] src, int offset);
-
-    private static native byte[] nativeSealFinal(long handle, byte[] src, int len);
-
-    private static native void nativeFree(long handle);
 }

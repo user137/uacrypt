@@ -12,10 +12,10 @@
 //! file format itself.
 
 use crate::util::{guard, to_array, Failure, IntoCrypto};
-use dstu_core::crypto_pwhash::passphrase_file::{self, Header, HEADER_BYTES};
+use dstu_core::crypto_pwhash::passphrase_file::{self, Header, PassphraseFileError, HEADER_BYTES};
 use dstu_core::crypto_secretstream::{
-    FileDecryptor, FileEncryptor, Key, PullState, PushState, Tag, CHUNK_BYTES, FILE_PREFIX_BYTES,
-    MAX_RECORD_BYTES,
+    FileDecryptor, FileEncryptor, FileError, Key, PullState, PushState, SecretstreamError, Tag,
+    CHUNK_BYTES, FILE_PREFIX_BYTES, MAX_RECORD_BYTES,
 };
 use dstu_core::{crypto_box, crypto_box384, crypto_box512};
 use jni::objects::{JByteArray, JClass};
@@ -27,6 +27,37 @@ use std::ptr as std_ptr;
 // `bindings/python/python/dstu_core/secretstream.py`'s own hardcoded `_AUTH_TAG_BYTES = 16`,
 // not an independent choice.
 const TAG_LEN: usize = 16;
+
+/// The API spec's error categories (T-335, `docs/api-spec.md`): a wrong-length argument is
+/// [`Failure::Misuse`], a call after the stream finished [`Failure::State`], everything else a
+/// failed check on the data.
+/// An empty passphrase is a caller mistake, the spec's argument category (T-335); any other
+/// passphrase-file error is a failed check on the data.
+fn passphrase_err(e: PassphraseFileError) -> Failure {
+    match e {
+        PassphraseFileError::EmptyPassphrase => Failure::Misuse(e.to_string()),
+        _ => Failure::Crypto(e.to_string()),
+    }
+}
+
+fn session_err(e: SecretstreamError) -> Failure {
+    match e {
+        SecretstreamError::InvalidLength => Failure::Misuse(e.to_string()),
+        SecretstreamError::StreamFinalized | SecretstreamError::CounterExhausted => {
+            Failure::State(e.to_string())
+        }
+        _ => Failure::Crypto(e.to_string()),
+    }
+}
+
+/// [`session_err`] for the stream-file codec.
+fn file_err(e: FileError) -> Failure {
+    match e {
+        FileError::InvalidLength => Failure::Misuse(e.to_string()),
+        FileError::Finished | FileError::CounterExhausted => Failure::State(e.to_string()),
+        _ => Failure::Crypto(e.to_string()),
+    }
+}
 
 fn tag_from_byte(byte: u8) -> Result<Tag, Failure> {
     Tag::from_byte(byte)
@@ -122,7 +153,7 @@ pub extern "system" fn Java_ua_dstucrypto_dstucore_SecretStreamPushState_nativeP
         let mut ciphertext = vec![0u8; plaintext_bytes.len()];
         let auth_tag = state
             .push(tag, &plaintext_bytes, &mut ciphertext)
-            .map_err(|e| Failure::Crypto(e.to_string()))?;
+            .map_err(session_err)?;
         let mut out = ciphertext;
         out.extend_from_slice(&auth_tag);
         Ok(env
@@ -214,7 +245,7 @@ pub extern "system" fn Java_ua_dstucrypto_dstucore_SecretStreamPullState_nativeP
                 &auth_tag_bytes,
                 &mut plaintext,
             )
-            .map_err(|e| Failure::Crypto(e.to_string()))?;
+            .map_err(session_err)?;
         let mut out = vec![tag.to_byte()];
         out.extend_from_slice(&plaintext);
         Ok(env
@@ -238,7 +269,8 @@ pub extern "system" fn Java_ua_dstucrypto_dstucore_SecretStreamPullState_nativeF
 }
 
 // --- Stream-file codec (T-284): the D-208 framing from the core, driven by the
-// --- SecretStreamEncryptor/SecretStreamDecryptor stream classes, which do only I/O.
+// --- SecretStreamFileEncryptor/SecretStreamFileDecryptor, the codec under the
+// SecretStreamEncryptor/SecretStreamDecryptor stream classes, which do only I/O.
 
 fn to_signed(bytes: &[u8]) -> Vec<i8> {
     bytes.iter().map(|&b| b as i8).collect()
@@ -247,7 +279,7 @@ fn to_signed(bytes: &[u8]) -> Vec<i8> {
 /// Starts a stream file under `key`, writing the 33-byte prefix into `prefix_out`. Returns the
 /// encryptor handle.
 #[no_mangle]
-pub extern "system" fn Java_ua_dstucrypto_dstucore_SecretStreamEncryptor_nativeInit<'local>(
+pub extern "system" fn Java_ua_dstucrypto_dstucore_SecretStreamFileEncryptor_nativeInit<'local>(
     mut env: JNIEnv<'local>,
     _class: JClass<'local>,
     key: JByteArray<'local>,
@@ -271,7 +303,9 @@ pub extern "system" fn Java_ua_dstucrypto_dstucore_SecretStreamEncryptor_nativeI
 /// Seals `CHUNK_BYTES` bytes of `src` starting at `offset` as one non-final record. Only that
 /// chunk is copied across JNI, so cutting one large array into records stays linear (T-276).
 #[no_mangle]
-pub extern "system" fn Java_ua_dstucrypto_dstucore_SecretStreamEncryptor_nativeSealChunk<'local>(
+pub extern "system" fn Java_ua_dstucrypto_dstucore_SecretStreamFileEncryptor_nativeSealChunk<
+    'local,
+>(
     mut env: JNIEnv<'local>,
     _class: JClass<'local>,
     handle: jlong,
@@ -295,7 +329,7 @@ pub extern "system" fn Java_ua_dstucrypto_dstucore_SecretStreamEncryptor_nativeS
         }
         let enc = unsafe { &mut *(handle as *mut FileEncryptor) };
         let mut record = [0u8; MAX_RECORD_BYTES];
-        enc.seal_chunk(&chunk, &mut record).crypto()?;
+        enc.seal_chunk(&chunk, &mut record).map_err(file_err)?;
         Ok(env
             .byte_array_from_slice(&record)
             .expect("byte_array_from_slice")
@@ -305,7 +339,9 @@ pub extern "system" fn Java_ua_dstucrypto_dstucore_SecretStreamEncryptor_nativeS
 
 /// Seals the first `len` bytes of `src` (at most `CHUNK_BYTES`) as the `Final` record.
 #[no_mangle]
-pub extern "system" fn Java_ua_dstucrypto_dstucore_SecretStreamEncryptor_nativeSealFinal<'local>(
+pub extern "system" fn Java_ua_dstucrypto_dstucore_SecretStreamFileEncryptor_nativeSealFinal<
+    'local,
+>(
     mut env: JNIEnv<'local>,
     _class: JClass<'local>,
     handle: jlong,
@@ -328,7 +364,7 @@ pub extern "system" fn Java_ua_dstucrypto_dstucore_SecretStreamEncryptor_nativeS
         let last: Vec<u8> = signed.iter().map(|&s| s as u8).collect();
         let enc = unsafe { &mut *(handle as *mut FileEncryptor) };
         let mut record = [0u8; MAX_RECORD_BYTES];
-        let written = enc.seal_final(&last, &mut record).crypto()?;
+        let written = enc.seal_final(&last, &mut record).map_err(file_err)?;
         Ok(env
             .byte_array_from_slice(&record[..written])
             .expect("byte_array_from_slice")
@@ -337,7 +373,7 @@ pub extern "system" fn Java_ua_dstucrypto_dstucore_SecretStreamEncryptor_nativeS
 }
 
 #[no_mangle]
-pub extern "system" fn Java_ua_dstucrypto_dstucore_SecretStreamEncryptor_nativeFree<'local>(
+pub extern "system" fn Java_ua_dstucrypto_dstucore_SecretStreamFileEncryptor_nativeFree<'local>(
     _env: JNIEnv<'local>,
     _class: JClass<'local>,
     handle: jlong,
@@ -350,7 +386,7 @@ pub extern "system" fn Java_ua_dstucrypto_dstucore_SecretStreamEncryptor_nativeF
 }
 
 #[no_mangle]
-pub extern "system" fn Java_ua_dstucrypto_dstucore_SecretStreamDecryptor_nativeNew<'local>(
+pub extern "system" fn Java_ua_dstucrypto_dstucore_SecretStreamFileDecryptor_nativeNew<'local>(
     mut env: JNIEnv<'local>,
     _class: JClass<'local>,
     key: JByteArray<'local>,
@@ -363,7 +399,9 @@ pub extern "system" fn Java_ua_dstucrypto_dstucore_SecretStreamDecryptor_nativeN
 }
 
 #[no_mangle]
-pub extern "system" fn Java_ua_dstucrypto_dstucore_SecretStreamDecryptor_nativeNextLen<'local>(
+pub extern "system" fn Java_ua_dstucrypto_dstucore_SecretStreamFileDecryptor_nativeNextLen<
+    'local,
+>(
     mut env: JNIEnv<'local>,
     _class: JClass<'local>,
     handle: jlong,
@@ -379,7 +417,7 @@ pub extern "system" fn Java_ua_dstucrypto_dstucore_SecretStreamDecryptor_nativeN
 /// else an empty array. Throws `DstuException` with the core's message on a format or
 /// authentication error.
 #[no_mangle]
-pub extern "system" fn Java_ua_dstucrypto_dstucore_SecretStreamDecryptor_nativeFeed<'local>(
+pub extern "system" fn Java_ua_dstucrypto_dstucore_SecretStreamFileDecryptor_nativeFeed<'local>(
     mut env: JNIEnv<'local>,
     _class: JClass<'local>,
     handle: jlong,
@@ -389,7 +427,7 @@ pub extern "system" fn Java_ua_dstucrypto_dstucore_SecretStreamDecryptor_nativeF
         let data = env.convert_byte_array(&data).expect("convert data");
         let dec = unsafe { &mut *(handle as *mut FileDecryptor) };
         let mut plaintext = vec![0u8; CHUNK_BYTES];
-        let n = dec.feed(&data, &mut plaintext).crypto()?;
+        let n = dec.feed(&data, &mut plaintext).map_err(file_err)?;
         Ok(env
             .byte_array_from_slice(&plaintext[..n])
             .expect("byte_array_from_slice")
@@ -399,7 +437,9 @@ pub extern "system" fn Java_ua_dstucrypto_dstucore_SecretStreamDecryptor_nativeF
 
 /// End of input: returns the `Final` chunk's plaintext, or throws if the stream is truncated.
 #[no_mangle]
-pub extern "system" fn Java_ua_dstucrypto_dstucore_SecretStreamDecryptor_nativeFinish<'local>(
+pub extern "system" fn Java_ua_dstucrypto_dstucore_SecretStreamFileDecryptor_nativeFinish<
+    'local,
+>(
     mut env: JNIEnv<'local>,
     _class: JClass<'local>,
     handle: jlong,
@@ -407,7 +447,7 @@ pub extern "system" fn Java_ua_dstucrypto_dstucore_SecretStreamDecryptor_nativeF
     guard(&mut env, std_ptr::null_mut(), |env| {
         let dec = unsafe { &mut *(handle as *mut FileDecryptor) };
         let mut plaintext = vec![0u8; CHUNK_BYTES];
-        let n = dec.finish(&mut plaintext).crypto()?;
+        let n = dec.finish(&mut plaintext).map_err(file_err)?;
         Ok(env
             .byte_array_from_slice(&plaintext[..n])
             .expect("byte_array_from_slice")
@@ -416,7 +456,7 @@ pub extern "system" fn Java_ua_dstucrypto_dstucore_SecretStreamDecryptor_nativeF
 }
 
 #[no_mangle]
-pub extern "system" fn Java_ua_dstucrypto_dstucore_SecretStreamDecryptor_nativeFree<'local>(
+pub extern "system" fn Java_ua_dstucrypto_dstucore_SecretStreamFileDecryptor_nativeFree<'local>(
     _env: JNIEnv<'local>,
     _class: JClass<'local>,
     handle: jlong,
@@ -449,7 +489,9 @@ fn start_encryptor(
 
 /// Starts a `crypto_box` (format v3) stream to `publicKey`.
 #[no_mangle]
-pub extern "system" fn Java_ua_dstucrypto_dstucore_SecretStreamEncryptor_nativeBoxSeal<'local>(
+pub extern "system" fn Java_ua_dstucrypto_dstucore_SecretStreamFileEncryptor_nativeBoxSeal<
+    'local,
+>(
     mut env: JNIEnv<'local>,
     _class: JClass<'local>,
     public_key: JByteArray<'local>,
@@ -465,7 +507,7 @@ pub extern "system" fn Java_ua_dstucrypto_dstucore_SecretStreamEncryptor_nativeB
 
 /// Starts a `crypto_box384` (format v3) stream to `publicKey`.
 #[no_mangle]
-pub extern "system" fn Java_ua_dstucrypto_dstucore_SecretStreamEncryptor_nativeBox384Seal<
+pub extern "system" fn Java_ua_dstucrypto_dstucore_SecretStreamFileEncryptor_nativeBox384Seal<
     'local,
 >(
     mut env: JNIEnv<'local>,
@@ -483,7 +525,7 @@ pub extern "system" fn Java_ua_dstucrypto_dstucore_SecretStreamEncryptor_nativeB
 
 /// Starts a `crypto_box512` (format v3) stream to `publicKey`.
 #[no_mangle]
-pub extern "system" fn Java_ua_dstucrypto_dstucore_SecretStreamEncryptor_nativeBox512Seal<
+pub extern "system" fn Java_ua_dstucrypto_dstucore_SecretStreamFileEncryptor_nativeBox512Seal<
     'local,
 >(
     mut env: JNIEnv<'local>,
@@ -502,7 +544,7 @@ pub extern "system" fn Java_ua_dstucrypto_dstucore_SecretStreamEncryptor_nativeB
 /// Starts a passphrase file (D-219/D-240); runs Argon2 (256 MiB, t=3) on the calling thread, as
 /// `Pwhash.hashPassword` does.
 #[no_mangle]
-pub extern "system" fn Java_ua_dstucrypto_dstucore_SecretStreamEncryptor_nativePassphraseSeal<
+pub extern "system" fn Java_ua_dstucrypto_dstucore_SecretStreamFileEncryptor_nativePassphraseSeal<
     'local,
 >(
     mut env: JNIEnv<'local>,
@@ -514,14 +556,16 @@ pub extern "system" fn Java_ua_dstucrypto_dstucore_SecretStreamEncryptor_nativeP
         let passphrase = env
             .convert_byte_array(&passphrase)
             .expect("convert passphrase");
-        let (enc, prefix) = passphrase_file::seal_stream(&passphrase).crypto()?;
+        let (enc, prefix) = passphrase_file::seal_stream(&passphrase).map_err(passphrase_err)?;
         start_encryptor(env, &prefix_out, (enc, &prefix))
     })
 }
 
 /// Opens a `crypto_box` stream: `prefix` is its first `Box.OPEN_STREAM_PREFIX_BYTES` bytes.
 #[no_mangle]
-pub extern "system" fn Java_ua_dstucrypto_dstucore_SecretStreamDecryptor_nativeBoxOpen<'local>(
+pub extern "system" fn Java_ua_dstucrypto_dstucore_SecretStreamFileDecryptor_nativeBoxOpen<
+    'local,
+>(
     mut env: JNIEnv<'local>,
     _class: JClass<'local>,
     secret_key: JByteArray<'local>,
@@ -539,7 +583,7 @@ pub extern "system" fn Java_ua_dstucrypto_dstucore_SecretStreamDecryptor_nativeB
 
 /// Opens a `crypto_box384` stream: `prefix` is its first `Box384.OPEN_STREAM_PREFIX_BYTES` bytes.
 #[no_mangle]
-pub extern "system" fn Java_ua_dstucrypto_dstucore_SecretStreamDecryptor_nativeBox384Open<
+pub extern "system" fn Java_ua_dstucrypto_dstucore_SecretStreamFileDecryptor_nativeBox384Open<
     'local,
 >(
     mut env: JNIEnv<'local>,
@@ -559,7 +603,7 @@ pub extern "system" fn Java_ua_dstucrypto_dstucore_SecretStreamDecryptor_nativeB
 
 /// Opens a `crypto_box512` stream: `prefix` is its first `Box512.OPEN_STREAM_PREFIX_BYTES` bytes.
 #[no_mangle]
-pub extern "system" fn Java_ua_dstucrypto_dstucore_SecretStreamDecryptor_nativeBox512Open<
+pub extern "system" fn Java_ua_dstucrypto_dstucore_SecretStreamFileDecryptor_nativeBox512Open<
     'local,
 >(
     mut env: JNIEnv<'local>,
@@ -580,7 +624,7 @@ pub extern "system" fn Java_ua_dstucrypto_dstucore_SecretStreamDecryptor_nativeB
 /// Opens a passphrase file: `header` is its first 28 bytes, checked before Argon2 runs. A wrong
 /// passphrase fails at the first record.
 #[no_mangle]
-pub extern "system" fn Java_ua_dstucrypto_dstucore_SecretStreamDecryptor_nativePassphraseOpen<
+pub extern "system" fn Java_ua_dstucrypto_dstucore_SecretStreamFileDecryptor_nativePassphraseOpen<
     'local,
 >(
     mut env: JNIEnv<'local>,
@@ -596,7 +640,7 @@ pub extern "system" fn Java_ua_dstucrypto_dstucore_SecretStreamDecryptor_nativeP
             .expect("convert passphrase");
         let dec = Header::parse(&header)
             .and_then(|h| h.open_stream(&passphrase))
-            .crypto()?;
+            .map_err(passphrase_err)?;
         Ok(Box::into_raw(Box::new(dec)) as jlong)
     })
 }

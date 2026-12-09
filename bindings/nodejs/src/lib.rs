@@ -46,8 +46,8 @@ use napi_derive::napi;
 /// Throws naming which primitive(s) failed, if any - see `dstu_core::selftest` on the Rust side
 /// for what this does and does not cover.
 #[napi(js_name = "selfTest")]
-pub fn self_test() -> napi::Result<()> {
-    dstu_core::selftest::run().map_err(|report| napi::Error::from_reason(report.to_string()))
+pub fn self_test() -> util::Result<()> {
+    dstu_core::selftest::run().map_err(|report| util::crypto(report.to_string()))
 }
 
 #[napi]
@@ -81,25 +81,108 @@ pub const BOX384_CLASSICAL_SECURITY_BITS: u32 = dstu_core::crypto_box384::CLASSI
 /// Classical (pre-quantum, generic-attack) security level of `crypto_box512`, in bits (T-334).
 #[napi]
 pub const BOX512_CLASSICAL_SECURITY_BITS: u32 = dstu_core::crypto_box512::CLASSICAL_SECURITY_BITS;
-#[napi]
-pub const PWHASH_SALTBYTES: u32 = 16;
-#[napi]
-pub const PASSPHRASE_FILE_HEADER_BYTES: u32 = 28;
-#[napi]
-pub const BOX_OPEN_STREAM_PREFIX_BYTES: u32 = 129;
-#[napi]
-pub const BOX384_OPEN_STREAM_PREFIX_BYTES: u32 = 177;
-#[napi]
-pub const BOX512_OPEN_STREAM_PREFIX_BYTES: u32 = 257;
 
-// The literals above are what napi can export as constants; tie them to the core's own values.
-const _: () = assert!(
-    PWHASH_SALTBYTES as usize == dstu_core::crypto_pwhash::SALT_BYTES
-        && PASSPHRASE_FILE_HEADER_BYTES as usize
-            == dstu_core::crypto_pwhash::passphrase_file::HEADER_BYTES
-        && BOX_OPEN_STREAM_PREFIX_BYTES as usize == dstu_core::crypto_box::OPEN_STREAM_PREFIX_BYTES
-        && BOX384_OPEN_STREAM_PREFIX_BYTES as usize
-            == dstu_core::crypto_box384::OPEN_STREAM_PREFIX_BYTES
-        && BOX512_OPEN_STREAM_PREFIX_BYTES as usize
-            == dstu_core::crypto_box512::OPEN_STREAM_PREFIX_BYTES
-);
+#[napi]
+pub const BOX_OPEN_STREAM_PREFIX_BYTES: u32 =
+    dstu_core::crypto_box::OPEN_STREAM_PREFIX_BYTES as u32;
+#[napi]
+pub const BOX384_OPEN_STREAM_PREFIX_BYTES: u32 =
+    dstu_core::crypto_box384::OPEN_STREAM_PREFIX_BYTES as u32;
+#[napi]
+pub const BOX512_OPEN_STREAM_PREFIX_BYTES: u32 =
+    dstu_core::crypto_box512::OPEN_STREAM_PREFIX_BYTES as u32;
+#[napi]
+pub const PASSPHRASE_FILE_HEADER_BYTES: u32 =
+    dstu_core::crypto_pwhash::passphrase_file::HEADER_BYTES as u32;
+// T-335/D-276: the shared spec's size constants, from the core's own values.
+#[napi]
+pub const AUTH_KEY_BYTES: u32 = dstu_core::crypto_auth::KEY_BYTES as u32;
+#[napi]
+pub const AUTH_TAG_BYTES: u32 = dstu_core::crypto_auth::TAG_BYTES as u32;
+#[napi]
+pub const BOX_SECRET_KEY_BYTES: u32 = dstu_core::crypto_box::SECRET_KEY_BYTES as u32;
+#[napi]
+pub const BOX_PUBLIC_KEY_BYTES: u32 = dstu_core::crypto_box::PUBLIC_KEY_BYTES as u32;
+#[napi]
+pub const BOX_OPEN_MIN_OVERHEAD: u32 = dstu_core::crypto_box::OPEN_MIN_OVERHEAD as u32;
+#[napi]
+pub const BOX_SEAL_STREAM_PREFIX_BYTES: u32 =
+    dstu_core::crypto_box::SEAL_STREAM_PREFIX_BYTES as u32;
+#[napi]
+pub const BOX384_SECRET_KEY_BYTES: u32 = dstu_core::crypto_box384::SECRET_KEY_BYTES as u32;
+#[napi]
+pub const BOX384_PUBLIC_KEY_BYTES: u32 = dstu_core::crypto_box384::PUBLIC_KEY_BYTES as u32;
+#[napi]
+pub const BOX384_OPEN_MIN_OVERHEAD: u32 = dstu_core::crypto_box384::OPEN_MIN_OVERHEAD as u32;
+#[napi]
+pub const BOX384_SEAL_STREAM_PREFIX_BYTES: u32 =
+    dstu_core::crypto_box384::SEAL_STREAM_PREFIX_BYTES as u32;
+#[napi]
+pub const BOX512_SECRET_KEY_BYTES: u32 = dstu_core::crypto_box512::SECRET_KEY_BYTES as u32;
+#[napi]
+pub const BOX512_PUBLIC_KEY_BYTES: u32 = dstu_core::crypto_box512::PUBLIC_KEY_BYTES as u32;
+#[napi]
+pub const BOX512_OPEN_MIN_OVERHEAD: u32 = dstu_core::crypto_box512::OPEN_MIN_OVERHEAD as u32;
+#[napi]
+pub const BOX512_SEAL_STREAM_PREFIX_BYTES: u32 =
+    dstu_core::crypto_box512::SEAL_STREAM_PREFIX_BYTES as u32;
+#[napi]
+pub const GENERICHASH256_BYTES: u32 = dstu_core::crypto_generichash::HASH256_BYTES as u32;
+#[napi]
+pub const GENERICHASH512_BYTES: u32 = dstu_core::crypto_generichash::HASH512_BYTES as u32;
+#[napi]
+pub const KDF_KEY_BYTES: u32 = dstu_core::crypto_kdf::KEY_BYTES as u32;
+#[napi]
+pub const KDF_CONTEXT_BYTES: u32 = dstu_core::crypto_kdf::CONTEXT_BYTES as u32;
+#[napi]
+pub const KDF_SUBKEY_BYTES: u32 = dstu_core::crypto_kdf::SUBKEY_BYTES as u32;
+#[napi]
+pub const PWHASH_SALT_BYTES: u32 = dstu_core::crypto_pwhash::SALT_BYTES as u32;
+#[napi]
+pub const PWHASH_KEY_BYTES: u32 = dstu_core::crypto_pwhash::KEY_BYTES as u32;
+#[napi]
+pub const PWHASH_STR_BYTES: u32 = dstu_core::crypto_pwhash::STR_BYTES as u32;
+#[napi]
+pub const PASSPHRASE_FILE_SEAL_STREAM_PREFIX_BYTES: u32 =
+    dstu_core::crypto_pwhash::passphrase_file::SEAL_STREAM_PREFIX_BYTES as u32;
+#[napi]
+pub const SECRETBOX_KEY_BYTES: u32 = dstu_core::crypto_secretbox::KEY_BYTES as u32;
+#[napi]
+pub const SECRETBOX_OVERHEAD: u32 = dstu_core::crypto_secretbox::OVERHEAD as u32;
+#[napi]
+pub const SECRETSTREAM_KEY_BYTES: u32 = dstu_core::crypto_secretstream::KEY_BYTES as u32;
+#[napi]
+pub const SECRETSTREAM_HEADER_BYTES: u32 = dstu_core::crypto_secretstream::HEADER_BYTES as u32;
+#[napi]
+pub const SECRETSTREAM_TAG_BYTES: u32 = dstu_core::crypto_secretstream::TAG_BYTES as u32;
+#[napi]
+pub const SECRETSTREAM_CHUNK_BYTES: u32 = dstu_core::crypto_secretstream::CHUNK_BYTES as u32;
+#[napi]
+pub const SECRETSTREAM_FILE_PREFIX_BYTES: u32 =
+    dstu_core::crypto_secretstream::FILE_PREFIX_BYTES as u32;
+#[napi]
+pub const SECRETSTREAM_RECORD_OVERHEAD_BYTES: u32 =
+    dstu_core::crypto_secretstream::RECORD_OVERHEAD_BYTES as u32;
+#[napi]
+pub const SECRETSTREAM_MAX_RECORD_BYTES: u32 =
+    dstu_core::crypto_secretstream::MAX_RECORD_BYTES as u32;
+#[napi]
+pub const SIGN_PRIVATE_KEY_BYTES: u32 = dstu_core::crypto_sign::PRIVATE_KEY_BYTES as u32;
+#[napi]
+pub const SIGN_PUBLIC_KEY_BYTES: u32 = dstu_core::crypto_sign::PUBLIC_KEY_BYTES as u32;
+#[napi]
+pub const SIGN_SIGNATURE_BYTES: u32 = dstu_core::crypto_sign::SIGNATURE_BYTES as u32;
+#[napi]
+pub const SIGN_DIGEST_BYTES: u32 = dstu_core::crypto_sign::DIGEST_BYTES as u32;
+#[napi]
+pub const SIGN257_PRIVATE_KEY_BYTES: u32 = dstu_core::crypto_sign257::PRIVATE_KEY_BYTES as u32;
+#[napi]
+pub const SIGN257_PUBLIC_KEY_BYTES: u32 = dstu_core::crypto_sign257::PUBLIC_KEY_BYTES as u32;
+#[napi]
+pub const SIGN257_SIGNATURE_BYTES: u32 = dstu_core::crypto_sign257::SIGNATURE_BYTES as u32;
+#[napi]
+pub const SIGN257_DIGEST_BYTES: u32 = dstu_core::crypto_sign257::DIGEST_BYTES as u32;
+#[napi]
+pub const STREAM_KEY_BYTES: u32 = dstu_core::crypto_stream::KEY_BYTES as u32;
+#[napi]
+pub const STREAM_OVERHEAD: u32 = dstu_core::crypto_stream::OVERHEAD as u32;

@@ -48,6 +48,13 @@
 use crate::hazmat::kupyna_kdf::Kupyna256Kdf;
 use zeroize::Zeroize;
 
+/// Length of a [`MasterKey`].
+pub const KEY_BYTES: usize = 32;
+/// Length of the context [`MasterKey::derive_subkey`] takes.
+pub const CONTEXT_BYTES: usize = 8;
+/// Length of a subkey [`MasterKey::derive_subkey`] returns.
+pub const SUBKEY_BYTES: usize = 32;
+
 /// A `crypto_kdf` master key. Always exactly 32 bytes - [`Kupyna256Kdf`]'s fixed key length (see
 /// the module doc).
 pub struct MasterKey([u8; 32]);

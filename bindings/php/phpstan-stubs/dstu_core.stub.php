@@ -162,12 +162,18 @@ function dstu_core_sign_verifying_key(string $signing_key): string {}
 function dstu_core_sign_message(string $signing_key, string $message): string {}
 /** @deprecated DSTU 4145 m=163 gives about 80-bit security; use the dstu_core_sign257_* functions. */
 function dstu_core_sign_verify(string $verifying_key, string $message, string $signature): bool {}
+/** @deprecated DSTU 4145 m=163 gives about 80-bit security; use the dstu_core_sign257_* functions. */
+function dstu_core_sign_digest(string $signing_key, string $digest): string {}
+/** @deprecated DSTU 4145 m=163 gives about 80-bit security; use the dstu_core_sign257_* functions. */
+function dstu_core_sign_verify_digest(string $verifying_key, string $digest, string $signature): bool {}
 
 // --- crypto_sign257 (DSTU 4145 m=257, T-199/T-204) ---
 function dstu_core_sign257_keygen(): string {}
 function dstu_core_sign257_verifying_key(string $signing_key): string {}
 function dstu_core_sign257_message(string $signing_key, string $message): string {}
 function dstu_core_sign257_verify(string $verifying_key, string $message, string $signature): bool {}
+function dstu_core_sign257_digest(string $signing_key, string $digest): string {}
+function dstu_core_sign257_verify_digest(string $verifying_key, string $digest, string $signature): bool {}
 
 // --- crypto_pwhash ---
 const DSTU_CORE_PWHASH_INTERACTIVE = 0;
@@ -177,16 +183,60 @@ const DSTU_CORE_PWHASH_SENSITIVE = 2;
 function dstu_core_pwhash_hash_password(string $password, int $strength): string {}
 function dstu_core_pwhash_verify_password(string $password, string $hash): bool {}
 function dstu_core_pwhash_derive_key(string $password, string $salt, int $strength): string {}
-const DSTU_CORE_PWHASH_SALTBYTES = 16;
-const DSTU_CORE_PASSPHRASE_FILE_HEADER_BYTES = 28;
-const DSTU_CORE_BOX_OPEN_STREAM_PREFIX_BYTES = 129;
-const DSTU_CORE_BOX384_OPEN_STREAM_PREFIX_BYTES = 177;
-const DSTU_CORE_BOX512_OPEN_STREAM_PREFIX_BYTES = 257;
-const DSTU_CORE_SIGN_CLASSICAL_SECURITY_BITS = 80;
-const DSTU_CORE_SIGN257_CLASSICAL_SECURITY_BITS = 128;
+// T-335/D-276: the shared API spec's size constants.
+const DSTU_CORE_AUTH_KEY_BYTES = 32;
+const DSTU_CORE_AUTH_TAG_BYTES = 32;
+const DSTU_CORE_BOX_SECRET_KEY_BYTES = 32;
+const DSTU_CORE_BOX_PUBLIC_KEY_BYTES = 32;
 const DSTU_CORE_BOX_CLASSICAL_SECURITY_BITS = 128;
+const DSTU_CORE_BOX_OPEN_MIN_OVERHEAD = 183;
+const DSTU_CORE_BOX_SEAL_STREAM_PREFIX_BYTES = 162;
+const DSTU_CORE_BOX_OPEN_STREAM_PREFIX_BYTES = 129;
+const DSTU_CORE_BOX384_SECRET_KEY_BYTES = 48;
+const DSTU_CORE_BOX384_PUBLIC_KEY_BYTES = 48;
 const DSTU_CORE_BOX384_CLASSICAL_SECURITY_BITS = 192;
+const DSTU_CORE_BOX384_OPEN_MIN_OVERHEAD = 231;
+const DSTU_CORE_BOX384_SEAL_STREAM_PREFIX_BYTES = 210;
+const DSTU_CORE_BOX384_OPEN_STREAM_PREFIX_BYTES = 177;
+const DSTU_CORE_BOX512_SECRET_KEY_BYTES = 64;
+const DSTU_CORE_BOX512_PUBLIC_KEY_BYTES = 64;
 const DSTU_CORE_BOX512_CLASSICAL_SECURITY_BITS = 256;
+const DSTU_CORE_BOX512_OPEN_MIN_OVERHEAD = 311;
+const DSTU_CORE_BOX512_SEAL_STREAM_PREFIX_BYTES = 290;
+const DSTU_CORE_BOX512_OPEN_STREAM_PREFIX_BYTES = 257;
+const DSTU_CORE_GENERICHASH256_BYTES = 32;
+const DSTU_CORE_GENERICHASH512_BYTES = 64;
+const DSTU_CORE_KDF_KEY_BYTES = 32;
+const DSTU_CORE_KDF_CONTEXT_BYTES = 8;
+const DSTU_CORE_KDF_SUBKEY_BYTES = 32;
+const DSTU_CORE_PWHASH_SALT_BYTES = 16;
+const DSTU_CORE_PWHASH_KEY_BYTES = 32;
+const DSTU_CORE_PWHASH_STR_BYTES = 128;
+const DSTU_CORE_PASSPHRASE_FILE_HEADER_BYTES = 28;
+const DSTU_CORE_PASSPHRASE_FILE_SEAL_STREAM_PREFIX_BYTES = 61;
+const DSTU_CORE_SECRETBOX_KEY_BYTES = 32;
+const DSTU_CORE_SECRETBOX_OVERHEAD = 49;
+const DSTU_CORE_SECRETSTREAM_KEY_BYTES = 32;
+const DSTU_CORE_SECRETSTREAM_HEADER_BYTES = 32;
+const DSTU_CORE_SECRETSTREAM_TAG_BYTES = 16;
+const DSTU_CORE_SECRETSTREAM_CHUNK_BYTES = 8192;
+const DSTU_CORE_SECRETSTREAM_FILE_PREFIX_BYTES = 33;
+const DSTU_CORE_SECRETSTREAM_RECORD_OVERHEAD_BYTES = 21;
+const DSTU_CORE_SECRETSTREAM_MAX_RECORD_BYTES = 8213;
+const DSTU_CORE_SIGN_PRIVATE_KEY_BYTES = 21;
+const DSTU_CORE_SIGN_PUBLIC_KEY_BYTES = 42;
+const DSTU_CORE_SIGN_SIGNATURE_BYTES = 42;
+const DSTU_CORE_SIGN_DIGEST_BYTES = 32;
+const DSTU_CORE_SIGN_CLASSICAL_SECURITY_BITS = 80;
+const DSTU_CORE_SIGN257_PRIVATE_KEY_BYTES = 33;
+const DSTU_CORE_SIGN257_PUBLIC_KEY_BYTES = 66;
+const DSTU_CORE_SIGN257_SIGNATURE_BYTES = 66;
+const DSTU_CORE_SIGN257_DIGEST_BYTES = 32;
+const DSTU_CORE_SIGN257_CLASSICAL_SECURITY_BITS = 128;
+const DSTU_CORE_STREAM_KEY_BYTES = 32;
+const DSTU_CORE_STREAM_OVERHEAD = 32;
+/** @deprecated use DSTU_CORE_PWHASH_SALT_BYTES */
+const DSTU_CORE_PWHASH_SALTBYTES = 16;
 
 // --- crypto_auth ---
 function dstu_core_auth_keygen(): string {}
@@ -198,7 +248,11 @@ function dstu_core_kdf_keygen(): string {}
 function dstu_core_kdf_derive_subkey(string $master_key, int $subkey_id, string $context): string {}
 
 // --- crypto_generichash ---
+function dstu_core_generichash_hash256(string $message): string {}
+function dstu_core_generichash_hash512(string $message): string {}
+/** @deprecated use dstu_core_generichash_hash256() */
 function dstu_core_generichash_kupyna256(string $message): string {}
+/** @deprecated use dstu_core_generichash_hash512() */
 function dstu_core_generichash_kupyna512(string $message): string {}
 
 class DstuCoreKupyna256Hasher
@@ -248,6 +302,4 @@ const DSTU_CORE_SECRETSTREAM_TAG_FINAL = 0x03;
 
 /** Thrown by every crypto-operation failure this extension can raise - see src/error.rs. Only
  * ever constructed internally (no #[php_impl]) - not constructible from pure PHP. */
-class DstuCoreException extends \Exception
-{
-}
+class DstuCoreException extends \Exception {}

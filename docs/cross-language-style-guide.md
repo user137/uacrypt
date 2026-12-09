@@ -109,8 +109,9 @@ patterns only when needed) still applies, with two refinements specific to this 
 **Covers 5 of the 8 languages this project actually ships bindings in** — Ruby, PHP, and Go rows
 were never added when those three bindings landed (2026-08-02/03, after this table was written).
 Not filled in here from memory to avoid a wrong-but-confident row; each binding's own linter is
-already real and enforced in CI (`rubocop` for Ruby, `phpstan` for PHP, `gofmt -l`/`go vet` for Go
-— see `xtask/src/main.rs`) even though this table doesn't yet document the per-language naming
+already real and enforced in CI (`rubocop` for Ruby, `phpstan` and `php-cs-fixer` for PHP,
+`gofmt -l`/`go vet`/`staticcheck` for Go — see `xtask/src/main.rs`; T-336 added `mypy` for Python,
+`tsc` for Node.js, `-Xlint -Werror` for Java, analyzers-as-errors for .NET, `-Werror` for C++) even though this table doesn't yet document the per-language naming
 convention each one checks — adding the missing rows is a real, open follow-up, not done as part of
 this pass.
 

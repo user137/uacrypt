@@ -1,8 +1,8 @@
 //! `randombytes` wrapper - see `dstu_core::randombytes` (OS CSPRNG via `getrandom`).
 
 use crate::util::IntoDstuError;
+use crate::util::Result;
 use napi::bindgen_prelude::Buffer;
-use napi::Result;
 use napi_derive::napi;
 
 /// Returns `size` cryptographically secure random bytes from the OS CSPRNG.

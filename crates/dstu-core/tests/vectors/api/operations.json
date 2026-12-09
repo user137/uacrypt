@@ -1,0 +1,2324 @@
+{
+  "description": "T-335/D-276 canonical binding API: every operation, its name in each binding, and its failure categories. Each binding's suite checks every name here exists. Not a test-vector file: byte outputs live in the official vector files. See docs/api-spec.md.",
+  "bindings": [
+    "python",
+    "nodejs",
+    "ruby",
+    "php",
+    "java",
+    "dotnet",
+    "go",
+    "cpp"
+  ],
+  "error_categories": [
+    "argument",
+    "crypto",
+    "state"
+  ],
+  "operations": [
+    {
+      "id": "auth.keygen",
+      "errors": [],
+      "names": {
+        "python": "auth_keygen",
+        "nodejs": "authKeygen",
+        "ruby": "auth_keygen",
+        "php": "dstu_core_auth_keygen",
+        "java": "Auth.keygen",
+        "dotnet": "AuthKey.Generate",
+        "go": "GenerateAuthKey",
+        "cpp": "AuthKey::Generate"
+      }
+    },
+    {
+      "id": "auth.compute",
+      "errors": [
+        "argument"
+      ],
+      "names": {
+        "python": "auth",
+        "nodejs": "auth",
+        "ruby": "auth",
+        "php": "dstu_core_auth",
+        "java": "Auth.auth",
+        "dotnet": "AuthKey.Compute",
+        "go": "AuthKey.Compute",
+        "cpp": "AuthKey::Compute"
+      }
+    },
+    {
+      "id": "auth.verify",
+      "errors": [
+        "argument",
+        "crypto"
+      ],
+      "names": {
+        "python": "auth_verify",
+        "nodejs": "authVerify",
+        "ruby": "auth_verify",
+        "php": "dstu_core_auth_verify",
+        "java": "Auth.verify",
+        "dotnet": "AuthKey.Verify",
+        "go": "AuthKey.Verify",
+        "cpp": "AuthKey::Verify"
+      },
+      "note": "a wrong tag is a crypto error, not false (core crypto_auth::verify returns Result)"
+    },
+    {
+      "id": "box.keygen",
+      "errors": [],
+      "names": {
+        "python": "box_keygen",
+        "nodejs": "boxKeygen",
+        "ruby": "box_keygen",
+        "php": "dstu_core_box_keygen",
+        "java": "Box.keygen",
+        "dotnet": "BoxSecretKey.Generate",
+        "go": "GenerateBoxSecretKey",
+        "cpp": "BoxSecretKey::Generate"
+      }
+    },
+    {
+      "id": "box.public_key",
+      "errors": [
+        "argument"
+      ],
+      "names": {
+        "python": "box_public_key",
+        "nodejs": "boxPublicKey",
+        "ruby": "box_public_key",
+        "php": "dstu_core_box_public_key",
+        "java": "Box.publicKey",
+        "dotnet": "BoxSecretKey.PublicKey",
+        "go": "BoxSecretKey.PublicKey",
+        "cpp": "BoxSecretKey::PublicKey"
+      }
+    },
+    {
+      "id": "box.seal",
+      "errors": [
+        "argument"
+      ],
+      "names": {
+        "python": "box_seal",
+        "nodejs": "boxSeal",
+        "ruby": "box_seal",
+        "php": "dstu_core_box_seal",
+        "java": "Box.seal",
+        "dotnet": "BoxPublicKey.Seal",
+        "go": "BoxPublicKey.Seal",
+        "cpp": "BoxPublicKey::Seal"
+      }
+    },
+    {
+      "id": "box.open",
+      "errors": [
+        "argument",
+        "crypto"
+      ],
+      "names": {
+        "python": "box_open",
+        "nodejs": "boxOpen",
+        "ruby": "box_open",
+        "php": "dstu_core_box_open",
+        "java": "Box.open",
+        "dotnet": "BoxSecretKey.Open",
+        "go": "BoxSecretKey.Open",
+        "cpp": "BoxSecretKey::Open"
+      }
+    },
+    {
+      "id": "box384.keygen",
+      "errors": [],
+      "names": {
+        "python": "box384_keygen",
+        "nodejs": "box384Keygen",
+        "ruby": "box384_keygen",
+        "php": "dstu_core_box384_keygen",
+        "java": "Box384.keygen",
+        "dotnet": "Box384SecretKey.Generate",
+        "go": "GenerateBox384SecretKey",
+        "cpp": "Box384SecretKey::Generate"
+      }
+    },
+    {
+      "id": "box384.public_key",
+      "errors": [
+        "argument"
+      ],
+      "names": {
+        "python": "box384_public_key",
+        "nodejs": "box384PublicKey",
+        "ruby": "box384_public_key",
+        "php": "dstu_core_box384_public_key",
+        "java": "Box384.publicKey",
+        "dotnet": "Box384SecretKey.PublicKey",
+        "go": "Box384SecretKey.PublicKey",
+        "cpp": "Box384SecretKey::PublicKey"
+      }
+    },
+    {
+      "id": "box384.seal",
+      "errors": [
+        "argument"
+      ],
+      "names": {
+        "python": "box384_seal",
+        "nodejs": "box384Seal",
+        "ruby": "box384_seal",
+        "php": "dstu_core_box384_seal",
+        "java": "Box384.seal",
+        "dotnet": "Box384PublicKey.Seal",
+        "go": "Box384PublicKey.Seal",
+        "cpp": "Box384PublicKey::Seal"
+      }
+    },
+    {
+      "id": "box384.open",
+      "errors": [
+        "argument",
+        "crypto"
+      ],
+      "names": {
+        "python": "box384_open",
+        "nodejs": "box384Open",
+        "ruby": "box384_open",
+        "php": "dstu_core_box384_open",
+        "java": "Box384.open",
+        "dotnet": "Box384SecretKey.Open",
+        "go": "Box384SecretKey.Open",
+        "cpp": "Box384SecretKey::Open"
+      }
+    },
+    {
+      "id": "box512.keygen",
+      "errors": [],
+      "names": {
+        "python": "box512_keygen",
+        "nodejs": "box512Keygen",
+        "ruby": "box512_keygen",
+        "php": "dstu_core_box512_keygen",
+        "java": "Box512.keygen",
+        "dotnet": "Box512SecretKey.Generate",
+        "go": "GenerateBox512SecretKey",
+        "cpp": "Box512SecretKey::Generate"
+      }
+    },
+    {
+      "id": "box512.public_key",
+      "errors": [
+        "argument"
+      ],
+      "names": {
+        "python": "box512_public_key",
+        "nodejs": "box512PublicKey",
+        "ruby": "box512_public_key",
+        "php": "dstu_core_box512_public_key",
+        "java": "Box512.publicKey",
+        "dotnet": "Box512SecretKey.PublicKey",
+        "go": "Box512SecretKey.PublicKey",
+        "cpp": "Box512SecretKey::PublicKey"
+      }
+    },
+    {
+      "id": "box512.seal",
+      "errors": [
+        "argument"
+      ],
+      "names": {
+        "python": "box512_seal",
+        "nodejs": "box512Seal",
+        "ruby": "box512_seal",
+        "php": "dstu_core_box512_seal",
+        "java": "Box512.seal",
+        "dotnet": "Box512PublicKey.Seal",
+        "go": "Box512PublicKey.Seal",
+        "cpp": "Box512PublicKey::Seal"
+      }
+    },
+    {
+      "id": "box512.open",
+      "errors": [
+        "argument",
+        "crypto"
+      ],
+      "names": {
+        "python": "box512_open",
+        "nodejs": "box512Open",
+        "ruby": "box512_open",
+        "php": "dstu_core_box512_open",
+        "java": "Box512.open",
+        "dotnet": "Box512SecretKey.Open",
+        "go": "Box512SecretKey.Open",
+        "cpp": "Box512SecretKey::Open"
+      }
+    },
+    {
+      "id": "generichash.hash256",
+      "errors": [],
+      "names": {
+        "python": "generichash_hash256",
+        "nodejs": "generichashHash256",
+        "ruby": "generichash_hash256",
+        "php": "dstu_core_generichash_hash256",
+        "java": "GenericHash.hash256",
+        "dotnet": "GenericHash.Hash256",
+        "go": "GenericHash256",
+        "cpp": "GenericHash256"
+      }
+    },
+    {
+      "id": "generichash.kupyna256_hasher.new",
+      "errors": [],
+      "names": {
+        "python": "Kupyna256Hasher",
+        "nodejs": "Kupyna256Hasher",
+        "ruby": "Kupyna256Hasher.new",
+        "php": "DstuCoreKupyna256Hasher.__construct",
+        "java": "Kupyna256Hasher",
+        "dotnet": "Kupyna256Hasher",
+        "go": "NewKupyna256Hasher",
+        "cpp": "Kupyna256Hasher"
+      }
+    },
+    {
+      "id": "generichash.kupyna256_hasher.update",
+      "errors": [
+        "state"
+      ],
+      "names": {
+        "python": "Kupyna256Hasher.update",
+        "nodejs": "Kupyna256Hasher.update",
+        "ruby": "Kupyna256Hasher.update",
+        "php": "DstuCoreKupyna256Hasher.update",
+        "java": "Kupyna256Hasher.update",
+        "dotnet": "Kupyna256Hasher.Update",
+        "go": "Kupyna256Hasher.Update",
+        "cpp": "Kupyna256Hasher::Update"
+      }
+    },
+    {
+      "id": "generichash.kupyna256_hasher.finalize",
+      "errors": [
+        "state"
+      ],
+      "names": {
+        "python": "Kupyna256Hasher.finalize",
+        "nodejs": "Kupyna256Hasher.finalize",
+        "ruby": "Kupyna256Hasher.finalize",
+        "php": "DstuCoreKupyna256Hasher.finalize",
+        "java": "Kupyna256Hasher.finish",
+        "dotnet": "Kupyna256Hasher.Finalize",
+        "go": "Kupyna256Hasher.Finalize",
+        "cpp": "Kupyna256Hasher::Finalize"
+      },
+      "note": "Java: finish, because a public byte[] finalize() does not compile against Object.finalize()"
+    },
+    {
+      "id": "generichash.hash512",
+      "errors": [],
+      "names": {
+        "python": "generichash_hash512",
+        "nodejs": "generichashHash512",
+        "ruby": "generichash_hash512",
+        "php": "dstu_core_generichash_hash512",
+        "java": "GenericHash.hash512",
+        "dotnet": "GenericHash.Hash512",
+        "go": "GenericHash512",
+        "cpp": "GenericHash512"
+      }
+    },
+    {
+      "id": "generichash.kupyna512_hasher.new",
+      "errors": [],
+      "names": {
+        "python": "Kupyna512Hasher",
+        "nodejs": "Kupyna512Hasher",
+        "ruby": "Kupyna512Hasher.new",
+        "php": "DstuCoreKupyna512Hasher.__construct",
+        "java": "Kupyna512Hasher",
+        "dotnet": "Kupyna512Hasher",
+        "go": "NewKupyna512Hasher",
+        "cpp": "Kupyna512Hasher"
+      }
+    },
+    {
+      "id": "generichash.kupyna512_hasher.update",
+      "errors": [
+        "state"
+      ],
+      "names": {
+        "python": "Kupyna512Hasher.update",
+        "nodejs": "Kupyna512Hasher.update",
+        "ruby": "Kupyna512Hasher.update",
+        "php": "DstuCoreKupyna512Hasher.update",
+        "java": "Kupyna512Hasher.update",
+        "dotnet": "Kupyna512Hasher.Update",
+        "go": "Kupyna512Hasher.Update",
+        "cpp": "Kupyna512Hasher::Update"
+      }
+    },
+    {
+      "id": "generichash.kupyna512_hasher.finalize",
+      "errors": [
+        "state"
+      ],
+      "names": {
+        "python": "Kupyna512Hasher.finalize",
+        "nodejs": "Kupyna512Hasher.finalize",
+        "ruby": "Kupyna512Hasher.finalize",
+        "php": "DstuCoreKupyna512Hasher.finalize",
+        "java": "Kupyna512Hasher.finish",
+        "dotnet": "Kupyna512Hasher.Finalize",
+        "go": "Kupyna512Hasher.Finalize",
+        "cpp": "Kupyna512Hasher::Finalize"
+      },
+      "note": "Java: finish, because a public byte[] finalize() does not compile against Object.finalize()"
+    },
+    {
+      "id": "kdf.keygen",
+      "errors": [],
+      "names": {
+        "python": "kdf_keygen",
+        "nodejs": "kdfKeygen",
+        "ruby": "kdf_keygen",
+        "php": "dstu_core_kdf_keygen",
+        "java": "Kdf.keygen",
+        "dotnet": "KdfMasterKey.Generate",
+        "go": "GenerateKdfMasterKey",
+        "cpp": "KdfMasterKey::Generate"
+      }
+    },
+    {
+      "id": "kdf.derive_subkey",
+      "errors": [
+        "argument"
+      ],
+      "names": {
+        "python": "kdf_derive_subkey",
+        "nodejs": "kdfDeriveSubkey",
+        "ruby": "kdf_derive_subkey",
+        "php": "dstu_core_kdf_derive_subkey",
+        "java": "Kdf.deriveSubkey",
+        "dotnet": "KdfMasterKey.DeriveSubkey",
+        "go": "KdfMasterKey.DeriveSubkey",
+        "cpp": "KdfMasterKey::DeriveSubkey"
+      }
+    },
+    {
+      "id": "pwhash.hash_password",
+      "errors": [
+        "argument"
+      ],
+      "names": {
+        "python": "pwhash_hash_password",
+        "nodejs": "pwhashHashPassword",
+        "ruby": "pwhash_hash_password",
+        "php": "dstu_core_pwhash_hash_password",
+        "java": "Pwhash.hashPassword",
+        "dotnet": "Pwhash.HashPassword",
+        "go": "HashPassword",
+        "cpp": "HashPassword"
+      }
+    },
+    {
+      "id": "pwhash.verify_password",
+      "errors": [],
+      "names": {
+        "python": "pwhash_verify_password",
+        "nodejs": "pwhashVerifyPassword",
+        "ruby": "pwhash_verify_password",
+        "php": "dstu_core_pwhash_verify_password",
+        "java": "Pwhash.verifyPassword",
+        "dotnet": "Pwhash.VerifyPassword",
+        "go": "VerifyPassword",
+        "cpp": "VerifyPassword"
+      },
+      "note": "a wrong password or a malformed hash string returns false"
+    },
+    {
+      "id": "pwhash.derive_key",
+      "errors": [
+        "argument"
+      ],
+      "names": {
+        "python": "pwhash_derive_key",
+        "nodejs": "pwhashDeriveKey",
+        "ruby": "pwhash_derive_key",
+        "php": "dstu_core_pwhash_derive_key",
+        "java": "Pwhash.deriveKey",
+        "dotnet": "Pwhash.DeriveKey",
+        "go": "DeriveKey",
+        "cpp": "DeriveKey"
+      }
+    },
+    {
+      "id": "randombytes.buf",
+      "errors": [
+        "argument"
+      ],
+      "names": {
+        "python": "randombytes_buf",
+        "nodejs": "randombytesBuf",
+        "ruby": "randombytes_buf",
+        "php": "dstu_core_randombytes_buf",
+        "java": "RandomBytes.buf",
+        "dotnet": "RandomBytes.Buf",
+        "go": "RandomBytes",
+        "cpp": "RandomBytes"
+      }
+    },
+    {
+      "id": "secretbox.keygen",
+      "errors": [],
+      "names": {
+        "python": "secretbox_keygen",
+        "nodejs": "secretboxKeygen",
+        "ruby": "secretbox_keygen",
+        "php": "dstu_core_secretbox_keygen",
+        "java": "SecretBox.keygen",
+        "dotnet": "SecretboxKey.Generate",
+        "go": "GenerateSecretboxKey",
+        "cpp": "SecretboxKey::Generate"
+      }
+    },
+    {
+      "id": "secretbox.seal",
+      "errors": [
+        "argument"
+      ],
+      "names": {
+        "python": "secretbox_seal",
+        "nodejs": "secretboxSeal",
+        "ruby": "secretbox_seal",
+        "php": "dstu_core_secretbox_seal",
+        "java": "SecretBox.seal",
+        "dotnet": "SecretboxKey.Seal",
+        "go": "SecretboxKey.Seal",
+        "cpp": "SecretboxKey::Seal"
+      }
+    },
+    {
+      "id": "secretbox.open",
+      "errors": [
+        "argument",
+        "crypto"
+      ],
+      "names": {
+        "python": "secretbox_open",
+        "nodejs": "secretboxOpen",
+        "ruby": "secretbox_open",
+        "php": "dstu_core_secretbox_open",
+        "java": "SecretBox.open",
+        "dotnet": "SecretboxKey.Open",
+        "go": "SecretboxKey.Open",
+        "cpp": "SecretboxKey::Open"
+      }
+    },
+    {
+      "id": "self_test",
+      "errors": [
+        "crypto"
+      ],
+      "names": {
+        "python": "self_test",
+        "nodejs": "selfTest",
+        "ruby": "self_test",
+        "php": "dstu_core_self_test",
+        "java": "SelfTest.run",
+        "dotnet": "SelfTest.Run",
+        "go": "SelfTest",
+        "cpp": "SelfTest"
+      }
+    },
+    {
+      "id": "sign.keygen",
+      "errors": [],
+      "names": {
+        "python": "sign_keygen",
+        "nodejs": "signKeygen",
+        "ruby": "sign_keygen",
+        "php": "dstu_core_sign_keygen",
+        "java": "Sign.keygen",
+        "dotnet": "SigningKey.Generate",
+        "go": "GenerateSigningKey",
+        "cpp": "SigningKey::Generate"
+      },
+      "deprecated": true
+    },
+    {
+      "id": "sign.verifying_key",
+      "errors": [
+        "argument"
+      ],
+      "names": {
+        "python": "sign_verifying_key",
+        "nodejs": "signVerifyingKey",
+        "ruby": "sign_verifying_key",
+        "php": "dstu_core_sign_verifying_key",
+        "java": "Sign.verifyingKey",
+        "dotnet": "SigningKey.VerifyingKey",
+        "go": "SigningKey.VerifyingKey",
+        "cpp": "SigningKey::VerifyingKey"
+      },
+      "deprecated": true
+    },
+    {
+      "id": "sign.sign",
+      "errors": [
+        "argument"
+      ],
+      "names": {
+        "python": "sign_message",
+        "nodejs": "signMessage",
+        "ruby": "sign_message",
+        "php": "dstu_core_sign_message",
+        "java": "Sign.sign",
+        "dotnet": "SigningKey.Sign",
+        "go": "SigningKey.Sign",
+        "cpp": "SigningKey::Sign"
+      },
+      "deprecated": true
+    },
+    {
+      "id": "sign.sign_digest",
+      "errors": [
+        "argument"
+      ],
+      "names": {
+        "python": "sign_digest",
+        "nodejs": "signDigest",
+        "ruby": "sign_digest",
+        "php": "dstu_core_sign_digest",
+        "java": "Sign.signDigest",
+        "dotnet": "SigningKey.SignDigest",
+        "go": "SigningKey.SignDigest",
+        "cpp": "SigningKey::SignDigest"
+      },
+      "deprecated": true
+    },
+    {
+      "id": "sign.verify",
+      "errors": [
+        "argument"
+      ],
+      "names": {
+        "python": "sign_verify",
+        "nodejs": "signVerify",
+        "ruby": "sign_verify",
+        "php": "dstu_core_sign_verify",
+        "java": "Sign.verify",
+        "dotnet": "VerifyingKey.Verify",
+        "go": "VerifyingKey.Verify",
+        "cpp": "VerifyingKey::Verify"
+      },
+      "note": "a wrong signature returns false; a malformed key or signature length is an argument error",
+      "deprecated": true
+    },
+    {
+      "id": "sign.verify_digest",
+      "errors": [
+        "argument"
+      ],
+      "names": {
+        "python": "sign_verify_digest",
+        "nodejs": "signVerifyDigest",
+        "ruby": "sign_verify_digest",
+        "php": "dstu_core_sign_verify_digest",
+        "java": "Sign.verifyDigest",
+        "dotnet": "VerifyingKey.VerifyDigest",
+        "go": "VerifyingKey.VerifyDigest",
+        "cpp": "VerifyingKey::VerifyDigest"
+      },
+      "deprecated": true
+    },
+    {
+      "id": "sign257.keygen",
+      "errors": [],
+      "names": {
+        "python": "sign257_keygen",
+        "nodejs": "sign257Keygen",
+        "ruby": "sign257_keygen",
+        "php": "dstu_core_sign257_keygen",
+        "java": "Sign257.keygen",
+        "dotnet": "SigningKey257.Generate",
+        "go": "GenerateSigningKey257",
+        "cpp": "SigningKey257::Generate"
+      }
+    },
+    {
+      "id": "sign257.verifying_key",
+      "errors": [
+        "argument"
+      ],
+      "names": {
+        "python": "sign257_verifying_key",
+        "nodejs": "sign257VerifyingKey",
+        "ruby": "sign257_verifying_key",
+        "php": "dstu_core_sign257_verifying_key",
+        "java": "Sign257.verifyingKey",
+        "dotnet": "SigningKey257.VerifyingKey",
+        "go": "SigningKey257.VerifyingKey",
+        "cpp": "SigningKey257::VerifyingKey"
+      }
+    },
+    {
+      "id": "sign257.sign",
+      "errors": [
+        "argument"
+      ],
+      "names": {
+        "python": "sign257_message",
+        "nodejs": "sign257Message",
+        "ruby": "sign257_message",
+        "php": "dstu_core_sign257_message",
+        "java": "Sign257.sign",
+        "dotnet": "SigningKey257.Sign",
+        "go": "SigningKey257.Sign",
+        "cpp": "SigningKey257::Sign"
+      }
+    },
+    {
+      "id": "sign257.sign_digest",
+      "errors": [
+        "argument"
+      ],
+      "names": {
+        "python": "sign257_digest",
+        "nodejs": "sign257Digest",
+        "ruby": "sign257_digest",
+        "php": "dstu_core_sign257_digest",
+        "java": "Sign257.signDigest",
+        "dotnet": "SigningKey257.SignDigest",
+        "go": "SigningKey257.SignDigest",
+        "cpp": "SigningKey257::SignDigest"
+      }
+    },
+    {
+      "id": "sign257.verify",
+      "errors": [
+        "argument"
+      ],
+      "names": {
+        "python": "sign257_verify",
+        "nodejs": "sign257Verify",
+        "ruby": "sign257_verify",
+        "php": "dstu_core_sign257_verify",
+        "java": "Sign257.verify",
+        "dotnet": "VerifyingKey257.Verify",
+        "go": "VerifyingKey257.Verify",
+        "cpp": "VerifyingKey257::Verify"
+      },
+      "note": "a wrong signature returns false; a malformed key or signature length is an argument error"
+    },
+    {
+      "id": "sign257.verify_digest",
+      "errors": [
+        "argument"
+      ],
+      "names": {
+        "python": "sign257_verify_digest",
+        "nodejs": "sign257VerifyDigest",
+        "ruby": "sign257_verify_digest",
+        "php": "dstu_core_sign257_verify_digest",
+        "java": "Sign257.verifyDigest",
+        "dotnet": "VerifyingKey257.VerifyDigest",
+        "go": "VerifyingKey257.VerifyDigest",
+        "cpp": "VerifyingKey257::VerifyDigest"
+      }
+    },
+    {
+      "id": "stream.keygen",
+      "errors": [],
+      "names": {
+        "python": "stream_keygen",
+        "nodejs": "streamKeygen",
+        "ruby": "stream_keygen",
+        "php": "dstu_core_stream_keygen",
+        "java": "StreamCipher.keygen",
+        "dotnet": "StreamCipherKey.Generate",
+        "go": "GenerateStreamCipherKey",
+        "cpp": "StreamCipherKey::Generate"
+      }
+    },
+    {
+      "id": "stream.encrypt",
+      "errors": [
+        "argument"
+      ],
+      "names": {
+        "python": "stream_encrypt",
+        "nodejs": "streamEncrypt",
+        "ruby": "stream_encrypt",
+        "php": "dstu_core_stream_encrypt",
+        "java": "StreamCipher.encrypt",
+        "dotnet": "StreamCipherKey.Encrypt",
+        "go": "StreamCipherKey.Encrypt",
+        "cpp": "StreamCipherKey::Encrypt"
+      }
+    },
+    {
+      "id": "stream.decrypt",
+      "errors": [
+        "argument"
+      ],
+      "names": {
+        "python": "stream_decrypt",
+        "nodejs": "streamDecrypt",
+        "ruby": "stream_decrypt",
+        "php": "dstu_core_stream_decrypt",
+        "java": "StreamCipher.decrypt",
+        "dotnet": "StreamCipherKey.Decrypt",
+        "go": "StreamCipherKey.Decrypt",
+        "cpp": "StreamCipherKey::Decrypt"
+      },
+      "note": "unauthenticated: tampered input decrypts to wrong bytes, never an error"
+    },
+    {
+      "id": "secretstream.keygen",
+      "errors": [],
+      "names": {
+        "python": "secretstream_keygen",
+        "nodejs": "secretstreamKeygen",
+        "ruby": "secretstream_keygen",
+        "php": "dstu_core_secretstream_keygen",
+        "java": "SecretStream.keygen",
+        "dotnet": "SecretstreamKey.Generate",
+        "go": "GenerateSecretstreamKey",
+        "cpp": "SecretstreamKey::Generate"
+      }
+    },
+    {
+      "id": "secretstream.encryptor.for_box",
+      "errors": [
+        "argument"
+      ],
+      "names": {
+        "python": "SecretStreamEncryptor.for_box",
+        "nodejs": "SecretStreamEncryptor.forBox",
+        "ruby": "SecretStreamEncryptor.for_box",
+        "php": "DstuCoreSecretStreamEncryptor.forBox",
+        "java": "SecretStreamEncryptor.forBox",
+        "dotnet": "SecretStreamEncryptStream.ForBox",
+        "go": "NewBoxEncryptWriter",
+        "cpp": "SecretStreamEncryptor::ForBox"
+      }
+    },
+    {
+      "id": "secretstream.encryptor.for_box384",
+      "errors": [
+        "argument"
+      ],
+      "names": {
+        "python": "SecretStreamEncryptor.for_box384",
+        "nodejs": "SecretStreamEncryptor.forBox384",
+        "ruby": "SecretStreamEncryptor.for_box384",
+        "php": "DstuCoreSecretStreamEncryptor.forBox384",
+        "java": "SecretStreamEncryptor.forBox384",
+        "dotnet": "SecretStreamEncryptStream.ForBox384",
+        "go": "NewBox384EncryptWriter",
+        "cpp": "SecretStreamEncryptor::ForBox384"
+      }
+    },
+    {
+      "id": "secretstream.encryptor.for_box512",
+      "errors": [
+        "argument"
+      ],
+      "names": {
+        "python": "SecretStreamEncryptor.for_box512",
+        "nodejs": "SecretStreamEncryptor.forBox512",
+        "ruby": "SecretStreamEncryptor.for_box512",
+        "php": "DstuCoreSecretStreamEncryptor.forBox512",
+        "java": "SecretStreamEncryptor.forBox512",
+        "dotnet": "SecretStreamEncryptStream.ForBox512",
+        "go": "NewBox512EncryptWriter",
+        "cpp": "SecretStreamEncryptor::ForBox512"
+      }
+    },
+    {
+      "id": "secretstream.encryptor.for_passphrase",
+      "errors": [
+        "argument"
+      ],
+      "names": {
+        "python": "SecretStreamEncryptor.for_passphrase",
+        "nodejs": "SecretStreamEncryptor.forPassphrase",
+        "ruby": "SecretStreamEncryptor.for_passphrase",
+        "php": "DstuCoreSecretStreamEncryptor.forPassphrase",
+        "java": "SecretStreamEncryptor.forPassphrase",
+        "dotnet": "SecretStreamEncryptStream.ForPassphrase",
+        "go": "NewPassphraseEncryptWriter",
+        "cpp": "SecretStreamEncryptor::ForPassphrase"
+      }
+    },
+    {
+      "id": "secretstream.decryptor.for_box",
+      "errors": [
+        "argument",
+        "crypto"
+      ],
+      "names": {
+        "python": "SecretStreamDecryptor.for_box",
+        "nodejs": "SecretStreamDecryptor.forBox",
+        "ruby": "SecretStreamDecryptor.for_box",
+        "php": "DstuCoreSecretStreamDecryptor.forBox",
+        "java": "SecretStreamDecryptor.forBox",
+        "dotnet": "SecretStreamDecryptStream.ForBox",
+        "go": "NewBoxDecryptReader",
+        "cpp": "SecretStreamDecryptor::ForBox"
+      }
+    },
+    {
+      "id": "secretstream.decryptor.for_box384",
+      "errors": [
+        "argument",
+        "crypto"
+      ],
+      "names": {
+        "python": "SecretStreamDecryptor.for_box384",
+        "nodejs": "SecretStreamDecryptor.forBox384",
+        "ruby": "SecretStreamDecryptor.for_box384",
+        "php": "DstuCoreSecretStreamDecryptor.forBox384",
+        "java": "SecretStreamDecryptor.forBox384",
+        "dotnet": "SecretStreamDecryptStream.ForBox384",
+        "go": "NewBox384DecryptReader",
+        "cpp": "SecretStreamDecryptor::ForBox384"
+      }
+    },
+    {
+      "id": "secretstream.decryptor.for_box512",
+      "errors": [
+        "argument",
+        "crypto"
+      ],
+      "names": {
+        "python": "SecretStreamDecryptor.for_box512",
+        "nodejs": "SecretStreamDecryptor.forBox512",
+        "ruby": "SecretStreamDecryptor.for_box512",
+        "php": "DstuCoreSecretStreamDecryptor.forBox512",
+        "java": "SecretStreamDecryptor.forBox512",
+        "dotnet": "SecretStreamDecryptStream.ForBox512",
+        "go": "NewBox512DecryptReader",
+        "cpp": "SecretStreamDecryptor::ForBox512"
+      }
+    },
+    {
+      "id": "secretstream.decryptor.for_passphrase",
+      "errors": [
+        "argument",
+        "crypto"
+      ],
+      "names": {
+        "python": "SecretStreamDecryptor.for_passphrase",
+        "nodejs": "SecretStreamDecryptor.forPassphrase",
+        "ruby": "SecretStreamDecryptor.for_passphrase",
+        "php": "DstuCoreSecretStreamDecryptor.forPassphrase",
+        "java": "SecretStreamDecryptor.forPassphrase",
+        "dotnet": "SecretStreamDecryptStream.ForPassphrase",
+        "go": "NewPassphraseDecryptReader",
+        "cpp": "SecretStreamDecryptor::ForPassphrase"
+      }
+    },
+    {
+      "id": "secretstream.push_state.new",
+      "errors": [
+        "argument"
+      ],
+      "names": {
+        "python": "SecretStreamPushState",
+        "nodejs": "SecretStreamPushState",
+        "ruby": "SecretStreamPushState.new",
+        "php": "DstuCoreSecretStreamPushState.__construct",
+        "java": "SecretStreamPushState",
+        "dotnet": "SecretStreamPushState",
+        "go": "NewSecretStreamPushState",
+        "cpp": "SecretStreamPushState"
+      }
+    },
+    {
+      "id": "secretstream.push_state.header",
+      "errors": [],
+      "names": {
+        "python": "SecretStreamPushState.header",
+        "nodejs": "SecretStreamPushState.header",
+        "ruby": "SecretStreamPushState.header",
+        "php": "DstuCoreSecretStreamPushState.header",
+        "java": "SecretStreamPushState.header",
+        "dotnet": "SecretStreamPushState.Header",
+        "go": "SecretStreamPushState.Header",
+        "cpp": "SecretStreamPushState::Header"
+      }
+    },
+    {
+      "id": "secretstream.push_state.is_finalized",
+      "errors": [],
+      "names": {
+        "python": "SecretStreamPushState.is_finalized",
+        "nodejs": "SecretStreamPushState.isFinalized",
+        "ruby": "SecretStreamPushState.finalized?",
+        "php": "DstuCoreSecretStreamPushState.is_finalized",
+        "java": "SecretStreamPushState.isFinalized",
+        "dotnet": "SecretStreamPushState.IsFinalized",
+        "go": "SecretStreamPushState.IsFinalized",
+        "cpp": "SecretStreamPushState::IsFinalized"
+      }
+    },
+    {
+      "id": "secretstream.push_state.push",
+      "errors": [
+        "argument",
+        "state"
+      ],
+      "names": {
+        "python": "SecretStreamPushState.push",
+        "nodejs": "SecretStreamPushState.push",
+        "ruby": "SecretStreamPushState.push",
+        "php": "DstuCoreSecretStreamPushState.push",
+        "java": "SecretStreamPushState.push",
+        "dotnet": "SecretStreamPushState.Push",
+        "go": "SecretStreamPushState.Push",
+        "cpp": "SecretStreamPushState::Push"
+      }
+    },
+    {
+      "id": "secretstream.pull_state.new",
+      "errors": [
+        "argument"
+      ],
+      "names": {
+        "python": "SecretStreamPullState",
+        "nodejs": "SecretStreamPullState",
+        "ruby": "SecretStreamPullState.new",
+        "php": "DstuCoreSecretStreamPullState.__construct",
+        "java": "SecretStreamPullState",
+        "dotnet": "SecretStreamPullState",
+        "go": "NewSecretStreamPullState",
+        "cpp": "SecretStreamPullState"
+      }
+    },
+    {
+      "id": "secretstream.pull_state.is_finalized",
+      "errors": [],
+      "names": {
+        "python": "SecretStreamPullState.is_finalized",
+        "nodejs": "SecretStreamPullState.isFinalized",
+        "ruby": "SecretStreamPullState.finalized?",
+        "php": "DstuCoreSecretStreamPullState.is_finalized",
+        "java": "SecretStreamPullState.isFinalized",
+        "dotnet": "SecretStreamPullState.IsFinalized",
+        "go": "SecretStreamPullState.IsFinalized",
+        "cpp": "SecretStreamPullState::IsFinalized"
+      }
+    },
+    {
+      "id": "secretstream.pull_state.pull",
+      "errors": [
+        "argument",
+        "crypto",
+        "state"
+      ],
+      "names": {
+        "python": "SecretStreamPullState.pull",
+        "nodejs": "SecretStreamPullState.pull",
+        "ruby": "SecretStreamPullState.pull",
+        "php": "DstuCoreSecretStreamPullState.pull",
+        "java": "SecretStreamPullState.pull",
+        "dotnet": "SecretStreamPullState.Pull",
+        "go": "SecretStreamPullState.Pull",
+        "cpp": "SecretStreamPullState::Pull"
+      }
+    },
+    {
+      "id": "secretstream.file_encryptor.new",
+      "errors": [
+        "argument"
+      ],
+      "names": {
+        "python": "SecretStreamFileEncryptor",
+        "nodejs": "SecretStreamFileEncryptor",
+        "ruby": "SecretStreamFileEncryptor.new",
+        "php": "DstuCoreSecretStreamFileEncryptor.__construct",
+        "java": "SecretStreamFileEncryptor",
+        "dotnet": "SecretStreamFileEncryptor",
+        "go": "NewSecretStreamFileEncryptor",
+        "cpp": "SecretStreamFileEncryptor"
+      }
+    },
+    {
+      "id": "secretstream.file_encryptor.box_seal",
+      "errors": [
+        "argument"
+      ],
+      "names": {
+        "python": "SecretStreamFileEncryptor.box_seal",
+        "nodejs": "SecretStreamFileEncryptor.boxSeal",
+        "ruby": "SecretStreamFileEncryptor.box_seal",
+        "php": "DstuCoreSecretStreamFileEncryptor.box_seal",
+        "java": "SecretStreamFileEncryptor.boxSeal",
+        "dotnet": "SecretStreamFileEncryptor.BoxSeal",
+        "go": "NewSecretStreamFileEncryptorBoxSeal",
+        "cpp": "SecretStreamFileEncryptor::BoxSeal"
+      }
+    },
+    {
+      "id": "secretstream.file_encryptor.box384_seal",
+      "errors": [
+        "argument"
+      ],
+      "names": {
+        "python": "SecretStreamFileEncryptor.box384_seal",
+        "nodejs": "SecretStreamFileEncryptor.box384Seal",
+        "ruby": "SecretStreamFileEncryptor.box384_seal",
+        "php": "DstuCoreSecretStreamFileEncryptor.box384_seal",
+        "java": "SecretStreamFileEncryptor.box384Seal",
+        "dotnet": "SecretStreamFileEncryptor.Box384Seal",
+        "go": "NewSecretStreamFileEncryptorBox384Seal",
+        "cpp": "SecretStreamFileEncryptor::Box384Seal"
+      }
+    },
+    {
+      "id": "secretstream.file_encryptor.box512_seal",
+      "errors": [
+        "argument"
+      ],
+      "names": {
+        "python": "SecretStreamFileEncryptor.box512_seal",
+        "nodejs": "SecretStreamFileEncryptor.box512Seal",
+        "ruby": "SecretStreamFileEncryptor.box512_seal",
+        "php": "DstuCoreSecretStreamFileEncryptor.box512_seal",
+        "java": "SecretStreamFileEncryptor.box512Seal",
+        "dotnet": "SecretStreamFileEncryptor.Box512Seal",
+        "go": "NewSecretStreamFileEncryptorBox512Seal",
+        "cpp": "SecretStreamFileEncryptor::Box512Seal"
+      }
+    },
+    {
+      "id": "secretstream.file_encryptor.passphrase_seal",
+      "errors": [
+        "argument"
+      ],
+      "names": {
+        "python": "SecretStreamFileEncryptor.passphrase_seal",
+        "nodejs": "SecretStreamFileEncryptor.passphraseSeal",
+        "ruby": "SecretStreamFileEncryptor.passphrase_seal",
+        "php": "DstuCoreSecretStreamFileEncryptor.passphrase_seal",
+        "java": "SecretStreamFileEncryptor.passphraseSeal",
+        "dotnet": "SecretStreamFileEncryptor.PassphraseSeal",
+        "go": "NewSecretStreamFileEncryptorPassphraseSeal",
+        "cpp": "SecretStreamFileEncryptor::PassphraseSeal"
+      }
+    },
+    {
+      "id": "secretstream.file_encryptor.prefix",
+      "errors": [],
+      "names": {
+        "python": "SecretStreamFileEncryptor.prefix",
+        "nodejs": "SecretStreamFileEncryptor.prefix",
+        "ruby": "SecretStreamFileEncryptor.prefix",
+        "php": "DstuCoreSecretStreamFileEncryptor.prefix",
+        "java": "SecretStreamFileEncryptor.prefix",
+        "dotnet": "SecretStreamFileEncryptor.Prefix",
+        "go": "SecretStreamFileEncryptor.Prefix",
+        "cpp": "SecretStreamFileEncryptor::Prefix"
+      }
+    },
+    {
+      "id": "secretstream.file_encryptor.seal_chunk",
+      "errors": [
+        "argument",
+        "state"
+      ],
+      "names": {
+        "python": "SecretStreamFileEncryptor.seal_chunk",
+        "nodejs": "SecretStreamFileEncryptor.sealChunk",
+        "ruby": "SecretStreamFileEncryptor.seal_chunk",
+        "php": "DstuCoreSecretStreamFileEncryptor.seal_chunk",
+        "java": "SecretStreamFileEncryptor.sealChunk",
+        "dotnet": "SecretStreamFileEncryptor.SealChunk",
+        "go": "SecretStreamFileEncryptor.SealChunk",
+        "cpp": "SecretStreamFileEncryptor::SealChunk"
+      }
+    },
+    {
+      "id": "secretstream.file_encryptor.seal_final",
+      "errors": [
+        "argument",
+        "state"
+      ],
+      "names": {
+        "python": "SecretStreamFileEncryptor.seal_final",
+        "nodejs": "SecretStreamFileEncryptor.sealFinal",
+        "ruby": "SecretStreamFileEncryptor.seal_final",
+        "php": "DstuCoreSecretStreamFileEncryptor.seal_final",
+        "java": "SecretStreamFileEncryptor.sealFinal",
+        "dotnet": "SecretStreamFileEncryptor.SealFinal",
+        "go": "SecretStreamFileEncryptor.SealFinal",
+        "cpp": "SecretStreamFileEncryptor::SealFinal"
+      }
+    },
+    {
+      "id": "secretstream.file_decryptor.new",
+      "errors": [
+        "argument"
+      ],
+      "names": {
+        "python": "SecretStreamFileDecryptor",
+        "nodejs": "SecretStreamFileDecryptor",
+        "ruby": "SecretStreamFileDecryptor.new",
+        "php": "DstuCoreSecretStreamFileDecryptor.__construct",
+        "java": "SecretStreamFileDecryptor",
+        "dotnet": "SecretStreamFileDecryptor",
+        "go": "NewSecretStreamFileDecryptor",
+        "cpp": "SecretStreamFileDecryptor"
+      }
+    },
+    {
+      "id": "secretstream.file_decryptor.box_open",
+      "errors": [
+        "argument",
+        "crypto"
+      ],
+      "names": {
+        "python": "SecretStreamFileDecryptor.box_open",
+        "nodejs": "SecretStreamFileDecryptor.boxOpen",
+        "ruby": "SecretStreamFileDecryptor.box_open",
+        "php": "DstuCoreSecretStreamFileDecryptor.box_open",
+        "java": "SecretStreamFileDecryptor.boxOpen",
+        "dotnet": "SecretStreamFileDecryptor.BoxOpen",
+        "go": "NewSecretStreamFileDecryptorBoxOpen",
+        "cpp": "SecretStreamFileDecryptor::BoxOpen"
+      }
+    },
+    {
+      "id": "secretstream.file_decryptor.box384_open",
+      "errors": [
+        "argument",
+        "crypto"
+      ],
+      "names": {
+        "python": "SecretStreamFileDecryptor.box384_open",
+        "nodejs": "SecretStreamFileDecryptor.box384Open",
+        "ruby": "SecretStreamFileDecryptor.box384_open",
+        "php": "DstuCoreSecretStreamFileDecryptor.box384_open",
+        "java": "SecretStreamFileDecryptor.box384Open",
+        "dotnet": "SecretStreamFileDecryptor.Box384Open",
+        "go": "NewSecretStreamFileDecryptorBox384Open",
+        "cpp": "SecretStreamFileDecryptor::Box384Open"
+      }
+    },
+    {
+      "id": "secretstream.file_decryptor.box512_open",
+      "errors": [
+        "argument",
+        "crypto"
+      ],
+      "names": {
+        "python": "SecretStreamFileDecryptor.box512_open",
+        "nodejs": "SecretStreamFileDecryptor.box512Open",
+        "ruby": "SecretStreamFileDecryptor.box512_open",
+        "php": "DstuCoreSecretStreamFileDecryptor.box512_open",
+        "java": "SecretStreamFileDecryptor.box512Open",
+        "dotnet": "SecretStreamFileDecryptor.Box512Open",
+        "go": "NewSecretStreamFileDecryptorBox512Open",
+        "cpp": "SecretStreamFileDecryptor::Box512Open"
+      }
+    },
+    {
+      "id": "secretstream.file_decryptor.passphrase_open",
+      "errors": [
+        "argument",
+        "crypto"
+      ],
+      "names": {
+        "python": "SecretStreamFileDecryptor.passphrase_open",
+        "nodejs": "SecretStreamFileDecryptor.passphraseOpen",
+        "ruby": "SecretStreamFileDecryptor.passphrase_open",
+        "php": "DstuCoreSecretStreamFileDecryptor.passphrase_open",
+        "java": "SecretStreamFileDecryptor.passphraseOpen",
+        "dotnet": "SecretStreamFileDecryptor.PassphraseOpen",
+        "go": "NewSecretStreamFileDecryptorPassphraseOpen",
+        "cpp": "SecretStreamFileDecryptor::PassphraseOpen"
+      }
+    },
+    {
+      "id": "secretstream.file_decryptor.next_len",
+      "errors": [],
+      "names": {
+        "python": "SecretStreamFileDecryptor.next_len",
+        "nodejs": "SecretStreamFileDecryptor.nextLen",
+        "ruby": "SecretStreamFileDecryptor.next_len",
+        "php": "DstuCoreSecretStreamFileDecryptor.next_len",
+        "java": "SecretStreamFileDecryptor.nextLen",
+        "dotnet": "SecretStreamFileDecryptor.NextLen",
+        "go": "SecretStreamFileDecryptor.NextLen",
+        "cpp": "SecretStreamFileDecryptor::NextLen"
+      }
+    },
+    {
+      "id": "secretstream.file_decryptor.feed",
+      "errors": [
+        "argument",
+        "crypto",
+        "state"
+      ],
+      "names": {
+        "python": "SecretStreamFileDecryptor.feed",
+        "nodejs": "SecretStreamFileDecryptor.feed",
+        "ruby": "SecretStreamFileDecryptor.feed",
+        "php": "DstuCoreSecretStreamFileDecryptor.feed",
+        "java": "SecretStreamFileDecryptor.feed",
+        "dotnet": "SecretStreamFileDecryptor.Feed",
+        "go": "SecretStreamFileDecryptor.Feed",
+        "cpp": "SecretStreamFileDecryptor::Feed"
+      }
+    },
+    {
+      "id": "secretstream.file_decryptor.finish",
+      "errors": [
+        "crypto",
+        "state"
+      ],
+      "names": {
+        "python": "SecretStreamFileDecryptor.finish",
+        "nodejs": "SecretStreamFileDecryptor.finish",
+        "ruby": "SecretStreamFileDecryptor.finish",
+        "php": "DstuCoreSecretStreamFileDecryptor.finish",
+        "java": "SecretStreamFileDecryptor.finish",
+        "dotnet": "SecretStreamFileDecryptor.Finish",
+        "go": "SecretStreamFileDecryptor.Finish",
+        "cpp": "SecretStreamFileDecryptor::Finish"
+      }
+    }
+  ],
+  "constants": [
+    {
+      "id": "AUTH_KEY_BYTES",
+      "value": 32,
+      "core": "crypto_auth::KEY_BYTES",
+      "capi": "DSTU_AUTH_KEY_BYTES",
+      "names": {
+        "python": "AUTH_KEY_BYTES",
+        "nodejs": "AUTH_KEY_BYTES",
+        "ruby": "AUTH_KEY_BYTES",
+        "php": "DSTU_CORE_AUTH_KEY_BYTES",
+        "java": "Auth.KEY_BYTES",
+        "dotnet": "DstuConstants.AuthKeyBytes",
+        "go": "AuthKeyBytes",
+        "cpp": "kAuthKeyBytes"
+      }
+    },
+    {
+      "id": "AUTH_TAG_BYTES",
+      "value": 32,
+      "core": "crypto_auth::TAG_BYTES",
+      "capi": "DSTU_AUTH_TAG_BYTES",
+      "names": {
+        "python": "AUTH_TAG_BYTES",
+        "nodejs": "AUTH_TAG_BYTES",
+        "ruby": "AUTH_TAG_BYTES",
+        "php": "DSTU_CORE_AUTH_TAG_BYTES",
+        "java": "Auth.TAG_BYTES",
+        "dotnet": "DstuConstants.AuthTagBytes",
+        "go": "AuthTagBytes",
+        "cpp": "kAuthTagBytes"
+      }
+    },
+    {
+      "id": "BOX_SECRET_KEY_BYTES",
+      "value": 32,
+      "core": "crypto_box::SECRET_KEY_BYTES",
+      "capi": "DSTU_BOX_SECRETKEY_BYTES",
+      "names": {
+        "python": "BOX_SECRET_KEY_BYTES",
+        "nodejs": "BOX_SECRET_KEY_BYTES",
+        "ruby": "BOX_SECRET_KEY_BYTES",
+        "php": "DSTU_CORE_BOX_SECRET_KEY_BYTES",
+        "java": "Box.SECRET_KEY_BYTES",
+        "dotnet": "DstuConstants.BoxSecretKeyBytes",
+        "go": "BoxSecretKeyBytes",
+        "cpp": "kBoxSecretKeyBytes"
+      }
+    },
+    {
+      "id": "BOX_PUBLIC_KEY_BYTES",
+      "value": 32,
+      "core": "crypto_box::PUBLIC_KEY_BYTES",
+      "capi": "DSTU_BOX_PUBLICKEY_BYTES",
+      "names": {
+        "python": "BOX_PUBLIC_KEY_BYTES",
+        "nodejs": "BOX_PUBLIC_KEY_BYTES",
+        "ruby": "BOX_PUBLIC_KEY_BYTES",
+        "php": "DSTU_CORE_BOX_PUBLIC_KEY_BYTES",
+        "java": "Box.PUBLIC_KEY_BYTES",
+        "dotnet": "DstuConstants.BoxPublicKeyBytes",
+        "go": "BoxPublicKeyBytes",
+        "cpp": "kBoxPublicKeyBytes"
+      }
+    },
+    {
+      "id": "BOX_CLASSICAL_SECURITY_BITS",
+      "value": 128,
+      "core": "crypto_box::CLASSICAL_SECURITY_BITS",
+      "capi": "DSTU_BOX_CLASSICAL_SECURITY_BITS",
+      "names": {
+        "python": "BOX_CLASSICAL_SECURITY_BITS",
+        "nodejs": "BOX_CLASSICAL_SECURITY_BITS",
+        "ruby": "BOX_CLASSICAL_SECURITY_BITS",
+        "php": "DSTU_CORE_BOX_CLASSICAL_SECURITY_BITS",
+        "java": "Box.CLASSICAL_SECURITY_BITS",
+        "dotnet": "DstuConstants.BoxClassicalSecurityBits",
+        "go": "BoxClassicalSecurityBits",
+        "cpp": "kBoxClassicalSecurityBits"
+      }
+    },
+    {
+      "id": "BOX_OPEN_MIN_OVERHEAD",
+      "value": 183,
+      "core": "crypto_box::OPEN_MIN_OVERHEAD",
+      "capi": "DSTU_BOX_OPEN_MIN_OVERHEAD",
+      "names": {
+        "python": "BOX_OPEN_MIN_OVERHEAD",
+        "nodejs": "BOX_OPEN_MIN_OVERHEAD",
+        "ruby": "BOX_OPEN_MIN_OVERHEAD",
+        "php": "DSTU_CORE_BOX_OPEN_MIN_OVERHEAD",
+        "java": "Box.OPEN_MIN_OVERHEAD",
+        "dotnet": "DstuConstants.BoxOpenMinOverhead",
+        "go": "BoxOpenMinOverhead",
+        "cpp": "kBoxOpenMinOverhead"
+      }
+    },
+    {
+      "id": "BOX_SEAL_STREAM_PREFIX_BYTES",
+      "value": 162,
+      "core": "crypto_box::SEAL_STREAM_PREFIX_BYTES",
+      "capi": "DSTU_BOX_SEAL_STREAM_PREFIX_BYTES",
+      "names": {
+        "python": "BOX_SEAL_STREAM_PREFIX_BYTES",
+        "nodejs": "BOX_SEAL_STREAM_PREFIX_BYTES",
+        "ruby": "BOX_SEAL_STREAM_PREFIX_BYTES",
+        "php": "DSTU_CORE_BOX_SEAL_STREAM_PREFIX_BYTES",
+        "java": "Box.SEAL_STREAM_PREFIX_BYTES",
+        "dotnet": "DstuConstants.BoxSealStreamPrefixBytes",
+        "go": "BoxSealStreamPrefixBytes",
+        "cpp": "kBoxSealStreamPrefixBytes"
+      }
+    },
+    {
+      "id": "BOX_OPEN_STREAM_PREFIX_BYTES",
+      "value": 129,
+      "core": "crypto_box::OPEN_STREAM_PREFIX_BYTES",
+      "capi": "DSTU_BOX_OPEN_STREAM_PREFIX_BYTES",
+      "names": {
+        "python": "BOX_OPEN_STREAM_PREFIX_BYTES",
+        "nodejs": "BOX_OPEN_STREAM_PREFIX_BYTES",
+        "ruby": "BOX_OPEN_STREAM_PREFIX_BYTES",
+        "php": "DSTU_CORE_BOX_OPEN_STREAM_PREFIX_BYTES",
+        "java": "Box.OPEN_STREAM_PREFIX_BYTES",
+        "dotnet": "DstuConstants.BoxOpenStreamPrefixBytes",
+        "go": "BoxOpenStreamPrefixBytes",
+        "cpp": "kBoxOpenStreamPrefixBytes"
+      }
+    },
+    {
+      "id": "BOX384_SECRET_KEY_BYTES",
+      "value": 48,
+      "core": "crypto_box384::SECRET_KEY_BYTES",
+      "capi": "DSTU_BOX384_SECRETKEY_BYTES",
+      "names": {
+        "python": "BOX384_SECRET_KEY_BYTES",
+        "nodejs": "BOX384_SECRET_KEY_BYTES",
+        "ruby": "BOX384_SECRET_KEY_BYTES",
+        "php": "DSTU_CORE_BOX384_SECRET_KEY_BYTES",
+        "java": "Box384.SECRET_KEY_BYTES",
+        "dotnet": "DstuConstants.Box384SecretKeyBytes",
+        "go": "Box384SecretKeyBytes",
+        "cpp": "kBox384SecretKeyBytes"
+      }
+    },
+    {
+      "id": "BOX384_PUBLIC_KEY_BYTES",
+      "value": 48,
+      "core": "crypto_box384::PUBLIC_KEY_BYTES",
+      "capi": "DSTU_BOX384_PUBLICKEY_BYTES",
+      "names": {
+        "python": "BOX384_PUBLIC_KEY_BYTES",
+        "nodejs": "BOX384_PUBLIC_KEY_BYTES",
+        "ruby": "BOX384_PUBLIC_KEY_BYTES",
+        "php": "DSTU_CORE_BOX384_PUBLIC_KEY_BYTES",
+        "java": "Box384.PUBLIC_KEY_BYTES",
+        "dotnet": "DstuConstants.Box384PublicKeyBytes",
+        "go": "Box384PublicKeyBytes",
+        "cpp": "kBox384PublicKeyBytes"
+      }
+    },
+    {
+      "id": "BOX384_CLASSICAL_SECURITY_BITS",
+      "value": 192,
+      "core": "crypto_box384::CLASSICAL_SECURITY_BITS",
+      "capi": "DSTU_BOX384_CLASSICAL_SECURITY_BITS",
+      "names": {
+        "python": "BOX384_CLASSICAL_SECURITY_BITS",
+        "nodejs": "BOX384_CLASSICAL_SECURITY_BITS",
+        "ruby": "BOX384_CLASSICAL_SECURITY_BITS",
+        "php": "DSTU_CORE_BOX384_CLASSICAL_SECURITY_BITS",
+        "java": "Box384.CLASSICAL_SECURITY_BITS",
+        "dotnet": "DstuConstants.Box384ClassicalSecurityBits",
+        "go": "Box384ClassicalSecurityBits",
+        "cpp": "kBox384ClassicalSecurityBits"
+      }
+    },
+    {
+      "id": "BOX384_OPEN_MIN_OVERHEAD",
+      "value": 231,
+      "core": "crypto_box384::OPEN_MIN_OVERHEAD",
+      "capi": "DSTU_BOX384_OPEN_MIN_OVERHEAD",
+      "names": {
+        "python": "BOX384_OPEN_MIN_OVERHEAD",
+        "nodejs": "BOX384_OPEN_MIN_OVERHEAD",
+        "ruby": "BOX384_OPEN_MIN_OVERHEAD",
+        "php": "DSTU_CORE_BOX384_OPEN_MIN_OVERHEAD",
+        "java": "Box384.OPEN_MIN_OVERHEAD",
+        "dotnet": "DstuConstants.Box384OpenMinOverhead",
+        "go": "Box384OpenMinOverhead",
+        "cpp": "kBox384OpenMinOverhead"
+      }
+    },
+    {
+      "id": "BOX384_SEAL_STREAM_PREFIX_BYTES",
+      "value": 210,
+      "core": "crypto_box384::SEAL_STREAM_PREFIX_BYTES",
+      "capi": "DSTU_BOX384_SEAL_STREAM_PREFIX_BYTES",
+      "names": {
+        "python": "BOX384_SEAL_STREAM_PREFIX_BYTES",
+        "nodejs": "BOX384_SEAL_STREAM_PREFIX_BYTES",
+        "ruby": "BOX384_SEAL_STREAM_PREFIX_BYTES",
+        "php": "DSTU_CORE_BOX384_SEAL_STREAM_PREFIX_BYTES",
+        "java": "Box384.SEAL_STREAM_PREFIX_BYTES",
+        "dotnet": "DstuConstants.Box384SealStreamPrefixBytes",
+        "go": "Box384SealStreamPrefixBytes",
+        "cpp": "kBox384SealStreamPrefixBytes"
+      }
+    },
+    {
+      "id": "BOX384_OPEN_STREAM_PREFIX_BYTES",
+      "value": 177,
+      "core": "crypto_box384::OPEN_STREAM_PREFIX_BYTES",
+      "capi": "DSTU_BOX384_OPEN_STREAM_PREFIX_BYTES",
+      "names": {
+        "python": "BOX384_OPEN_STREAM_PREFIX_BYTES",
+        "nodejs": "BOX384_OPEN_STREAM_PREFIX_BYTES",
+        "ruby": "BOX384_OPEN_STREAM_PREFIX_BYTES",
+        "php": "DSTU_CORE_BOX384_OPEN_STREAM_PREFIX_BYTES",
+        "java": "Box384.OPEN_STREAM_PREFIX_BYTES",
+        "dotnet": "DstuConstants.Box384OpenStreamPrefixBytes",
+        "go": "Box384OpenStreamPrefixBytes",
+        "cpp": "kBox384OpenStreamPrefixBytes"
+      }
+    },
+    {
+      "id": "BOX512_SECRET_KEY_BYTES",
+      "value": 64,
+      "core": "crypto_box512::SECRET_KEY_BYTES",
+      "capi": "DSTU_BOX512_SECRETKEY_BYTES",
+      "names": {
+        "python": "BOX512_SECRET_KEY_BYTES",
+        "nodejs": "BOX512_SECRET_KEY_BYTES",
+        "ruby": "BOX512_SECRET_KEY_BYTES",
+        "php": "DSTU_CORE_BOX512_SECRET_KEY_BYTES",
+        "java": "Box512.SECRET_KEY_BYTES",
+        "dotnet": "DstuConstants.Box512SecretKeyBytes",
+        "go": "Box512SecretKeyBytes",
+        "cpp": "kBox512SecretKeyBytes"
+      }
+    },
+    {
+      "id": "BOX512_PUBLIC_KEY_BYTES",
+      "value": 64,
+      "core": "crypto_box512::PUBLIC_KEY_BYTES",
+      "capi": "DSTU_BOX512_PUBLICKEY_BYTES",
+      "names": {
+        "python": "BOX512_PUBLIC_KEY_BYTES",
+        "nodejs": "BOX512_PUBLIC_KEY_BYTES",
+        "ruby": "BOX512_PUBLIC_KEY_BYTES",
+        "php": "DSTU_CORE_BOX512_PUBLIC_KEY_BYTES",
+        "java": "Box512.PUBLIC_KEY_BYTES",
+        "dotnet": "DstuConstants.Box512PublicKeyBytes",
+        "go": "Box512PublicKeyBytes",
+        "cpp": "kBox512PublicKeyBytes"
+      }
+    },
+    {
+      "id": "BOX512_CLASSICAL_SECURITY_BITS",
+      "value": 256,
+      "core": "crypto_box512::CLASSICAL_SECURITY_BITS",
+      "capi": "DSTU_BOX512_CLASSICAL_SECURITY_BITS",
+      "names": {
+        "python": "BOX512_CLASSICAL_SECURITY_BITS",
+        "nodejs": "BOX512_CLASSICAL_SECURITY_BITS",
+        "ruby": "BOX512_CLASSICAL_SECURITY_BITS",
+        "php": "DSTU_CORE_BOX512_CLASSICAL_SECURITY_BITS",
+        "java": "Box512.CLASSICAL_SECURITY_BITS",
+        "dotnet": "DstuConstants.Box512ClassicalSecurityBits",
+        "go": "Box512ClassicalSecurityBits",
+        "cpp": "kBox512ClassicalSecurityBits"
+      }
+    },
+    {
+      "id": "BOX512_OPEN_MIN_OVERHEAD",
+      "value": 311,
+      "core": "crypto_box512::OPEN_MIN_OVERHEAD",
+      "capi": "DSTU_BOX512_OPEN_MIN_OVERHEAD",
+      "names": {
+        "python": "BOX512_OPEN_MIN_OVERHEAD",
+        "nodejs": "BOX512_OPEN_MIN_OVERHEAD",
+        "ruby": "BOX512_OPEN_MIN_OVERHEAD",
+        "php": "DSTU_CORE_BOX512_OPEN_MIN_OVERHEAD",
+        "java": "Box512.OPEN_MIN_OVERHEAD",
+        "dotnet": "DstuConstants.Box512OpenMinOverhead",
+        "go": "Box512OpenMinOverhead",
+        "cpp": "kBox512OpenMinOverhead"
+      }
+    },
+    {
+      "id": "BOX512_SEAL_STREAM_PREFIX_BYTES",
+      "value": 290,
+      "core": "crypto_box512::SEAL_STREAM_PREFIX_BYTES",
+      "capi": "DSTU_BOX512_SEAL_STREAM_PREFIX_BYTES",
+      "names": {
+        "python": "BOX512_SEAL_STREAM_PREFIX_BYTES",
+        "nodejs": "BOX512_SEAL_STREAM_PREFIX_BYTES",
+        "ruby": "BOX512_SEAL_STREAM_PREFIX_BYTES",
+        "php": "DSTU_CORE_BOX512_SEAL_STREAM_PREFIX_BYTES",
+        "java": "Box512.SEAL_STREAM_PREFIX_BYTES",
+        "dotnet": "DstuConstants.Box512SealStreamPrefixBytes",
+        "go": "Box512SealStreamPrefixBytes",
+        "cpp": "kBox512SealStreamPrefixBytes"
+      }
+    },
+    {
+      "id": "BOX512_OPEN_STREAM_PREFIX_BYTES",
+      "value": 257,
+      "core": "crypto_box512::OPEN_STREAM_PREFIX_BYTES",
+      "capi": "DSTU_BOX512_OPEN_STREAM_PREFIX_BYTES",
+      "names": {
+        "python": "BOX512_OPEN_STREAM_PREFIX_BYTES",
+        "nodejs": "BOX512_OPEN_STREAM_PREFIX_BYTES",
+        "ruby": "BOX512_OPEN_STREAM_PREFIX_BYTES",
+        "php": "DSTU_CORE_BOX512_OPEN_STREAM_PREFIX_BYTES",
+        "java": "Box512.OPEN_STREAM_PREFIX_BYTES",
+        "dotnet": "DstuConstants.Box512OpenStreamPrefixBytes",
+        "go": "Box512OpenStreamPrefixBytes",
+        "cpp": "kBox512OpenStreamPrefixBytes"
+      }
+    },
+    {
+      "id": "GENERICHASH256_BYTES",
+      "value": 32,
+      "core": "crypto_generichash::HASH256_BYTES",
+      "capi": "DSTU_GENERICHASH_256_BYTES",
+      "names": {
+        "python": "GENERICHASH256_BYTES",
+        "nodejs": "GENERICHASH256_BYTES",
+        "ruby": "GENERICHASH256_BYTES",
+        "php": "DSTU_CORE_GENERICHASH256_BYTES",
+        "java": "GenericHash.HASH256_BYTES",
+        "dotnet": "DstuConstants.GenericHash256Bytes",
+        "go": "GenericHash256Bytes",
+        "cpp": "kGenericHash256Bytes"
+      }
+    },
+    {
+      "id": "GENERICHASH512_BYTES",
+      "value": 64,
+      "core": "crypto_generichash::HASH512_BYTES",
+      "capi": "DSTU_GENERICHASH_512_BYTES",
+      "names": {
+        "python": "GENERICHASH512_BYTES",
+        "nodejs": "GENERICHASH512_BYTES",
+        "ruby": "GENERICHASH512_BYTES",
+        "php": "DSTU_CORE_GENERICHASH512_BYTES",
+        "java": "GenericHash.HASH512_BYTES",
+        "dotnet": "DstuConstants.GenericHash512Bytes",
+        "go": "GenericHash512Bytes",
+        "cpp": "kGenericHash512Bytes"
+      }
+    },
+    {
+      "id": "KDF_KEY_BYTES",
+      "value": 32,
+      "core": "crypto_kdf::KEY_BYTES",
+      "capi": "DSTU_KDF_KEY_BYTES",
+      "names": {
+        "python": "KDF_KEY_BYTES",
+        "nodejs": "KDF_KEY_BYTES",
+        "ruby": "KDF_KEY_BYTES",
+        "php": "DSTU_CORE_KDF_KEY_BYTES",
+        "java": "Kdf.KEY_BYTES",
+        "dotnet": "DstuConstants.KdfKeyBytes",
+        "go": "KdfKeyBytes",
+        "cpp": "kKdfKeyBytes"
+      }
+    },
+    {
+      "id": "KDF_CONTEXT_BYTES",
+      "value": 8,
+      "core": "crypto_kdf::CONTEXT_BYTES",
+      "capi": "DSTU_KDF_CONTEXT_BYTES",
+      "names": {
+        "python": "KDF_CONTEXT_BYTES",
+        "nodejs": "KDF_CONTEXT_BYTES",
+        "ruby": "KDF_CONTEXT_BYTES",
+        "php": "DSTU_CORE_KDF_CONTEXT_BYTES",
+        "java": "Kdf.CONTEXT_BYTES",
+        "dotnet": "DstuConstants.KdfContextBytes",
+        "go": "KdfContextBytes",
+        "cpp": "kKdfContextBytes"
+      }
+    },
+    {
+      "id": "KDF_SUBKEY_BYTES",
+      "value": 32,
+      "core": "crypto_kdf::SUBKEY_BYTES",
+      "capi": "DSTU_KDF_SUBKEY_BYTES",
+      "names": {
+        "python": "KDF_SUBKEY_BYTES",
+        "nodejs": "KDF_SUBKEY_BYTES",
+        "ruby": "KDF_SUBKEY_BYTES",
+        "php": "DSTU_CORE_KDF_SUBKEY_BYTES",
+        "java": "Kdf.SUBKEY_BYTES",
+        "dotnet": "DstuConstants.KdfSubkeyBytes",
+        "go": "KdfSubkeyBytes",
+        "cpp": "kKdfSubkeyBytes"
+      }
+    },
+    {
+      "id": "PWHASH_SALT_BYTES",
+      "value": 16,
+      "core": "crypto_pwhash::SALT_BYTES",
+      "capi": "DSTU_PWHASH_SALTBYTES",
+      "names": {
+        "python": "PWHASH_SALT_BYTES",
+        "nodejs": "PWHASH_SALT_BYTES",
+        "ruby": "PWHASH_SALT_BYTES",
+        "php": "DSTU_CORE_PWHASH_SALT_BYTES",
+        "java": "Pwhash.SALT_BYTES",
+        "dotnet": "DstuConstants.PwhashSaltBytes",
+        "go": "PwhashSaltBytes",
+        "cpp": "kPwhashSaltBytes"
+      }
+    },
+    {
+      "id": "PWHASH_KEY_BYTES",
+      "value": 32,
+      "core": "crypto_pwhash::KEY_BYTES",
+      "capi": "DSTU_PWHASH_KEYBYTES",
+      "names": {
+        "python": "PWHASH_KEY_BYTES",
+        "nodejs": "PWHASH_KEY_BYTES",
+        "ruby": "PWHASH_KEY_BYTES",
+        "php": "DSTU_CORE_PWHASH_KEY_BYTES",
+        "java": "Pwhash.KEY_BYTES",
+        "dotnet": "DstuConstants.PwhashKeyBytes",
+        "go": "PwhashKeyBytes",
+        "cpp": "kPwhashKeyBytes"
+      }
+    },
+    {
+      "id": "PWHASH_STR_BYTES",
+      "value": 128,
+      "core": "crypto_pwhash::STR_BYTES",
+      "capi": "DSTU_PWHASH_STRBYTES",
+      "names": {
+        "python": "PWHASH_STR_BYTES",
+        "nodejs": "PWHASH_STR_BYTES",
+        "ruby": "PWHASH_STR_BYTES",
+        "php": "DSTU_CORE_PWHASH_STR_BYTES",
+        "java": "Pwhash.STR_BYTES",
+        "dotnet": "DstuConstants.PwhashStrBytes",
+        "go": "PwhashStrBytes",
+        "cpp": "kPwhashStrBytes"
+      }
+    },
+    {
+      "id": "PASSPHRASE_FILE_HEADER_BYTES",
+      "value": 28,
+      "core": "crypto_pwhash::passphrase_file::HEADER_BYTES",
+      "capi": "DSTU_PASSPHRASE_FILE_HEADER_BYTES",
+      "names": {
+        "python": "PASSPHRASE_FILE_HEADER_BYTES",
+        "nodejs": "PASSPHRASE_FILE_HEADER_BYTES",
+        "ruby": "PASSPHRASE_FILE_HEADER_BYTES",
+        "php": "DSTU_CORE_PASSPHRASE_FILE_HEADER_BYTES",
+        "java": "Pwhash.PASSPHRASE_FILE_HEADER_BYTES",
+        "dotnet": "DstuConstants.PassphraseFileHeaderBytes",
+        "go": "PassphraseFileHeaderBytes",
+        "cpp": "kPassphraseFileHeaderBytes"
+      }
+    },
+    {
+      "id": "PASSPHRASE_FILE_SEAL_STREAM_PREFIX_BYTES",
+      "value": 61,
+      "core": "crypto_pwhash::passphrase_file::SEAL_STREAM_PREFIX_BYTES",
+      "capi": "DSTU_PASSPHRASE_FILE_SEAL_STREAM_PREFIX_BYTES",
+      "names": {
+        "python": "PASSPHRASE_FILE_SEAL_STREAM_PREFIX_BYTES",
+        "nodejs": "PASSPHRASE_FILE_SEAL_STREAM_PREFIX_BYTES",
+        "ruby": "PASSPHRASE_FILE_SEAL_STREAM_PREFIX_BYTES",
+        "php": "DSTU_CORE_PASSPHRASE_FILE_SEAL_STREAM_PREFIX_BYTES",
+        "java": "Pwhash.PASSPHRASE_FILE_SEAL_STREAM_PREFIX_BYTES",
+        "dotnet": "DstuConstants.PassphraseFileSealStreamPrefixBytes",
+        "go": "PassphraseFileSealStreamPrefixBytes",
+        "cpp": "kPassphraseFileSealStreamPrefixBytes"
+      }
+    },
+    {
+      "id": "SECRETBOX_KEY_BYTES",
+      "value": 32,
+      "core": "crypto_secretbox::KEY_BYTES",
+      "capi": "DSTU_SECRETBOX_KEY_BYTES",
+      "names": {
+        "python": "SECRETBOX_KEY_BYTES",
+        "nodejs": "SECRETBOX_KEY_BYTES",
+        "ruby": "SECRETBOX_KEY_BYTES",
+        "php": "DSTU_CORE_SECRETBOX_KEY_BYTES",
+        "java": "SecretBox.KEY_BYTES",
+        "dotnet": "DstuConstants.SecretboxKeyBytes",
+        "go": "SecretboxKeyBytes",
+        "cpp": "kSecretboxKeyBytes"
+      }
+    },
+    {
+      "id": "SECRETBOX_OVERHEAD",
+      "value": 49,
+      "core": "crypto_secretbox::OVERHEAD",
+      "capi": "DSTU_SECRETBOX_OVERHEAD",
+      "names": {
+        "python": "SECRETBOX_OVERHEAD",
+        "nodejs": "SECRETBOX_OVERHEAD",
+        "ruby": "SECRETBOX_OVERHEAD",
+        "php": "DSTU_CORE_SECRETBOX_OVERHEAD",
+        "java": "SecretBox.OVERHEAD",
+        "dotnet": "DstuConstants.SecretboxOverhead",
+        "go": "SecretboxOverhead",
+        "cpp": "kSecretboxOverhead"
+      }
+    },
+    {
+      "id": "SECRETSTREAM_KEY_BYTES",
+      "value": 32,
+      "core": "crypto_secretstream::KEY_BYTES",
+      "capi": "DSTU_SECRETSTREAM_KEY_BYTES",
+      "names": {
+        "python": "SECRETSTREAM_KEY_BYTES",
+        "nodejs": "SECRETSTREAM_KEY_BYTES",
+        "ruby": "SECRETSTREAM_KEY_BYTES",
+        "php": "DSTU_CORE_SECRETSTREAM_KEY_BYTES",
+        "java": "SecretStream.KEY_BYTES",
+        "dotnet": "DstuConstants.SecretstreamKeyBytes",
+        "go": "SecretstreamKeyBytes",
+        "cpp": "kSecretstreamKeyBytes"
+      }
+    },
+    {
+      "id": "SECRETSTREAM_HEADER_BYTES",
+      "value": 32,
+      "core": "crypto_secretstream::HEADER_BYTES",
+      "capi": "DSTU_SECRETSTREAM_HEADER_BYTES",
+      "names": {
+        "python": "SECRETSTREAM_HEADER_BYTES",
+        "nodejs": "SECRETSTREAM_HEADER_BYTES",
+        "ruby": "SECRETSTREAM_HEADER_BYTES",
+        "php": "DSTU_CORE_SECRETSTREAM_HEADER_BYTES",
+        "java": "SecretStream.HEADER_BYTES",
+        "dotnet": "DstuConstants.SecretstreamHeaderBytes",
+        "go": "SecretstreamHeaderBytes",
+        "cpp": "kSecretstreamHeaderBytes"
+      }
+    },
+    {
+      "id": "SECRETSTREAM_TAG_BYTES",
+      "value": 16,
+      "core": "crypto_secretstream::TAG_BYTES",
+      "capi": "DSTU_SECRETSTREAM_TAG_BYTES",
+      "names": {
+        "python": "SECRETSTREAM_TAG_BYTES",
+        "nodejs": "SECRETSTREAM_TAG_BYTES",
+        "ruby": "SECRETSTREAM_TAG_BYTES",
+        "php": "DSTU_CORE_SECRETSTREAM_TAG_BYTES",
+        "java": "SecretStream.TAG_BYTES",
+        "dotnet": "DstuConstants.SecretstreamTagBytes",
+        "go": "SecretstreamTagBytes",
+        "cpp": "kSecretstreamTagBytes"
+      }
+    },
+    {
+      "id": "SECRETSTREAM_CHUNK_BYTES",
+      "value": 8192,
+      "core": "crypto_secretstream::CHUNK_BYTES",
+      "capi": "DSTU_SECRETSTREAM_CHUNK_BYTES",
+      "names": {
+        "python": "SECRETSTREAM_CHUNK_BYTES",
+        "nodejs": "SECRETSTREAM_CHUNK_BYTES",
+        "ruby": "SECRETSTREAM_CHUNK_BYTES",
+        "php": "DSTU_CORE_SECRETSTREAM_CHUNK_BYTES",
+        "java": "SecretStream.CHUNK_BYTES",
+        "dotnet": "DstuConstants.SecretstreamChunkBytes",
+        "go": "SecretstreamChunkBytes",
+        "cpp": "kSecretstreamChunkBytes"
+      }
+    },
+    {
+      "id": "SECRETSTREAM_FILE_PREFIX_BYTES",
+      "value": 33,
+      "core": "crypto_secretstream::FILE_PREFIX_BYTES",
+      "capi": "DSTU_SECRETSTREAM_FILE_PREFIX_BYTES",
+      "names": {
+        "python": "SECRETSTREAM_FILE_PREFIX_BYTES",
+        "nodejs": "SECRETSTREAM_FILE_PREFIX_BYTES",
+        "ruby": "SECRETSTREAM_FILE_PREFIX_BYTES",
+        "php": "DSTU_CORE_SECRETSTREAM_FILE_PREFIX_BYTES",
+        "java": "SecretStream.FILE_PREFIX_BYTES",
+        "dotnet": "DstuConstants.SecretstreamFilePrefixBytes",
+        "go": "SecretstreamFilePrefixBytes",
+        "cpp": "kSecretstreamFilePrefixBytes"
+      }
+    },
+    {
+      "id": "SECRETSTREAM_RECORD_OVERHEAD_BYTES",
+      "value": 21,
+      "core": "crypto_secretstream::RECORD_OVERHEAD_BYTES",
+      "capi": "DSTU_SECRETSTREAM_RECORD_OVERHEAD_BYTES",
+      "names": {
+        "python": "SECRETSTREAM_RECORD_OVERHEAD_BYTES",
+        "nodejs": "SECRETSTREAM_RECORD_OVERHEAD_BYTES",
+        "ruby": "SECRETSTREAM_RECORD_OVERHEAD_BYTES",
+        "php": "DSTU_CORE_SECRETSTREAM_RECORD_OVERHEAD_BYTES",
+        "java": "SecretStream.RECORD_OVERHEAD_BYTES",
+        "dotnet": "DstuConstants.SecretstreamRecordOverheadBytes",
+        "go": "SecretstreamRecordOverheadBytes",
+        "cpp": "kSecretstreamRecordOverheadBytes"
+      }
+    },
+    {
+      "id": "SECRETSTREAM_MAX_RECORD_BYTES",
+      "value": 8213,
+      "core": "crypto_secretstream::MAX_RECORD_BYTES",
+      "capi": "DSTU_SECRETSTREAM_MAX_RECORD_BYTES",
+      "names": {
+        "python": "SECRETSTREAM_MAX_RECORD_BYTES",
+        "nodejs": "SECRETSTREAM_MAX_RECORD_BYTES",
+        "ruby": "SECRETSTREAM_MAX_RECORD_BYTES",
+        "php": "DSTU_CORE_SECRETSTREAM_MAX_RECORD_BYTES",
+        "java": "SecretStream.MAX_RECORD_BYTES",
+        "dotnet": "DstuConstants.SecretstreamMaxRecordBytes",
+        "go": "SecretstreamMaxRecordBytes",
+        "cpp": "kSecretstreamMaxRecordBytes"
+      }
+    },
+    {
+      "id": "SIGN_PRIVATE_KEY_BYTES",
+      "value": 21,
+      "core": "crypto_sign::PRIVATE_KEY_BYTES",
+      "capi": "DSTU_SIGN_PRIVATE_KEY_BYTES",
+      "names": {
+        "python": "SIGN_PRIVATE_KEY_BYTES",
+        "nodejs": "SIGN_PRIVATE_KEY_BYTES",
+        "ruby": "SIGN_PRIVATE_KEY_BYTES",
+        "php": "DSTU_CORE_SIGN_PRIVATE_KEY_BYTES",
+        "java": "Sign.PRIVATE_KEY_BYTES",
+        "dotnet": "DstuConstants.SignPrivateKeyBytes",
+        "go": "SignPrivateKeyBytes",
+        "cpp": "kSignPrivateKeyBytes"
+      }
+    },
+    {
+      "id": "SIGN_PUBLIC_KEY_BYTES",
+      "value": 42,
+      "core": "crypto_sign::PUBLIC_KEY_BYTES",
+      "capi": "DSTU_SIGN_PUBLIC_KEY_BYTES",
+      "names": {
+        "python": "SIGN_PUBLIC_KEY_BYTES",
+        "nodejs": "SIGN_PUBLIC_KEY_BYTES",
+        "ruby": "SIGN_PUBLIC_KEY_BYTES",
+        "php": "DSTU_CORE_SIGN_PUBLIC_KEY_BYTES",
+        "java": "Sign.PUBLIC_KEY_BYTES",
+        "dotnet": "DstuConstants.SignPublicKeyBytes",
+        "go": "SignPublicKeyBytes",
+        "cpp": "kSignPublicKeyBytes"
+      }
+    },
+    {
+      "id": "SIGN_SIGNATURE_BYTES",
+      "value": 42,
+      "core": "crypto_sign::SIGNATURE_BYTES",
+      "capi": "DSTU_SIGN_SIGNATURE_BYTES",
+      "names": {
+        "python": "SIGN_SIGNATURE_BYTES",
+        "nodejs": "SIGN_SIGNATURE_BYTES",
+        "ruby": "SIGN_SIGNATURE_BYTES",
+        "php": "DSTU_CORE_SIGN_SIGNATURE_BYTES",
+        "java": "Sign.SIGNATURE_BYTES",
+        "dotnet": "DstuConstants.SignSignatureBytes",
+        "go": "SignSignatureBytes",
+        "cpp": "kSignSignatureBytes"
+      }
+    },
+    {
+      "id": "SIGN_DIGEST_BYTES",
+      "value": 32,
+      "core": "crypto_sign::DIGEST_BYTES",
+      "capi": "DSTU_SIGN_DIGEST_BYTES",
+      "names": {
+        "python": "SIGN_DIGEST_BYTES",
+        "nodejs": "SIGN_DIGEST_BYTES",
+        "ruby": "SIGN_DIGEST_BYTES",
+        "php": "DSTU_CORE_SIGN_DIGEST_BYTES",
+        "java": "Sign.DIGEST_BYTES",
+        "dotnet": "DstuConstants.SignDigestBytes",
+        "go": "SignDigestBytes",
+        "cpp": "kSignDigestBytes"
+      }
+    },
+    {
+      "id": "SIGN_CLASSICAL_SECURITY_BITS",
+      "value": 80,
+      "core": "crypto_sign::CLASSICAL_SECURITY_BITS",
+      "capi": "DSTU_SIGN_CLASSICAL_SECURITY_BITS",
+      "names": {
+        "python": "SIGN_CLASSICAL_SECURITY_BITS",
+        "nodejs": "SIGN_CLASSICAL_SECURITY_BITS",
+        "ruby": "SIGN_CLASSICAL_SECURITY_BITS",
+        "php": "DSTU_CORE_SIGN_CLASSICAL_SECURITY_BITS",
+        "java": "Sign.CLASSICAL_SECURITY_BITS",
+        "dotnet": "DstuConstants.SignClassicalSecurityBits",
+        "go": "SignClassicalSecurityBits",
+        "cpp": "kSignClassicalSecurityBits"
+      }
+    },
+    {
+      "id": "SIGN257_PRIVATE_KEY_BYTES",
+      "value": 33,
+      "core": "crypto_sign257::PRIVATE_KEY_BYTES",
+      "capi": "DSTU_SIGN257_PRIVATE_KEY_BYTES",
+      "names": {
+        "python": "SIGN257_PRIVATE_KEY_BYTES",
+        "nodejs": "SIGN257_PRIVATE_KEY_BYTES",
+        "ruby": "SIGN257_PRIVATE_KEY_BYTES",
+        "php": "DSTU_CORE_SIGN257_PRIVATE_KEY_BYTES",
+        "java": "Sign257.PRIVATE_KEY_BYTES",
+        "dotnet": "DstuConstants.Sign257PrivateKeyBytes",
+        "go": "Sign257PrivateKeyBytes",
+        "cpp": "kSign257PrivateKeyBytes"
+      }
+    },
+    {
+      "id": "SIGN257_PUBLIC_KEY_BYTES",
+      "value": 66,
+      "core": "crypto_sign257::PUBLIC_KEY_BYTES",
+      "capi": "DSTU_SIGN257_PUBLIC_KEY_BYTES",
+      "names": {
+        "python": "SIGN257_PUBLIC_KEY_BYTES",
+        "nodejs": "SIGN257_PUBLIC_KEY_BYTES",
+        "ruby": "SIGN257_PUBLIC_KEY_BYTES",
+        "php": "DSTU_CORE_SIGN257_PUBLIC_KEY_BYTES",
+        "java": "Sign257.PUBLIC_KEY_BYTES",
+        "dotnet": "DstuConstants.Sign257PublicKeyBytes",
+        "go": "Sign257PublicKeyBytes",
+        "cpp": "kSign257PublicKeyBytes"
+      }
+    },
+    {
+      "id": "SIGN257_SIGNATURE_BYTES",
+      "value": 66,
+      "core": "crypto_sign257::SIGNATURE_BYTES",
+      "capi": "DSTU_SIGN257_SIGNATURE_BYTES",
+      "names": {
+        "python": "SIGN257_SIGNATURE_BYTES",
+        "nodejs": "SIGN257_SIGNATURE_BYTES",
+        "ruby": "SIGN257_SIGNATURE_BYTES",
+        "php": "DSTU_CORE_SIGN257_SIGNATURE_BYTES",
+        "java": "Sign257.SIGNATURE_BYTES",
+        "dotnet": "DstuConstants.Sign257SignatureBytes",
+        "go": "Sign257SignatureBytes",
+        "cpp": "kSign257SignatureBytes"
+      }
+    },
+    {
+      "id": "SIGN257_DIGEST_BYTES",
+      "value": 32,
+      "core": "crypto_sign257::DIGEST_BYTES",
+      "capi": "DSTU_SIGN257_DIGEST_BYTES",
+      "names": {
+        "python": "SIGN257_DIGEST_BYTES",
+        "nodejs": "SIGN257_DIGEST_BYTES",
+        "ruby": "SIGN257_DIGEST_BYTES",
+        "php": "DSTU_CORE_SIGN257_DIGEST_BYTES",
+        "java": "Sign257.DIGEST_BYTES",
+        "dotnet": "DstuConstants.Sign257DigestBytes",
+        "go": "Sign257DigestBytes",
+        "cpp": "kSign257DigestBytes"
+      }
+    },
+    {
+      "id": "SIGN257_CLASSICAL_SECURITY_BITS",
+      "value": 128,
+      "core": "crypto_sign257::CLASSICAL_SECURITY_BITS",
+      "capi": "DSTU_SIGN257_CLASSICAL_SECURITY_BITS",
+      "names": {
+        "python": "SIGN257_CLASSICAL_SECURITY_BITS",
+        "nodejs": "SIGN257_CLASSICAL_SECURITY_BITS",
+        "ruby": "SIGN257_CLASSICAL_SECURITY_BITS",
+        "php": "DSTU_CORE_SIGN257_CLASSICAL_SECURITY_BITS",
+        "java": "Sign257.CLASSICAL_SECURITY_BITS",
+        "dotnet": "DstuConstants.Sign257ClassicalSecurityBits",
+        "go": "Sign257ClassicalSecurityBits",
+        "cpp": "kSign257ClassicalSecurityBits"
+      }
+    },
+    {
+      "id": "STREAM_KEY_BYTES",
+      "value": 32,
+      "core": "crypto_stream::KEY_BYTES",
+      "capi": "DSTU_STREAM_KEY_BYTES",
+      "names": {
+        "python": "STREAM_KEY_BYTES",
+        "nodejs": "STREAM_KEY_BYTES",
+        "ruby": "STREAM_KEY_BYTES",
+        "php": "DSTU_CORE_STREAM_KEY_BYTES",
+        "java": "StreamCipher.KEY_BYTES",
+        "dotnet": "DstuConstants.StreamKeyBytes",
+        "go": "StreamKeyBytes",
+        "cpp": "kStreamKeyBytes"
+      }
+    },
+    {
+      "id": "STREAM_OVERHEAD",
+      "value": 32,
+      "core": "crypto_stream::OVERHEAD",
+      "capi": "DSTU_STREAM_OVERHEAD",
+      "names": {
+        "python": "STREAM_OVERHEAD",
+        "nodejs": "STREAM_OVERHEAD",
+        "ruby": "STREAM_OVERHEAD",
+        "php": "DSTU_CORE_STREAM_OVERHEAD",
+        "java": "StreamCipher.OVERHEAD",
+        "dotnet": "DstuConstants.StreamOverhead",
+        "go": "StreamOverhead",
+        "cpp": "kStreamOverhead"
+      }
+    }
+  ],
+  "deprecated_aliases": {
+    "python": [
+      {
+        "old": "selftest",
+        "new": "self_test"
+      },
+      {
+        "old": "kupyna256",
+        "new": "generichash_hash256"
+      },
+      {
+        "old": "kupyna512",
+        "new": "generichash_hash512"
+      },
+      {
+        "old": "PWHASH_SALTBYTES",
+        "new": "PWHASH_SALT_BYTES"
+      },
+      {
+        "old": "BoxEncryptor",
+        "new": "SecretStreamEncryptor.for_box"
+      },
+      {
+        "old": "BoxDecryptor",
+        "new": "SecretStreamDecryptor.for_box"
+      },
+      {
+        "old": "Box384Encryptor",
+        "new": "SecretStreamEncryptor.for_box384"
+      },
+      {
+        "old": "Box384Decryptor",
+        "new": "SecretStreamDecryptor.for_box384"
+      },
+      {
+        "old": "Box512Encryptor",
+        "new": "SecretStreamEncryptor.for_box512"
+      },
+      {
+        "old": "Box512Decryptor",
+        "new": "SecretStreamDecryptor.for_box512"
+      },
+      {
+        "old": "PassphraseEncryptor",
+        "new": "SecretStreamEncryptor.for_passphrase"
+      },
+      {
+        "old": "PassphraseDecryptor",
+        "new": "SecretStreamDecryptor.for_passphrase"
+      }
+    ],
+    "nodejs": [
+      {
+        "old": "kupyna256",
+        "new": "generichashHash256"
+      },
+      {
+        "old": "kupyna512",
+        "new": "generichashHash512"
+      },
+      {
+        "old": "PWHASH_SALTBYTES",
+        "new": "PWHASH_SALT_BYTES"
+      },
+      {
+        "old": "BoxEncryptor",
+        "new": "SecretStreamEncryptor.forBox"
+      },
+      {
+        "old": "BoxDecryptor",
+        "new": "SecretStreamDecryptor.forBox"
+      },
+      {
+        "old": "Box384Encryptor",
+        "new": "SecretStreamEncryptor.forBox384"
+      },
+      {
+        "old": "Box384Decryptor",
+        "new": "SecretStreamDecryptor.forBox384"
+      },
+      {
+        "old": "Box512Encryptor",
+        "new": "SecretStreamEncryptor.forBox512"
+      },
+      {
+        "old": "Box512Decryptor",
+        "new": "SecretStreamDecryptor.forBox512"
+      },
+      {
+        "old": "PassphraseEncryptor",
+        "new": "SecretStreamEncryptor.forPassphrase"
+      },
+      {
+        "old": "PassphraseDecryptor",
+        "new": "SecretStreamDecryptor.forPassphrase"
+      }
+    ],
+    "ruby": [
+      {
+        "old": "kupyna256",
+        "new": "generichash_hash256"
+      },
+      {
+        "old": "kupyna512",
+        "new": "generichash_hash512"
+      },
+      {
+        "old": "PWHASH_SALTBYTES",
+        "new": "PWHASH_SALT_BYTES"
+      },
+      {
+        "old": "SecretStreamWriter",
+        "new": "SecretStreamEncryptor"
+      },
+      {
+        "old": "SecretStreamReader",
+        "new": "SecretStreamDecryptor"
+      },
+      {
+        "old": "SECRETSTREAM_AUTH_TAG_BYTES",
+        "new": "SECRETSTREAM_TAG_BYTES"
+      },
+      {
+        "old": "BoxWriter",
+        "new": "SecretStreamEncryptor.for_box"
+      },
+      {
+        "old": "BoxReader",
+        "new": "SecretStreamDecryptor.for_box"
+      },
+      {
+        "old": "Box384Writer",
+        "new": "SecretStreamEncryptor.for_box384"
+      },
+      {
+        "old": "Box384Reader",
+        "new": "SecretStreamDecryptor.for_box384"
+      },
+      {
+        "old": "Box512Writer",
+        "new": "SecretStreamEncryptor.for_box512"
+      },
+      {
+        "old": "Box512Reader",
+        "new": "SecretStreamDecryptor.for_box512"
+      },
+      {
+        "old": "PassphraseWriter",
+        "new": "SecretStreamEncryptor.for_passphrase"
+      },
+      {
+        "old": "PassphraseReader",
+        "new": "SecretStreamDecryptor.for_passphrase"
+      }
+    ],
+    "php": [
+      {
+        "old": "dstu_core_generichash_kupyna256",
+        "new": "dstu_core_generichash_hash256"
+      },
+      {
+        "old": "dstu_core_generichash_kupyna512",
+        "new": "dstu_core_generichash_hash512"
+      },
+      {
+        "old": "DSTU_CORE_PWHASH_SALTBYTES",
+        "new": "DSTU_CORE_PWHASH_SALT_BYTES"
+      },
+      {
+        "old": "DstuCoreSecretStreamWriter",
+        "new": "DstuCoreSecretStreamEncryptor"
+      },
+      {
+        "old": "DstuCoreSecretStreamReader",
+        "new": "DstuCoreSecretStreamDecryptor"
+      }
+    ],
+    "java": [],
+    "dotnet": [],
+    "go": [
+      {
+        "old": "Selftest",
+        "new": "SelfTest"
+      }
+    ],
+    "cpp": [
+      {
+        "old": "Selftest",
+        "new": "SelfTest"
+      },
+      {
+        "old": "BoxSecretKey::Public",
+        "new": "BoxSecretKey::PublicKey"
+      },
+      {
+        "old": "Box384SecretKey::Public",
+        "new": "Box384SecretKey::PublicKey"
+      },
+      {
+        "old": "Box512SecretKey::Public",
+        "new": "Box512SecretKey::PublicKey"
+      },
+      {
+        "old": "SigningKey::Verifying",
+        "new": "SigningKey::VerifyingKey"
+      },
+      {
+        "old": "SigningKey257::Verifying",
+        "new": "SigningKey257::VerifyingKey"
+      }
+    ]
+  }
+}

@@ -12,12 +12,48 @@
 use std::cell::RefCell;
 
 use crate::util::{to_array, IntoDstuError};
-use dstu_core::crypto_pwhash::passphrase_file::{self, Header, HEADER_BYTES};
+use dstu_core::crypto_pwhash::passphrase_file::{self, Header, PassphraseFileError, HEADER_BYTES};
 use dstu_core::crypto_secretstream::{
-    FileDecryptor, FileEncryptor, Key, PullState, PushState, Tag, CHUNK_BYTES, MAX_RECORD_BYTES,
+    FileDecryptor, FileEncryptor, FileError, Key, PullState, PushState, SecretstreamError, Tag,
+    CHUNK_BYTES, MAX_RECORD_BYTES,
 };
 use dstu_core::{crypto_box, crypto_box384, crypto_box512};
 use magnus::{wrap, Error, RArray, RString, Ruby};
+
+/// The API spec's error categories (T-335, `docs/api-spec.md`): a wrong-length argument and a
+/// call after the stream finished (or its counter ran out) are the caller's mistake (`ArgumentError`); everything else is
+/// a failed check on the data (`DstuCore::Error`).
+/// An empty passphrase is a caller mistake, the spec's argument category (T-335); any other
+/// passphrase-file error is a failed check on the data.
+fn passphrase_err(ruby: &Ruby, e: PassphraseFileError) -> Error {
+    match e {
+        PassphraseFileError::EmptyPassphrase => {
+            Error::new(ruby.exception_arg_error(), e.to_string())
+        }
+        _ => Error::new(crate::error::dstu_error(ruby), e.to_string()),
+    }
+}
+
+fn session_err(ruby: &Ruby, e: SecretstreamError) -> Error {
+    match e {
+        SecretstreamError::InvalidLength
+        | SecretstreamError::StreamFinalized
+        | SecretstreamError::CounterExhausted => {
+            Error::new(ruby.exception_arg_error(), e.to_string())
+        }
+        _ => Error::new(crate::error::dstu_error(ruby), e.to_string()),
+    }
+}
+
+/// [`session_err`] for the stream-file codec.
+fn file_err(ruby: &Ruby, e: FileError) -> Error {
+    match e {
+        FileError::InvalidLength | FileError::Finished | FileError::CounterExhausted => {
+            Error::new(ruby.exception_arg_error(), e.to_string())
+        }
+        _ => Error::new(crate::error::dstu_error(ruby), e.to_string()),
+    }
+}
 
 fn tag_from_byte(ruby: &Ruby, byte: u8) -> Result<Tag, Error> {
     Tag::from_byte(byte).ok_or_else(|| {
@@ -69,7 +105,7 @@ impl SecretStreamPushState {
             .0
             .borrow_mut()
             .push(tag, &plaintext, &mut ciphertext)
-            .dstu(&ruby)?;
+            .map_err(|e| session_err(&ruby, e))?;
         let result = ruby.ary_new_capa(2);
         result.push(ruby.str_from_slice(&ciphertext))?;
         result.push(ruby.str_from_slice(&auth_tag))?;
@@ -106,7 +142,7 @@ impl SecretStreamPullState {
             .0
             .borrow_mut()
             .pull(tag_byte, &ciphertext, &auth_tag, &mut plaintext)
-            .dstu(&ruby)?;
+            .map_err(|e| session_err(&ruby, e))?;
         let result = ruby.ary_new_capa(2);
         result.push(tag.to_byte())?;
         result.push(ruby.str_from_slice(&plaintext))?;
@@ -152,7 +188,8 @@ impl SecretStreamFileEncryptor {
     /// Starts a passphrase file (D-219/D-240); runs Argon2 (256 MiB, t=3) holding the GVL, as
     /// `pwhash_hash_password` does.
     fn passphrase_seal(ruby: &Ruby, passphrase: RString) -> Result<Self, Error> {
-        let (inner, prefix) = passphrase_file::seal_stream(&passphrase.to_bytes()).dstu(ruby)?;
+        let (inner, prefix) = passphrase_file::seal_stream(&passphrase.to_bytes())
+            .map_err(|e| passphrase_err(ruby, e))?;
         Ok(Self(RefCell::new(inner), prefix.to_vec()))
     }
 
@@ -171,7 +208,7 @@ impl SecretStreamFileEncryptor {
         self.0
             .borrow_mut()
             .seal_chunk(&chunk, &mut record)
-            .dstu(&ruby)?;
+            .map_err(|e| file_err(&ruby, e))?;
         Ok(ruby.str_from_slice(&record))
     }
 
@@ -183,7 +220,7 @@ impl SecretStreamFileEncryptor {
             .0
             .borrow_mut()
             .seal_final(&last.to_bytes(), &mut record)
-            .dstu(&ruby)?;
+            .map_err(|e| file_err(&ruby, e))?;
         Ok(ruby.str_from_slice(&record[..n]))
     }
 }
@@ -244,7 +281,7 @@ impl SecretStreamFileDecryptor {
         let header = to_array::<HEADER_BYTES>(ruby, &header.to_bytes(), "header")?;
         let inner = Header::parse(&header)
             .and_then(|h| h.open_stream(&passphrase.to_bytes()))
-            .dstu(ruby)?;
+            .map_err(|e| passphrase_err(ruby, e))?;
         Ok(Self(RefCell::new(inner)))
     }
 
@@ -261,7 +298,7 @@ impl SecretStreamFileDecryptor {
             .0
             .borrow_mut()
             .feed(&data.to_bytes(), &mut plaintext)
-            .dstu(&ruby)?;
+            .map_err(|e| file_err(&ruby, e))?;
         Ok(ruby.str_from_slice(&plaintext[..n]))
     }
 
@@ -269,7 +306,11 @@ impl SecretStreamFileDecryptor {
     fn finish(&self) -> Result<RString, Error> {
         let ruby = Ruby::get().expect("must run on a Ruby thread");
         let mut plaintext = vec![0u8; CHUNK_BYTES];
-        let n = self.0.borrow_mut().finish(&mut plaintext).dstu(&ruby)?;
+        let n = self
+            .0
+            .borrow_mut()
+            .finish(&mut plaintext)
+            .map_err(|e| file_err(&ruby, e))?;
         Ok(ruby.str_from_slice(&plaintext[..n]))
     }
 }
@@ -342,19 +383,6 @@ pub fn init(ruby: &Ruby, module: magnus::RModule) -> Result<(), Error> {
         "passphrase_open",
         function!(SecretStreamFileDecryptor::passphrase_open, 2),
     )?;
-    module.const_set(
-        "BOX_OPEN_STREAM_PREFIX_BYTES",
-        crypto_box::OPEN_STREAM_PREFIX_BYTES,
-    )?;
-    module.const_set(
-        "BOX384_OPEN_STREAM_PREFIX_BYTES",
-        crypto_box384::OPEN_STREAM_PREFIX_BYTES,
-    )?;
-    module.const_set(
-        "BOX512_OPEN_STREAM_PREFIX_BYTES",
-        crypto_box512::OPEN_STREAM_PREFIX_BYTES,
-    )?;
-    module.const_set("PASSPHRASE_FILE_HEADER_BYTES", HEADER_BYTES)?;
     file_dec.define_method("next_len", method!(SecretStreamFileDecryptor::next_len, 0))?;
     file_dec.define_method("feed", method!(SecretStreamFileDecryptor::feed, 1))?;
     file_dec.define_method("finish", method!(SecretStreamFileDecryptor::finish, 0))?;

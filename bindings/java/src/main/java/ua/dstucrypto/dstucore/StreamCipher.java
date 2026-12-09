@@ -8,6 +8,10 @@ package ua.dstucrypto.dstucore;
  * {@code java.util.stream.Stream}.
  */
 public final class StreamCipher {
+    // T-335/D-276: the shared API spec's sizes; ApiSpecTest checks each against the spec.
+    public static final int KEY_BYTES = 32;
+    public static final int OVERHEAD = 32;
+
     static {
         NativeLoader.ensureLoaded();
     }

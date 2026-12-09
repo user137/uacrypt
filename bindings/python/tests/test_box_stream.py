@@ -1,5 +1,5 @@
 """Streaming `crypto_box`/`crypto_box384`/`crypto_box512` (T-265 format v3, T-269, T-297):
-`BoxEncryptor`/`BoxDecryptor` and the 384/512 pairs over the core's `seal_stream`/`open_stream`. Happy path: the shared v3 vectors
+`SecretStreamEncryptor.for_box`/`SecretStreamDecryptor.for_box` and the 384/512 pairs over the core's `seal_stream`/`open_stream`. Happy path: the shared v3 vectors
 (one-shot `box_open` and the streaming reader), a round trip across record boundaries, and the
 one-shot/streaming byte equivalence. Security: tampering and a wrong key. Misuse: wrong-length
 keys, a cut prefix, write after close, the 0.4-0.6 format. Error path: a failing sink.
@@ -9,7 +9,9 @@ from __future__ import annotations
 
 import io
 import json
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 import dstu_core as d
 import pytest
@@ -28,31 +30,32 @@ def _pattern(n: int) -> bytes:
     return bytes((i * 31 + 7) % 256 for i in range(n))
 
 
-def _load(name: str) -> dict:
-    return json.loads((_VECTORS / name).read_text(encoding="utf-8"))
+def _load(name: str) -> dict[str, Any]:
+    loaded: dict[str, Any] = json.loads((_VECTORS / name).read_text(encoding="utf-8"))
+    return loaded
 
 
 _CURVES = {
     256: (
         d.box_open,
-        d.BoxEncryptor,
-        d.BoxDecryptor,
+        d.SecretStreamEncryptor.for_box,
+        d.SecretStreamDecryptor.for_box,
         d.box_keygen,
         d.box_public_key,
         "box256_secret_key_hex",
     ),
     384: (
         d.box384_open,
-        d.Box384Encryptor,
-        d.Box384Decryptor,
+        d.SecretStreamEncryptor.for_box384,
+        d.SecretStreamDecryptor.for_box384,
         d.box384_keygen,
         d.box384_public_key,
         "box384_secret_key_hex",
     ),
     512: (
         d.box512_open,
-        d.Box512Encryptor,
-        d.Box512Decryptor,
+        d.SecretStreamEncryptor.for_box512,
+        d.SecretStreamDecryptor.for_box512,
         d.box512_keygen,
         d.box512_public_key,
         "box512_secret_key_hex",
@@ -60,7 +63,11 @@ _CURVES = {
 }
 
 
-def _stream_open(decryptor: type, secret: bytes, sealed: bytes) -> bytes:
+def _stream_open(
+    decryptor: Callable[[bytes, io.BytesIO], d.SecretStreamDecryptor],
+    secret: bytes,
+    sealed: bytes,
+) -> bytes:
     return decryptor(secret, io.BytesIO(sealed)).read_all()
 
 
@@ -179,4 +186,4 @@ def test_a_version_2_blob_is_unsupported_at_384() -> None:
     with pytest.raises(d.DstuError, match="version"):
         d.box384_open(secret, sealed)
     with pytest.raises(d.DstuError, match="version"):
-        _stream_open(d.Box384Decryptor, secret, sealed)
+        _stream_open(d.SecretStreamDecryptor.for_box384, secret, sealed)

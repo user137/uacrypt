@@ -14,7 +14,8 @@ vice versa. The shared vectors in `crates/dstu-core/tests/vectors/secretstream-f
 
 from __future__ import annotations
 
-from typing import Protocol
+import warnings
+from typing import Callable, Protocol
 
 from ._dstu_core import (
     BOX384_OPEN_STREAM_PREFIX_BYTES,
@@ -51,6 +52,35 @@ class SecretStreamEncryptor:
 
     def __init__(self, key: bytes, out: _Writable) -> None:
         self._start(SecretStreamFileEncryptor(key), out)
+
+    @classmethod
+    def for_box(cls, public_key: bytes, out: _Writable) -> SecretStreamEncryptor:
+        """`crypto_box` sealed to `public_key` as a stream (format v3, T-265): the same bytes
+        `box_seal` returns, written chunk by chunk; `box_open`/`SecretStreamDecryptor.for_box`
+        read them."""
+        return cls._started("box", public_key, out)
+
+    @classmethod
+    def for_box384(cls, public_key: bytes, out: _Writable) -> SecretStreamEncryptor:
+        """`crypto_box384` counterpart of `for_box`."""
+        return cls._started("box384", public_key, out)
+
+    @classmethod
+    def for_box512(cls, public_key: bytes, out: _Writable) -> SecretStreamEncryptor:
+        """`crypto_box512` counterpart of `for_box`."""
+        return cls._started("box512", public_key, out)
+
+    @classmethod
+    def for_passphrase(cls, passphrase: bytes, out: _Writable) -> SecretStreamEncryptor:
+        """A passphrase file (D-219/D-240) - the bytes `uacrypt encrypt --passphrase` writes.
+        Runs Argon2id (256 MiB, t=3, about a second) before writing anything."""
+        return cls._started("passphrase", passphrase, out)
+
+    @classmethod
+    def _started(cls, source: str, key: bytes, out: _Writable) -> SecretStreamEncryptor:
+        self = cls.__new__(cls)
+        self._start(_ENCRYPT_SOURCES[source](key), out)
+        return self
 
     def _start(self, enc: SecretStreamFileEncryptor, out: _Writable) -> None:
         self._out = out
@@ -138,6 +168,34 @@ class SecretStreamDecryptor:
     def __init__(self, key: bytes, inp: _Readable) -> None:
         self._start(SecretStreamFileDecryptor(key), inp)
 
+    @classmethod
+    def for_box(cls, secret_key: bytes, inp: _Readable) -> SecretStreamDecryptor:
+        """Reads a `crypto_box` stream (or a `box_seal` blob) with bounded memory."""
+        return cls._started("box", secret_key, inp)
+
+    @classmethod
+    def for_box384(cls, secret_key: bytes, inp: _Readable) -> SecretStreamDecryptor:
+        """`crypto_box384` counterpart of `for_box`."""
+        return cls._started("box384", secret_key, inp)
+
+    @classmethod
+    def for_box512(cls, secret_key: bytes, inp: _Readable) -> SecretStreamDecryptor:
+        """`crypto_box512` counterpart of `for_box`."""
+        return cls._started("box512", secret_key, inp)
+
+    @classmethod
+    def for_passphrase(cls, passphrase: bytes, inp: _Readable) -> SecretStreamDecryptor:
+        """Reads a passphrase file. The header is checked before Argon2 runs; a wrong passphrase
+        raises `DstuError` at the first record."""
+        return cls._started("passphrase", passphrase, inp)
+
+    @classmethod
+    def _started(cls, source: str, key: bytes, inp: _Readable) -> SecretStreamDecryptor:
+        size, what, open_codec = _DECRYPT_SOURCES[source]
+        self = cls.__new__(cls)
+        self._start(open_codec(key, _read_prefix(inp, size, what)), inp)
+        return self
+
     def _start(self, dec: SecretStreamFileDecryptor, inp: _Readable) -> None:
         self._inp = inp
         self._dec = dec
@@ -152,8 +210,9 @@ class SecretStreamDecryptor:
         want = self._dec.next_len()
         data = _read_up_to(self._inp, want)
         if len(data) < want:
+            last = self._dec.finish()
             self._done = True
-            return self._dec.finish()
+            return last
         return self._dec.feed(data)
 
     def __iter__(self) -> SecretStreamDecryptor:
@@ -188,66 +247,82 @@ def _read_prefix(inp: _Readable, size: int, what: str) -> bytes:
     return prefix
 
 
-class BoxEncryptor(SecretStreamEncryptor):
-    """`crypto_box` sealed to `public_key` as a stream (format v3, T-265): the same bytes
-    `box_seal` returns, written chunk by chunk; `box_open`/`BoxDecryptor` read them."""
+_ENCRYPT_SOURCES: dict[str, Callable[[bytes], SecretStreamFileEncryptor]] = {
+    "box": SecretStreamFileEncryptor.box_seal,
+    "box384": SecretStreamFileEncryptor.box384_seal,
+    "box512": SecretStreamFileEncryptor.box512_seal,
+    "passphrase": SecretStreamFileEncryptor.passphrase_seal,
+}
 
-    def __init__(self, public_key: bytes, out: _Writable) -> None:
-        self._start(SecretStreamFileEncryptor.box_seal(public_key), out)
-
-
-class BoxDecryptor(SecretStreamDecryptor):
-    """Reads a `crypto_box` stream (or a `box_seal` blob) with bounded memory."""
-
-    def __init__(self, secret_key: bytes, inp: _Readable) -> None:
-        prefix = _read_prefix(inp, BOX_OPEN_STREAM_PREFIX_BYTES, "sealed message")
-        self._start(SecretStreamFileDecryptor.box_open(secret_key, prefix), inp)
-
-
-class Box384Encryptor(SecretStreamEncryptor):
-    """`crypto_box384` counterpart of `BoxEncryptor`."""
-
-    def __init__(self, public_key: bytes, out: _Writable) -> None:
-        self._start(SecretStreamFileEncryptor.box384_seal(public_key), out)
-
-
-class Box384Decryptor(SecretStreamDecryptor):
-    """`crypto_box384` counterpart of `BoxDecryptor`."""
-
-    def __init__(self, secret_key: bytes, inp: _Readable) -> None:
-        prefix = _read_prefix(inp, BOX384_OPEN_STREAM_PREFIX_BYTES, "sealed message")
-        self._start(SecretStreamFileDecryptor.box384_open(secret_key, prefix), inp)
-
-
-class Box512Encryptor(SecretStreamEncryptor):
-    """`crypto_box512` counterpart of `BoxEncryptor`."""
-
-    def __init__(self, public_key: bytes, out: _Writable) -> None:
-        self._start(SecretStreamFileEncryptor.box512_seal(public_key), out)
+# source -> (bytes in front of the stream file, what they are, how to open the codec with them)
+_DECRYPT_SOURCES: dict[
+    str, tuple[int, str, Callable[[bytes, bytes], SecretStreamFileDecryptor]]
+] = {
+    "box": (
+        BOX_OPEN_STREAM_PREFIX_BYTES,
+        "sealed message",
+        SecretStreamFileDecryptor.box_open,
+    ),
+    "box384": (
+        BOX384_OPEN_STREAM_PREFIX_BYTES,
+        "sealed message",
+        SecretStreamFileDecryptor.box384_open,
+    ),
+    "box512": (
+        BOX512_OPEN_STREAM_PREFIX_BYTES,
+        "sealed message",
+        SecretStreamFileDecryptor.box512_open,
+    ),
+    "passphrase": (
+        PASSPHRASE_FILE_HEADER_BYTES,
+        "passphrase file header",
+        lambda passphrase, header: SecretStreamFileDecryptor.passphrase_open(
+            header, passphrase
+        ),
+    ),
+}
 
 
-class Box512Decryptor(SecretStreamDecryptor):
-    """`crypto_box512` counterpart of `BoxDecryptor`."""
+def _old_encryptor(source: str) -> type[SecretStreamEncryptor]:
+    class _Old(SecretStreamEncryptor):
+        def __init__(self, key: bytes, out: _Writable) -> None:
+            self._start(_ENCRYPT_SOURCES[source](key), out)
 
-    def __init__(self, secret_key: bytes, inp: _Readable) -> None:
-        prefix = _read_prefix(inp, BOX512_OPEN_STREAM_PREFIX_BYTES, "sealed message")
-        self._start(SecretStreamFileDecryptor.box512_open(secret_key, prefix), inp)
-
-
-class PassphraseEncryptor(SecretStreamEncryptor):
-    """A passphrase file (D-219/D-240) - the bytes `uacrypt encrypt --passphrase` writes. The
-    constructor runs Argon2id (256 MiB, t=3, about a second) before writing anything."""
-
-    def __init__(self, passphrase: bytes, out: _Writable) -> None:
-        self._start(SecretStreamFileEncryptor.passphrase_seal(passphrase), out)
+    return _Old
 
 
-class PassphraseDecryptor(SecretStreamDecryptor):
-    """Reads a passphrase file. The header is checked before Argon2 runs; a wrong passphrase
-    raises `DstuError` at the first record."""
+def _old_decryptor(source: str) -> type[SecretStreamDecryptor]:
+    class _Old(SecretStreamDecryptor):
+        def __init__(self, key: bytes, inp: _Readable) -> None:
+            size, what, open_codec = _DECRYPT_SOURCES[source]
+            self._start(open_codec(key, _read_prefix(inp, size, what)), inp)
 
-    def __init__(self, passphrase: bytes, inp: _Readable) -> None:
-        header = _read_prefix(
-            inp, PASSPHRASE_FILE_HEADER_BYTES, "passphrase file header"
+    return _Old
+
+
+# T-335/D-276: the per-source classes before the factories; they still work and warn on access
+# (`__getattr__` below), for one release.
+_DEPRECATED: dict[str, tuple[str, type]] = {}
+for _source, _prefix in (
+    ("box", "Box"),
+    ("box384", "Box384"),
+    ("box512", "Box512"),
+    ("passphrase", "Passphrase"),
+):
+    for _old, _kind, _make in (
+        (f"{_prefix}Encryptor", "SecretStreamEncryptor", _old_encryptor),
+        (f"{_prefix}Decryptor", "SecretStreamDecryptor", _old_decryptor),
+    ):
+        _cls = _make(_source)
+        _cls.__name__ = _cls.__qualname__ = _old
+        _DEPRECATED[_old] = (f"{_kind}.for_{_source}", _cls)
+
+
+def __getattr__(name: str) -> type:
+    if name in _DEPRECATED:
+        new, cls = _DEPRECATED[name]
+        warnings.warn(
+            f"{name} is deprecated; use {new}", DeprecationWarning, stacklevel=2
         )
-        self._start(SecretStreamFileDecryptor.passphrase_open(header, passphrase), inp)
+        return cls
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

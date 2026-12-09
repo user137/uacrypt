@@ -7,7 +7,7 @@ namespace DstuCore.Tests;
 
 /// <summary><c>crypto_generichash</c> (Kupyna-256/512) - correctness against a real official
 /// Kupyna-256 vector loaded directly from the same JSON the Rust crate's own tests and
-/// <see cref="Selftest"/> use, plus one-shot/streaming agreement. Misuse: finalizing twice.</summary>
+/// <see cref="SelfTest"/> use, plus one-shot/streaming agreement. Misuse: finalizing twice.</summary>
 public sealed class GenericHashTests
 {
     private static readonly string VectorPath = Path.Combine(

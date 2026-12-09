@@ -6,7 +6,7 @@ use jni::objects::JClass;
 use jni::JNIEnv;
 
 #[no_mangle]
-pub extern "system" fn Java_ua_dstucrypto_dstucore_Selftest_run<'local>(
+pub extern "system" fn Java_ua_dstucrypto_dstucore_SelfTest_run<'local>(
     mut env: JNIEnv<'local>,
     _class: JClass<'local>,
 ) {

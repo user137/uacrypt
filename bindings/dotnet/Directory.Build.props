@@ -5,6 +5,14 @@
        assembly-directory native-library probing without a PATH/LD_LIBRARY_PATH change. Applies to
        DstuCore, DstuCore.Tests, and examples alike via MSBuild's automatic Directory.Build.props
        discovery, rather than repeating the same Target in three .csproj files. -->
+  <!-- T-336: analyzer and compiler warnings fail the build in the library, tests and examples.
+       The analysis level is pinned so a newer SDK's new rules cannot break a build on its own;
+       raising it is a deliberate change. -->
+  <PropertyGroup>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <AnalysisLevel>8.0-recommended</AnalysisLevel>
+  </PropertyGroup>
   <PropertyGroup>
     <CapiReleaseDir>$(MSBuildThisFileDirectory)..\..\target\release\</CapiReleaseDir>
   </PropertyGroup>

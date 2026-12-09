@@ -36,7 +36,7 @@ final class Box512Test extends TestCase
         $message = 'same message twice';
         $this->assertNotSame(
             dstu_core_box512_seal($publicKey, $message),
-            dstu_core_box512_seal($publicKey, $message)
+            dstu_core_box512_seal($publicKey, $message),
         );
     }
 

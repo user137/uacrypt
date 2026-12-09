@@ -50,7 +50,7 @@ public class MemoryLeakTests
             if (line.StartsWith("VmRSS:", StringComparison.Ordinal))
             {
                 var parts = line.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
-                return long.Parse(parts[1]) * 1024;
+                return long.Parse(parts[1], System.Globalization.CultureInfo.InvariantCulture) * 1024;
             }
         }
 

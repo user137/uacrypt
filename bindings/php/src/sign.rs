@@ -8,8 +8,7 @@
 #![allow(deprecated)]
 
 use ext_php_rs::{
-    binary::Binary, builders::ModuleBuilder, error::php_error, exception::PhpException,
-    flags::ErrorType, php_function, wrap_function, zend::ExecutorGlobals,
+    binary::Binary, builders::ModuleBuilder, exception::PhpException, php_function, wrap_function,
 };
 
 use crate::{error::IntoDstuException, util::to_array};
@@ -17,12 +16,8 @@ use dstu_core::crypto_sign::{Signature, SigningKey, VerifyingKey};
 
 const M163_DEPRECATION: &str = "DSTU 4145 m=163 gives about 80-bit security and is deprecated; use the dstu_core_sign257_* functions for new keys";
 
-/// Raises `E_DEPRECATED` and reports whether the caller's error handler turned it into an
-/// exception. If so, the function returns at once, as a natively deprecated PHP function would:
-/// PHP discards the placeholder return value and throws the pending exception.
 fn deprecation_threw() -> bool {
-    php_error(&ErrorType::Deprecated, M163_DEPRECATION);
-    ExecutorGlobals::has_exception()
+    crate::util::deprecation_threw(M163_DEPRECATION)
 }
 
 fn signing_key_from_bytes(bytes: &[u8]) -> Result<SigningKey, PhpException> {
@@ -90,6 +85,41 @@ pub fn dstu_core_sign_verify(
     Ok(key.verify(&message, &Signature::from_bytes(&sig_bytes)))
 }
 
+/// Signs a precomputed 32-byte Kupyna-256 `digest` instead of a message - for a caller that
+/// hashed the data itself (a large file, streamed). Returns a 42-byte signature.
+#[php_function]
+#[php(name = "dstu_core_sign_digest")]
+pub fn dstu_core_sign_digest(
+    signing_key: Binary<u8>,
+    digest: Binary<u8>,
+) -> Result<Binary<u8>, PhpException> {
+    if deprecation_threw() {
+        return Ok(Binary::from(Vec::new()));
+    }
+    let key = signing_key_from_bytes(&signing_key)?;
+    let digest = to_array::<32>(&digest, "digest")?;
+    Ok(Binary::from(key.sign_digest(&digest).to_bytes().to_vec()))
+}
+
+/// Verifies `signature` over a precomputed 32-byte `digest`. Returns `true`/`false`, as
+/// `dstu_core_sign_verify` does.
+#[php_function]
+#[php(name = "dstu_core_sign_verify_digest")]
+pub fn dstu_core_sign_verify_digest(
+    verifying_key: Binary<u8>,
+    digest: Binary<u8>,
+    signature: Binary<u8>,
+) -> Result<bool, PhpException> {
+    if deprecation_threw() {
+        return Ok(false);
+    }
+    let key =
+        VerifyingKey::from_uncompressed_bytes(&to_array::<42>(&verifying_key, "verifying_key")?);
+    let digest = to_array::<32>(&digest, "digest")?;
+    let signature = Signature::from_bytes(&to_array::<42>(&signature, "signature")?);
+    Ok(key.verify_digest(&digest, &signature))
+}
+
 /// Registers this module's functions - see `secretbox::register`'s doc comment for why each
 /// module registers its own.
 pub fn register(module: ModuleBuilder) -> ModuleBuilder {
@@ -98,4 +128,6 @@ pub fn register(module: ModuleBuilder) -> ModuleBuilder {
         .function(wrap_function!(dstu_core_sign_verifying_key))
         .function(wrap_function!(dstu_core_sign_message))
         .function(wrap_function!(dstu_core_sign_verify))
+        .function(wrap_function!(dstu_core_sign_digest))
+        .function(wrap_function!(dstu_core_sign_verify_digest))
 }

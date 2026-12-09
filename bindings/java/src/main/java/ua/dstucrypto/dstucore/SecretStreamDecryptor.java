@@ -23,56 +23,49 @@ public final class SecretStreamDecryptor extends InputStream {
         NativeLoader.ensureLoaded();
     }
 
-    private static final int CHUNK_BYTES = SecretStreamEncryptor.CHUNK_BYTES;
-    // The version byte and KEM ciphertext in front of a box stream file (D-239), and the
-    // passphrase-file header (D-240); the native side refuses any other length.
-    private static final int BOX_OPEN_PREFIX_BYTES = 1 + 128;
-    private static final int BOX384_OPEN_PREFIX_BYTES = 1 + 176;
-    private static final int BOX512_OPEN_PREFIX_BYTES = 1 + 256;
-    private static final int PASSPHRASE_HEADER_BYTES = 28;
+    private static final int CHUNK_BYTES = SecretStream.CHUNK_BYTES;
 
     private final InputStream in;
-    private long handle;
+    private final SecretStreamFileDecryptor dec;
     private byte[] currentChunk = new byte[0];
     private int currentChunkPos = 0;
     private boolean done = false;
     private boolean closed = false;
 
     public SecretStreamDecryptor(byte[] key, InputStream in) throws IOException {
-        this(in, nativeNew(key));
+        this(in, new SecretStreamFileDecryptor(key));
     }
 
     @SuppressFBWarnings(value = "EI_EXPOSE_REP2", justification = "streaming decryptor must retain the caller's source to read from it, same as java.io.FilterInputStream")
-    private SecretStreamDecryptor(InputStream in, long handle) throws IOException {
+    private SecretStreamDecryptor(InputStream in, SecretStreamFileDecryptor dec) throws IOException {
         this.in = in;
-        this.handle = handle;
+        this.dec = dec;
         try {
             // The version byte and header, read now so a wrong version fails at construction.
             step();
             step();
         } catch (IOException | RuntimeException e) {
-            nativeFree(handle);
-            handle = 0;
+            dec.close();
             throw e;
         }
     }
 
     /** Reads a {@code crypto_box} stream (or a {@link Box#seal} blob) with bounded memory. */
     public static SecretStreamDecryptor forBox(byte[] secretKey, InputStream in) throws IOException {
-        byte[] prefix = readPrefix(in, BOX_OPEN_PREFIX_BYTES, "sealed message");
-        return new SecretStreamDecryptor(in, nativeBoxOpen(secretKey, prefix));
+        byte[] prefix = readPrefix(in, Box.OPEN_STREAM_PREFIX_BYTES, "sealed message");
+        return new SecretStreamDecryptor(in, SecretStreamFileDecryptor.boxOpen(secretKey, prefix));
     }
 
     /** {@code crypto_box384} counterpart of {@link #forBox}. */
     public static SecretStreamDecryptor forBox384(byte[] secretKey, InputStream in) throws IOException {
-        byte[] prefix = readPrefix(in, BOX384_OPEN_PREFIX_BYTES, "sealed message");
-        return new SecretStreamDecryptor(in, nativeBox384Open(secretKey, prefix));
+        byte[] prefix = readPrefix(in, Box384.OPEN_STREAM_PREFIX_BYTES, "sealed message");
+        return new SecretStreamDecryptor(in, SecretStreamFileDecryptor.box384Open(secretKey, prefix));
     }
 
     /** {@code crypto_box512} counterpart of {@link #forBox}. */
     public static SecretStreamDecryptor forBox512(byte[] secretKey, InputStream in) throws IOException {
-        byte[] prefix = readPrefix(in, BOX512_OPEN_PREFIX_BYTES, "sealed message");
-        return new SecretStreamDecryptor(in, nativeBox512Open(secretKey, prefix));
+        byte[] prefix = readPrefix(in, Box512.OPEN_STREAM_PREFIX_BYTES, "sealed message");
+        return new SecretStreamDecryptor(in, SecretStreamFileDecryptor.box512Open(secretKey, prefix));
     }
 
     /**
@@ -80,8 +73,8 @@ public final class SecretStreamDecryptor extends InputStream {
      * a wrong passphrase throws {@link DstuException} at the first record.
      */
     public static SecretStreamDecryptor forPassphrase(byte[] passphrase, InputStream in) throws IOException {
-        byte[] header = readPrefix(in, PASSPHRASE_HEADER_BYTES, "passphrase file header");
-        return new SecretStreamDecryptor(in, nativePassphraseOpen(header, passphrase));
+        byte[] header = readPrefix(in, Pwhash.PASSPHRASE_FILE_HEADER_BYTES, "passphrase file header");
+        return new SecretStreamDecryptor(in, SecretStreamFileDecryptor.passphraseOpen(header, passphrase));
     }
 
     /** The bytes in front of the stream file; a shorter input cannot be opened at all. */
@@ -131,7 +124,7 @@ public final class SecretStreamDecryptor extends InputStream {
      * empty), or at end of input the {@code Final} chunk's (after which the stream is done).
      */
     private byte[] step() throws IOException {
-        int want = nativeNextLen(handle);
+        int want = dec.nextLen();
         byte[] data = new byte[want];
         int got = 0;
         while (got < want) {
@@ -142,10 +135,11 @@ public final class SecretStreamDecryptor extends InputStream {
             got += n;
         }
         if (got < want) {
+            byte[] last = dec.finish();
             done = true;
-            return nativeFinish(handle);
+            return last;
         }
-        return nativeFeed(handle, data);
+        return dec.feed(data);
     }
 
     /** Reads and decrypts the entire remaining stream, bounded only by available memory. */
@@ -166,26 +160,7 @@ public final class SecretStreamDecryptor extends InputStream {
             return;
         }
         closed = true;
-        nativeFree(handle);
-        handle = 0;
+        dec.close();
         in.close();
     }
-
-    private static native long nativeNew(byte[] key);
-
-    private static native long nativeBoxOpen(byte[] secretKey, byte[] prefix);
-
-    private static native long nativeBox384Open(byte[] secretKey, byte[] prefix);
-
-    private static native long nativeBox512Open(byte[] secretKey, byte[] prefix);
-
-    private static native long nativePassphraseOpen(byte[] header, byte[] passphrase);
-
-    private static native int nativeNextLen(long handle);
-
-    private static native byte[] nativeFeed(long handle, byte[] data);
-
-    private static native byte[] nativeFinish(long handle);
-
-    private static native void nativeFree(long handle);
 }

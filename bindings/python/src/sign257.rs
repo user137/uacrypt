@@ -49,3 +49,27 @@ pub fn sign257_verify(verifying_key: &[u8], message: &[u8], signature: &[u8]) ->
     let sig_bytes = to_array::<66>(signature, "signature")?;
     Ok(key.verify(message, &Signature::from_bytes(&sig_bytes)))
 }
+
+/// Signs a precomputed 32-byte Kupyna-256 `digest` instead of a message - for a caller that
+/// hashed the data itself (a large file, streamed). Returns a 66-byte signature.
+#[pyfunction]
+pub fn sign257_digest(signing_key: &[u8], digest: &[u8]) -> PyResult<Vec<u8>> {
+    let key = signing_key_from_bytes(signing_key)?;
+    let digest = to_array::<32>(digest, "digest")?;
+    Ok(key.sign_digest(&digest).to_bytes().to_vec())
+}
+
+/// Verifies `signature` over a precomputed 32-byte `digest`. Returns `True`/`False`, as
+/// `sign257_verify` does.
+#[pyfunction]
+pub fn sign257_verify_digest(
+    verifying_key: &[u8],
+    digest: &[u8],
+    signature: &[u8],
+) -> PyResult<bool> {
+    let key =
+        VerifyingKey::from_uncompressed_bytes(&to_array::<66>(verifying_key, "verifying_key")?);
+    let digest = to_array::<32>(digest, "digest")?;
+    let sig = Signature::from_bytes(&to_array::<66>(signature, "signature")?);
+    Ok(key.verify_digest(&digest, &sig))
+}

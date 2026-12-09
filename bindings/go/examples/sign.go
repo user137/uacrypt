@@ -8,6 +8,7 @@ import (
 
 // crypto_sign (DSTU 4145): generate a signing keypair, sign a message, verify it.
 func runSign() error {
+	//lint:ignore SA1019 this example shows the legacy m=163 API on purpose (T-334)
 	signingKey, err := dstu.GenerateSigningKey()
 	if err != nil {
 		return err

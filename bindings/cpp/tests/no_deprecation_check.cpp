@@ -9,7 +9,7 @@
 bool UsesOnlyCurrentCurves() {
   const std::vector<std::uint8_t> message{1, 2, 3};
   auto signingKey = dstu::SigningKey257::Generate();
-  const bool signed_ok = signingKey.Verifying().Verify(message, signingKey.Sign(message));
+  const bool signed_ok = signingKey.VerifyingKey().Verify(message, signingKey.Sign(message));
   auto secret = dstu::BoxSecretKey::Generate();
-  return signed_ok && secret.Open(secret.Public().Seal(message)) == message;
+  return signed_ok && secret.Open(secret.PublicKey().Seal(message)) == message;
 }

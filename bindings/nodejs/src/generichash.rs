@@ -2,20 +2,20 @@
 //! functions for a whole in-memory message, plus incremental `*Hasher` classes for a large or
 //! streamed one - both produce the same digest for the same bytes.
 
+use crate::util::Result;
 use dstu_core::crypto_generichash as core;
 use napi::bindgen_prelude::Buffer;
-use napi::{Error, Result};
 use napi_derive::napi;
 
 /// Computes the 32-byte Kupyna-256 digest of `message`.
-#[napi(js_name = "kupyna256")]
-pub fn kupyna256(message: Buffer) -> Buffer {
+#[napi]
+pub fn generichash_hash256(message: Buffer) -> Buffer {
     Buffer::from(core::Kupyna256::digest(&message).to_vec())
 }
 
 /// Computes the 64-byte Kupyna-512 digest of `message`.
-#[napi(js_name = "kupyna512")]
-pub fn kupyna512(message: Buffer) -> Buffer {
+#[napi]
+pub fn generichash_hash512(message: Buffer) -> Buffer {
     Buffer::from(core::Kupyna512::digest(&message).to_vec())
 }
 
@@ -43,7 +43,7 @@ impl Kupyna256Hasher {
                 hasher.update(&data);
                 Ok(())
             }
-            None => Err(Error::from_reason("hasher already finalized")),
+            None => Err(crate::util::state("hasher already finalized")),
         }
     }
 
@@ -53,7 +53,7 @@ impl Kupyna256Hasher {
     pub fn finalize(&mut self) -> Result<Buffer> {
         match self.0.take() {
             Some(hasher) => Ok(Buffer::from(hasher.finalize().to_vec())),
-            None => Err(Error::from_reason("hasher already finalized")),
+            None => Err(crate::util::state("hasher already finalized")),
         }
     }
 }
@@ -82,7 +82,7 @@ impl Kupyna512Hasher {
                 hasher.update(&data);
                 Ok(())
             }
-            None => Err(Error::from_reason("hasher already finalized")),
+            None => Err(crate::util::state("hasher already finalized")),
         }
     }
 
@@ -92,7 +92,7 @@ impl Kupyna512Hasher {
     pub fn finalize(&mut self) -> Result<Buffer> {
         match self.0.take() {
             Some(hasher) => Ok(Buffer::from(hasher.finalize().to_vec())),
-            None => Err(Error::from_reason("hasher already finalized")),
+            None => Err(crate::util::state("hasher already finalized")),
         }
     }
 }

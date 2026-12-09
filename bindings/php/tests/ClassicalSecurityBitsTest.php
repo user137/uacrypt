@@ -63,16 +63,16 @@ final class ClassicalSecurityBitsTest extends TestCase
 
     public function testEveryM163FunctionIsDeprecatedAndStillWorks(): void
     {
-        $signingKey = $this->captureDeprecations(fn () => dstu_core_sign_keygen());
+        $signingKey = $this->captureDeprecations(fn() => dstu_core_sign_keygen());
         $this->assertCount(1, $this->deprecations);
         $this->assertStringContainsString('m=163', $this->deprecations[0]);
         $this->assertStringContainsString('sign257', $this->deprecations[0]);
 
-        $verifyingKey = $this->captureDeprecations(fn () => dstu_core_sign_verifying_key($signingKey));
+        $verifyingKey = $this->captureDeprecations(fn() => dstu_core_sign_verifying_key($signingKey));
         $this->assertCount(1, $this->deprecations);
-        $signature = $this->captureDeprecations(fn () => dstu_core_sign_message($signingKey, 'legacy'));
+        $signature = $this->captureDeprecations(fn() => dstu_core_sign_message($signingKey, 'legacy'));
         $this->assertCount(1, $this->deprecations);
-        $ok = $this->captureDeprecations(fn () => dstu_core_sign_verify($verifyingKey, 'legacy', $signature));
+        $ok = $this->captureDeprecations(fn() => dstu_core_sign_verify($verifyingKey, 'legacy', $signature));
         $this->assertCount(1, $this->deprecations);
         $this->assertTrue($ok);
     }
@@ -80,7 +80,7 @@ final class ClassicalSecurityBitsTest extends TestCase
     public function testARejectedM163KeyKeepsItsOwnError(): void
     {
         try {
-            $this->captureDeprecations(fn () => dstu_core_sign_verifying_key(str_repeat("\x00", 21)));
+            $this->captureDeprecations(fn() => dstu_core_sign_verifying_key(str_repeat("\x00", 21)));
             $this->fail('expected a ValueError');
         } catch (ValueError $e) {
             $this->assertStringContainsString('invalid signing key', $e->getMessage());
@@ -100,8 +100,8 @@ final class ClassicalSecurityBitsTest extends TestCase
         }, E_DEPRECATED);
         try {
             foreach ([
-                fn () => dstu_core_sign_keygen(),
-                fn () => dstu_core_sign_verifying_key(str_repeat("\x00", 21)),
+                fn() => dstu_core_sign_keygen(),
+                fn() => dstu_core_sign_verifying_key(str_repeat("\x00", 21)),
             ] as $call) {
                 $chain = [];
                 try {

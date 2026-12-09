@@ -3,9 +3,9 @@
 //! `dstu_core::crypto_pwhash::Strength`'s three named presets - not a raw cost-parameter knob.
 
 use crate::util::IntoDstuError;
+use crate::util::Result;
 use dstu_core::crypto_pwhash::{derive_key, hash_password, verify_password, Strength};
 use napi::bindgen_prelude::Buffer;
-use napi::{Error, Result};
 use napi_derive::napi;
 
 fn strength_from_u8(strength: u8) -> Result<Strength> {
@@ -13,7 +13,7 @@ fn strength_from_u8(strength: u8) -> Result<Strength> {
         0 => Ok(Strength::Interactive),
         1 => Ok(Strength::Moderate),
         2 => Ok(Strength::Sensitive),
-        _ => Err(Error::from_reason(
+        _ => Err(crate::util::argument(
             "strength must be PWHASH_INTERACTIVE (0), PWHASH_MODERATE (1), or PWHASH_SENSITIVE (2)",
         )),
     }

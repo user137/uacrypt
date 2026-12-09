@@ -15,11 +15,11 @@ RSpec.describe "DstuCore generichash" do
     the_case = vectors["cases"][0]
     message = [the_case["message_hex"]].pack("H*")
     expected = [the_case["hash_hex"]].pack("H*")
-    expect(DstuCore.kupyna256(message)).to eq(expected)
+    expect(DstuCore.generichash_hash256(message)).to eq(expected)
   end
 
   it "matches one-shot with a streaming Kupyna256Hasher" do
-    whole = DstuCore.kupyna256("hello world")
+    whole = DstuCore.generichash_hash256("hello world")
     hasher = DstuCore::Kupyna256Hasher.new
     hasher.update("hello ")
     hasher.update("world")
@@ -27,7 +27,7 @@ RSpec.describe "DstuCore generichash" do
   end
 
   it "matches one-shot with a streaming Kupyna512Hasher" do
-    whole = DstuCore.kupyna512("hello world")
+    whole = DstuCore.generichash_hash512("hello world")
     hasher = DstuCore::Kupyna512Hasher.new
     hasher.update("hello ")
     hasher.update("world")

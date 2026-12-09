@@ -1,5 +1,5 @@
-"""Passphrase files (D-219, moved into the core by T-269/D-240): `PassphraseEncryptor`/
-`PassphraseDecryptor`, the same bytes `uacrypt encrypt --passphrase-file` writes. Argon2 is
+"""Passphrase files (D-219, moved into the core by T-269/D-240): `SecretStreamEncryptor.for_passphrase`/
+`SecretStreamDecryptor.for_passphrase`, the same bytes `uacrypt encrypt --passphrase-file` writes. Argon2 is
 256 MiB, t=3 per run, so only the shared-vector test and the `uacrypt` interop run it; every
 header refusal stops before Argon2. Happy path: the 0.6.0 vectors, interop both ways. Security:
 wrong passphrase, tampered record. Misuse: empty passphrase, a key-encrypted stream, a cut
@@ -12,6 +12,7 @@ import io
 import json
 import subprocess
 from pathlib import Path
+from typing import Any
 
 import dstu_core as d
 import pytest
@@ -38,13 +39,15 @@ def _pattern(n: int) -> bytes:
     return bytes((i * 31 + 7) % 256 for i in range(n))
 
 
-def _cases(argon2: bool) -> list[dict]:
+def _cases(argon2: bool) -> list[dict[str, Any]]:
     cases = json.loads(_VECTORS.read_text(encoding="utf-8"))["cases"]
     return [c for c in cases if c["argon2"] is argon2]
 
 
 def _open(passphrase: bytes, data: bytes) -> bytes:
-    return d.PassphraseDecryptor(passphrase, io.BytesIO(data)).read_all()
+    return d.SecretStreamDecryptor.for_passphrase(
+        passphrase, io.BytesIO(data)
+    ).read_all()
 
 
 def test_header_vectors_are_refused_before_argon2() -> None:
@@ -79,10 +82,11 @@ def test_files_written_by_uacrypt_0_6_0_give_their_expected_outcome() -> None:
 
 
 def test_empty_passphrase_is_refused_on_both_sides() -> None:
-    with pytest.raises(d.DstuError, match="empty"):
-        d.PassphraseEncryptor(b"", io.BytesIO())
+    # an empty passphrase is a wrong argument, not a failed check (T-335, D-277)
+    with pytest.raises(ValueError, match="empty"):
+        d.SecretStreamEncryptor.for_passphrase(b"", io.BytesIO())
     sealed = bytes.fromhex(_cases(True)[0]["sealed_hex"])
-    with pytest.raises(d.DstuError, match="empty"):
+    with pytest.raises(ValueError, match="empty"):
         _open(b"", sealed)
 
 
@@ -101,7 +105,7 @@ def test_a_failing_sink_raises_before_argon2() -> None:
 
     # The prefix is written right after Argon2 in the constructor; its error is the sink's own.
     with pytest.raises(OSError, match="disk full"):
-        d.PassphraseEncryptor(b"pw", Failing())
+        d.SecretStreamEncryptor.for_passphrase(b"pw", Failing())
 
 
 def _uacrypt() -> Path:
@@ -119,7 +123,8 @@ def test_interop_with_uacrypt_both_ways(tmp_path: Path) -> None:
     pw_file.write_bytes(passphrase)
 
     ours = tmp_path / "ours.uac"
-    with ours.open("wb") as f, d.PassphraseEncryptor(passphrase, f) as enc:
+    encrypt = d.SecretStreamEncryptor.for_passphrase
+    with ours.open("wb") as f, encrypt(passphrase, f) as enc:
         enc.write(message)
     back = tmp_path / "ours.back"
     subprocess.run(
@@ -155,5 +160,8 @@ def test_interop_with_uacrypt_both_ways(tmp_path: Path) -> None:
         check=True,
         capture_output=True,
     )
-    with theirs.open("rb") as f:
-        assert d.PassphraseDecryptor(passphrase, f).read_all() == message
+    with theirs.open("rb") as src:
+        assert (
+            d.SecretStreamDecryptor.for_passphrase(passphrase, src).read_all()
+            == message
+        )

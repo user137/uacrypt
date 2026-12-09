@@ -78,6 +78,15 @@ use zeroize::Zeroize;
 /// by `dstu-core-capi` and every binding, so an application can enforce its own minimum.
 pub const CLASSICAL_SECURITY_BITS: u32 = 128;
 
+/// Length of a signing key's byte encoding.
+pub const PRIVATE_KEY_BYTES: usize = 33;
+/// Length of a verifying key's uncompressed byte encoding (`x || y`).
+pub const PUBLIC_KEY_BYTES: usize = 66;
+/// Length of a signature (`r || s`).
+pub const SIGNATURE_BYTES: usize = 66;
+/// Length of the digest [`SigningKey::sign_digest`] signs (a Kupyna-256 output).
+pub const DIGEST_BYTES: usize = 32;
+
 /// A DSTU 4145 `m=257` signature, `r || s` (33 bytes each, 66 total).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Signature {

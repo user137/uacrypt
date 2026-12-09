@@ -46,7 +46,10 @@ def test_invalid_strength_is_rejected() -> None:
 
 
 def _verify_cases() -> list[dict[str, str]]:
-    return json.loads(_VERIFY_VECTORS.read_text(encoding="utf-8"))["cases"]
+    cases: list[dict[str, str]] = json.loads(
+        _VERIFY_VECTORS.read_text(encoding="utf-8")
+    )["cases"]
+    return cases
 
 
 @pytest.mark.parametrize("case", _verify_cases(), ids=lambda c: c["name"])

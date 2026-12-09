@@ -64,6 +64,8 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     module.define_singleton_method("sign_verifying_key", function!(sign::sign_verifying_key, 1))?;
     module.define_singleton_method("sign_message", function!(sign::sign_message, 2))?;
     module.define_singleton_method("sign_verify", function!(sign::sign_verify, 3))?;
+    module.define_singleton_method("sign_digest", function!(sign::sign_digest, 2))?;
+    module.define_singleton_method("sign_verify_digest", function!(sign::sign_verify_digest, 3))?;
 
     module.define_singleton_method("sign257_keygen", function!(sign257::sign257_keygen, 0))?;
     module.define_singleton_method(
@@ -72,6 +74,11 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     )?;
     module.define_singleton_method("sign257_message", function!(sign257::sign257_message, 2))?;
     module.define_singleton_method("sign257_verify", function!(sign257::sign257_verify, 3))?;
+    module.define_singleton_method("sign257_digest", function!(sign257::sign257_digest, 2))?;
+    module.define_singleton_method(
+        "sign257_verify_digest",
+        function!(sign257::sign257_verify_digest, 3),
+    )?;
 
     module.define_singleton_method("auth_keygen", function!(auth::auth_keygen, 0))?;
     module.define_singleton_method("auth", function!(auth::auth, 2))?;
@@ -95,30 +102,9 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
         function!(pwhash::pwhash_verify_password, 2),
     )?;
     module.define_singleton_method("pwhash_derive_key", function!(pwhash::pwhash_derive_key, 3))?;
-    module.const_set("PWHASH_SALTBYTES", dstu_core::crypto_pwhash::SALT_BYTES)?;
     module.const_set("PWHASH_INTERACTIVE", 0u8)?;
     module.const_set("PWHASH_MODERATE", 1u8)?;
     module.const_set("PWHASH_SENSITIVE", 2u8)?;
-    module.const_set(
-        "SIGN_CLASSICAL_SECURITY_BITS",
-        dstu_core::crypto_sign::CLASSICAL_SECURITY_BITS,
-    )?;
-    module.const_set(
-        "SIGN257_CLASSICAL_SECURITY_BITS",
-        dstu_core::crypto_sign257::CLASSICAL_SECURITY_BITS,
-    )?;
-    module.const_set(
-        "BOX_CLASSICAL_SECURITY_BITS",
-        dstu_core::crypto_box::CLASSICAL_SECURITY_BITS,
-    )?;
-    module.const_set(
-        "BOX384_CLASSICAL_SECURITY_BITS",
-        dstu_core::crypto_box384::CLASSICAL_SECURITY_BITS,
-    )?;
-    module.const_set(
-        "BOX512_CLASSICAL_SECURITY_BITS",
-        dstu_core::crypto_box512::CLASSICAL_SECURITY_BITS,
-    )?;
 
     module.define_singleton_method(
         "randombytes_buf",
@@ -130,6 +116,176 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     module.const_set("SECRETSTREAM_TAG_PUSH", 0x01u8)?;
     module.const_set("SECRETSTREAM_TAG_REKEY", 0x02u8)?;
     module.const_set("SECRETSTREAM_TAG_FINAL", 0x03u8)?;
+
+    // T-335/D-276: every size constant of the shared spec, from the core's own value.
+    module.const_set("AUTH_KEY_BYTES", dstu_core::crypto_auth::KEY_BYTES)?;
+    module.const_set("AUTH_TAG_BYTES", dstu_core::crypto_auth::TAG_BYTES)?;
+    module.const_set(
+        "BOX_SECRET_KEY_BYTES",
+        dstu_core::crypto_box::SECRET_KEY_BYTES,
+    )?;
+    module.const_set(
+        "BOX_PUBLIC_KEY_BYTES",
+        dstu_core::crypto_box::PUBLIC_KEY_BYTES,
+    )?;
+    module.const_set(
+        "BOX_CLASSICAL_SECURITY_BITS",
+        dstu_core::crypto_box::CLASSICAL_SECURITY_BITS,
+    )?;
+    module.const_set(
+        "BOX_OPEN_MIN_OVERHEAD",
+        dstu_core::crypto_box::OPEN_MIN_OVERHEAD,
+    )?;
+    module.const_set(
+        "BOX_SEAL_STREAM_PREFIX_BYTES",
+        dstu_core::crypto_box::SEAL_STREAM_PREFIX_BYTES,
+    )?;
+    module.const_set(
+        "BOX_OPEN_STREAM_PREFIX_BYTES",
+        dstu_core::crypto_box::OPEN_STREAM_PREFIX_BYTES,
+    )?;
+    module.const_set(
+        "BOX384_SECRET_KEY_BYTES",
+        dstu_core::crypto_box384::SECRET_KEY_BYTES,
+    )?;
+    module.const_set(
+        "BOX384_PUBLIC_KEY_BYTES",
+        dstu_core::crypto_box384::PUBLIC_KEY_BYTES,
+    )?;
+    module.const_set(
+        "BOX384_CLASSICAL_SECURITY_BITS",
+        dstu_core::crypto_box384::CLASSICAL_SECURITY_BITS,
+    )?;
+    module.const_set(
+        "BOX384_OPEN_MIN_OVERHEAD",
+        dstu_core::crypto_box384::OPEN_MIN_OVERHEAD,
+    )?;
+    module.const_set(
+        "BOX384_SEAL_STREAM_PREFIX_BYTES",
+        dstu_core::crypto_box384::SEAL_STREAM_PREFIX_BYTES,
+    )?;
+    module.const_set(
+        "BOX384_OPEN_STREAM_PREFIX_BYTES",
+        dstu_core::crypto_box384::OPEN_STREAM_PREFIX_BYTES,
+    )?;
+    module.const_set(
+        "BOX512_SECRET_KEY_BYTES",
+        dstu_core::crypto_box512::SECRET_KEY_BYTES,
+    )?;
+    module.const_set(
+        "BOX512_PUBLIC_KEY_BYTES",
+        dstu_core::crypto_box512::PUBLIC_KEY_BYTES,
+    )?;
+    module.const_set(
+        "BOX512_CLASSICAL_SECURITY_BITS",
+        dstu_core::crypto_box512::CLASSICAL_SECURITY_BITS,
+    )?;
+    module.const_set(
+        "BOX512_OPEN_MIN_OVERHEAD",
+        dstu_core::crypto_box512::OPEN_MIN_OVERHEAD,
+    )?;
+    module.const_set(
+        "BOX512_SEAL_STREAM_PREFIX_BYTES",
+        dstu_core::crypto_box512::SEAL_STREAM_PREFIX_BYTES,
+    )?;
+    module.const_set(
+        "BOX512_OPEN_STREAM_PREFIX_BYTES",
+        dstu_core::crypto_box512::OPEN_STREAM_PREFIX_BYTES,
+    )?;
+    module.const_set(
+        "GENERICHASH256_BYTES",
+        dstu_core::crypto_generichash::HASH256_BYTES,
+    )?;
+    module.const_set(
+        "GENERICHASH512_BYTES",
+        dstu_core::crypto_generichash::HASH512_BYTES,
+    )?;
+    module.const_set("KDF_KEY_BYTES", dstu_core::crypto_kdf::KEY_BYTES)?;
+    module.const_set("KDF_CONTEXT_BYTES", dstu_core::crypto_kdf::CONTEXT_BYTES)?;
+    module.const_set("KDF_SUBKEY_BYTES", dstu_core::crypto_kdf::SUBKEY_BYTES)?;
+    module.const_set("PWHASH_SALT_BYTES", dstu_core::crypto_pwhash::SALT_BYTES)?;
+    module.const_set("PWHASH_KEY_BYTES", dstu_core::crypto_pwhash::KEY_BYTES)?;
+    module.const_set("PWHASH_STR_BYTES", dstu_core::crypto_pwhash::STR_BYTES)?;
+    module.const_set(
+        "PASSPHRASE_FILE_HEADER_BYTES",
+        dstu_core::crypto_pwhash::passphrase_file::HEADER_BYTES,
+    )?;
+    module.const_set(
+        "PASSPHRASE_FILE_SEAL_STREAM_PREFIX_BYTES",
+        dstu_core::crypto_pwhash::passphrase_file::SEAL_STREAM_PREFIX_BYTES,
+    )?;
+    module.const_set(
+        "SECRETBOX_KEY_BYTES",
+        dstu_core::crypto_secretbox::KEY_BYTES,
+    )?;
+    module.const_set("SECRETBOX_OVERHEAD", dstu_core::crypto_secretbox::OVERHEAD)?;
+    module.const_set(
+        "SECRETSTREAM_KEY_BYTES",
+        dstu_core::crypto_secretstream::KEY_BYTES,
+    )?;
+    module.const_set(
+        "SECRETSTREAM_HEADER_BYTES",
+        dstu_core::crypto_secretstream::HEADER_BYTES,
+    )?;
+    module.const_set(
+        "SECRETSTREAM_TAG_BYTES",
+        dstu_core::crypto_secretstream::TAG_BYTES,
+    )?;
+    module.const_set(
+        "SECRETSTREAM_CHUNK_BYTES",
+        dstu_core::crypto_secretstream::CHUNK_BYTES,
+    )?;
+    module.const_set(
+        "SECRETSTREAM_FILE_PREFIX_BYTES",
+        dstu_core::crypto_secretstream::FILE_PREFIX_BYTES,
+    )?;
+    module.const_set(
+        "SECRETSTREAM_RECORD_OVERHEAD_BYTES",
+        dstu_core::crypto_secretstream::RECORD_OVERHEAD_BYTES,
+    )?;
+    module.const_set(
+        "SECRETSTREAM_MAX_RECORD_BYTES",
+        dstu_core::crypto_secretstream::MAX_RECORD_BYTES,
+    )?;
+    module.const_set(
+        "SIGN_PRIVATE_KEY_BYTES",
+        dstu_core::crypto_sign::PRIVATE_KEY_BYTES,
+    )?;
+    module.const_set(
+        "SIGN_PUBLIC_KEY_BYTES",
+        dstu_core::crypto_sign::PUBLIC_KEY_BYTES,
+    )?;
+    module.const_set(
+        "SIGN_SIGNATURE_BYTES",
+        dstu_core::crypto_sign::SIGNATURE_BYTES,
+    )?;
+    module.const_set("SIGN_DIGEST_BYTES", dstu_core::crypto_sign::DIGEST_BYTES)?;
+    module.const_set(
+        "SIGN_CLASSICAL_SECURITY_BITS",
+        dstu_core::crypto_sign::CLASSICAL_SECURITY_BITS,
+    )?;
+    module.const_set(
+        "SIGN257_PRIVATE_KEY_BYTES",
+        dstu_core::crypto_sign257::PRIVATE_KEY_BYTES,
+    )?;
+    module.const_set(
+        "SIGN257_PUBLIC_KEY_BYTES",
+        dstu_core::crypto_sign257::PUBLIC_KEY_BYTES,
+    )?;
+    module.const_set(
+        "SIGN257_SIGNATURE_BYTES",
+        dstu_core::crypto_sign257::SIGNATURE_BYTES,
+    )?;
+    module.const_set(
+        "SIGN257_DIGEST_BYTES",
+        dstu_core::crypto_sign257::DIGEST_BYTES,
+    )?;
+    module.const_set(
+        "SIGN257_CLASSICAL_SECURITY_BITS",
+        dstu_core::crypto_sign257::CLASSICAL_SECURITY_BITS,
+    )?;
+    module.const_set("STREAM_KEY_BYTES", dstu_core::crypto_stream::KEY_BYTES)?;
+    module.const_set("STREAM_OVERHEAD", dstu_core::crypto_stream::OVERHEAD)?;
 
     Ok(())
 }

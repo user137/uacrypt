@@ -52,6 +52,32 @@ class SecretStreamEncryptor extends Transform {
     return new native.SecretStreamFileEncryptor(key);
   }
 
+  /**
+   * `crypto_box` sealed to `publicKey` as a stream (format v3, T-265/T-269): the same bytes
+   * `boxSeal` returns, written chunk by chunk; `boxOpen`/`SecretStreamDecryptor.forBox` read them.
+   */
+  static forBox(publicKey, options) {
+    return new BoxEncryptor(publicKey, options);
+  }
+
+  /** `crypto_box384` counterpart of `forBox`. */
+  static forBox384(publicKey, options) {
+    return new Box384Encryptor(publicKey, options);
+  }
+
+  /** `crypto_box512` counterpart of `forBox`. */
+  static forBox512(publicKey, options) {
+    return new Box512Encryptor(publicKey, options);
+  }
+
+  /**
+   * A passphrase file (D-219/D-240) - the bytes `uacrypt encrypt --passphrase` writes. Runs
+   * Argon2id (256 MiB, t=3, about a second) on the calling thread.
+   */
+  static forPassphrase(passphrase, options) {
+    return new PassphraseEncryptor(passphrase, options);
+  }
+
   _transform(chunk, _encoding, callback) {
     this._buf = Buffer.concat([this._buf, chunk]);
     let err;
@@ -110,6 +136,29 @@ class SecretStreamDecryptor extends Transform {
     return new native.SecretStreamFileDecryptor(key);
   }
 
+  /** Reads a `crypto_box` stream (or a `boxSeal` blob) with bounded memory. */
+  static forBox(secretKey, options) {
+    return new BoxDecryptor(secretKey, options);
+  }
+
+  /** `crypto_box384` counterpart of `forBox`. */
+  static forBox384(secretKey, options) {
+    return new Box384Decryptor(secretKey, options);
+  }
+
+  /** `crypto_box512` counterpart of `forBox`. */
+  static forBox512(secretKey, options) {
+    return new Box512Decryptor(secretKey, options);
+  }
+
+  /**
+   * Reads a passphrase file. The header is checked before Argon2 runs (on the calling thread,
+   * once the header has arrived); a wrong passphrase errors at the first record.
+   */
+  static forPassphrase(passphrase, options) {
+    return new PassphraseDecryptor(passphrase, options);
+  }
+
   _transform(chunk, _encoding, callback) {
     this._buf = Buffer.concat([this._buf, chunk]);
     let err;
@@ -151,7 +200,9 @@ class SecretStreamDecryptor extends Transform {
 
 function checkLength(buf, bytes, name) {
   if (!Buffer.isBuffer(buf) || buf.length !== bytes) {
-    throw new TypeError(`${name} must be a ${bytes}-byte Buffer`);
+    const err = new TypeError(`${name} must be a ${bytes}-byte Buffer`);
+    err.code = 'ERR_DSTU_ARGUMENT';
+    throw err;
   }
 }
 
@@ -267,12 +318,18 @@ class PassphraseDecryptor extends PrefixedDecryptor {
 module.exports = {
   SecretStreamEncryptor,
   SecretStreamDecryptor,
-  BoxEncryptor,
-  BoxDecryptor,
-  Box384Encryptor,
-  Box384Decryptor,
-  Box512Encryptor,
-  Box512Decryptor,
-  PassphraseEncryptor,
-  PassphraseDecryptor,
 };
+
+// T-335/D-276: the per-source classes from before the factories; js/index.js exports them under
+// their old names, with a DeprecationWarning, for one release.
+module.exports.DEPRECATED_CLASSES = {
+  BoxEncryptor: ['SecretStreamEncryptor.forBox', BoxEncryptor],
+  BoxDecryptor: ['SecretStreamDecryptor.forBox', BoxDecryptor],
+  Box384Encryptor: ['SecretStreamEncryptor.forBox384', Box384Encryptor],
+  Box384Decryptor: ['SecretStreamDecryptor.forBox384', Box384Decryptor],
+  Box512Encryptor: ['SecretStreamEncryptor.forBox512', Box512Encryptor],
+  Box512Decryptor: ['SecretStreamDecryptor.forBox512', Box512Decryptor],
+  PassphraseEncryptor: ['SecretStreamEncryptor.forPassphrase', PassphraseEncryptor],
+  PassphraseDecryptor: ['SecretStreamDecryptor.forPassphrase', PassphraseDecryptor],
+};
+Object.defineProperty(module.exports, 'DEPRECATED_CLASSES', { enumerable: false });

@@ -31,12 +31,30 @@ inline constexpr std::size_t kKdfContextBytes = DSTU_KDF_CONTEXT_BYTES;
 inline constexpr std::size_t kKdfSubkeyBytes = DSTU_KDF_SUBKEY_BYTES;
 /// Fixed buffer size for a PHC string produced by HashPassword.
 inline constexpr std::size_t kPwhashStrBytes = DSTU_PWHASH_STRBYTES;
+/// DeriveKey's salt and key lengths.
+inline constexpr std::size_t kPwhashSaltBytes = DSTU_PWHASH_SALTBYTES;
+inline constexpr std::size_t kPwhashKeyBytes = DSTU_PWHASH_KEYBYTES;
 inline constexpr std::size_t kSecretboxKeyBytes = DSTU_SECRETBOX_KEY_BYTES;
 /// 32-byte nonce + 16-byte tag added by SecretboxKey::Seal.
 inline constexpr std::size_t kSecretboxOverhead = DSTU_SECRETBOX_OVERHEAD;
 inline constexpr std::size_t kSecretstreamKeyBytes = DSTU_SECRETSTREAM_KEY_BYTES;
 inline constexpr std::size_t kSecretstreamHeaderBytes = DSTU_SECRETSTREAM_HEADER_BYTES;
 inline constexpr std::size_t kSecretstreamTagBytes = DSTU_SECRETSTREAM_TAG_BYTES;
+/// The plaintext chunk size of the stream-file format (D-208).
+inline constexpr std::size_t kSecretstreamChunkBytes = DSTU_SECRETSTREAM_CHUNK_BYTES;
+inline constexpr std::size_t kSecretstreamFilePrefixBytes = DSTU_SECRETSTREAM_FILE_PREFIX_BYTES;
+/// What each stream-file record adds to its chunk: tag byte, length and auth tag.
+inline constexpr std::size_t kSecretstreamRecordOverheadBytes = DSTU_SECRETSTREAM_RECORD_OVERHEAD_BYTES;
+inline constexpr std::size_t kSecretstreamMaxRecordBytes = DSTU_SECRETSTREAM_MAX_RECORD_BYTES;
+/// The bytes in front of a box stream file (D-239) and the passphrase-file header (D-240).
+inline constexpr std::size_t kBoxSealStreamPrefixBytes = DSTU_BOX_SEAL_STREAM_PREFIX_BYTES;
+inline constexpr std::size_t kBoxOpenStreamPrefixBytes = DSTU_BOX_OPEN_STREAM_PREFIX_BYTES;
+inline constexpr std::size_t kBox384SealStreamPrefixBytes = DSTU_BOX384_SEAL_STREAM_PREFIX_BYTES;
+inline constexpr std::size_t kBox384OpenStreamPrefixBytes = DSTU_BOX384_OPEN_STREAM_PREFIX_BYTES;
+inline constexpr std::size_t kBox512SealStreamPrefixBytes = DSTU_BOX512_SEAL_STREAM_PREFIX_BYTES;
+inline constexpr std::size_t kBox512OpenStreamPrefixBytes = DSTU_BOX512_OPEN_STREAM_PREFIX_BYTES;
+inline constexpr std::size_t kPassphraseFileHeaderBytes = DSTU_PASSPHRASE_FILE_HEADER_BYTES;
+inline constexpr std::size_t kPassphraseFileSealStreamPrefixBytes = DSTU_PASSPHRASE_FILE_SEAL_STREAM_PREFIX_BYTES;
 inline constexpr std::size_t kSignPrivateKeyBytes = DSTU_SIGN_PRIVATE_KEY_BYTES;
 inline constexpr std::size_t kSignPublicKeyBytes = DSTU_SIGN_PUBLIC_KEY_BYTES;
 inline constexpr std::size_t kSignSignatureBytes = DSTU_SIGN_SIGNATURE_BYTES;

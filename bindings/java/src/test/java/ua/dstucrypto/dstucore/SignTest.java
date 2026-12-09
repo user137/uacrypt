@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * {@code crypto_sign} (DSTU 4145) - the official Annex B.1 verify vector is already covered by
- * {@link Selftest}; this class covers what that single vector doesn't reach: correctness (round
+ * {@link SelfTest}; this class covers what that single vector doesn't reach: correctness (round
  * trip, determinism of the nonce derivation), rejection (wrong message/wrong key), misuse
  * (invalid signing key - zero/out-of-range, wrong-length verifying key/signature).
  */

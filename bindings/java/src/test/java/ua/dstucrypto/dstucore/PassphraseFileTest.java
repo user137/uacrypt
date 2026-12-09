@@ -117,11 +117,12 @@ class PassphraseFileTest {
 
     @Test
     void anEmptyPassphraseIsRefusedOnBothSides() throws Exception {
-        DstuException seal = assertThrows(DstuException.class,
+        // An empty passphrase is a wrong argument, not a failed check (T-335, D-277)
+        IllegalArgumentException seal = assertThrows(IllegalArgumentException.class,
                 () -> SecretStreamEncryptor.forPassphrase(new byte[0], new ByteArrayOutputStream()));
         assertTrue(seal.getMessage().contains("empty"), seal.getMessage());
         byte[] sealed = cases(true).get(0).sealed;
-        DstuException read = assertThrows(DstuException.class, () -> open(new byte[0], sealed));
+        IllegalArgumentException read = assertThrows(IllegalArgumentException.class, () -> open(new byte[0], sealed));
         assertTrue(read.getMessage().contains("empty"), read.getMessage());
     }
 

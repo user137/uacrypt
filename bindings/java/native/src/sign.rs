@@ -108,3 +108,58 @@ pub extern "system" fn Java_ua_dstucrypto_dstucore_Sign_verify<'local>(
         })
     })
 }
+
+/// Signs a precomputed 32-byte Kupyna-256 `digest` instead of a message - for a caller that hashed
+/// the data itself (a large file, streamed). Returns a 42-byte signature.
+#[no_mangle]
+pub extern "system" fn Java_ua_dstucrypto_dstucore_Sign_signDigest<'local>(
+    mut env: JNIEnv<'local>,
+    _class: JClass<'local>,
+    signing_key: JByteArray<'local>,
+    digest: JByteArray<'local>,
+) -> jbyteArray {
+    guard(&mut env, ptr::null_mut(), |env| {
+        let signing_key_bytes = env
+            .convert_byte_array(&signing_key)
+            .expect("convert signingKey");
+        let digest_bytes = env.convert_byte_array(&digest).expect("convert digest");
+        let key = signing_key_from_bytes(&signing_key_bytes)?;
+        let digest = to_array::<32>(&digest_bytes, "digest")?;
+        Ok(env
+            .byte_array_from_slice(&key.sign_digest(&digest).to_bytes())
+            .expect("byte_array_from_slice")
+            .into_raw())
+    })
+}
+
+/// Verifies `signature` over a precomputed 32-byte `digest`. Returns `true`/`false`, as `verify`
+/// does.
+#[no_mangle]
+pub extern "system" fn Java_ua_dstucrypto_dstucore_Sign_verifyDigest<'local>(
+    mut env: JNIEnv<'local>,
+    _class: JClass<'local>,
+    verifying_key: JByteArray<'local>,
+    digest: JByteArray<'local>,
+    signature: JByteArray<'local>,
+) -> jboolean {
+    guard(&mut env, JNI_FALSE, |env| {
+        let verifying_key_bytes = env
+            .convert_byte_array(&verifying_key)
+            .expect("convert verifyingKey");
+        let digest_bytes = env.convert_byte_array(&digest).expect("convert digest");
+        let signature_bytes = env
+            .convert_byte_array(&signature)
+            .expect("convert signature");
+        let key = VerifyingKey::from_uncompressed_bytes(&to_array::<42>(
+            &verifying_key_bytes,
+            "verifyingKey",
+        )?);
+        let digest = to_array::<32>(&digest_bytes, "digest")?;
+        let signature = Signature::from_bytes(&to_array::<42>(&signature_bytes, "signature")?);
+        Ok(if key.verify_digest(&digest, &signature) {
+            JNI_TRUE
+        } else {
+            JNI_FALSE
+        })
+    })
+}

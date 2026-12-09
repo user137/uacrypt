@@ -55,8 +55,13 @@ class SigningKey {
     return out;
   }
 
-  /// Derives the public verifying key for this signing key.
-  VerifyingKey Verifying() const;
+  /// Derives the public verifying key for this signing key. The return type is qualified: inside
+  /// this class the bare name VerifyingKey now means this function.
+  ::dstu::VerifyingKey VerifyingKey() const;
+
+  /// The name VerifyingKey had before the shared API spec (T-335/D-276).
+  [[deprecated("renamed by the shared API spec (T-335); Verifying is removed in the next release - use VerifyingKey")]]
+  ::dstu::VerifyingKey Verifying() const;
 
   /// Signs message, hashing it with Kupyna-256 internally.
   std::vector<std::uint8_t> Sign(ByteView message) const {
@@ -139,9 +144,11 @@ class VerifyingKey {
   std::unique_ptr<DstuVerifyingKey, void (*)(DstuVerifyingKey *)> ptr_;
 };
 
-inline VerifyingKey SigningKey::Verifying() const {
-  return VerifyingKey(dstu_sign_verifying_key(ptr_.get()));
+inline VerifyingKey SigningKey::VerifyingKey() const {
+  return ::dstu::VerifyingKey(dstu_sign_verifying_key(ptr_.get()));
 }
+
+inline VerifyingKey SigningKey::Verifying() const { return VerifyingKey(); }
 
 }  // namespace dstu
 

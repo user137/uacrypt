@@ -17,3 +17,11 @@ pub fn to_array<const N: usize>(bytes: &[u8], name: &str) -> Result<[u8; N], Php
         )
     })
 }
+
+/// Raises `E_DEPRECATED` with `message` and reports whether the caller's error handler turned it
+/// into an exception. If so, the caller returns at once, as a natively deprecated PHP function
+/// would: PHP discards the placeholder return value and throws the pending exception.
+pub fn deprecation_threw(message: &str) -> bool {
+    ext_php_rs::error::php_error(&ext_php_rs::flags::ErrorType::Deprecated, message);
+    ext_php_rs::zend::ExecutorGlobals::has_exception()
+}

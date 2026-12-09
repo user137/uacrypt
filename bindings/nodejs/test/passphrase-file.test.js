@@ -1,8 +1,8 @@
 'use strict';
 
 /**
- * Passphrase files (D-219, moved into the core by T-269/D-240): `PassphraseEncryptor`/
- * `PassphraseDecryptor`, the same bytes `uacrypt encrypt --passphrase-file` writes. Argon2 is
+ * Passphrase files (D-219, moved into the core by T-269/D-240): `SecretStreamEncryptor.forPassphrase`/
+ * `SecretStreamDecryptor.forPassphrase`, the same bytes `uacrypt encrypt --passphrase-file` writes. Argon2 is
  * 256 MiB, t=3 per run (synchronous, like `pwhashHashPassword`), so only the shared-vector test
  * and the `uacrypt` interop run it; every header refusal stops before Argon2. Mirrors
  * bindings/python/tests/test_passphrase_file.py.
@@ -58,7 +58,7 @@ async function runThrough(transform, input) {
 }
 
 function open(passphrase, data) {
-  return runThrough(new dstu.PassphraseDecryptor(passphrase), [data]);
+  return runThrough(dstu.SecretStreamDecryptor.forPassphrase(passphrase), [data]);
 }
 
 test('header vectors are refused before Argon2', async () => {
@@ -89,8 +89,10 @@ test('files written by uacrypt 0.6.0 give their expected outcome', async () => {
 });
 
 test('an empty passphrase is refused on both sides', async () => {
-  assert.throws(() => new dstu.PassphraseEncryptor(Buffer.alloc(0)), /empty/);
-  await assert.rejects(open(Buffer.alloc(0), Buffer.from(cases(true)[0].sealed_hex, 'hex')), /empty/);
+  // an empty passphrase is a wrong argument, not a failed check (T-335, D-277)
+  const empty = (e) => e.code === 'ERR_DSTU_ARGUMENT' && /empty/.test(e.message);
+  assert.throws(() => dstu.SecretStreamEncryptor.forPassphrase(Buffer.alloc(0)), empty);
+  await assert.rejects(open(Buffer.alloc(0), Buffer.from(cases(true)[0].sealed_hex, 'hex')), empty);
 });
 
 test('a key-encrypted stream is not a passphrase file', async () => {
@@ -112,7 +114,7 @@ test('interop with uacrypt both ways', async (t) => {
     fs.writeFileSync(pwFile, passphrase);
 
     const ours = path.join(dir, 'ours.uac');
-    fs.writeFileSync(ours, await runThrough(new dstu.PassphraseEncryptor(passphrase), [message]));
+    fs.writeFileSync(ours, await runThrough(dstu.SecretStreamEncryptor.forPassphrase(passphrase), [message]));
     const back = path.join(dir, 'ours.back');
     execFileSync(uacrypt, ['decrypt', '--passphrase-file', pwFile, '--in', ours, '--out', back]);
     assert.deepStrictEqual(fs.readFileSync(back), message);

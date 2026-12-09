@@ -24,7 +24,7 @@ std::vector<std::uint8_t> ToBytes(const std::string &s) { return std::vector<std
 int main() {
   try {
     auto signingKey = dstu::SigningKey257::Generate();
-    auto verifyingKey = signingKey.Verifying();  // safe to share/publish
+    auto verifyingKey = signingKey.VerifyingKey();  // safe to share/publish
 
     const std::string message = "a message whose origin and integrity matter";
     auto signature = signingKey.Sign(ToBytes(message));
@@ -41,7 +41,7 @@ int main() {
     }
 
     auto otherKey = dstu::SigningKey257::Generate();
-    auto otherVerifyingKey = otherKey.Verifying();
+    auto otherVerifyingKey = otherKey.VerifyingKey();
     if (otherVerifyingKey.Verify(ToBytes(message), signature)) {
       Die("verify incorrectly accepted a signature from a different key");
     }

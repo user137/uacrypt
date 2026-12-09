@@ -75,6 +75,35 @@ pub fn dstu_core_sign257_verify(
     Ok(key.verify(&message, &Signature::from_bytes(&sig_bytes)))
 }
 
+/// Signs a precomputed 32-byte Kupyna-256 `digest` instead of a message - for a caller that
+/// hashed the data itself (a large file, streamed). Returns a 66-byte signature.
+#[php_function]
+#[php(name = "dstu_core_sign257_digest")]
+pub fn dstu_core_sign257_digest(
+    signing_key: Binary<u8>,
+    digest: Binary<u8>,
+) -> Result<Binary<u8>, PhpException> {
+    let key = signing_key_from_bytes(&signing_key)?;
+    let digest = to_array::<32>(&digest, "digest")?;
+    Ok(Binary::from(key.sign_digest(&digest).to_bytes().to_vec()))
+}
+
+/// Verifies `signature` over a precomputed 32-byte `digest`. Returns `true`/`false`, as
+/// `dstu_core_sign257_verify` does.
+#[php_function]
+#[php(name = "dstu_core_sign257_verify_digest")]
+pub fn dstu_core_sign257_verify_digest(
+    verifying_key: Binary<u8>,
+    digest: Binary<u8>,
+    signature: Binary<u8>,
+) -> Result<bool, PhpException> {
+    let key =
+        VerifyingKey::from_uncompressed_bytes(&to_array::<66>(&verifying_key, "verifying_key")?);
+    let digest = to_array::<32>(&digest, "digest")?;
+    let signature = Signature::from_bytes(&to_array::<66>(&signature, "signature")?);
+    Ok(key.verify_digest(&digest, &signature))
+}
+
 /// Registers this module's functions - see `secretbox::register`'s doc comment for why each
 /// module registers its own.
 pub fn register(module: ModuleBuilder) -> ModuleBuilder {
@@ -83,4 +112,6 @@ pub fn register(module: ModuleBuilder) -> ModuleBuilder {
         .function(wrap_function!(dstu_core_sign257_verifying_key))
         .function(wrap_function!(dstu_core_sign257_message))
         .function(wrap_function!(dstu_core_sign257_verify))
+        .function(wrap_function!(dstu_core_sign257_digest))
+        .function(wrap_function!(dstu_core_sign257_verify_digest))
 }

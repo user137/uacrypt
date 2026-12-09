@@ -22,7 +22,7 @@ void Die(const std::string &what) {
 int main() {
   try {
     auto secretKey = dstu::BoxSecretKey::Generate();
-    auto publicKey = secretKey.Public();  // safe to share/publish
+    auto publicKey = secretKey.PublicKey();  // safe to share/publish
 
     const std::string message = "a message for the public key's holder only";
     std::vector<std::uint8_t> plaintext(message.begin(), message.end());

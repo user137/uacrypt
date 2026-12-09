@@ -1,9 +1,9 @@
 //! `crypto_kdf` wrapper - see `dstu_core::crypto_kdf` (Kupyna-256-KDF).
 
+use crate::util::Result;
 use crate::util::{to_array, IntoDstuError};
 use dstu_core::crypto_kdf::MasterKey;
 use napi::bindgen_prelude::Buffer;
-use napi::{Error, Result};
 use napi_derive::napi;
 
 /// Generates a fresh 32-byte `crypto_kdf` master key from the OS CSPRNG.
@@ -25,7 +25,7 @@ pub fn kdf_keygen() -> Result<Buffer> {
 #[napi(js_name = "kdfDeriveSubkey")]
 pub fn kdf_derive_subkey(master_key: Buffer, subkey_id: i64, context: Buffer) -> Result<Buffer> {
     if subkey_id < 0 {
-        return Err(Error::from_reason("subkey_id must be non-negative"));
+        return Err(crate::util::argument("subkey_id must be non-negative"));
     }
     let master_key = MasterKey::from_bytes(to_array::<32>(&master_key, "master_key")?);
     let context = to_array::<8>(&context, "context")?;

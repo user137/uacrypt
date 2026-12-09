@@ -36,16 +36,16 @@ final class ThreadSafetyTest extends TestCase
     {
         $this->assertFalse(
             \defined('PHP_ZTS') && \PHP_ZTS,
-            'this binding assumes an NTS PHP build (see class doc) - a ZTS build changes the ' .
-            'concurrency question this test exists to answer, and needs its own decision'
+            'this binding assumes an NTS PHP build (see class doc) - a ZTS build changes the '
+            . 'concurrency question this test exists to answer, and needs its own decision',
         );
         $this->assertFalse(
             \class_exists('Thread', false),
-            'no ext-pthreads Thread class should be loadable on an NTS build'
+            'no ext-pthreads Thread class should be loadable on an NTS build',
         );
         $this->assertFalse(
             \class_exists('parallel\\Runtime', false),
-            'no ext-parallel Runtime class should be loadable on an NTS build'
+            'no ext-parallel Runtime class should be loadable on an NTS build',
         );
     }
 }

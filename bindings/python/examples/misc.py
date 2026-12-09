@@ -30,12 +30,12 @@ def kdf_example() -> None:
 
 
 def generichash_example() -> None:
-    one_shot = d.kupyna256(b"hello world")
+    one_shot = d.generichash_hash256(b"hello world")
     hasher = d.Kupyna256Hasher()
     hasher.update(b"hello ")
     hasher.update(b"world")
     assert hasher.finalize() == one_shot
-    print(f"generichash: kupyna256(b'hello world') = {one_shot.hex()}")
+    print(f"generichash: generichash_hash256(b'hello world') = {one_shot.hex()}")
 
 
 def stream_example() -> None:

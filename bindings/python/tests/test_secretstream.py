@@ -116,7 +116,10 @@ def test_interop_with_uacrypt_cli(tmp_path: Path) -> None:
         ],
         check=True,
     )
-    with uacrypt_encrypted_path.open("rb") as f, d.SecretStreamDecryptor(key, f) as dec:
+    with (
+        uacrypt_encrypted_path.open("rb") as src,
+        d.SecretStreamDecryptor(key, src) as dec,
+    ):
         assert dec.read_all() == plaintext
 
 
@@ -144,6 +147,18 @@ def test_truncated_stream_is_rejected() -> None:
         pytest.raises(d.DstuError),
         d.SecretStreamDecryptor(key, io.BytesIO(truncated)) as dec,
     ):
+        dec.read_all()
+
+
+def test_reading_again_after_a_truncation_error_still_fails() -> None:
+    key = d.secretstream_keygen()
+    out = io.BytesIO()
+    with d.SecretStreamEncryptor(key, out) as enc:
+        enc.write(b"x" * 20000)
+    dec = d.SecretStreamDecryptor(key, io.BytesIO(out.getvalue()[:100]))
+    with pytest.raises(d.DstuError):
+        dec.read_all()
+    with pytest.raises((d.DstuError, ValueError)):
         dec.read_all()
 
 
@@ -207,8 +222,10 @@ def test_truncated_auth_tag_prefix_is_rejected() -> None:
     push = d.SecretStreamPushState(key)
     ciphertext, auth_tag = push.push(d.SECRETSTREAM_TAG_FINAL, b"secret")
     pull = d.SecretStreamPullState(key, push.header)
-    with pytest.raises(d.DstuError):
+    # A tag of the wrong length is a wrong-length argument (T-335's categories), like a key.
+    with pytest.raises(ValueError, match="length"):
         pull.pull(d.SECRETSTREAM_TAG_FINAL, ciphertext, auth_tag[:8])
+    assert not pull.is_finalized()
 
 
 _SHARED_VECTORS = (
@@ -232,7 +249,10 @@ _EXPECTED_MESSAGE = {
 
 
 def _shared_cases() -> list[dict[str, str]]:
-    return json.loads(_SHARED_VECTORS.read_text(encoding="utf-8"))["cases"]
+    cases: list[dict[str, str]] = json.loads(
+        _SHARED_VECTORS.read_text(encoding="utf-8")
+    )["cases"]
+    return cases
 
 
 @pytest.mark.parametrize("case", _shared_cases(), ids=lambda c: c["name"])

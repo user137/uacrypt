@@ -147,6 +147,7 @@ public sealed class SecretStreamTests
         var truncated = stream.ToArray()[..100];
         using var dec = new SecretStreamDecryptStream(new MemoryStream(truncated), key);
         Assert.Throws<DstuException>(() => dec.CopyTo(new MemoryStream()));
+        Assert.ThrowsAny<Exception>(() => dec.CopyTo(new MemoryStream()));
     }
 
     [Fact]

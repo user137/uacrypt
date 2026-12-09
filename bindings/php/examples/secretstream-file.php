@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 /**
  * crypto_secretstream: encrypt/decrypt a file incrementally, chunk by chunk, via the idiomatic
- * DstuCoreSecretStreamWriter/Reader wrapper (docs/DECISIONS.md D-118/D-143). The wire format
+ * DstuCoreSecretStreamEncryptor/Reader wrapper (docs/DECISIONS.md D-118/D-143). The wire format
  * matches `uacrypt encrypt`/`decrypt` exactly - a file this writes is decryptable by the
  * `uacrypt` CLI and vice versa.
  *
@@ -24,13 +24,13 @@ try {
     $decryptedPath = "{$tmpDir}/message.dec";
 
     $out = fopen($encryptedPath, 'wb');
-    DstuCoreSecretStreamWriter::withStream($key, $out, function ($w) use ($plaintext) {
+    DstuCoreSecretStreamEncryptor::withStream($key, $out, function ($w) use ($plaintext) {
         $w->write($plaintext);
     });
     fclose($out);
 
     $in = fopen($encryptedPath, 'rb');
-    $recovered = DstuCoreSecretStreamReader::withStream($key, $in, fn ($r) => $r->readAll());
+    $recovered = DstuCoreSecretStreamDecryptor::withStream($key, $in, fn($r) => $r->readAll());
     fclose($in);
 
     if ($recovered !== $plaintext) {
@@ -40,7 +40,7 @@ try {
     printf(
         "%d bytes -> %d bytes on disk, round-tripped OK\n",
         strlen($plaintext),
-        filesize($encryptedPath)
+        filesize($encryptedPath),
     );
     file_put_contents($decryptedPath, $recovered);
 } finally {

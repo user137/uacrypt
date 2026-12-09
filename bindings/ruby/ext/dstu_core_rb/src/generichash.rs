@@ -8,12 +8,12 @@ use dstu_core::crypto_generichash as core;
 use magnus::{wrap, Error, RString, Ruby};
 
 /// Computes the 32-byte Kupyna-256 digest of `message`.
-pub fn kupyna256(ruby: &Ruby, message: RString) -> RString {
+pub fn generichash_hash256(ruby: &Ruby, message: RString) -> RString {
     ruby.str_from_slice(&core::Kupyna256::digest(&message.to_bytes()))
 }
 
 /// Computes the 64-byte Kupyna-512 digest of `message`.
-pub fn kupyna512(ruby: &Ruby, message: RString) -> RString {
+pub fn generichash_hash512(ruby: &Ruby, message: RString) -> RString {
     ruby.str_from_slice(&core::Kupyna512::digest(&message.to_bytes()))
 }
 
@@ -91,8 +91,8 @@ impl Kupyna512Hasher {
 pub fn init(ruby: &Ruby, module: magnus::RModule) -> Result<(), Error> {
     use magnus::{function, method, prelude::*};
 
-    module.define_singleton_method("kupyna256", function!(kupyna256, 1))?;
-    module.define_singleton_method("kupyna512", function!(kupyna512, 1))?;
+    module.define_singleton_method("generichash_hash256", function!(generichash_hash256, 1))?;
+    module.define_singleton_method("generichash_hash512", function!(generichash_hash512, 1))?;
 
     let hasher256 = module.define_class("Kupyna256Hasher", ruby.class_object())?;
     hasher256.define_singleton_method("new", function!(Kupyna256Hasher::new, 0))?;

@@ -216,6 +216,9 @@ func TestSecretstreamTruncatedStreamIsRejected(t *testing.T) {
 	if _, err := io.ReadAll(r); err == nil {
 		t.Fatal("expected an error")
 	}
+	if _, err := io.ReadAll(r); err == nil {
+		t.Fatal("expected an error on the second read too")
+	}
 }
 
 func TestSecretstreamOversizedDeclaredChunkLengthIsRejected(t *testing.T) {

@@ -4,6 +4,10 @@ package ua.dstucrypto.dstucore;
  * {@code crypto_secretbox} - Kalyna-256/256-GCM, internal nonce, no caller-facing AAD.
  */
 public final class SecretBox {
+    // T-335/D-276: the shared API spec's sizes; ApiSpecTest checks each against the spec.
+    public static final int KEY_BYTES = 32;
+    public static final int OVERHEAD = 49;
+
     static {
         NativeLoader.ensureLoaded();
     }

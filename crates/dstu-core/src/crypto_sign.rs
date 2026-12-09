@@ -139,6 +139,15 @@ impl CurveId {
 /// by `dstu-core-capi` and every binding, so an application can enforce its own minimum.
 pub const CLASSICAL_SECURITY_BITS: u32 = 80;
 
+/// Length of a signing key's byte encoding.
+pub const PRIVATE_KEY_BYTES: usize = 21;
+/// Length of a verifying key's uncompressed byte encoding (`x || y`).
+pub const PUBLIC_KEY_BYTES: usize = 42;
+/// Length of a signature (`r || s`).
+pub const SIGNATURE_BYTES: usize = 42;
+/// Length of the digest [`SigningKey::sign_digest`] signs (a Kupyna-256 output).
+pub const DIGEST_BYTES: usize = 32;
+
 /// A DSTU 4145 signature, `r || s` (21 bytes each, 42 total - `hazmat::dstu4145::signature`'s own
 /// byte convention).
 #[deprecated(note = "DSTU 4145 m=163 gives about 80-bit security; use crypto_sign257")]

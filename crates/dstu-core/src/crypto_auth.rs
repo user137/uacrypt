@@ -48,6 +48,11 @@ use crate::hazmat::kupyna_kmac::{KmacError, Kupyna256Kmac};
 use core::fmt;
 use zeroize::Zeroize;
 
+/// Length of a [`Key`].
+pub const KEY_BYTES: usize = 32;
+/// Length of the tag [`auth`] returns.
+pub const TAG_BYTES: usize = 32;
+
 /// A `crypto_auth` key. Always exactly 32 bytes - [`Kupyna256Kmac`]'s fixed MAC/key length (see
 /// the module doc).
 pub struct Key([u8; 32]);

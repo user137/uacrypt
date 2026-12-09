@@ -29,15 +29,16 @@ public static class DstuConstants
 
     // T-269: the bytes in front of a box stream file (D-239) and the passphrase-file header
     // (D-240) - the C ABI's DSTU_BOX*_SEAL/OPEN_STREAM_PREFIX_BYTES and
-    // DSTU_PASSPHRASE_FILE_*_BYTES. The native side reads/writes exactly this many bytes.
-    internal const int BoxSealStreamPrefixBytes = 162;
-    internal const int BoxOpenStreamPrefixBytes = 129;
-    internal const int Box384SealStreamPrefixBytes = 210;
-    internal const int Box384OpenStreamPrefixBytes = 177;
-    internal const int Box512SealStreamPrefixBytes = 290;
-    internal const int Box512OpenStreamPrefixBytes = 257;
-    internal const int PassphraseFileHeaderBytes = 28;
-    internal const int PassphraseFileSealStreamPrefixBytes = 61;
+    // DSTU_PASSPHRASE_FILE_*_BYTES. The native side reads/writes exactly this many bytes; public
+    // since T-335, for SecretStreamFileEncryptor/SecretStreamFileDecryptor callers.
+    public const int BoxSealStreamPrefixBytes = 162;
+    public const int BoxOpenStreamPrefixBytes = 129;
+    public const int Box384SealStreamPrefixBytes = 210;
+    public const int Box384OpenStreamPrefixBytes = 177;
+    public const int Box512SealStreamPrefixBytes = 290;
+    public const int Box512OpenStreamPrefixBytes = 257;
+    public const int PassphraseFileHeaderBytes = 28;
+    public const int PassphraseFileSealStreamPrefixBytes = 61;
     public const int PwhashSaltBytes = 16;
     public const int PwhashKeyBytes = 32;
 
@@ -71,6 +72,9 @@ public static class DstuConstants
     /// <summary>A stream file's first bytes: the format version byte plus the 32-byte header
     /// (T-284).</summary>
     public const int SecretstreamFilePrefixBytes = 33;
+
+    /// <summary>What each stream-file record adds to its chunk: tag byte, length and auth tag.</summary>
+    public const int SecretstreamRecordOverheadBytes = 21;
 
     /// <summary>The longest stream-file record: a full chunk plus tag, length and auth tag.</summary>
     public const int SecretstreamMaxRecordBytes = 8213;

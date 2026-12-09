@@ -13,15 +13,15 @@ declare(strict_types=1);
  * first (docs/DECISIONS.md D-143 has the detail) and rejected: that framework has no clean hook
  * for writing a one-time header before any filtered bytes, and its own internal buffer size does
  * not align with this wire format's fixed 8 KiB chunk boundary - a plain wrapper class matches
- * Python's `SecretStreamEncryptor`/`SecretStreamDecryptor` and Ruby's `SecretStreamWriter`/
- * `SecretStreamReader` instead, this project's own KISS-for-bindings instinct.
+ * Python's `SecretStreamEncryptor`/`SecretStreamDecryptor` and Ruby's `SecretStreamEncryptor`/
+ * `SecretStreamDecryptor` instead, this project's own KISS-for-bindings instinct.
  *
  * **Wire format matches `uacrypt encrypt`/`decrypt` exactly**
  * (crates/uacrypt/src/lib.rs's `run_secretstream_encrypt`/`run_secretstream_decrypt`, D-68):
  * a version byte and a 32-byte header, followed by one record per chunk, `tag_byte (1) ||
  * chunk_len_u32_le (4) || ciphertext (chunk_len) || auth_tag (16)`. Every record but the Final one
  * is exactly 8 KiB (SECRETSTREAM_CHUNK_BYTES, part of the format since D-208, not an independent
- * choice) - a file DstuCoreSecretStreamWriter writes is decryptable by `uacrypt decrypt` and vice
+ * choice) - a file DstuCoreSecretStreamEncryptor writes is decryptable by `uacrypt decrypt` and vice
  * versa. The shared vectors in crates/dstu-core/tests/vectors/secretstream-file/ pin this.
  */
 
@@ -30,14 +30,14 @@ declare(strict_types=1);
  * as it fills, hiding the header/tag/framing bookkeeping entirely.
  *
  *   $out = fopen('out.bin', 'wb');
- *   DstuCoreSecretStreamWriter::withStream($key, $out, function ($w) {
+ *   DstuCoreSecretStreamEncryptor::withStream($key, $out, function ($w) {
  *       $w->write('a whole file, incrementally');
  *   });
  *   fclose($out);
  */
-final class DstuCoreSecretStreamWriter
+final class DstuCoreSecretStreamEncryptor
 {
-    public const CHUNK_BYTES = 8192;
+    public const CHUNK_BYTES = DSTU_CORE_SECRETSTREAM_CHUNK_BYTES;
     // Matches dstu-core's crypto_secretstream::FORMAT_VERSION (D-208); the shared vectors pin it.
     public const FORMAT_VERSION = 2;
 
@@ -206,10 +206,10 @@ final class DstuCoreSecretStreamWriter
  * Final chunk, both fail closed rather than yielding wrong plaintext.
  *
  *   $in = fopen('out.bin', 'rb');
- *   $plaintext = DstuCoreSecretStreamReader::withStream($key, $in, fn ($r) => $r->readAll());
+ *   $plaintext = DstuCoreSecretStreamDecryptor::withStream($key, $in, fn ($r) => $r->readAll());
  *   fclose($in);
  */
-final class DstuCoreSecretStreamReader implements Iterator
+final class DstuCoreSecretStreamDecryptor implements Iterator
 {
     /** @var resource */
     private $inp;
@@ -333,7 +333,7 @@ final class DstuCoreSecretStreamReader implements Iterator
     public function rewind(): void
     {
         if ($this->started) {
-            dstu_core_throw_error('DstuCoreSecretStreamReader is forward-only, cannot rewind once started');
+            dstu_core_throw_error('DstuCoreSecretStreamDecryptor is forward-only, cannot rewind once started');
         }
         $this->started = true;
         $this->advance();
@@ -394,11 +394,28 @@ final class DstuCoreSecretStreamReader implements Iterator
             $data .= $piece;
         }
         if (strlen($data) < $want) {
+            $last = $this->dec->finish();
             $this->done = true;
 
-            return $this->dec->finish();
+            return $last;
         }
 
         return $this->dec->feed($data);
     }
 }
+
+/*
+ * T-335/D-276: the class names from before the shared API spec, kept for one release. Each is
+ * resolved on first use by this autoloader, which raises E_USER_DEPRECATED and aliases the new
+ * class.
+ */
+spl_autoload_register(static function (string $class): void {
+    $renamed = [
+        'DstuCoreSecretStreamWriter' => DstuCoreSecretStreamEncryptor::class,
+        'DstuCoreSecretStreamReader' => DstuCoreSecretStreamDecryptor::class,
+    ];
+    if (isset($renamed[$class])) {
+        trigger_error("$class is deprecated; use {$renamed[$class]}", E_USER_DEPRECATED);
+        class_alias($renamed[$class], $class);
+    }
+});

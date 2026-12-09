@@ -4,6 +4,10 @@ package ua.dstucrypto.dstucore;
  * {@code crypto_auth} - Kupyna-256-KMAC.
  */
 public final class Auth {
+    // T-335/D-276: the shared API spec's sizes; ApiSpecTest checks each against the spec.
+    public static final int KEY_BYTES = 32;
+    public static final int TAG_BYTES = 32;
+
     static {
         NativeLoader.ensureLoaded();
     }

@@ -51,8 +51,18 @@ std::vector<std::uint8_t> ToBytes(const std::string &s) {
   return std::vector<std::uint8_t>(s.begin(), s.end());
 }
 
-void TestSelftest() {
-  CHECK(!Throws<dstu::CryptoError>([] { dstu::Selftest(); }), "selftest should pass on a correct build");
+// The empty check is there for GCC: without it, -Warray-bounds cannot see that a sealed blob is
+// never empty and flags `back()` (T-336). An empty input stays untampered and the caller's next
+// CHECK fails, so the check cannot hide a bug.
+std::vector<std::uint8_t> FlipLastByte(std::vector<std::uint8_t> bytes) {
+  if (!bytes.empty()) {
+    bytes.back() ^= 1;
+  }
+  return bytes;
+}
+
+void TestSelfTest() {
+  CHECK(!Throws<dstu::CryptoError>([] { dstu::SelfTest(); }), "selftest should pass on a correct build");
 }
 
 void TestRandombytesAndMemzero() {
@@ -160,8 +170,7 @@ void TestSecretbox() {
   auto opened = key.Open(sealed);
   CHECK(opened == ToBytes(plaintext), "opened plaintext should match the original");
 
-  auto tampered = sealed;
-  tampered.back() ^= 1;
+  auto tampered = FlipLastByte(sealed);
   CHECK(Throws<dstu::CryptoError>([&] { key.Open(tampered); }), "Open should reject a tampered ciphertext");
 
   CHECK(Throws<dstu::CryptoError>([&] { key.Open(std::vector<std::uint8_t>{1, 2, 3}); }),
@@ -177,7 +186,7 @@ void TestSecretbox() {
 
 void TestBox() {
   auto secretKey = dstu::BoxSecretKey::Generate();
-  auto publicKey = secretKey.Public();
+  auto publicKey = secretKey.PublicKey();
   const std::string message = "a message for the public key's holder only";
   auto sealed = publicKey.Seal(ToBytes(message));
   CHECK(sealed.size() == message.size() + dstu::kBoxOpenMinOverhead,
@@ -186,8 +195,7 @@ void TestBox() {
   auto opened = secretKey.Open(sealed);
   CHECK(opened == ToBytes(message), "opened plaintext should match the original message");
 
-  auto tampered = sealed;
-  tampered.back() ^= 1;
+  auto tampered = FlipLastByte(sealed);
   CHECK(Throws<dstu::CryptoError>([&] { secretKey.Open(tampered); }), "Open should reject a tampered ciphertext");
 
   auto otherSecretKey = dstu::BoxSecretKey::Generate();
@@ -212,7 +220,7 @@ void TestBox() {
 
 void TestBox512() {
   auto secretKey = dstu::Box512SecretKey::Generate();
-  auto publicKey = secretKey.Public();
+  auto publicKey = secretKey.PublicKey();
   const std::string message = "a message for the public key's holder only";
   auto sealed = publicKey.Seal(ToBytes(message));
   CHECK(sealed.size() == message.size() + dstu::kBox512OpenMinOverhead,
@@ -221,8 +229,7 @@ void TestBox512() {
   auto opened = secretKey.Open(sealed);
   CHECK(opened == ToBytes(message), "opened plaintext should match the original message");
 
-  auto tampered = sealed;
-  tampered.back() ^= 1;
+  auto tampered = FlipLastByte(sealed);
   CHECK(Throws<dstu::CryptoError>([&] { secretKey.Open(tampered); }), "Open should reject a tampered ciphertext");
 
   auto otherSecretKey = dstu::Box512SecretKey::Generate();
@@ -247,7 +254,7 @@ void TestBox512() {
 
 void TestBox384() {
   auto secretKey = dstu::Box384SecretKey::Generate();
-  auto publicKey = secretKey.Public();
+  auto publicKey = secretKey.PublicKey();
   const std::string message = "a message for the public key's holder only";
   auto sealed = publicKey.Seal(ToBytes(message));
   CHECK(sealed.size() == message.size() + dstu::kBox384OpenMinOverhead,
@@ -256,8 +263,7 @@ void TestBox384() {
   auto opened = secretKey.Open(sealed);
   CHECK(opened == ToBytes(message), "opened plaintext should match the original message");
 
-  auto tampered = sealed;
-  tampered.back() ^= 1;
+  auto tampered = FlipLastByte(sealed);
   CHECK(Throws<dstu::CryptoError>([&] { secretKey.Open(tampered); }), "Open should reject a tampered ciphertext");
 
   auto otherSecretKey = dstu::Box384SecretKey::Generate();
@@ -333,6 +339,7 @@ void TestSecretstream() {
   std::istringstream truncatedSource(truncatedWire);
   dstu::SecretStreamDecryptor truncatedDec(truncatedSource, key);
   CHECK(Throws<dstu::CryptoError>([&] { truncatedDec.ReadAll(); }), "decryption should reject a truncated stream");
+  CHECK(Throws<std::exception>([&] { truncatedDec.ReadAll(); }), "a second read after the error should fail too");
 }
 
 // T-220: oversized declared chunk-length field. All 7 other bindings in this batch already have
@@ -340,6 +347,81 @@ void TestSecretstream() {
 // derives a subkey from whatever bytes it's given and doesn't validate them, so the malicious
 // chunk-length field is what the decoder actually reads and rejects first (mirrors the Java
 // binding's SecretStreamTest.oversizedDeclaredChunkLengthIsRejected).
+// Happy paths of the chunk session and the stream-file codec, public since T-335; the failure
+// categories are the shared behavior cases (test_api_spec.cpp).
+void TestSecretstreamPushPullRoundTrip() {
+  auto key = dstu::SecretstreamKey::Generate();
+  dstu::SecretStreamPushState push(key);
+  const auto first = push.Push(dstu::SecretstreamTag::kMessage, ToBytes("first"));
+  const auto second = push.Push(dstu::SecretstreamTag::kFinal, ToBytes("second"));
+  CHECK(push.IsFinalized(), "push state should be finalized after its Final chunk");
+
+  dstu::SecretStreamPullState pull(key, push.Header());
+  const auto got1 = pull.Pull(dstu::SecretstreamTag::kMessage, first.ciphertext, first.authTag);
+  CHECK(!pull.IsFinalized(), "pull state should not be finalized before the Final chunk");
+  const auto got2 = pull.Pull(dstu::SecretstreamTag::kFinal, second.ciphertext, second.authTag);
+  CHECK(got1.plaintext == ToBytes("first") && got1.tag == dstu::SecretstreamTag::kMessage, "first chunk");
+  CHECK(got2.plaintext == ToBytes("second") && got2.tag == dstu::SecretstreamTag::kFinal, "second chunk");
+  CHECK(pull.IsFinalized(), "pull state should be finalized after the Final chunk");
+}
+
+std::vector<std::uint8_t> FeedAll(dstu::SecretStreamFileDecryptor &dec, const std::vector<std::uint8_t> &file) {
+  std::vector<std::uint8_t> out;
+  std::size_t pos = 0;
+  while (dec.NextLen() > 0 && pos + dec.NextLen() <= file.size()) {
+    const std::size_t take = dec.NextLen();
+    const auto pt = dec.Feed(dstu::ByteView(file.data() + pos, take));
+    out.insert(out.end(), pt.begin(), pt.end());
+    pos += take;
+  }
+  return out;
+}
+
+void TestSecretstreamCodecWritesTheStreamFileFormat() {
+  std::vector<std::uint8_t> message(dstu::kSecretstreamChunkBytes + 100);
+  for (std::size_t i = 0; i < message.size(); i++) {
+    message[i] = static_cast<std::uint8_t>(i * 7);
+  }
+  auto key = dstu::SecretstreamKey::Generate();
+  dstu::SecretStreamFileEncryptor enc(key);
+  std::vector<std::uint8_t> file = enc.Prefix();
+  const auto chunk = enc.SealChunk(dstu::ByteView(message.data(), dstu::kSecretstreamChunkBytes));
+  file.insert(file.end(), chunk.begin(), chunk.end());
+  const auto last = enc.SealFinal(
+      dstu::ByteView(message.data() + dstu::kSecretstreamChunkBytes, message.size() - dstu::kSecretstreamChunkBytes));
+  file.insert(file.end(), last.begin(), last.end());
+
+  dstu::SecretStreamFileDecryptor dec(key);
+  auto plaintext = FeedAll(dec, file);
+  const auto tail = dec.Finish();
+  plaintext.insert(plaintext.end(), tail.begin(), tail.end());
+  CHECK(plaintext == message, "codec round trip should return the message");
+
+  // The stream class reads what the public codec wrote: the codec is the real file format.
+  std::istringstream source(std::string(file.begin(), file.end()));
+  dstu::SecretStreamDecryptor reader(source, key);
+  CHECK(reader.ReadAll() == message, "the stream class should read the codec's output");
+}
+
+void TestSecretstreamCodecFeedAfterFinish() {
+  auto key = dstu::SecretstreamKey::Generate();
+  dstu::SecretStreamFileEncryptor enc(key);
+  std::vector<std::uint8_t> file = enc.Prefix();
+  const auto last = enc.SealFinal(ToBytes("x"));
+  file.insert(file.end(), last.begin(), last.end());
+  dstu::SecretStreamFileDecryptor dec(key);
+  FeedAll(dec, file);
+  CHECK(dec.Finish() == ToBytes("x"), "Finish should return the Final chunk");
+  std::string message;
+  try {
+    dec.Feed(ToBytes("y"));
+  } catch (const dstu::ArgumentError &e) {
+    message = e.what();
+  }
+  // C++ reports the state category as an ArgumentError; the message tells it from a length error.
+  CHECK(message.find("Final") != std::string::npos, "Feed after Finish should be the state error");
+}
+
 void TestSecretstreamOversizedDeclaredChunkLength() {
   auto key = dstu::SecretstreamKey::Generate();
 
@@ -590,7 +672,7 @@ void TestMemoryLeak() {
 
   auto key = dstu::SecretstreamKey::Generate();
   auto boxSecret = dstu::BoxSecretKey::Generate();
-  auto boxPublic = boxSecret.Public();
+  auto boxPublic = boxSecret.PublicKey();
 
   RunSecretstreamAndBoxLoop(key, boxSecret, boxPublic, warmup);
   std::int64_t before = CurrentVmRssBytes();
@@ -705,7 +787,7 @@ void TestUacryptInterop() {
 #endif
 void TestSign() {
   auto key = dstu::SigningKey::Generate();
-  auto verifying = key.Verifying();
+  auto verifying = key.VerifyingKey();
 
   const std::string message = "a message whose origin and integrity matter";
   auto sig = key.Sign(ToBytes(message));
@@ -715,7 +797,7 @@ void TestSign() {
   CHECK(!verifying.Verify(ToBytes(other), sig), "Verify should reject a different message");
 
   auto otherKey = dstu::SigningKey::Generate();
-  auto otherVerifying = otherKey.Verifying();
+  auto otherVerifying = otherKey.VerifyingKey();
   CHECK(!otherVerifying.Verify(ToBytes(message), sig), "Verify should reject a signature from a different key");
 
   std::vector<std::uint8_t> zero(dstu::kSignPrivateKeyBytes, 0);
@@ -755,7 +837,7 @@ void TestSign() {
 
 void TestSign257() {
   auto key = dstu::SigningKey257::Generate();
-  auto verifying = key.Verifying();
+  auto verifying = key.VerifyingKey();
 
   const std::string message = "a message whose origin and integrity matter";
   auto sig = key.Sign(ToBytes(message));
@@ -765,7 +847,7 @@ void TestSign257() {
   CHECK(!verifying.Verify(ToBytes(other), sig), "Verify should reject a different message");
 
   auto otherKey = dstu::SigningKey257::Generate();
-  auto otherVerifying = otherKey.Verifying();
+  auto otherVerifying = otherKey.VerifyingKey();
   CHECK(!otherVerifying.Verify(ToBytes(message), sig), "Verify should reject a signature from a different key");
 
   std::vector<std::uint8_t> zero(dstu::kSign257PrivateKeyBytes, 0);
@@ -799,8 +881,7 @@ void TestStream() {
   CHECK(opened == ToBytes(plaintext), "decrypted plaintext should match the original");
 
   // contrast with secretbox: tampering does NOT error, it silently changes the plaintext.
-  auto tampered = sealed;
-  tampered.back() ^= 1;
+  auto tampered = FlipLastByte(sealed);
   CHECK(!Throws<dstu::CryptoError>([&] { key.Decrypt(tampered); }),
         "stream decrypt never fails on tampered input - no tag to check");
   CHECK(key.Decrypt(tampered) != ToBytes(plaintext), "tampered decryption should produce different plaintext");
@@ -834,7 +915,7 @@ void TestStream() {
 void TestThreadSafety() {
   {
     auto signingKey = dstu::SigningKey::Generate();
-    auto verifyingKey = signingKey.Verifying();
+    auto verifyingKey = signingKey.VerifyingKey();
     const std::string message = "shared-key concurrent verify";
     auto sig = signingKey.Sign(ToBytes(message));
 
@@ -860,7 +941,7 @@ void TestThreadSafety() {
 
   {
     auto signingKey = dstu::SigningKey::Generate();
-    auto verifyingKey = signingKey.Verifying();
+    auto verifyingKey = signingKey.VerifyingKey();
     const std::string message = "shared-key concurrent sign";
 
     constexpr int kThreads = 16;
@@ -1033,7 +1114,7 @@ struct BoxCurve {
 
   std::string StreamSealPartial(const std::vector<std::uint8_t> &message, bool finish) const {
     std::ostringstream sink;
-    const Public pk = secret.Public();
+    const Public pk = secret.PublicKey();
     auto run = [&](dstu::SecretStreamEncryptor &enc) {
       const std::size_t first = std::min<std::size_t>(7, message.size());
       enc.Write(dstu::ByteView(message.data(), first));
@@ -1314,7 +1395,7 @@ void TestPassphraseFileUacryptInterop() {
 // NOLINTNEXTLINE(bugprone-exception-escape)
 int main() {
   try {
-    TestSelftest();
+    TestSelfTest();
     TestRandombytesAndMemzero();
     TestAuth();
     TestKdf();
@@ -1325,6 +1406,9 @@ int main() {
     TestBox512();
     TestBox384();
     TestSecretstream();
+    TestSecretstreamPushPullRoundTrip();
+    TestSecretstreamCodecWritesTheStreamFileFormat();
+    TestSecretstreamCodecFeedAfterFinish();
     TestSecretstreamOversizedDeclaredChunkLength();
     TestSecretstreamSharedVectors();
     TestSecretstreamWritesAndTrailingFinal();

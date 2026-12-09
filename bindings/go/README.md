@@ -31,7 +31,7 @@ library) — see `docs/DECISIONS.md` D-155 for the exact `-Wl,-Bstatic ... -lws2
 ```go
 import "github.com/user137/uacrypt/bindings/go/dstu"
 
-if err := dstu.Selftest(); err != nil {
+if err := dstu.SelfTest(); err != nil {
     // re-verifies official KAT vectors against this exact compiled build
     panic(err)
 }
@@ -56,6 +56,7 @@ correctness/rejection/misuse suite each surface is verified against (D-64/D-65).
 | `Box384SecretKey`, `Box384PublicKey` | Same members as `BoxSecretKey`/`BoxPublicKey` | `l(p)=384`/E384/1 sibling of `crypto_box` (T-297) — distinct type, not interchangeable. `examples box384`. |
 | `Box512SecretKey`, `Box512PublicKey` | Same members as `BoxSecretKey`/`BoxPublicKey` | `l(p)=512`/E512/1 sibling of `crypto_box` (T-193/T-204) — distinct type, not interchangeable. `examples box512`. |
 | `SecretstreamKey`, `SecretStreamEncryptWriter`, `SecretStreamDecryptReader` | `GenerateSecretstreamKey`, `SecretstreamKeyFromBytes`, `Bytes` | Chunked streaming AEAD, `io.Writer`/`io.Reader`-shaped. Wire format matches `uacrypt encrypt`/`decrypt` exactly (D-118). `Close()` deliberately never emits the Final chunk — call `Complete()` explicitly on the success path; see the type doc comment. `examples secretstream-file`. |
+| `SecretStreamPushState`, `SecretStreamPullState`, `SecretStreamFileEncryptor`, `SecretStreamFileDecryptor` | `NewSecretStreamPushState`, `Header`, `IsFinalized`, `Push`, `NewSecretStreamPullState`, `Pull`; `NewSecretStreamFileEncryptor`(`BoxSeal`/`Box384Seal`/`Box512Seal`/`PassphraseSeal`), `Prefix`, `SealChunk`, `SealFinal`; `NewSecretStreamFileDecryptor`(`BoxOpen`/.../`PassphraseOpen`), `NextLen`, `Feed`, `Finish` | The chunk-level session and the stream-file codec under the writer/reader, for your own framing or I/O (public since T-335). |
 | `SigningKey`, `VerifyingKey` | `GenerateSigningKey`, `SigningKeyFromBytes`, `Bytes`, `Sign`, `SignDigest`, `Verify`, `VerifyDigest` | DSTU 4145 `m=163` digital signatures (deprecated: about 80-bit security, use the `m=257` row below for new keys), deterministic nonce (no RNG dependency). `examples sign`. |
 | `SigningKey257`, `VerifyingKey257` | Same members as `SigningKey`/`VerifyingKey` | `m=257` sibling of `crypto_sign` (T-199/T-204) — the curve real Diia-issued qualified signatures use. Distinct type, untagged (curve dispatch stays a `uacrypt`-layer concern, D-118). `examples sign257`. |
 | `HashPassword`, `VerifyPassword`, `DeriveKey`, `NewPassphraseEncryptWriter`, `NewPassphraseDecryptReader` | `PwhashInteractive`/`PwhashModerate`/`PwhashSensitive` | Argon2id (the one deliberately non-DSTU component, D-49/D-50). `DeriveKey` equals libsodium's `crypto_pwhash`. The passphrase writer/reader write and read the files `uacrypt encrypt --passphrase` makes (D-219/D-240); each runs Argon2id at 256 MiB once, on the calling goroutine. `examples password-hashing`. |
@@ -64,7 +65,13 @@ correctness/rejection/misuse suite each surface is verified against (D-64/D-65).
 | `GenericHash256`, `GenericHash512`, `Kupyna256Hasher`, `Kupyna512Hasher` | `Update`, `Finalize` | One-shot and streaming Kupyna hashing. `examples misc`. |
 | `StreamCipherKey` | `GenerateStreamCipherKey`, `StreamCipherKeyFromBytes`, `Bytes`, `Encrypt`, `Decrypt` | Strumok-256 keystream — **unauthenticated**, `Decrypt` never fails on tampered input. `examples misc`. |
 | `RandomBytes` | — | CSPRNG-backed random bytes. `examples misc`. |
-| — | `Selftest`, `CryptoError`, `ArgumentError`, `InternalError` | Runtime KAT self-check (T-161); the three error types every failure surfaces as (cross-language style guide principle 4) — see `dstu/status.go`. |
+| — | `SelfTest`, `CryptoError`, `ArgumentError`, `InternalError` | Runtime KAT self-check (T-161); the three error types every failure surfaces as (cross-language style guide principle 4) — see `dstu/status.go`. |
+
+**Sizes and renames.** Every key, tag, header and overhead size is an exported constant named as in
+the shared [API spec](https://github.com/user137/uacrypt/blob/master/docs/api-spec.md)
+(`SecretboxKeyBytes`, `BoxSealStreamPrefixBytes`, `SecretstreamMaxRecordBytes`, ...). `Selftest`
+is now `SelfTest`; the old name still works this release and is marked `Deprecated:`. A use after
+`Close`, or a secretstream state used after its `TagFinal` chunk, is an `*ArgumentError`.
 
 **Elliptic curves.** Every public-key encryption and signature entry above rests on the
 elliptic-curve discrete logarithm problem. The `m=163` signature entry gives only about 80-bit
@@ -82,7 +89,8 @@ go test ./...
 ```
 
 Or via the project's own cross-platform QA entry point: `cargo xtask go` (from the repo root) —
-builds `dstu-core-capi`, runs `gofmt -l` (fails on any unformatted file), `go vet`, `go test`.
+builds `dstu-core-capi`, runs `gofmt -l` (fails on any unformatted file), `go vet`, `staticcheck`
+(pinned, `go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...`, T-336), `go test`.
 
 ## Examples
 

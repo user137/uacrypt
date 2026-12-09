@@ -9,6 +9,12 @@ package ua.dstucrypto.dstucore;
  */
 @Deprecated
 public final class Sign {
+    // T-335/D-276: the shared API spec's sizes; ApiSpecTest checks each against the spec.
+    public static final int PRIVATE_KEY_BYTES = 21;
+    public static final int PUBLIC_KEY_BYTES = 42;
+    public static final int SIGNATURE_BYTES = 42;
+    public static final int DIGEST_BYTES = 32;
+
     static {
         NativeLoader.ensureLoaded();
     }
@@ -33,4 +39,13 @@ public final class Sign {
 
     /** Verifies {@code signature} against {@code message} under {@code verifyingKey}. Returns {@code true}/{@code false} rather than throwing. */
     public static native boolean verify(byte[] verifyingKey, byte[] message, byte[] signature);
+
+    /**
+     * Signs a precomputed 32-byte Kupyna-256 {@code digest} instead of a message - for a caller
+     * that hashed the data itself (a large file, streamed). Returns a 42-byte signature.
+     */
+    public static native byte[] signDigest(byte[] signingKey, byte[] digest);
+
+    /** Verifies {@code signature} over a precomputed 32-byte {@code digest}. Returns {@code true}/{@code false}, as {@link #verify} does. */
+    public static native boolean verifyDigest(byte[] verifyingKey, byte[] digest, byte[] signature);
 }

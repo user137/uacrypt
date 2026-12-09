@@ -32,7 +32,7 @@ final class SignTest extends TestCase
         $message = 'same message every time';
         $this->assertSame(
             dstu_core_sign_message($signingKey, $message),
-            dstu_core_sign_message($signingKey, $message)
+            dstu_core_sign_message($signingKey, $message),
         );
     }
 

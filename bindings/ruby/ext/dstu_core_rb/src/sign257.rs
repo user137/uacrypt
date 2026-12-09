@@ -55,3 +55,33 @@ pub fn sign257_verify(
     let sig_bytes = to_array::<66>(ruby, &signature.to_bytes(), "signature")?;
     Ok(key.verify(&message.to_bytes(), &Signature::from_bytes(&sig_bytes)))
 }
+
+/// Signs a precomputed 32-byte Kupyna-256 `digest` instead of a message - for a caller that
+/// hashed the data itself (a large file, streamed). Returns a 66-byte signature.
+pub fn sign257_digest(
+    ruby: &Ruby,
+    signing_key: RString,
+    digest: RString,
+) -> Result<RString, Error> {
+    let key = signing_key_from_bytes(ruby, &signing_key.to_bytes())?;
+    let digest = to_array::<32>(ruby, &digest.to_bytes(), "digest")?;
+    Ok(ruby.str_from_slice(&key.sign_digest(&digest).to_bytes()))
+}
+
+/// Verifies `signature` over a precomputed 32-byte `digest`. Returns `true`/`false`, as
+/// `sign257_verify` does.
+pub fn sign257_verify_digest(
+    ruby: &Ruby,
+    verifying_key: RString,
+    digest: RString,
+    signature: RString,
+) -> Result<bool, Error> {
+    let key = VerifyingKey::from_uncompressed_bytes(&to_array::<66>(
+        ruby,
+        &verifying_key.to_bytes(),
+        "verifying_key",
+    )?);
+    let digest = to_array::<32>(ruby, &digest.to_bytes(), "digest")?;
+    let sig = Signature::from_bytes(&to_array::<66>(ruby, &signature.to_bytes(), "signature")?);
+    Ok(key.verify_digest(&digest, &sig))
+}

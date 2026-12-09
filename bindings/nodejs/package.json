@@ -37,14 +37,16 @@
   "devDependencies": {
     "@eslint/js": "^10",
     "@napi-rs/cli": "^2",
+    "@types/node": "18.19.130",
     "eslint": "^10",
-    "globals": "^17"
+    "globals": "^17",
+    "typescript": "7.0.2"
   },
   "scripts": {
     "build": "napi build native --platform --release",
     "build:debug": "napi build native --platform",
     "test": "node --expose-gc --test",
-    "lint": "eslint .",
+    "lint": "eslint . && tsc -p tsconfig.json",
     "prepublishOnly": "napi prepublish -t npm --skip-gh-release"
   }
 }

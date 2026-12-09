@@ -5,7 +5,7 @@ require "stringio"
 require "tempfile"
 
 # crypto_secretstream - both the low-level SecretStreamPushState/PullState (step 2) and the
-# idiomatic SecretStreamWriter/SecretStreamReader pipeline (step 3, D-118). Three categories per
+# idiomatic SecretStreamEncryptor/SecretStreamDecryptor pipeline (step 3, D-118). Three categories per
 # D-64/D-65: correctness (round trip across chunk-boundary sizes, plus real byte-for-byte interop
 # with `uacrypt encrypt`/`decrypt`'s own wire format), rejection (tamper, oversized chunk, trailing
 # data), misuse (wrong-length key, write-after-close).
@@ -25,13 +25,13 @@ RSpec.describe "DstuCore secretstream" do
       plaintext = Random.bytes(size)
 
       out = StringIO.new
-      DstuCore::SecretStreamWriter.open(key, out) do |w|
+      DstuCore::SecretStreamEncryptor.open(key, out) do |w|
         step = 777
         (0...plaintext.bytesize).step(step) { |i| w.write(plaintext.byteslice(i, step)) }
       end
 
       out.rewind
-      result = DstuCore::SecretStreamReader.open(key, out, &:read_all)
+      result = DstuCore::SecretStreamDecryptor.open(key, out, &:read_all)
       expect(result).to eq(plaintext)
     end
   end
@@ -57,7 +57,7 @@ RSpec.describe "DstuCore secretstream" do
         Tempfile.create("rb_encrypted") do |rb_encrypted|
           rb_encrypted.close
           File.open(rb_encrypted.path, "wb") do |f|
-            DstuCore::SecretStreamWriter.open(key, f) { |w| w.write(plaintext) }
+            DstuCore::SecretStreamEncryptor.open(key, f) { |w| w.write(plaintext) }
           end
 
           # Tempfile.create makes the file, and uacrypt refuses an existing --out without --force.
@@ -74,7 +74,7 @@ RSpec.describe "DstuCore secretstream" do
           system(uacrypt, "encrypt", "--key", typed_key, "--in", plain_file.path,
                  "--out", uacrypt_encrypted.path, "--force", exception: true)
           File.open(uacrypt_encrypted.path, "rb") do |f|
-            result = DstuCore::SecretStreamReader.open(key, f, &:read_all)
+            result = DstuCore::SecretStreamDecryptor.open(key, f, &:read_all)
             expect(result).to eq(plaintext)
           end
         end
@@ -96,22 +96,31 @@ RSpec.describe "DstuCore secretstream" do
   it "rejects a tampered chunk" do
     key = DstuCore.secretstream_keygen
     out = StringIO.new
-    DstuCore::SecretStreamWriter.open(key, out) { |w| w.write("secret message") }
+    DstuCore::SecretStreamEncryptor.open(key, out) { |w| w.write("secret message") }
     data = out.string.dup
     data[-1] = (data[-1].ord ^ 1).chr
     expect do
-      DstuCore::SecretStreamReader.open(key, StringIO.new(data), &:read_all)
+      DstuCore::SecretStreamDecryptor.open(key, StringIO.new(data), &:read_all)
     end.to raise_error(DstuCore::Error)
   end
 
   it "rejects a truncated stream" do
     key = DstuCore.secretstream_keygen
     out = StringIO.new
-    DstuCore::SecretStreamWriter.open(key, out) { |w| w.write("x" * 20_000) }
+    DstuCore::SecretStreamEncryptor.open(key, out) { |w| w.write("x" * 20_000) }
     truncated = out.string[0, 100]
     expect do
-      DstuCore::SecretStreamReader.open(key, StringIO.new(truncated), &:read_all)
+      DstuCore::SecretStreamDecryptor.open(key, StringIO.new(truncated), &:read_all)
     end.to raise_error(DstuCore::Error)
+  end
+
+  it "still fails when read again after a truncation error" do
+    key = DstuCore.secretstream_keygen
+    out = StringIO.new
+    DstuCore::SecretStreamEncryptor.open(key, out) { |w| w.write("x" * 20_000) }
+    dec = DstuCore::SecretStreamDecryptor.new(key, StringIO.new(out.string[0, 100]))
+    expect { dec.read_all }.to raise_error(DstuCore::Error)
+    expect { dec.read_all }.to raise_error(StandardError) { |e| expect(e).not_to be_a(NoMethodError) }
   end
 
   it "rejects an oversized declared chunk length" do
@@ -119,17 +128,17 @@ RSpec.describe "DstuCore secretstream" do
     push = DstuCore::SecretStreamPushState.new(key)
     malicious = [2].pack("C") + push.header + [DstuCore::SECRETSTREAM_TAG_FINAL].pack("C") + [0xFFFFFFFF].pack("V")
     expect do
-      DstuCore::SecretStreamReader.open(key, StringIO.new(malicious), &:read_all)
+      DstuCore::SecretStreamDecryptor.open(key, StringIO.new(malicious), &:read_all)
     end.to raise_error(DstuCore::Error, /too large/)
   end
 
   it "rejects trailing data after Final" do
     key = DstuCore.secretstream_keygen
     out = StringIO.new
-    DstuCore::SecretStreamWriter.open(key, out) { |w| w.write("msg") }
+    DstuCore::SecretStreamEncryptor.open(key, out) { |w| w.write("msg") }
     data = "#{out.string}unexpected trailing bytes"
     expect do
-      DstuCore::SecretStreamReader.open(key, StringIO.new(data), &:read_all)
+      DstuCore::SecretStreamDecryptor.open(key, StringIO.new(data), &:read_all)
     end.to raise_error(DstuCore::Error, /trailing/)
   end
 
@@ -137,7 +146,7 @@ RSpec.describe "DstuCore secretstream" do
     key = DstuCore.secretstream_keygen
     out = StringIO.new
     expect do
-      DstuCore::SecretStreamWriter.open(key, out) do |w|
+      DstuCore::SecretStreamEncryptor.open(key, out) do |w|
         w.write("chunk one")
         raise "simulated failure mid-stream"
       end
@@ -145,7 +154,7 @@ RSpec.describe "DstuCore secretstream" do
 
     out.rewind
     expect do
-      DstuCore::SecretStreamReader.open(key, out, &:read_all)
+      DstuCore::SecretStreamDecryptor.open(key, out, &:read_all)
     end.to raise_error(DstuCore::Error)
   end
 
@@ -167,11 +176,11 @@ RSpec.describe "DstuCore secretstream" do
       key = [shared["key_hex"]].pack("H*")
       file = StringIO.new([c["file_hex"]].pack("H*"))
       if c["expect"] == "ok"
-        plaintext = DstuCore::SecretStreamReader.open(key, file, &:read_all)
+        plaintext = DstuCore::SecretStreamDecryptor.open(key, file, &:read_all)
         expect(plaintext).to eq([c["plaintext_hex"]].pack("H*"))
       else
         expect do
-          DstuCore::SecretStreamReader.open(key, file, &:read_all)
+          DstuCore::SecretStreamDecryptor.open(key, file, &:read_all)
         end.to raise_error(DstuCore::Error, expected_message.fetch(c["expect"]))
       end
     end
@@ -179,7 +188,7 @@ RSpec.describe "DstuCore secretstream" do
 
   it "writes the format version first" do
     out = StringIO.new
-    DstuCore::SecretStreamWriter.open(DstuCore.secretstream_keygen, out) { |w| w.write("x") }
+    DstuCore::SecretStreamEncryptor.open(DstuCore.secretstream_keygen, out) { |w| w.write("x") }
     expect(out.string.getbyte(0)).to eq(2)
   end
 
@@ -190,7 +199,8 @@ RSpec.describe "DstuCore secretstream" do
     pull = DstuCore::SecretStreamPullState.new(key, push.header)
     expect do
       pull.pull(DstuCore::SECRETSTREAM_TAG_FINAL, ciphertext, auth_tag.byteslice(0, 8))
-    end.to raise_error(DstuCore::Error)
+    end.to raise_error(ArgumentError, /length/) # a wrong-length argument, like a key (T-335)
+    expect(pull.finalized?).to be(false)
   end
 
   it "rejects a wrong-length key" do
@@ -200,7 +210,7 @@ RSpec.describe "DstuCore secretstream" do
   it "rejects write after close" do
     key = DstuCore.secretstream_keygen
     out = StringIO.new
-    writer = DstuCore::SecretStreamWriter.new(key, out)
+    writer = DstuCore::SecretStreamEncryptor.new(key, out)
     writer.write("data")
     writer.close
     expect { writer.write("more data") }.to raise_error(IOError)
@@ -210,14 +220,14 @@ RSpec.describe "DstuCore secretstream" do
     key = DstuCore.secretstream_keygen
     message = Random.new(1).bytes((3 * DstuCore::SECRETSTREAM_CHUNK_BYTES) + 1234)
     big = StringIO.new
-    DstuCore::SecretStreamWriter.open(key, big) { |w| w.write(message) }
+    DstuCore::SecretStreamEncryptor.open(key, big) { |w| w.write(message) }
     small = StringIO.new
-    DstuCore::SecretStreamWriter.open(key, small) do |w|
+    DstuCore::SecretStreamEncryptor.open(key, small) do |w|
       (0...message.bytesize).step(1000) { |i| w.write(message.byteslice(i, 1000)) }
     end
     [big, small].each do |io|
       io.rewind
-      expect(DstuCore::SecretStreamReader.open(key, io, &:read_all)).to eq(message)
+      expect(DstuCore::SecretStreamDecryptor.open(key, io, &:read_all)).to eq(message)
     end
   end
 
@@ -225,9 +235,9 @@ RSpec.describe "DstuCore secretstream" do
     key = DstuCore.secretstream_keygen
     full = "A" * DstuCore::SECRETSTREAM_CHUNK_BYTES
     out = StringIO.new
-    DstuCore::SecretStreamWriter.open(key, out) { |w| w.write("#{full}last") }
+    DstuCore::SecretStreamEncryptor.open(key, out) { |w| w.write("#{full}last") }
     seen = []
-    reader = DstuCore::SecretStreamReader.new(key, StringIO.new("#{out.string}x"))
+    reader = DstuCore::SecretStreamDecryptor.new(key, StringIO.new("#{out.string}x"))
     expect { reader.each { |chunk| seen << chunk } }.to raise_error(DstuCore::Error, /trailing data/)
     expect(seen).to eq([full.b])
   end

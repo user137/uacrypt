@@ -3,8 +3,8 @@
 /**
  * The package's TypeScript entry point: `package.json` `types` names a shipped file that re-exports
  * the napi-generated typings (so their `@deprecated` tags and constants reach TypeScript users,
- * T-334) and declares every pure-JS export of js/secretstream.js. Structural only - no TypeScript
- * compiler is a dependency of this package.
+ * T-334) and declares every pure-JS export of js/secretstream.js. Structural checks here;
+ * typecheck/consumer.ts is type-checked by `tsc --strict` in `npm run lint` (T-336).
  */
 
 const test = require('node:test');

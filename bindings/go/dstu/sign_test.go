@@ -6,7 +6,7 @@ import (
 )
 
 // SigningKey/VerifyingKey (crypto_sign, DSTU 4145) - the official Annex B.1 verify vector is
-// already covered by Selftest (TestSelftest); this file covers what that single vector doesn't
+// already covered by SelfTest (TestSelfTest); this file covers what that single vector doesn't
 // reach: correctness (round trip, determinism of the nonce derivation), rejection (wrong
 // message/wrong key), misuse (invalid signing key - zero/out-of-range, wrong-length key/
 // signature).

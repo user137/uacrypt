@@ -11,9 +11,10 @@
 //! file format itself.
 
 use crate::util::{to_array, IntoDstuError};
-use dstu_core::crypto_pwhash::passphrase_file::{self, Header, HEADER_BYTES};
+use dstu_core::crypto_pwhash::passphrase_file::{self, Header, PassphraseFileError, HEADER_BYTES};
 use dstu_core::crypto_secretstream::{
-    FileDecryptor, FileEncryptor, Key, PullState, PushState, Tag, CHUNK_BYTES, MAX_RECORD_BYTES,
+    FileDecryptor, FileEncryptor, FileError, Key, PullState, PushState, SecretstreamError, Tag,
+    CHUNK_BYTES, MAX_RECORD_BYTES,
 };
 use dstu_core::{crypto_box, crypto_box384, crypto_box512};
 use pyo3::exceptions::PyValueError;
@@ -23,6 +24,37 @@ use pyo3::prelude::*;
 #[pyfunction]
 pub fn secretstream_keygen() -> PyResult<Vec<u8>> {
     Key::generate().dstu().map(|key| key.as_bytes().to_vec())
+}
+
+/// The API spec's error categories (T-335, `docs/api-spec.md`): a wrong-length argument and a
+/// call after the stream finished (or its counter ran out) are the caller's mistake (`ValueError`); everything else is a
+/// failed check on the data (`DstuError`).
+/// An empty passphrase is a caller mistake, the spec's argument category (T-335); any other
+/// passphrase-file error is a failed check on the data.
+fn passphrase_err(e: PassphraseFileError) -> PyErr {
+    match e {
+        PassphraseFileError::EmptyPassphrase => PyValueError::new_err(e.to_string()),
+        _ => crate::error::DstuError::new_err(e.to_string()),
+    }
+}
+
+fn session_err(e: SecretstreamError) -> PyErr {
+    match e {
+        SecretstreamError::InvalidLength
+        | SecretstreamError::StreamFinalized
+        | SecretstreamError::CounterExhausted => PyValueError::new_err(e.to_string()),
+        _ => crate::error::DstuError::new_err(e.to_string()),
+    }
+}
+
+/// [`session_err`] for the stream-file codec.
+fn file_err(e: FileError) -> PyErr {
+    match e {
+        FileError::InvalidLength | FileError::Finished | FileError::CounterExhausted => {
+            PyValueError::new_err(e.to_string())
+        }
+        _ => crate::error::DstuError::new_err(e.to_string()),
+    }
 }
 
 fn tag_from_byte(byte: u8) -> PyResult<Tag> {
@@ -62,7 +94,10 @@ impl SecretStreamPushState {
     fn push(&mut self, tag: u8, plaintext: &[u8]) -> PyResult<(Vec<u8>, Vec<u8>)> {
         let tag = tag_from_byte(tag)?;
         let mut ciphertext = vec![0u8; plaintext.len()];
-        let auth_tag = self.inner.push(tag, plaintext, &mut ciphertext).dstu()?;
+        let auth_tag = self
+            .inner
+            .push(tag, plaintext, &mut ciphertext)
+            .map_err(session_err)?;
         Ok((ciphertext, auth_tag.to_vec()))
     }
 }
@@ -103,7 +138,7 @@ impl SecretStreamPullState {
         let tag = self
             .inner
             .pull(tag_byte, ciphertext, auth_tag, &mut plaintext)
-            .dstu()?;
+            .map_err(session_err)?;
         Ok((tag.to_byte(), plaintext))
     }
 }
@@ -167,7 +202,7 @@ impl SecretStreamFileEncryptor {
     /// `pwhash_hash_password` does.
     #[staticmethod]
     fn passphrase_seal(passphrase: &[u8]) -> PyResult<Self> {
-        let (inner, prefix) = passphrase_file::seal_stream(passphrase).dstu()?;
+        let (inner, prefix) = passphrase_file::seal_stream(passphrase).map_err(passphrase_err)?;
         Ok(Self {
             inner,
             prefix: prefix.to_vec(),
@@ -187,14 +222,14 @@ impl SecretStreamFileEncryptor {
         let Ok(out) = <&mut [u8; MAX_RECORD_BYTES]>::try_from(record.as_mut_slice()) else {
             unreachable!("record is MAX_RECORD_BYTES long")
         };
-        self.inner.seal_chunk(&chunk, out).dstu()?;
+        self.inner.seal_chunk(&chunk, out).map_err(file_err)?;
         Ok(record)
     }
 
     /// Seals the last `0..=CHUNK_BYTES` bytes as the `Final` record.
     fn seal_final(&mut self, last: &[u8]) -> PyResult<Vec<u8>> {
         let mut record = vec![0u8; MAX_RECORD_BYTES];
-        let n = self.inner.seal_final(last, &mut record).dstu()?;
+        let n = self.inner.seal_final(last, &mut record).map_err(file_err)?;
         record.truncate(n);
         Ok(record)
     }
@@ -255,7 +290,7 @@ impl SecretStreamFileDecryptor {
         let header = to_array::<HEADER_BYTES>(header, "header")?;
         let inner = Header::parse(&header)
             .and_then(|h| h.open_stream(passphrase))
-            .dstu()?;
+            .map_err(passphrase_err)?;
         Ok(Self { inner })
     }
 
@@ -267,7 +302,7 @@ impl SecretStreamFileDecryptor {
     /// record, else empty bytes.
     fn feed(&mut self, data: &[u8]) -> PyResult<Vec<u8>> {
         let mut plaintext = vec![0u8; CHUNK_BYTES];
-        let n = self.inner.feed(data, &mut plaintext).dstu()?;
+        let n = self.inner.feed(data, &mut plaintext).map_err(file_err)?;
         plaintext.truncate(n);
         Ok(plaintext)
     }
@@ -275,7 +310,7 @@ impl SecretStreamFileDecryptor {
     /// End of input: returns the `Final` chunk's plaintext, or raises if the stream is truncated.
     fn finish(&mut self) -> PyResult<Vec<u8>> {
         let mut plaintext = vec![0u8; CHUNK_BYTES];
-        let n = self.inner.finish(&mut plaintext).dstu()?;
+        let n = self.inner.finish(&mut plaintext).map_err(file_err)?;
         plaintext.truncate(n);
         Ok(plaintext)
     }

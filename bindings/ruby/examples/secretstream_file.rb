@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 # crypto_secretstream: encrypt/decrypt a file incrementally, chunk by chunk, via the idiomatic
-# SecretStreamWriter/SecretStreamReader wrapper (docs/DECISIONS.md D-118). The wire format matches
+# SecretStreamEncryptor/SecretStreamDecryptor wrapper (docs/DECISIONS.md D-118). The wire format matches
 # `uacrypt encrypt`/`decrypt` exactly - a file this writes is decryptable by the `uacrypt` CLI and
 # vice versa.
 #
@@ -19,11 +19,11 @@ Dir.mktmpdir do |tmp|
   decrypted_path = File.join(tmp, "message.dec")
 
   File.open(encrypted_path, "wb") do |f|
-    DstuCore::SecretStreamWriter.open(key, f) { |w| w.write(plaintext) }
+    DstuCore::SecretStreamEncryptor.open(key, f) { |w| w.write(plaintext) }
   end
 
   recovered = File.open(encrypted_path, "rb") do |f|
-    DstuCore::SecretStreamReader.open(key, f, &:read_all)
+    DstuCore::SecretStreamDecryptor.open(key, f, &:read_all)
   end
 
   raise "round trip failed" unless recovered == plaintext

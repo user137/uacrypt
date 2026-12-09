@@ -45,7 +45,7 @@ final class BoxTest extends TestCase
         $message = 'same message twice';
         $this->assertNotSame(
             dstu_core_box_seal($publicKey, $message),
-            dstu_core_box_seal($publicKey, $message)
+            dstu_core_box_seal($publicKey, $message),
         );
     }
 

@@ -5,10 +5,10 @@
 //! not carry across the FFI boundary into a JS `Buffer` regardless of wrapper shape, so there is
 //! nothing an opaque type would additionally buy here.
 
+use crate::util::Result;
 use crate::util::{to_array, IntoDstuError};
 use dstu_core::crypto_secretbox::{open, seal, SecretKey};
 use napi::bindgen_prelude::Buffer;
-use napi::Result;
 use napi_derive::napi;
 
 /// Generates a fresh 32-byte `crypto_secretbox` key from the OS CSPRNG.

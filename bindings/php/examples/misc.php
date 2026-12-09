@@ -37,14 +37,14 @@ function kdfExample(): void
 
 function generichashExample(): void
 {
-    $oneShot = dstu_core_generichash_kupyna256('hello world');
+    $oneShot = dstu_core_generichash_hash256('hello world');
     $hasher = new DstuCoreKupyna256Hasher();
     $hasher->update('hello ');
     $hasher->update('world');
     if ($hasher->finalize() !== $oneShot) {
         throw new RuntimeException('streaming mismatch');
     }
-    printf("generichash: kupyna256('hello world') = %s\n", bin2hex($oneShot));
+    printf("generichash: hash256('hello world') = %s\n", bin2hex($oneShot));
 }
 
 function streamExample(): void

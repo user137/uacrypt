@@ -93,6 +93,11 @@ const NONCE_LEN: usize = 32;
 const HEADER_LEN: usize = 1 + NONCE_LEN;
 const TAG_LEN: usize = 16;
 
+/// Length of a [`SecretKey`].
+pub const KEY_BYTES: usize = 32;
+/// Bytes [`seal`] adds to the plaintext: version, nonce and tag.
+pub const OVERHEAD: usize = HEADER_LEN + TAG_LEN;
+
 /// `crypto_secretbox` can fail for reasons beyond a wrong key.
 #[derive(Debug)]
 pub enum SecretboxError {

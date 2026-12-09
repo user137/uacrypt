@@ -16801,3 +16801,123 @@ by the core test and by every binding's test (D-124). `#[deprecated]` sits on
   older than this decision). Fixed: `js/index.d.ts` re-exports the napi-generated typings and
   declares the stream classes; a structural test keeps it in step, since no TypeScript compiler
   is a dependency of the package.
+
+## D-276: One API across the eight bindings: a machine-readable spec and shared behavior cases (2026-12-09)
+
+**Context.** The owner: "standardize the bindings, they differ; one API with the same behavior",
+then chose option 1 of three (T-335): one machine-readable specification plus shared behavior
+tests, each language keeping its own idiom and shape. An inventory found name drift (self-test,
+one-shot hash, stream class names), surface gaps (`sign_digest`/`verify_digest` only in .NET, Go
+and C++; the stream-file codec public only in Node.js and Ruby; the push/pull session not public
+in .NET, Go and C++), size constants under different names or missing, and Node.js throwing one
+plain `Error` for every failure. Owner decisions (2026-12-09): rename with deprecated aliases for
+one release; fill the gaps in this task; leave verify semantics alone (`auth` verify throws,
+`sign` verify returns a boolean); stream factories are the canonical entry; align the size
+constants in all bindings.
+
+**Decision.** `crates/dstu-core/tests/vectors/api/operations.json` (80 operations, 51 constants,
+the deprecated aliases per binding) and `behavior.json` (101 cases) are the single source; each
+binding's own suite checks every name, constant, alias and case against them, and
+`crates/dstu-core/tests/api_behavior.rs` runs the `layer: "core"` cases against the library.
+Names are data, one explicit entry per binding, not derived by a casing rule: the two shapes
+(functions over bytes; key objects in .NET, Go, C++) and the stream-interface idioms differ too
+much for a rule. Three error categories, `argument`, `crypto`, `state`, each with one concrete
+class per binding (`docs/api-spec.md`). Rules and the per-binding error table: `docs/api-spec.md`.
+The spec is not an oracle: it checks outcomes and categories, never output bytes.
+
+**Forks decided by implementation (reported to the owner together).**
+- Stream factories are canonical (`SecretStreamEncryptor.for_box` and the language's casing); the
+  per-source classes (`BoxEncryptor`, Ruby's `BoxWriter`, PHP's `DstuCoreSecretStreamWriter`, ...)
+  are deprecated aliases. Ruby's per-source classes became `private_constant`, and its factories
+  take a block (the writer completes on success; the reader returns the block's value).
+- The one-shot hash is `generichash.hash256`/`hash512` (`generichash_hash256`,
+  `GenericHash256`, ...), the core's module name; `kupyna256`/`kupyna512` are aliases.
+- Node.js: errors carry `code` `ERR_DSTU_ARGUMENT`/`ERR_DSTU_CRYPTO`/`ERR_DSTU_STATE` on a plain
+  `Error`, typed in `index.d.ts`, rather than an exported `DstuError` class: Node's own convention
+  (`err.code`, as on `fs` and `crypto` errors).
+- The `state` category maps to the binding's argument error unless the language has a state
+  exception (Java `IllegalStateException`, .NET `InvalidOperationException`) or codes (Node.js).
+  Consequences: the PHP hasher now throws `ValueError` after `finalize` (was
+  `DstuCoreException`); Go and C++ report a secretstream state used after its `Final` chunk as
+  `ArgumentError` (was `CryptoError`) - it is misuse, not bad data.
+- Java keeps `finish` for the hasher: `finalize` is `Object.finalize`.
+- Java and .NET rename `Selftest` to `SelfTest` with no alias. Java: `Selftest.java` and
+  `SelfTest.java` are one file on a case-insensitive file system. .NET: two type names differing
+  only by case break case-insensitive .NET languages and trip analyzer CA1708. The other six keep
+  their old self-test name as an alias where it differed.
+- Ruby predicates use `?`: `finalized?`, not `is_finalized`. Python exposes `header` and
+  `is_finalized` as properties.
+- Size constants got one canonical name per value; the core gained the missing ones as module
+  constants (`crypto_auth::KEY_BYTES`, `crypto_box::SECRET_KEY_BYTES`, ...), and
+  `dstu-core-capi` asserts at compile time that each `DSTU_*` macro equals its core constant. Old
+  names stay as aliases (Python `PWHASH_SALTBYTES`, Ruby `SECRETSTREAM_AUTH_TAG_BYTES`, PHP
+  `DSTU_CORE_PWHASH_SALTBYTES` as a deprecated constant).
+- PHP: the old class names load through an autoloader that raises `E_USER_DEPRECATED`; the old
+  constant is registered with `CONST_DEPRECATED`.
+- Cases carry `layer: "core"` or `"binding"`: argument checks a binding performs before calling
+  the core (a wrong-length key the core's types already refuse) cannot run against the core.
+- Java's public codec classes hold the JNI symbols (`SecretStreamFile{Encryptor,Decryptor}_native*`);
+  the stream classes drive them, as in every binding.
+- .NET, Go and C++ run the cases through a table of operation id to call, keys built from bytes
+  per step. C++ reads the spec files with a small JSON reader in the test itself: C++17 has none
+  in its standard library and the binding takes no test dependency (D-158 point 4).
+- The chunk session and the stream-file codec report the spec's categories, not one class for
+  every core error: a wrong-length argument (an auth tag that is not 16 bytes, a `feed` of other
+  than `next_len` bytes) is `argument`, a call after the `Final` chunk or after an error (and the
+  unreachable counter exhaustion, as capi already grouped it) is `state`, everything else
+  `crypto`. Before, Python, Node.js, Ruby, PHP and Java raised their crypto error for all of
+  them; .NET, Go and C++ reported a wrong-length `feed` as an internal error and a second
+  `finish` by the codec's first error message. Eight `layer: "binding"` cases pin this. The
+  T-238 test (an 8-byte prefix of a real tag) still fails closed, now as an argument error.
+- C++ `SigningKey::VerifyingKey()` returns a type of the same name, so inside the class the
+  return type is written `::dstu::VerifyingKey`. The rename check is a ctest that compiles the old
+  names with deprecation warnings as errors and passes only on the rename message.
+
+## D-277: T-335's open questions and T-336's tools, decided on the owner's delegation (2026-12-09)
+
+**Context.** After T-335 the owner was asked four questions and whether to even out the bindings'
+static analysis (T-336); the answer: "the decisions are yours, based on our niche and goals; do
+336 now if possible". Ranking used, as for every delegated fork: the project's own rules, then
+safety, then what the language's users expect.
+
+**Decision.**
+- An empty passphrase is the `argument` category in every binding. `docs/api-spec.md` already
+  named it so and .NET, Go and C++ checked it before the core; Python, Node.js, Ruby, PHP and
+  Java now map the core's `PassphraseFileError::EmptyPassphrase` the same way. Two
+  `layer: "binding"` cases pin it.
+- Java and .NET keep `SelfTest` with no `Selftest` alias, against the one-release alias rule:
+  two names differing only by case cannot coexist there (one file on a case-insensitive file
+  system; CA1708 and case-insensitive .NET languages). The project is young and little used, so
+  breaking the old name costs little (the owner, 2026-10-23).
+- Each binding's README describes the code beside it, not the last release: PyPI shows the README
+  of the release it serves, so `dstu_core.self_test()` on GitHub and `selftest()` on PyPI 0.5.3
+  each match what their reader installs.
+- A truncated secretstream auth tag (T-238) stays rejected, now as the `argument` error: the tag
+  has one fixed length, like a key. It fails closed as before; only the exception class changed.
+- The fresh read-only review of T-335 counts as approved by the same delegation.
+- T-336, one gate per binding, each run in report mode first and its findings fixed, then made
+  required in the tool's config, `cargo xtask <binding>` and the binding's workflow. Every tool
+  is pinned to a release at least seven days old whose repository links back to it:
+  - Python: a `.pyi` stub for the compiled module plus `py.typed`, `mypy --strict` over the
+    package and tests (mypy 2.4.1), and `mypy.stubtest`, which fails when the stub and the built
+    module disagree on names, parameters, defaults, `__all__` or `@final`. It cannot see a compiled
+    function's types, so those are kept by hand, like PHP's PHPStan stub. Before it, mypy saw the
+    module as `Any`.
+  - Java's spec runner meets one misuse case only through its types: "pwhash: unknown strength"
+    passes an index no `Strength` constant has, so no call happens. The runner counts that
+    (`ForeclosedByType`) as the argument outcome, and counts no other exception it raises itself.
+  - Node.js: `typescript` 7.0.2 and `@types/node` 18 (the `engines` floor) as exact-pinned dev
+    dependencies, which reverses D-275's "no TypeScript compiler". `tsc --strict` checks
+    `typecheck/consumer.ts`, code written as a user would call the API: checking only the
+    `.d.ts` would prove it consistent with itself, not with use. Part of `npm run lint`.
+  - Java: `-Xlint:all,-options -Werror` for main and test sources; `-options` only drops the
+    newer JDKs' note that `release 8` is old. Deliberate `m=163` use is already suppressed at the
+    call site, so no finding.
+  - .NET: `TreatWarningsAsErrors` in `Directory.Build.props` for the library, tests and examples,
+    with `AnalysisLevel` pinned to `8.0-recommended` instead of `latest-recommended`, so a new SDK
+    cannot fail the build by itself. The examples are now built in xtask and CI.
+  - Go: staticcheck v0.8.2 (2026.2.2) through `go run ...@v0.8.2`, leaving `go.mod` untouched.
+  - C++: `-Werror`/`/WX` behind the CMake option `DSTU_CORE_CPP_WARNINGS_AS_ERRORS`, OFF by
+    default and ON in `cargo xtask cpp`, so it never reaches a consumer's build.
+  - PHP: PHP CS Fixer v3.95.31 with `@PER-CS`, a phar like PHPUnit and PHPStan (no Composer,
+    D-144); CI checks the download's sha256. v3.95.33 was under seven days old.

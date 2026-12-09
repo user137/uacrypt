@@ -4,16 +4,16 @@
 //! (`r || s`). No curve-tag byte here - distinct function names (`sign257*`) are the whole
 //! dispatch mechanism, matching every other binding's own D-118-driven "no tag sniffing" rule.
 
+use crate::util::Result;
 use crate::util::{to_array, IntoDstuError};
 use dstu_core::crypto_sign257::{Signature, SigningKey, VerifyingKey};
 use napi::bindgen_prelude::Buffer;
-use napi::{Error, Result};
 use napi_derive::napi;
 
 fn signing_key_from_bytes(bytes: &[u8]) -> Result<SigningKey> {
     let d = to_array::<33>(bytes, "signingKey")?;
     SigningKey::from_bytes(&d).ok_or_else(|| {
-        Error::from_reason("invalid signing key: must be nonzero and less than the curve order")
+        crate::util::argument("invalid signing key: must be nonzero and less than the curve order")
     })
 }
 
@@ -51,4 +51,28 @@ pub fn sign257_verify(verifying_key: Buffer, message: Buffer, signature: Buffer)
     let key = VerifyingKey::from_uncompressed_bytes(&verifying_key_bytes);
     let sig_bytes = to_array::<66>(&signature, "signature")?;
     Ok(key.verify(&message, &Signature::from_bytes(&sig_bytes)))
+}
+
+/// Signs a precomputed 32-byte Kupyna-256 `digest` instead of a message - for a caller that
+/// hashed the data itself (a large file, streamed). Returns a 66-byte signature.
+#[napi]
+pub fn sign257_digest(signing_key: Buffer, digest: Buffer) -> Result<Buffer> {
+    let key = signing_key_from_bytes(&signing_key)?;
+    let digest = to_array::<32>(&digest, "digest")?;
+    Ok(key.sign_digest(&digest).to_bytes().to_vec().into())
+}
+
+/// Verifies `signature` over a precomputed 32-byte `digest`. Returns `true`/`false`, as
+/// `sign257Verify` does.
+#[napi]
+pub fn sign257_verify_digest(
+    verifying_key: Buffer,
+    digest: Buffer,
+    signature: Buffer,
+) -> Result<bool> {
+    let key =
+        VerifyingKey::from_uncompressed_bytes(&to_array::<66>(&verifying_key, "verifying_key")?);
+    let digest = to_array::<32>(&digest, "digest")?;
+    let sig = Signature::from_bytes(&to_array::<66>(&signature, "signature")?);
+    Ok(key.verify_digest(&digest, &sig))
 }

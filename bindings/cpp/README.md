@@ -23,7 +23,7 @@ cmake --build build --config Release
 ```cpp
 #include "dstu/dstu.hpp"
 
-dstu::Selftest();  // re-verifies official KAT vectors against this exact compiled build - throws on failure
+dstu::SelfTest();  // re-verifies official KAT vectors against this exact compiled build - throws on failure
 
 auto key = dstu::SecretboxKey::Generate();
 auto sealed = key.Seal(std::vector<std::uint8_t>{/* ... */});
@@ -44,11 +44,12 @@ bidirectional `uacrypt` CLI interop.
 | Type | Members | Notes |
 |---|---|---|
 | `SecretboxKey` | `Generate`, `FromBytes`, `Bytes`, `Seal`, `Open` | Single-message authenticated encryption. `examples/secretbox.cpp`. |
-| `BoxSecretKey`, `BoxPublicKey` | `Generate`, `FromBytes`, `Bytes`, `Public`, `Seal`, `Open` | Public-key encryption (hybrid via KDF over `hazmat::dstu9041`, `l(p)=256`, D-169). `Seal`/`Open` hold the whole message in memory; `SecretStreamEncryptor::ForBox`/`SecretStreamDecryptor::ForBox` (`ForBox384`/`ForBox512` for the 384/512 types) write and read the same bytes (format v3) chunk by chunk, as `uacrypt box-seal`/`box-open` do. `examples/box.cpp`. |
+| `BoxSecretKey`, `BoxPublicKey` | `Generate`, `FromBytes`, `Bytes`, `PublicKey`, `Seal`, `Open` | Public-key encryption (hybrid via KDF over `hazmat::dstu9041`, `l(p)=256`, D-169). `Seal`/`Open` hold the whole message in memory; `SecretStreamEncryptor::ForBox`/`SecretStreamDecryptor::ForBox` (`ForBox384`/`ForBox512` for the 384/512 types) write and read the same bytes (format v3) chunk by chunk, as `uacrypt box-seal`/`box-open` do. `examples/box.cpp`. |
 | `Box384SecretKey`, `Box384PublicKey` | Same members as `BoxSecretKey`/`BoxPublicKey` | `l(p)=384`/E384/1 sibling of `crypto_box` (T-297) — distinct type, not interchangeable. `examples/box384.cpp`. |
 | `Box512SecretKey`, `Box512PublicKey` | Same members as `BoxSecretKey`/`BoxPublicKey` | `l(p)=512`/E512/1 sibling of `crypto_box` (T-193/T-204) — distinct type, not interchangeable. `examples/box512.cpp`. |
 | `SecretstreamKey`, `SecretStreamEncryptor`, `SecretStreamDecryptor` | `Generate`, `FromBytes`, `Bytes` | Chunked streaming AEAD, over a caller-owned `std::ostream&`/`std::istream&` (never opened or closed by this wrapper). Wire format matches `uacrypt encrypt`/`decrypt` exactly (D-118). The destructor deliberately never emits the Final chunk — call `Finish()` explicitly on the success path; see the class doc comment and D-158 point 1. `examples/secretstream_file.cpp`. |
-| `SigningKey`, `VerifyingKey` | `Generate`, `FromBytes`, `Bytes`, `Sign`, `SignDigest`, `Verifying`, `Verify`, `VerifyDigest` | DSTU 4145 `m=163` digital signatures (deprecated: about 80-bit security, use the `m=257` row below for new keys), deterministic nonce (no RNG dependency). `examples/sign.cpp`. |
+| `SecretStreamPushState`, `SecretStreamPullState`, `SecretStreamFileEncryptor`, `SecretStreamFileDecryptor` | `Header`, `IsFinalized`, `Push`, `Pull`; `BoxSeal`/`Box384Seal`/`Box512Seal`/`PassphraseSeal`, `Prefix`, `SealChunk`, `SealFinal`; `BoxOpen`/.../`PassphraseOpen`, `NextLen`, `Feed`, `Finish` | The chunk-level session and the stream-file codec under the two stream classes, for your own framing or I/O (public since T-335). Move-only. |
+| `SigningKey`, `VerifyingKey` | `Generate`, `FromBytes`, `Bytes`, `Sign`, `SignDigest`, `VerifyingKey`, `Verify`, `VerifyDigest` | DSTU 4145 `m=163` digital signatures (deprecated: about 80-bit security, use the `m=257` row below for new keys), deterministic nonce (no RNG dependency). `examples/sign.cpp`. |
 | `SigningKey257`, `VerifyingKey257` | Same members as `SigningKey`/`VerifyingKey` | `m=257` sibling of `crypto_sign` (T-199/T-204) — the curve real Diia-issued qualified signatures use. Distinct type, untagged (curve dispatch stays a `uacrypt`-layer concern, D-118). `examples/sign257.cpp`. |
 | `HashPassword`, `VerifyPassword`, `DeriveKey`, `SecretStreamEncryptor::ForPassphrase`, `SecretStreamDecryptor::ForPassphrase` | `PwhashStrength::{kInteractive,kModerate,kSensitive}` | Argon2id (the one deliberately non-DSTU component, D-49/D-50). `DeriveKey` equals libsodium's `crypto_pwhash`. The `ForPassphrase` streams write and read the files `uacrypt encrypt --passphrase` makes (D-219/D-240); each runs Argon2id at 256 MiB once, on the calling thread. `examples/password_hashing.cpp`. |
 | `AuthKey` | `Generate`, `FromBytes`, `Bytes`, `Compute`, `Verify` | Keyed message authentication (Kupyna-KMAC). `examples/misc.cpp`. |
@@ -56,7 +57,14 @@ bidirectional `uacrypt` CLI interop.
 | `GenericHash256`, `GenericHash512`, `Kupyna256Hasher`, `Kupyna512Hasher` | `Update`, `Finalize` | One-shot and streaming Kupyna hashing. `examples/misc.cpp`. |
 | `StreamCipherKey` | `Generate`, `FromBytes`, `Bytes`, `Encrypt`, `Decrypt` | Strumok-256 keystream — **unauthenticated**, `Decrypt` never fails on tampered input. `examples/misc.cpp`. |
 | `RandomBytes` | — | CSPRNG-backed random bytes. `examples/misc.cpp`. |
-| — | `Selftest`, `Memzero`, `CryptoError`, `ArgumentError`, `InternalError` | Runtime KAT self-check (T-161); the three error types every failure surfaces as (cross-language style guide principle 4) — see `include/dstu/status.hpp`. |
+| — | `SelfTest`, `Memzero`, `CryptoError`, `ArgumentError`, `InternalError` | Runtime KAT self-check (T-161); the three error types every failure surfaces as (cross-language style guide principle 4) — see `include/dstu/status.hpp`. |
+
+**Sizes and renames.** Every key, tag, header and overhead size is a `k...` constant named as in the
+shared [API spec](https://github.com/user137/uacrypt/blob/master/docs/api-spec.md)
+(`kSecretboxKeyBytes`, `kBoxSealStreamPrefixBytes`, `kPwhashSaltBytes`, ...). `Selftest()`,
+`Box*SecretKey::Public()` and `SigningKey*::Verifying()` are now `SelfTest()`, `PublicKey()` and
+`VerifyingKey()`; the old names still work this release and are `[[deprecated]]`. A secretstream
+state used after its `Final` chunk throws `ArgumentError`.
 
 **Elliptic curves.** Every public-key encryption and signature entry above rests on the
 elliptic-curve discrete logarithm problem. The `m=163` signature entry gives only about 80-bit
@@ -86,6 +94,10 @@ two independently-engined analyzers over this binding's own headers/tests/exampl
 CI gate (`bindings-cpp.yml`'s `static-analysis` job, Linux-only), not advisory (T-208). Needs
 `clang-tidy`/`cppcheck` on `PATH` (`apt install clang-tidy cppcheck` on Debian/Ubuntu); both
 commands skip cleanly with an install hint if the tool isn't found.
+
+`cargo xtask cpp` also configures with `-DDSTU_CORE_CPP_WARNINGS_AS_ERRORS=ON`, so a compiler
+warning (`-Wall -Wextra`, `/W3`) in the binding's own tests or examples fails the build (T-336).
+The option is OFF by default: it never reaches a project that consumes these headers.
 
 ## Examples
 

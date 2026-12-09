@@ -53,6 +53,10 @@ class Box512SecretKey {
   }
 
   /// Derives the public key for this secret key - safe to share/publish.
+  Box512PublicKey PublicKey() const;
+
+  /// The name PublicKey had before the shared API spec (T-335/D-276).
+  [[deprecated("renamed by the shared API spec (T-335); Public is removed in the next release - use PublicKey")]]
   Box512PublicKey Public() const;
 
   /// Decrypts sealed as produced by Box512PublicKey::Seal. Throws CryptoError if authentication
@@ -133,9 +137,11 @@ class Box512PublicKey {
   std::unique_ptr<DstuBox512PublicKey, void (*)(DstuBox512PublicKey *)> ptr_;
 };
 
-inline Box512PublicKey Box512SecretKey::Public() const {
+inline Box512PublicKey Box512SecretKey::PublicKey() const {
   return Box512PublicKey(dstu_box512_secretkey_public_key(ptr_.get()));
 }
+
+inline Box512PublicKey Box512SecretKey::Public() const { return PublicKey(); }
 
 }  // namespace dstu
 

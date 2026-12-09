@@ -8,13 +8,13 @@ use pyo3::prelude::*;
 
 /// Computes the 32-byte Kupyna-256 digest of `message`.
 #[pyfunction]
-pub fn kupyna256(message: &[u8]) -> Vec<u8> {
+pub fn generichash_hash256(message: &[u8]) -> Vec<u8> {
     core::Kupyna256::digest(message).to_vec()
 }
 
 /// Computes the 64-byte Kupyna-512 digest of `message`.
 #[pyfunction]
-pub fn kupyna512(message: &[u8]) -> Vec<u8> {
+pub fn generichash_hash512(message: &[u8]) -> Vec<u8> {
     core::Kupyna512::digest(message).to_vec()
 }
 

@@ -112,6 +112,10 @@ pub const SALT_BYTES: usize = 16;
 /// Output length of [`derive_key`] - one `crypto_secretstream`/`crypto_secretbox` key.
 pub const KEY_BYTES: usize = 32;
 
+/// Upper bound on the length of a [`hash_password`] string, as libsodium's
+/// `crypto_pwhash_STRBYTES`: a buffer this long always holds one.
+pub const STR_BYTES: usize = 128;
+
 /// `crypto_pwhash_str`/`_str_verify` can fail for reasons unrelated to a wrong password: this
 /// covers those.
 #[derive(Debug)]

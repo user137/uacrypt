@@ -7,7 +7,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * crypto_secretstream - both the low-level DstuCoreSecretStreamPushState/PullState (step 2) and
- * the idiomatic DstuCoreSecretStreamWriter/Reader pipeline (step 3, D-118/D-143). Three
+ * the idiomatic DstuCoreSecretStreamEncryptor/Reader pipeline (step 3, D-118/D-143). Three
  * categories per D-64/D-65: correctness (round trip across chunk-boundary sizes, plus real
  * byte-for-byte interop with `uacrypt encrypt`/`decrypt`'s own wire format), rejection (tamper,
  * oversized chunk, trailing data), misuse (wrong-length key, write-after-close).
@@ -58,7 +58,7 @@ final class SecretstreamTest extends TestCase
         $plaintext = $size === 0 ? '' : random_bytes($size);
 
         $out = self::memoryStream();
-        DstuCoreSecretStreamWriter::withStream($key, $out, function ($w) use ($plaintext) {
+        DstuCoreSecretStreamEncryptor::withStream($key, $out, function ($w) use ($plaintext) {
             $step = 777;
             for ($i = 0; $i < strlen($plaintext); $i += $step) {
                 $w->write(substr($plaintext, $i, $step));
@@ -66,7 +66,7 @@ final class SecretstreamTest extends TestCase
         });
 
         rewind($out);
-        $result = DstuCoreSecretStreamReader::withStream($key, $out, fn ($r) => $r->readAll());
+        $result = DstuCoreSecretStreamDecryptor::withStream($key, $out, fn($r) => $r->readAll());
         fclose($out);
         $this->assertSame($plaintext, $result);
     }
@@ -96,7 +96,7 @@ final class SecretstreamTest extends TestCase
 
             $phpEncrypted = "{$tmpDir}/php_encrypted.bin";
             $out = fopen($phpEncrypted, 'wb');
-            DstuCoreSecretStreamWriter::withStream($key, $out, function ($w) use ($plaintext) {
+            DstuCoreSecretStreamEncryptor::withStream($key, $out, function ($w) use ($plaintext) {
                 $w->write($plaintext);
             });
             fclose($out);
@@ -108,7 +108,7 @@ final class SecretstreamTest extends TestCase
             $uacryptEncrypted = "{$tmpDir}/uacrypt_encrypted.bin";
             $this->runUacrypt($uacrypt, ['encrypt', '--key', $keyFile, '--in', $plainFile, '--out', $uacryptEncrypted]);
             $in = fopen($uacryptEncrypted, 'rb');
-            $result = DstuCoreSecretStreamReader::withStream($key, $in, fn ($r) => $r->readAll());
+            $result = DstuCoreSecretStreamDecryptor::withStream($key, $in, fn($r) => $r->readAll());
             fclose($in);
             $this->assertSame($plaintext, $result);
         } finally {
@@ -133,7 +133,7 @@ final class SecretstreamTest extends TestCase
     {
         $key = dstu_core_secretstream_keygen();
         $out = self::memoryStream();
-        DstuCoreSecretStreamWriter::withStream($key, $out, fn ($w) => $w->write('secret message'));
+        DstuCoreSecretStreamEncryptor::withStream($key, $out, fn($w) => $w->write('secret message'));
         rewind($out);
         $data = stream_get_contents($out);
         fclose($out);
@@ -141,21 +141,43 @@ final class SecretstreamTest extends TestCase
 
         $in = self::memoryStream($data);
         $this->expectException(DstuCoreException::class);
-        DstuCoreSecretStreamReader::withStream($key, $in, fn ($r) => $r->readAll());
+        DstuCoreSecretStreamDecryptor::withStream($key, $in, fn($r) => $r->readAll());
     }
 
     public function testRejectsATruncatedStream(): void
     {
         $key = dstu_core_secretstream_keygen();
         $out = self::memoryStream();
-        DstuCoreSecretStreamWriter::withStream($key, $out, fn ($w) => $w->write(str_repeat('x', 20000)));
+        DstuCoreSecretStreamEncryptor::withStream($key, $out, fn($w) => $w->write(str_repeat('x', 20000)));
         rewind($out);
         $truncated = substr(stream_get_contents($out), 0, 100);
         fclose($out);
 
         $in = self::memoryStream($truncated);
         $this->expectException(DstuCoreException::class);
-        DstuCoreSecretStreamReader::withStream($key, $in, fn ($r) => $r->readAll());
+        DstuCoreSecretStreamDecryptor::withStream($key, $in, fn($r) => $r->readAll());
+    }
+
+    public function testReadingAgainAfterATruncationErrorStillFails(): void
+    {
+        $key = dstu_core_secretstream_keygen();
+        $out = self::memoryStream();
+        DstuCoreSecretStreamEncryptor::withStream($key, $out, fn($w) => $w->write(str_repeat('x', 20000)));
+        rewind($out);
+        $truncated = substr(stream_get_contents($out), 0, 100);
+        fclose($out);
+
+        $in = self::memoryStream($truncated);
+        DstuCoreSecretStreamDecryptor::withStream($key, $in, function ($r): void {
+            foreach ([1, 2] as $attempt) {
+                try {
+                    $r->readAll();
+                    $this->fail("read {$attempt} should fail");
+                } catch (DstuCoreException|\ValueError $e) {
+                    $this->assertNotSame('', $e->getMessage());
+                }
+            }
+        });
     }
 
     public function testRejectsAnOversizedDeclaredChunkLength(): void
@@ -167,14 +189,14 @@ final class SecretstreamTest extends TestCase
         $in = self::memoryStream($malicious);
         $this->expectException(DstuCoreException::class);
         $this->expectExceptionMessageMatches('/too large/');
-        DstuCoreSecretStreamReader::withStream($key, $in, fn ($r) => $r->readAll());
+        DstuCoreSecretStreamDecryptor::withStream($key, $in, fn($r) => $r->readAll());
     }
 
     public function testRejectsTrailingDataAfterFinal(): void
     {
         $key = dstu_core_secretstream_keygen();
         $out = self::memoryStream();
-        DstuCoreSecretStreamWriter::withStream($key, $out, fn ($w) => $w->write('msg'));
+        DstuCoreSecretStreamEncryptor::withStream($key, $out, fn($w) => $w->write('msg'));
         rewind($out);
         $data = stream_get_contents($out) . 'unexpected trailing bytes';
         fclose($out);
@@ -182,7 +204,7 @@ final class SecretstreamTest extends TestCase
         $in = self::memoryStream($data);
         $this->expectException(DstuCoreException::class);
         $this->expectExceptionMessageMatches('/trailing/');
-        DstuCoreSecretStreamReader::withStream($key, $in, fn ($r) => $r->readAll());
+        DstuCoreSecretStreamDecryptor::withStream($key, $in, fn($r) => $r->readAll());
     }
 
     public function testLeavesTheStreamUnfinalizedWhenTheCallbackThrowsMidWrite(): void
@@ -190,7 +212,7 @@ final class SecretstreamTest extends TestCase
         $key = dstu_core_secretstream_keygen();
         $out = self::memoryStream();
         try {
-            DstuCoreSecretStreamWriter::withStream($key, $out, function ($w) {
+            DstuCoreSecretStreamEncryptor::withStream($key, $out, function ($w) {
                 $w->write('chunk one');
                 throw new RuntimeException('simulated failure mid-stream');
             });
@@ -201,7 +223,7 @@ final class SecretstreamTest extends TestCase
 
         rewind($out);
         $this->expectException(DstuCoreException::class);
-        DstuCoreSecretStreamReader::withStream($key, $out, fn ($r) => $r->readAll());
+        DstuCoreSecretStreamDecryptor::withStream($key, $out, fn($r) => $r->readAll());
     }
 
     /** D-208: the same files every reader (uacrypt and all 8 bindings) is tested against. */
@@ -223,7 +245,7 @@ final class SecretstreamTest extends TestCase
         $key = hex2bin($keyHex);
         $in = self::memoryStream((string) hex2bin($case['file_hex']));
         if ($case['expect'] === 'ok') {
-            $result = DstuCoreSecretStreamReader::withStream($key, $in, fn ($r) => $r->readAll());
+            $result = DstuCoreSecretStreamDecryptor::withStream($key, $in, fn($r) => $r->readAll());
             $this->assertSame((string) hex2bin($case['plaintext_hex']), $result);
 
             return;
@@ -240,13 +262,13 @@ final class SecretstreamTest extends TestCase
         $this->assertArrayHasKey($case['expect'], $messages, "unknown expect value {$case['expect']}");
         $this->expectException(DstuCoreException::class);
         $this->expectExceptionMessageMatches($messages[$case['expect']]);
-        DstuCoreSecretStreamReader::withStream($key, $in, fn ($r) => $r->readAll());
+        DstuCoreSecretStreamDecryptor::withStream($key, $in, fn($r) => $r->readAll());
     }
 
     public function testWritesTheFormatVersionFirst(): void
     {
         $out = self::memoryStream();
-        DstuCoreSecretStreamWriter::withStream(dstu_core_secretstream_keygen(), $out, fn ($w) => $w->write('x'));
+        DstuCoreSecretStreamEncryptor::withStream(dstu_core_secretstream_keygen(), $out, fn($w) => $w->write('x'));
         rewind($out);
         $this->assertSame(2, ord(fread($out, 1)));
     }
@@ -258,8 +280,14 @@ final class SecretstreamTest extends TestCase
         $push = new DstuCoreSecretStreamPushState($key);
         [$ciphertext, $authTag] = $push->push(DSTU_CORE_SECRETSTREAM_TAG_FINAL, 'secret');
         $pull = new DstuCoreSecretStreamPullState($key, $push->header());
-        $this->expectException(DstuCoreException::class);
-        $pull->pull(DSTU_CORE_SECRETSTREAM_TAG_FINAL, $ciphertext, substr($authTag, 0, 8));
+        // A wrong-length argument, like a key (T-335's categories).
+        try {
+            $pull->pull(DSTU_CORE_SECRETSTREAM_TAG_FINAL, $ciphertext, substr($authTag, 0, 8));
+            $this->fail('a truncated auth tag was accepted');
+        } catch (\ValueError $e) {
+            $this->assertStringContainsString('length', $e->getMessage());
+        }
+        $this->assertFalse($pull->is_finalized());
     }
 
     public function testRejectsAWrongLengthKey(): void
@@ -272,7 +300,7 @@ final class SecretstreamTest extends TestCase
     {
         $key = dstu_core_secretstream_keygen();
         $out = self::memoryStream();
-        $writer = new DstuCoreSecretStreamWriter($key, $out);
+        $writer = new DstuCoreSecretStreamEncryptor($key, $out);
         $writer->write('data');
         $writer->close();
         $this->expectException(DstuCoreException::class);
@@ -287,7 +315,7 @@ final class SecretstreamTest extends TestCase
         try {
             $this->expectException(DstuCoreException::class);
             $this->expectExceptionMessageMatches('/write to the output stream/');
-            new DstuCoreSecretStreamWriter(dstu_core_secretstream_keygen(), $readOnly);
+            new DstuCoreSecretStreamEncryptor(dstu_core_secretstream_keygen(), $readOnly);
         } finally {
             fclose($readOnly);
             unlink($path);
@@ -303,7 +331,7 @@ final class SecretstreamTest extends TestCase
             stream_wrapper_register('dstushort', DstuCoreShortWriteStream::class);
         }
         $out = fopen('dstushort://sink', 'wb');
-        $writer = new DstuCoreSecretStreamWriter(dstu_core_secretstream_keygen(), $out);
+        $writer = new DstuCoreSecretStreamEncryptor(dstu_core_secretstream_keygen(), $out);
         try {
             $writer->write(str_repeat('x', 20000));
             $this->fail('a short write must throw');
@@ -317,18 +345,18 @@ final class SecretstreamTest extends TestCase
     public function testOneLargeWriteEqualsManySmallWrites(): void
     {
         $key = dstu_core_secretstream_keygen();
-        $message = random_bytes(3 * DstuCoreSecretStreamWriter::CHUNK_BYTES + 1234);
+        $message = random_bytes(3 * DstuCoreSecretStreamEncryptor::CHUNK_BYTES + 1234);
         $big = self::memoryStream();
-        DstuCoreSecretStreamWriter::withStream($key, $big, fn ($w) => $w->write($message));
+        DstuCoreSecretStreamEncryptor::withStream($key, $big, fn($w) => $w->write($message));
         $small = self::memoryStream();
-        DstuCoreSecretStreamWriter::withStream($key, $small, function ($w) use ($message) {
+        DstuCoreSecretStreamEncryptor::withStream($key, $small, function ($w) use ($message) {
             foreach (str_split($message, 1000) as $piece) {
                 $w->write($piece);
             }
         });
         foreach ([$big, $small] as $file) {
             rewind($file);
-            $this->assertSame($message, DstuCoreSecretStreamReader::withStream($key, $file, fn ($r) => $r->readAll()));
+            $this->assertSame($message, DstuCoreSecretStreamDecryptor::withStream($key, $file, fn($r) => $r->readAll()));
         }
     }
 
@@ -337,15 +365,15 @@ final class SecretstreamTest extends TestCase
     {
         $key = dstu_core_secretstream_keygen();
         $out = self::memoryStream();
-        DstuCoreSecretStreamWriter::withStream($key, $out, fn ($w) => $w->write(str_repeat('A', 3 * DstuCoreSecretStreamWriter::CHUNK_BYTES)));
+        DstuCoreSecretStreamEncryptor::withStream($key, $out, fn($w) => $w->write(str_repeat('A', 3 * DstuCoreSecretStreamEncryptor::CHUNK_BYTES)));
         rewind($out);
         DstuCoreFailingReadStream::$data = stream_get_contents($out);
         if (!in_array('dstufailread', stream_get_wrappers(), true)) {
             stream_wrapper_register('dstufailread', DstuCoreFailingReadStream::class);
         }
         $opens = [
-            fn ($in) => DstuCoreSecretStreamReader::withStream($key, $in, fn ($r) => $r->readAll()),
-            fn ($in) => DstuCoreSecretStreamReader::forBox(dstu_core_box_keygen(), $in),
+            fn($in) => DstuCoreSecretStreamDecryptor::withStream($key, $in, fn($r) => $r->readAll()),
+            fn($in) => DstuCoreSecretStreamDecryptor::forBox(dstu_core_box_keygen(), $in),
         ];
         foreach ([[0, 0], [0, 10], [0, intdiv(strlen(DstuCoreFailingReadStream::$data), 2)], [1, 0]] as [$open, $limit]) {
             DstuCoreFailingReadStream::$limit = $limit;
@@ -365,14 +393,14 @@ final class SecretstreamTest extends TestCase
     public function testTrailingDataNeverYieldsTheFinalChunk(): void
     {
         $key = dstu_core_secretstream_keygen();
-        $full = str_repeat('A', DstuCoreSecretStreamWriter::CHUNK_BYTES);
+        $full = str_repeat('A', DstuCoreSecretStreamEncryptor::CHUNK_BYTES);
         $out = self::memoryStream();
-        DstuCoreSecretStreamWriter::withStream($key, $out, fn ($w) => $w->write($full . 'last'));
+        DstuCoreSecretStreamEncryptor::withStream($key, $out, fn($w) => $w->write($full . 'last'));
         rewind($out);
         $in = self::memoryStream(stream_get_contents($out) . 'x');
         $seen = [];
         try {
-            foreach (new DstuCoreSecretStreamReader($key, $in) as $chunk) {
+            foreach (new DstuCoreSecretStreamDecryptor($key, $in) as $chunk) {
                 $seen[] = $chunk;
             }
             $this->fail('trailing data must be rejected');

@@ -1,9 +1,9 @@
 //! `crypto_auth` wrapper - see `dstu_core::crypto_auth` (Kupyna-256-KMAC).
 
+use crate::util::Result;
 use crate::util::{to_array, IntoDstuError};
 use dstu_core::crypto_auth::{auth as core_auth, verify, Key};
 use napi::bindgen_prelude::Buffer;
-use napi::Result;
 use napi_derive::napi;
 
 /// Generates a fresh 32-byte `crypto_auth` key from the OS CSPRNG.

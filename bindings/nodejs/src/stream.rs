@@ -4,9 +4,9 @@
 //! [`crate::secretbox`]/[`crate::secretstream`] unless integrity is handled elsewhere.
 
 use crate::util::IntoDstuError;
+use crate::util::Result;
 use dstu_core::crypto_stream::{decrypt, encrypt, Key};
 use napi::bindgen_prelude::Buffer;
-use napi::Result;
 use napi_derive::napi;
 
 /// Generates a fresh 32-byte `crypto_stream` key from the OS CSPRNG.

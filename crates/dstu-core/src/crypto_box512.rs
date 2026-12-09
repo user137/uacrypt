@@ -99,6 +99,13 @@ pub const OPEN_STREAM_PREFIX_BYTES: usize = PREFIX_LEN;
 /// The bytes [`seal_stream`] returns to write first: [`OPEN_STREAM_PREFIX_BYTES`], then the stream
 /// file's own version byte and header.
 pub const SEAL_STREAM_PREFIX_BYTES: usize = PREFIX_LEN + FILE_PREFIX_BYTES;
+
+/// Length of a secret key's byte encoding.
+pub const SECRET_KEY_BYTES: usize = 64;
+/// Length of a public key's byte encoding (the curve point's `x`-coordinate).
+pub const PUBLIC_KEY_BYTES: usize = 64;
+/// The shortest sealed message [`open`] can accept: the sealed form of an empty message.
+pub const OPEN_MIN_OVERHEAD: usize = SEAL_STREAM_PREFIX_BYTES + RECORD_OVERHEAD_BYTES;
 /// The shortest sealed message: the prefix and one empty `Final` record.
 const MIN_SEALED_LEN: usize = SEAL_STREAM_PREFIX_BYTES + RECORD_OVERHEAD_BYTES;
 const PUBLIC_KEY_LEN: usize = 64;

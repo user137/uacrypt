@@ -115,6 +115,8 @@
 /bindings/php/.phpunit.result.cache
 # PHPStan (T-208): same standalone-PHAR-no-Composer posture as phpunit.phar above.
 /bindings/php/phpstan.phar
+# PHP CS Fixer (T-336): same posture, pinned version.
+/bindings/php/php-cs-fixer.phar
 
 # .NET (T-52): standard MSBuild output dirs per project, `dotnet pack`'s own output, plus the
 # local NuGet feed step 4's fresh-install check publishes into (D-116 - build/local-install only,

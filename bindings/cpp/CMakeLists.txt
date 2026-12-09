@@ -51,6 +51,9 @@ endif()
 
 option(DSTU_CORE_CPP_BUILD_TESTS "Build the dstu-core C++ binding's own test suite" ON)
 option(DSTU_CORE_CPP_BUILD_EXAMPLES "Build the dstu-core C++ binding's own examples" ON)
+# T-336: OFF by default so a consumer's compiler never turns a new warning into a broken build;
+# `cargo xtask cpp` (and so CI) turns it ON for this binding's own tests and examples.
+option(DSTU_CORE_CPP_WARNINGS_AS_ERRORS "Treat warnings in the binding's own tests and examples as errors" OFF)
 
 # Copies the shared library next to a target's own output directory so the OS loader finds it
 # without a PATH/LD_LIBRARY_PATH change - same convention xtask's own capi_run_c_program uses for
@@ -77,6 +80,13 @@ function(dstu_core_cpp_warnings target)
     target_compile_options(${target} PRIVATE /W3)
   else()
     target_compile_options(${target} PRIVATE -Wall -Wextra)
+  endif()
+  if(DSTU_CORE_CPP_WARNINGS_AS_ERRORS)
+    if(MSVC)
+      target_compile_options(${target} PRIVATE /WX)
+    else()
+      target_compile_options(${target} PRIVATE -Werror)
+    endif()
   endif()
 endfunction()
 
@@ -113,6 +123,24 @@ if(DSTU_CORE_CPP_BUILD_TESTS)
     COMMAND ${CMAKE_COMMAND} --build ${CMAKE_BINARY_DIR} --target dstu_core_cpp_deprecation_positive_check --config $<CONFIG>)
   set_tests_properties(dstu_core_cpp_m163_is_deprecated PROPERTIES
     PASS_REGULAR_EXPRESSION "m=163 gives about 80-bit security")
+  # T-335: the names the shared API spec replaced stay [[deprecated]] for one release.
+  add_library(dstu_core_cpp_old_names_deprecation_check OBJECT EXCLUDE_FROM_ALL tests/old_names_deprecation_check.cpp)
+  target_link_libraries(dstu_core_cpp_old_names_deprecation_check PRIVATE dstu_core_cpp)
+  target_compile_options(dstu_core_cpp_old_names_deprecation_check PRIVATE ${DSTU_DEPRECATION_AS_ERROR})
+  add_test(NAME dstu_core_cpp_old_names_are_deprecated
+    COMMAND ${CMAKE_COMMAND} --build ${CMAKE_BINARY_DIR} --target dstu_core_cpp_old_names_deprecation_check --config $<CONFIG>)
+  set_tests_properties(dstu_core_cpp_old_names_are_deprecated PROPERTIES
+    PASS_REGULAR_EXPRESSION "removed in the next release")
+
+  # T-335/D-276: the shared API spec (operations, constants, behavior cases).
+  add_executable(dstu_core_cpp_api_spec tests/test_api_spec.cpp)
+  target_link_libraries(dstu_core_cpp_api_spec PRIVATE dstu_core_cpp dstu_core_capi_shared)
+  target_compile_definitions(dstu_core_cpp_api_spec PRIVATE
+    DSTU_API_OPERATIONS="${CMAKE_CURRENT_SOURCE_DIR}/../../crates/dstu-core/tests/vectors/api/operations.json"
+    DSTU_API_BEHAVIOR="${CMAKE_CURRENT_SOURCE_DIR}/../../crates/dstu-core/tests/vectors/api/behavior.json")
+  dstu_core_cpp_warnings(dstu_core_cpp_api_spec)
+  dstu_core_cpp_copy_shared_lib(dstu_core_cpp_api_spec)
+  add_test(NAME dstu_core_cpp_api_spec COMMAND dstu_core_cpp_api_spec)
 endif()
 
 if(DSTU_CORE_CPP_BUILD_EXAMPLES)

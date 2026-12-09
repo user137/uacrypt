@@ -2,8 +2,8 @@ package dstu
 
 import "testing"
 
-func TestSelftest(t *testing.T) {
-	if err := Selftest(); err != nil {
-		t.Fatalf("Selftest() = %v, want nil", err)
+func TestSelfTest(t *testing.T) {
+	if err := SelfTest(); err != nil {
+		t.Fatalf("SelfTest() = %v, want nil", err)
 	}
 }

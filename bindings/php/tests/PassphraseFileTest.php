@@ -5,7 +5,7 @@ declare(strict_types=1);
 use PHPUnit\Framework\TestCase;
 
 /**
- * Passphrase files (D-219, moved into the core by T-269/D-240): DstuCoreSecretStreamWriter/Reader
+ * Passphrase files (D-219, moved into the core by T-269/D-240): DstuCoreSecretStreamEncryptor/Reader
  * ::forPassphrase, the same bytes `uacrypt encrypt --passphrase-file` writes. Argon2 is 256 MiB,
  * t=3 per run, so only the shared-vector test and the uacrypt interop run it; every header refusal
  * stops before Argon2. Mirrors bindings/python/tests/test_passphrase_file.py.
@@ -17,7 +17,7 @@ final class PassphraseFileTest extends TestCase
         $path = dirname(__DIR__, 3) . '/crates/dstu-core/tests/vectors/pwhash/passphrase_file.json';
         $cases = json_decode(file_get_contents($path), true, flags: JSON_THROW_ON_ERROR)['cases'];
 
-        return array_values(array_filter($cases, fn ($c) => $c['argon2'] === $argon2));
+        return array_values(array_filter($cases, fn($c) => $c['argon2'] === $argon2));
     }
 
     private static function pattern(int $n): string
@@ -42,7 +42,7 @@ final class PassphraseFileTest extends TestCase
 
     private static function open(string $passphrase, string $data): string
     {
-        return DstuCoreSecretStreamReader::forPassphrase($passphrase, self::memoryStream($data))->readAll();
+        return DstuCoreSecretStreamDecryptor::forPassphrase($passphrase, self::memoryStream($data))->readAll();
     }
 
     public function testHeaderVectorsAreRefusedBeforeArgon2(): void
@@ -87,14 +87,15 @@ final class PassphraseFileTest extends TestCase
 
     public function testAnEmptyPassphraseIsRefusedWhenWriting(): void
     {
-        $this->expectException(DstuCoreException::class);
+        // an empty passphrase is a wrong argument, not a failed check (T-335, D-277)
+        $this->expectException(\ValueError::class);
         $this->expectExceptionMessage('empty');
-        DstuCoreSecretStreamWriter::forPassphrase('', self::memoryStream());
+        DstuCoreSecretStreamEncryptor::forPassphrase('', self::memoryStream());
     }
 
     public function testAnEmptyPassphraseIsRefusedWhenReading(): void
     {
-        $this->expectException(DstuCoreException::class);
+        $this->expectException(\ValueError::class);
         $this->expectExceptionMessage('empty');
         self::open('', hex2bin(self::cases(true)[0]['sealed_hex']));
     }
@@ -102,7 +103,7 @@ final class PassphraseFileTest extends TestCase
     public function testAKeyEncryptedStreamIsNotAPassphraseFile(): void
     {
         $out = self::memoryStream();
-        DstuCoreSecretStreamWriter::withStream(dstu_core_secretstream_keygen(), $out, fn ($w) => $w->write('x'));
+        DstuCoreSecretStreamEncryptor::withStream(dstu_core_secretstream_keygen(), $out, fn($w) => $w->write('x'));
         rewind($out);
         $this->expectException(DstuCoreException::class);
         $this->expectExceptionMessage('not a passphrase file');
@@ -132,7 +133,7 @@ final class PassphraseFileTest extends TestCase
             file_put_contents("{$dir}/pw.txt", $passphrase);
 
             $out = fopen("{$dir}/ours.uac", 'wb');
-            $writer = DstuCoreSecretStreamWriter::forPassphrase($passphrase, $out);
+            $writer = DstuCoreSecretStreamEncryptor::forPassphrase($passphrase, $out);
             $writer->write($message);
             $writer->close();
             fclose($out);

@@ -6,6 +6,13 @@ package ua.dstucrypto.dstucore;
  * memory.
  */
 public final class Box {
+    // T-335/D-276: the shared API spec's sizes; ApiSpecTest checks each against the spec.
+    public static final int SECRET_KEY_BYTES = 32;
+    public static final int PUBLIC_KEY_BYTES = 32;
+    public static final int OPEN_MIN_OVERHEAD = 183;
+    public static final int SEAL_STREAM_PREFIX_BYTES = 162;
+    public static final int OPEN_STREAM_PREFIX_BYTES = 129;
+
     static {
         NativeLoader.ensureLoaded();
     }

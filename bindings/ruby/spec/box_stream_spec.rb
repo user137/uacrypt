@@ -3,8 +3,9 @@
 require "json"
 require "stringio"
 
-# Streaming crypto_box/crypto_box384/crypto_box512 (T-265 format v3, T-269, T-297): BoxWriter/BoxReader and the 384/512
-# pair over the core's seal_stream/open_stream. Happy path: the shared v3 vectors (one-shot
+# Streaming crypto_box/crypto_box384/crypto_box512 (T-265 format v3, T-269, T-297): the
+# SecretStreamEncryptor/SecretStreamDecryptor for_box/for_box384/for_box512 factories over the core's
+# seal_stream/open_stream. Happy path: the shared v3 vectors (one-shot
 # box_open and the streaming reader), a round trip across record boundaries, one-shot/streaming
 # byte equivalence. Security: tampering, a wrong key, trailing data. Misuse: wrong-length keys, a
 # cut prefix, write after close, the 0.4-0.6 format. Error path: a raising block leaves no Final
@@ -16,19 +17,19 @@ RSpec.describe "DstuCore streaming box" do
   hex = ->(s) { [s].pack("H*") }
 
   curves = {
-    256 => { open: :box_open, writer: DstuCore::BoxWriter, reader: DstuCore::BoxReader,
+    256 => { open: :box_open, writer: :for_box, reader: :for_box,
              keygen: :box_keygen, public_key: :box_public_key, secret_field: "box256_secret_key_hex" },
-    384 => { open: :box384_open, writer: DstuCore::Box384Writer, reader: DstuCore::Box384Reader,
+    384 => { open: :box384_open, writer: :for_box384, reader: :for_box384,
              keygen: :box384_keygen, public_key: :box384_public_key, secret_field: "box384_secret_key_hex" },
-    512 => { open: :box512_open, writer: DstuCore::Box512Writer, reader: DstuCore::Box512Reader,
+    512 => { open: :box512_open, writer: :for_box512, reader: :for_box512,
              keygen: :box512_keygen, public_key: :box512_public_key, secret_field: "box512_secret_key_hex" }
   }
 
   curves.each do |curve, c|
-    stream_open = ->(secret, sealed) { c[:reader].open(secret, StringIO.new(sealed), &:read_all) }
+    stream_open = ->(secret, sealed) { DstuCore::SecretStreamDecryptor.public_send(c[:reader], secret, StringIO.new(sealed), &:read_all) }
     seal_stream = lambda do |secret, message|
       out = StringIO.new
-      c[:writer].open(DstuCore.public_send(c[:public_key], secret), out) do |w|
+      DstuCore::SecretStreamEncryptor.public_send(c[:writer], DstuCore.public_send(c[:public_key], secret), out) do |w|
         w.write(message.byteslice(0, 7) || "")
         w.write(message.byteslice(7..) || "")
       end
@@ -95,9 +96,12 @@ RSpec.describe "DstuCore streaming box" do
 
     it "box#{curve}: misuse is refused" do
       secret = DstuCore.public_send(c[:keygen])
-      expect { c[:writer].new("\x01".b * 3, StringIO.new) }.to raise_error(ArgumentError)
-      expect { c[:reader].new("\x01".b * 3, StringIO.new("\x03".b * 400)) }.to raise_error(ArgumentError)
-      writer = c[:writer].new(DstuCore.public_send(c[:public_key], secret), StringIO.new)
+      expect { DstuCore::SecretStreamEncryptor.public_send(c[:writer], "\x01".b * 3, StringIO.new) }.to raise_error(ArgumentError)
+      expect do
+        DstuCore::SecretStreamDecryptor.public_send(c[:reader], "\x01".b * 3,
+                                                    StringIO.new("\x03".b * 400))
+      end.to raise_error(ArgumentError)
+      writer = DstuCore::SecretStreamEncryptor.public_send(c[:writer], DstuCore.public_send(c[:public_key], secret), StringIO.new)
       writer.close
       expect { writer.write("late") }.to raise_error(IOError)
       sealed = seal_stream.call(secret, pattern.call(10))
@@ -110,7 +114,7 @@ RSpec.describe "DstuCore streaming box" do
       secret = DstuCore.public_send(c[:keygen])
       out = StringIO.new
       expect do
-        c[:writer].open(DstuCore.public_send(c[:public_key], secret), out) do |w|
+        DstuCore::SecretStreamEncryptor.public_send(c[:writer], DstuCore.public_send(c[:public_key], secret), out) do |w|
           w.write(pattern.call(3 * 8 * 1024))
           raise "upstream failed"
         end

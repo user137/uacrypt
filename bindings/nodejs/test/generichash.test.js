@@ -21,16 +21,16 @@ const VECTOR_PATH = path.resolve(
   'crates', 'dstu-core', 'tests', 'vectors', 'kupyna', 'kupyna-256.json',
 );
 
-test('kupyna256 matches the official vector', () => {
+test('generichashHash256 matches the official vector', () => {
   const vectors = JSON.parse(fs.readFileSync(VECTOR_PATH, 'utf8'));
   const c = vectors.cases[0];
   const message = Buffer.from(c.message_hex, 'hex');
   const expected = Buffer.from(c.hash_hex, 'hex');
-  assert.deepStrictEqual(dstu.kupyna256(message), expected);
+  assert.deepStrictEqual(dstu.generichashHash256(message), expected);
 });
 
 test('streaming Kupyna256Hasher matches one-shot', () => {
-  const whole = dstu.kupyna256(Buffer.from('hello world'));
+  const whole = dstu.generichashHash256(Buffer.from('hello world'));
   const hasher = new dstu.Kupyna256Hasher();
   hasher.update(Buffer.from('hello '));
   hasher.update(Buffer.from('world'));
@@ -38,7 +38,7 @@ test('streaming Kupyna256Hasher matches one-shot', () => {
 });
 
 test('streaming Kupyna512Hasher matches one-shot', () => {
-  const whole = dstu.kupyna512(Buffer.from('hello world'));
+  const whole = dstu.generichashHash512(Buffer.from('hello world'));
   const hasher = new dstu.Kupyna512Hasher();
   hasher.update(Buffer.from('hello '));
   hasher.update(Buffer.from('world'));

@@ -25,7 +25,7 @@ exists under the repo's `target/release/` into every project's own build output 
 ```csharp
 using DstuCore;
 
-Selftest.Run(); // re-verifies official KAT vectors against this exact compiled build, throws on any mismatch
+SelfTest.Run(); // re-verifies official KAT vectors against this exact compiled build, throws on any mismatch
 
 using var key = SecretboxKey.Generate();
 var sealedMessage = key.Seal("a message worth protecting"u8.ToArray());
@@ -44,6 +44,7 @@ correctness/rejection/misuse suite each surface is verified against (D-64/D-65).
 | `Box384SecretKey`, `Box384PublicKey` | Same members as `BoxSecretKey`/`BoxPublicKey` | `l(p)=384`/E384/1 sibling of `crypto_box` (T-297) — distinct type, not interchangeable. `examples box384`. |
 | `Box512SecretKey`, `Box512PublicKey` | Same members as `BoxSecretKey`/`BoxPublicKey` | `l(p)=512`/E512/1 sibling of `crypto_box` (T-193/T-204) — distinct type, not interchangeable. `examples box512`. |
 | `SecretstreamKey`, `SecretStreamEncryptStream`, `SecretStreamDecryptStream` | `Generate`, `FromBytes`, `ToBytes` | Chunked streaming AEAD, `Stream`-derived (matches `CryptoStream`/`GZipStream`'s own shape). Wire format matches `uacrypt encrypt`/`decrypt` exactly (D-118). `Dispose()` deliberately never emits the final chunk — call `Complete()` explicitly on the success path; see the class doc comment. `examples secretstream-file`. |
+| `SecretStreamPushState`, `SecretStreamPullState`, `SecretStreamFileEncryptor`, `SecretStreamFileDecryptor` | `Header`, `IsFinalized`, `Push`, `Pull`; `BoxSeal`/`Box384Seal`/`Box512Seal`/`PassphraseSeal`, `Prefix`, `SealChunk`, `SealFinal`; `BoxOpen`/.../`PassphraseOpen`, `NextLen`, `Feed`, `Finish` | The chunk-level session and the stream-file codec under the two `Stream` classes, for your own framing or I/O (public since T-335). |
 | `SigningKey`, `VerifyingKey` | `Generate`, `FromBytes`, `ToBytes`, `Sign`, `SignDigest`, `Verify`, `VerifyDigest` | DSTU 4145 `m=163` digital signatures (deprecated: about 80-bit security, use the `m=257` row below for new keys), deterministic nonce (no RNG dependency). `examples sign`. |
 | `SigningKey257`, `VerifyingKey257` | Same members as `SigningKey`/`VerifyingKey` | `m=257` sibling of `crypto_sign` (T-199/T-204) — the curve real Diia-issued qualified signatures use. Distinct type, untagged (curve dispatch stays a `uacrypt`-layer concern, D-118). `examples sign257`. |
 | `Pwhash` | `HashPassword`, `VerifyPassword`, `DeriveKey`, `PwhashStrength.{Interactive,Moderate,Sensitive}` | Argon2id (the one deliberately non-DSTU component, D-49/D-50). `DeriveKey` equals libsodium's `crypto_pwhash`. `SecretStreamEncryptStream.ForPassphrase`/`SecretStreamDecryptStream.ForPassphrase` write and read the files `uacrypt encrypt --passphrase` makes (D-219/D-240); each runs Argon2id at 256 MiB once, on the calling thread. `examples password-hashing`. |
@@ -52,7 +53,14 @@ correctness/rejection/misuse suite each surface is verified against (D-64/D-65).
 | `GenericHash`, `Kupyna256Hasher`, `Kupyna512Hasher` | `Hash256`, `Hash512`, `Update`, `Finalize` | One-shot and streaming Kupyna hashing. `examples misc`. |
 | `StreamCipherKey` | `Generate`, `FromBytes`, `ToBytes`, `Encrypt`, `Decrypt` | Strumok-256 keystream — **unauthenticated**, `Decrypt` never fails on tampered input. Named to avoid colliding with `System.IO.Stream`. `examples misc`. |
 | `RandomBytes` | `Buf` | CSPRNG-backed random bytes. `examples misc`. |
-| — | `Selftest.Run`, `DstuException` | Runtime KAT self-check (T-161); the exception type every crypto-operation failure raises (`ArgumentException` covers caller-input mistakes instead — see `Native/NativeStatus.cs`). |
+| — | `SelfTest.Run`, `DstuException` | Runtime KAT self-check (T-161); the exception type every crypto-operation failure raises (`ArgumentException` covers caller-input mistakes instead — see `Native/NativeStatus.cs`). |
+
+**Sizes and renames.** Every key, tag, header and overhead size is a `DstuConstants` field named as in
+the shared [API spec](https://github.com/user137/uacrypt/blob/master/docs/api-spec.md)
+(`SecretboxKeyBytes`, `BoxSealStreamPrefixBytes`, `PwhashSaltBytes`, ...). `Selftest` is now
+`SelfTest`, with no `[Obsolete]` alias: names that differ only by case break case-insensitive .NET
+languages (CA1708). A use after `Dispose` or after a `Final` chunk throws
+`InvalidOperationException`.
 
 **Elliptic curves.** Every public-key encryption and signature entry above rests on the
 elliptic-curve discrete logarithm problem. The `m=163` signature entry gives only about 80-bit
@@ -70,6 +78,9 @@ dotnet test DstuCore.Tests/DstuCore.Tests.csproj
 ```
 
 Or via the project's own cross-platform QA entry point: `cargo xtask dotnet` (from the repo root).
+
+`Directory.Build.props` turns every compiler and .NET analyzer warning into an error, at the pinned
+`AnalysisLevel` `8.0-recommended`, for the library, the tests and `examples` alike (T-336).
 
 ## Examples
 

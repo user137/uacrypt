@@ -37,3 +37,8 @@
 //! ```
 
 pub use crate::hazmat::kupyna::{Kupyna256, Kupyna256Hasher, Kupyna512, Kupyna512Hasher};
+
+/// Length of a [`Kupyna256`] digest.
+pub const HASH256_BYTES: usize = 32;
+/// Length of a [`Kupyna512`] digest.
+pub const HASH512_BYTES: usize = 64;

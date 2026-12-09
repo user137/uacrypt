@@ -7,16 +7,16 @@
 // Wraps the deprecated m=163 types on purpose; JS callers see `@deprecated` in the typings instead.
 #![allow(deprecated)]
 
+use crate::util::Result;
 use crate::util::{to_array, IntoDstuError};
 use dstu_core::crypto_sign::{Signature, SigningKey, VerifyingKey};
 use napi::bindgen_prelude::Buffer;
-use napi::{Error, Result};
 use napi_derive::napi;
 
 fn signing_key_from_bytes(bytes: &[u8]) -> Result<SigningKey> {
     let d = to_array::<21>(bytes, "signing_key")?;
     SigningKey::from_bytes(&d).ok_or_else(|| {
-        Error::from_reason("invalid signing key: must be nonzero and less than the curve order")
+        crate::util::argument("invalid signing key: must be nonzero and less than the curve order")
     })
 }
 
@@ -62,4 +62,32 @@ pub fn sign_verify(verifying_key: Buffer, message: Buffer, signature: Buffer) ->
     let key = VerifyingKey::from_uncompressed_bytes(&verifying_key_bytes);
     let sig_bytes = to_array::<42>(&signature, "signature")?;
     Ok(key.verify(&message, &Signature::from_bytes(&sig_bytes)))
+}
+
+/// Signs a precomputed 32-byte Kupyna-256 `digest` instead of a message - for a caller that
+/// hashed the data itself (a large file, streamed). Returns a 42-byte signature.
+///
+/// @deprecated DSTU 4145 m=163 gives about 80-bit security; use `sign257Digest`/`sign257VerifyDigest` for new keys.
+#[napi]
+pub fn sign_digest(signing_key: Buffer, digest: Buffer) -> Result<Buffer> {
+    let key = signing_key_from_bytes(&signing_key)?;
+    let digest = to_array::<32>(&digest, "digest")?;
+    Ok(key.sign_digest(&digest).to_bytes().to_vec().into())
+}
+
+/// Verifies `signature` over a precomputed 32-byte `digest`. Returns `true`/`false`, as
+/// `signVerify` does.
+///
+/// @deprecated DSTU 4145 m=163 gives about 80-bit security; use `sign257Digest`/`sign257VerifyDigest` for new keys.
+#[napi]
+pub fn sign_verify_digest(
+    verifying_key: Buffer,
+    digest: Buffer,
+    signature: Buffer,
+) -> Result<bool> {
+    let key =
+        VerifyingKey::from_uncompressed_bytes(&to_array::<42>(&verifying_key, "verifying_key")?);
+    let digest = to_array::<32>(&digest, "digest")?;
+    let sig = Signature::from_bytes(&to_array::<42>(&signature, "signature")?);
+    Ok(key.verify_digest(&digest, &sig))
 }

@@ -74,6 +74,11 @@ use zeroize::Zeroize;
 
 const IV_LEN: usize = 32;
 
+/// Length of a [`Key`].
+pub const KEY_BYTES: usize = 32;
+/// Bytes [`encrypt`] adds to the plaintext: the IV.
+pub const OVERHEAD: usize = IV_LEN;
+
 /// `crypto_stream` can fail only if the OS CSPRNG fails while generating a fresh IV - there is no
 /// tag to mismatch (see the module doc's "No authentication" section).
 #[derive(Debug)]

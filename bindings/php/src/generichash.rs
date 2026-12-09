@@ -12,30 +12,60 @@ use ext_php_rs::{
     php_impl, wrap_function,
 };
 
-use crate::error::DstuCoreException;
 use dstu_core::crypto_generichash as core;
 
 /// Computes the 32-byte Kupyna-256 digest of `message`.
 ///
 /// `#[php(name = ...)]` pinned explicitly - `#[php_function]`'s default snake_case rename rule
-/// splits a letter-to-digit boundary (`kupyna256` -> `kupyna_256`), confirmed by a real smoke
+/// splits a letter-to-digit boundary (`hash256` -> `hash_256`), confirmed by a real smoke
 /// test calling the unprefixed name and getting "Call to undefined function", not assumed.
 #[php_function]
-#[php(name = "dstu_core_generichash_kupyna256")]
-pub fn dstu_core_generichash_kupyna256(message: Binary<u8>) -> Binary<u8> {
+#[php(name = "dstu_core_generichash_hash256")]
+pub fn dstu_core_generichash_hash256(message: Binary<u8>) -> Binary<u8> {
     Binary::from(core::Kupyna256::digest(&message).to_vec())
 }
 
 /// Computes the 64-byte Kupyna-512 digest of `message`. See
-/// [`dstu_core_generichash_kupyna256`]'s doc comment for why `#[php(name = ...)]` is pinned.
+/// [`dstu_core_generichash_hash256`]'s doc comment for why `#[php(name = ...)]` is pinned.
 #[php_function]
-#[php(name = "dstu_core_generichash_kupyna512")]
-pub fn dstu_core_generichash_kupyna512(message: Binary<u8>) -> Binary<u8> {
+#[php(name = "dstu_core_generichash_hash512")]
+pub fn dstu_core_generichash_hash512(message: Binary<u8>) -> Binary<u8> {
     Binary::from(core::Kupyna512::digest(&message).to_vec())
 }
 
+/// The name [`dstu_core_generichash_hash256`] had before the shared API spec (T-335/D-276); kept
+/// for one release, raises `E_DEPRECATED`.
+#[php_function]
+#[php(name = "dstu_core_generichash_kupyna256")]
+pub fn dstu_core_generichash_kupyna256(message: Binary<u8>) -> Binary<u8> {
+    if crate::util::deprecation_threw(
+        "dstu_core_generichash_kupyna256() is deprecated; use dstu_core_generichash_hash256()",
+    ) {
+        return Binary::from(Vec::new());
+    }
+    dstu_core_generichash_hash256(message)
+}
+
+/// The name [`dstu_core_generichash_hash512`] had before the shared API spec (T-335/D-276); kept
+/// for one release, raises `E_DEPRECATED`.
+#[php_function]
+#[php(name = "dstu_core_generichash_kupyna512")]
+pub fn dstu_core_generichash_kupyna512(message: Binary<u8>) -> Binary<u8> {
+    if crate::util::deprecation_threw(
+        "dstu_core_generichash_kupyna512() is deprecated; use dstu_core_generichash_hash512()",
+    ) {
+        return Binary::from(Vec::new());
+    }
+    dstu_core_generichash_hash512(message)
+}
+
+/// A call the hasher's state no longer allows: `\ValueError`, as for an argument (docs/api-spec.md).
 fn already_finalized() -> PhpException {
-    PhpException::from_class::<DstuCoreException>("hasher already finalized".to_string())
+    PhpException::new(
+        "hasher already finalized".to_string(),
+        0,
+        crate::error::value_error(),
+    )
 }
 
 /// Incremental Kupyna-256 hasher - call `update` any number of times, then `finalize` once.
@@ -60,7 +90,7 @@ impl Kupyna256Hasher {
         }
     }
 
-    /// Consumes the accumulated state and returns the 32-byte digest. Throws `DstuCoreException`
+    /// Consumes the accumulated state and returns the 32-byte digest. Throws `\ValueError`
     /// if called more than once.
     pub fn finalize(&self) -> Result<Binary<u8>, PhpException> {
         match self.0.borrow_mut().take() {
@@ -92,7 +122,7 @@ impl Kupyna512Hasher {
         }
     }
 
-    /// Consumes the accumulated state and returns the 64-byte digest. Throws `DstuCoreException`
+    /// Consumes the accumulated state and returns the 64-byte digest. Throws `\ValueError`
     /// if called more than once.
     pub fn finalize(&self) -> Result<Binary<u8>, PhpException> {
         match self.0.borrow_mut().take() {
@@ -106,7 +136,9 @@ impl Kupyna512Hasher {
 /// why each module registers its own functions.
 pub fn register(module: ModuleBuilder) -> ModuleBuilder {
     module
+        .function(wrap_function!(dstu_core_generichash_hash256))
         .function(wrap_function!(dstu_core_generichash_kupyna256))
+        .function(wrap_function!(dstu_core_generichash_hash512))
         .function(wrap_function!(dstu_core_generichash_kupyna512))
         .class::<Kupyna256Hasher>()
         .class::<Kupyna512Hasher>()

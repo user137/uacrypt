@@ -95,6 +95,13 @@ jobs:
         working-directory: bindings/php
         shell: bash
         run: curl -sL https://github.com/phpstan/phpstan/releases/latest/download/phpstan.phar -o phpstan.phar
+      # T-336: pinned, and checked against the sha256 of the release asset (v3.95.31).
+      - name: Download php-cs-fixer.phar
+        working-directory: bindings/php
+        shell: bash
+        run: |
+          curl -sSLf https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/releases/download/v3.95.31/php-cs-fixer.phar -o php-cs-fixer.phar
+          echo "4c4fb157a6adf633ef130abda3bf208c81918af941404bc169d16081fdfaea8d  php-cs-fixer.phar" | sha256sum -c -
       - name: Locate the built extension for this OS
         working-directory: bindings/php
         shell: bash
@@ -124,6 +131,9 @@ jobs:
       # Doesn't need the compiled extension loaded (phpstan.neon's own bootstrapFiles declare the
       # dstu_core_* surface itself, T-208) - a real required gate, not advisory.
       - run: php phpstan.phar analyse --no-progress --memory-limit=512M
+        working-directory: bindings/php
+        shell: bash
+      - run: php php-cs-fixer.phar check --show-progress=none
         working-directory: bindings/php
         shell: bash
 

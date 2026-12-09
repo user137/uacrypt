@@ -6,6 +6,13 @@ package ua.dstucrypto.dstucore;
  * {@link #open} are not memory-bounded - the whole message is held in memory.
  */
 public final class Box512 {
+    // T-335/D-276: the shared API spec's sizes; ApiSpecTest checks each against the spec.
+    public static final int SECRET_KEY_BYTES = 64;
+    public static final int PUBLIC_KEY_BYTES = 64;
+    public static final int OPEN_MIN_OVERHEAD = 311;
+    public static final int SEAL_STREAM_PREFIX_BYTES = 290;
+    public static final int OPEN_STREAM_PREFIX_BYTES = 257;
+
     static {
         NativeLoader.ensureLoaded();
     }

@@ -6,6 +6,10 @@ package ua.dstucrypto.dstucore;
  * same construction.
  */
 public final class GenericHash {
+    // T-335/D-276: the shared API spec's sizes; ApiSpecTest checks each against the spec.
+    public static final int HASH256_BYTES = 32;
+    public static final int HASH512_BYTES = 64;
+
     static {
         NativeLoader.ensureLoaded();
     }

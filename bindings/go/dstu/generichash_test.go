@@ -6,7 +6,7 @@ import (
 )
 
 // GenericHash (Kupyna-256/512) - correctness against a real official Kupyna-256 vector loaded
-// directly from the same JSON the Rust crate's own tests and Selftest use, plus one-shot/streaming
+// directly from the same JSON the Rust crate's own tests and SelfTest use, plus one-shot/streaming
 // agreement. Misuse: finalizing twice.
 
 func TestKupyna256MatchesOfficialVector(t *testing.T) {

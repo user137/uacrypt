@@ -31,12 +31,12 @@ function kdfExample() {
 }
 
 function generichashExample() {
-  const oneShot = dstu.kupyna256(Buffer.from('hello world'));
+  const oneShot = dstu.generichashHash256(Buffer.from('hello world'));
   const hasher = new dstu.Kupyna256Hasher();
   hasher.update(Buffer.from('hello '));
   hasher.update(Buffer.from('world'));
   assert.deepStrictEqual(hasher.finalize(), oneShot);
-  console.log(`generichash: kupyna256('hello world') = ${oneShot.toString('hex')}`);
+  console.log(`generichash: generichashHash256('hello world') = ${oneShot.toString('hex')}`);
 }
 
 function streamExample() {

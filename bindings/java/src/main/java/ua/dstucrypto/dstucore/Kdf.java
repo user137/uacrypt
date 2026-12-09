@@ -4,6 +4,11 @@ package ua.dstucrypto.dstucore;
  * {@code crypto_kdf} - Kupyna-256-KDF.
  */
 public final class Kdf {
+    // T-335/D-276: the shared API spec's sizes; ApiSpecTest checks each against the spec.
+    public static final int KEY_BYTES = 32;
+    public static final int CONTEXT_BYTES = 8;
+    public static final int SUBKEY_BYTES = 32;
+
     static {
         NativeLoader.ensureLoaded();
     }

@@ -17,9 +17,6 @@
     <Description>P/Invoke .NET binding for dstu-core (Ukrainian DSTU cryptographic standards) - provisional, not yet published to NuGet.</Description>
     <PackageLicenseExpression>MIT OR Apache-2.0</PackageLicenseExpression>
     <IsPackable>true</IsPackable>
-    <WarningsAsErrors>Nullable</WarningsAsErrors>
-    <AnalysisLevel>latest-recommended</AnalysisLevel>
-    <EnableNETAnalyzers>true</EnableNETAnalyzers>
     <!-- CS1591 (missing XML doc comment) would otherwise fire on every trivial Stream override
          (CanRead, Seek, etc.) and IDisposable.Dispose() - real public API surface (DstuConstants,
          the crypto_* wrapper methods) already carries doc comments; this only silences the

@@ -4,11 +4,9 @@ package dstu
 import "C"
 
 import (
+	"errors"
 	"io"
 )
-
-// SecretstreamChunkBytes is the plaintext chunk size uacrypt encrypt's own wire format frames at.
-const SecretstreamChunkBytes = 8192
 
 // SecretstreamFormatVersion is the first byte of every stream file. It matches dstu-core's
 // crypto_secretstream::FORMAT_VERSION (D-208); the shared vectors pin it.
@@ -75,102 +73,68 @@ func (k *SecretstreamKey) Close() error {
 type SecretStreamEncryptWriter struct {
 	inner       io.Writer
 	innerCloser io.Closer
-	enc         *C.DstuFileEncryptor
+	enc         *SecretStreamFileEncryptor
 	buffer      [SecretstreamChunkBytes]byte
 	bufferLen   int
-	record      [secretstreamMaxRecordBytes]byte
+	record      [SecretstreamMaxRecordBytes]byte
 	completed   bool
 }
-
-// The C ABI's DSTU_SECRETSTREAM_FILE_PREFIX_BYTES / DSTU_SECRETSTREAM_MAX_RECORD_BYTES.
-const (
-	secretstreamFilePrefixBytes = 33
-	secretstreamMaxRecordBytes  = 8213
-)
 
 // NewSecretStreamEncryptWriter starts a new stream under key, writing the version byte and header
 // to inner immediately. If inner implements io.Closer, Close closes it too unless leaveOpen is
 // true.
 func NewSecretStreamEncryptWriter(inner io.Writer, key *SecretstreamKey, leaveOpen bool) (*SecretStreamEncryptWriter, error) {
-	prefix := make([]byte, secretstreamFilePrefixBytes)
-	prefixPtr, _ := cBytes(prefix)
-	var enc *C.DstuFileEncryptor
-	if err := statusError(C.dstu_secretstream_file_encryptor_new(key.ptr, prefixPtr, &enc)); err != nil {
+	enc, err := NewSecretStreamFileEncryptor(key)
+	if err != nil {
 		return nil, err
 	}
-	return startEncryptWriter(inner, enc, prefix, leaveOpen)
+	return startEncryptWriter(inner, enc, leaveOpen)
 }
-
-// The bytes in front of a box stream file (D-239) and the passphrase-file header (D-240) - the C
-// ABI's DSTU_BOX*_SEAL/OPEN_STREAM_PREFIX_BYTES and DSTU_PASSPHRASE_FILE_*_BYTES. The C side
-// reads or writes exactly this many bytes.
-const (
-	boxSealStreamPrefixBytes            = C.DSTU_BOX_SEAL_STREAM_PREFIX_BYTES
-	boxOpenStreamPrefixBytes            = C.DSTU_BOX_OPEN_STREAM_PREFIX_BYTES
-	box384SealStreamPrefixBytes         = C.DSTU_BOX384_SEAL_STREAM_PREFIX_BYTES
-	box384OpenStreamPrefixBytes         = C.DSTU_BOX384_OPEN_STREAM_PREFIX_BYTES
-	box512SealStreamPrefixBytes         = C.DSTU_BOX512_SEAL_STREAM_PREFIX_BYTES
-	box512OpenStreamPrefixBytes         = C.DSTU_BOX512_OPEN_STREAM_PREFIX_BYTES
-	passphraseFileHeaderBytes           = C.DSTU_PASSPHRASE_FILE_HEADER_BYTES
-	passphraseFileSealStreamPrefixBytes = C.DSTU_PASSPHRASE_FILE_SEAL_STREAM_PREFIX_BYTES
-)
 
 // NewBoxEncryptWriter seals to recipient as a crypto_box stream (format v3, T-265/T-269): the
 // same bytes BoxPublicKey.Seal returns, written chunk by chunk. Complete/Close rules as for
 // NewSecretStreamEncryptWriter.
 func NewBoxEncryptWriter(inner io.Writer, recipient *BoxPublicKey, leaveOpen bool) (*SecretStreamEncryptWriter, error) {
-	prefix := make([]byte, boxSealStreamPrefixBytes)
-	prefixPtr, _ := cBytes(prefix)
-	var enc *C.DstuFileEncryptor
-	if err := statusError(C.dstu_box_seal_stream(recipient.ptr, prefixPtr, &enc)); err != nil {
+	enc, err := NewSecretStreamFileEncryptorBoxSeal(recipient)
+	if err != nil {
 		return nil, err
 	}
-	return startEncryptWriter(inner, enc, prefix, leaveOpen)
+	return startEncryptWriter(inner, enc, leaveOpen)
 }
 
 // NewBox384EncryptWriter is the crypto_box384 counterpart of NewBoxEncryptWriter.
 func NewBox384EncryptWriter(inner io.Writer, recipient *Box384PublicKey, leaveOpen bool) (*SecretStreamEncryptWriter, error) {
-	prefix := make([]byte, box384SealStreamPrefixBytes)
-	prefixPtr, _ := cBytes(prefix)
-	var enc *C.DstuFileEncryptor
-	if err := statusError(C.dstu_box384_seal_stream(recipient.ptr, prefixPtr, &enc)); err != nil {
+	enc, err := NewSecretStreamFileEncryptorBox384Seal(recipient)
+	if err != nil {
 		return nil, err
 	}
-	return startEncryptWriter(inner, enc, prefix, leaveOpen)
+	return startEncryptWriter(inner, enc, leaveOpen)
 }
 
 // NewBox512EncryptWriter is the crypto_box512 counterpart of NewBoxEncryptWriter.
 func NewBox512EncryptWriter(inner io.Writer, recipient *Box512PublicKey, leaveOpen bool) (*SecretStreamEncryptWriter, error) {
-	prefix := make([]byte, box512SealStreamPrefixBytes)
-	prefixPtr, _ := cBytes(prefix)
-	var enc *C.DstuFileEncryptor
-	if err := statusError(C.dstu_box512_seal_stream(recipient.ptr, prefixPtr, &enc)); err != nil {
+	enc, err := NewSecretStreamFileEncryptorBox512Seal(recipient)
+	if err != nil {
 		return nil, err
 	}
-	return startEncryptWriter(inner, enc, prefix, leaveOpen)
+	return startEncryptWriter(inner, enc, leaveOpen)
 }
 
 // NewPassphraseEncryptWriter writes a passphrase file (D-219/D-240) - the bytes uacrypt encrypt
 // --passphrase writes. Runs Argon2id (256 MiB, t=3, about a second) on the calling goroutine
 // before writing anything. An empty passphrase is an *ArgumentError.
 func NewPassphraseEncryptWriter(inner io.Writer, passphrase []byte, leaveOpen bool) (*SecretStreamEncryptWriter, error) {
-	if len(passphrase) == 0 {
-		return nil, &ArgumentError{"the passphrase is empty"}
-	}
-	prefix := make([]byte, passphraseFileSealStreamPrefixBytes)
-	prefixPtr, _ := cBytes(prefix)
-	pwPtr, pwLen := cBytes(passphrase)
-	var enc *C.DstuFileEncryptor
-	if err := statusError(C.dstu_passphrase_file_seal_stream(pwPtr, pwLen, prefixPtr, &enc)); err != nil {
+	enc, err := NewSecretStreamFileEncryptorPassphraseSeal(passphrase)
+	if err != nil {
 		return nil, err
 	}
-	return startEncryptWriter(inner, enc, prefix, leaveOpen)
+	return startEncryptWriter(inner, enc, leaveOpen)
 }
 
-func startEncryptWriter(inner io.Writer, enc *C.DstuFileEncryptor, prefix []byte, leaveOpen bool) (*SecretStreamEncryptWriter, error) {
-	if _, err := inner.Write(prefix); err != nil {
-		C.dstu_secretstream_file_encryptor_free(enc)
-		return nil, err
+func startEncryptWriter(inner io.Writer, enc *SecretStreamFileEncryptor, leaveOpen bool) (*SecretStreamEncryptWriter, error) {
+	if _, err := inner.Write(enc.prefix); err != nil {
+		closeErr := enc.Close()
+		return nil, errors.Join(err, closeErr)
 	}
 	w := &SecretStreamEncryptWriter{inner: inner, enc: enc}
 	if closer, ok := inner.(io.Closer); ok && !leaveOpen {
@@ -215,10 +179,8 @@ func (w *SecretStreamEncryptWriter) Complete() error {
 	if w.completed {
 		return nil
 	}
-	lastPtr, lastLen := cBytes(w.buffer[:w.bufferLen])
-	recordPtr, recordCap := cBytes(w.record[:])
-	var recordLen C.size_t
-	if err := statusError(C.dstu_secretstream_file_encryptor_seal_final(w.enc, lastPtr, lastLen, recordPtr, recordCap, &recordLen)); err != nil {
+	recordLen, err := w.enc.sealFinalInto(w.buffer[:w.bufferLen], w.record[:])
+	if err != nil {
 		return err
 	}
 	if _, err := w.inner.Write(w.record[:recordLen]); err != nil {
@@ -230,9 +192,7 @@ func (w *SecretStreamEncryptWriter) Complete() error {
 }
 
 func (w *SecretStreamEncryptWriter) sealChunk(chunk []byte) error {
-	chunkPtr, chunkLen := cBytes(chunk)
-	recordPtr, recordCap := cBytes(w.record[:])
-	if err := statusError(C.dstu_secretstream_file_encryptor_seal_chunk(w.enc, chunkPtr, chunkLen, recordPtr, recordCap)); err != nil {
+	if err := w.enc.sealChunkInto(chunk, w.record[:]); err != nil {
 		return err
 	}
 	_, err := w.inner.Write(w.record[:])
@@ -242,9 +202,8 @@ func (w *SecretStreamEncryptWriter) sealChunk(chunk []byte) error {
 // Close releases the underlying native state and, unless leaveOpen was set, closes inner. Safe
 // to call more than once. Never emits a Final chunk - see the type doc comment.
 func (w *SecretStreamEncryptWriter) Close() error {
-	if w.enc != nil {
-		C.dstu_secretstream_file_encryptor_free(w.enc)
-		w.enc = nil
+	if err := w.enc.Close(); err != nil {
+		return err
 	}
 	if w.innerCloser != nil {
 		closer := w.innerCloser
@@ -265,7 +224,7 @@ func (w *SecretStreamEncryptWriter) Close() error {
 type SecretStreamDecryptReader struct {
 	inner       io.Reader
 	innerCloser io.Closer
-	dec         *C.DstuFileDecryptor
+	dec         *SecretStreamFileDecryptor
 	plaintext   [SecretstreamChunkBytes]byte
 	pendingPos  int
 	pendingLen  int
@@ -275,7 +234,7 @@ type SecretStreamDecryptReader struct {
 // NewSecretStreamDecryptReader reads the version byte and the 32-byte header from inner
 // immediately. If inner implements io.Closer, Close closes it too unless leaveOpen is true.
 func NewSecretStreamDecryptReader(inner io.Reader, key *SecretstreamKey, leaveOpen bool) (*SecretStreamDecryptReader, error) {
-	return startDecryptReader(inner, C.dstu_secretstream_file_decryptor_new(key.ptr), leaveOpen)
+	return startDecryptReader(inner, NewSecretStreamFileDecryptor(key), leaveOpen)
 }
 
 // readPrefix reads the bytes in front of the stream file; a shorter input cannot be opened.
@@ -293,13 +252,12 @@ func readPrefix(inner io.Reader, size int, what string) ([]byte, error) {
 // NewBoxDecryptReader reads a crypto_box stream (or a BoxPublicKey.Seal blob) with bounded
 // memory.
 func NewBoxDecryptReader(inner io.Reader, secret *BoxSecretKey, leaveOpen bool) (*SecretStreamDecryptReader, error) {
-	prefix, err := readPrefix(inner, boxOpenStreamPrefixBytes, "sealed message")
+	prefix, err := readPrefix(inner, BoxOpenStreamPrefixBytes, "sealed message")
 	if err != nil {
 		return nil, err
 	}
-	prefixPtr, _ := cBytes(prefix)
-	var dec *C.DstuFileDecryptor
-	if err := statusError(C.dstu_box_open_stream(secret.ptr, prefixPtr, &dec)); err != nil {
+	dec, err := NewSecretStreamFileDecryptorBoxOpen(secret, prefix)
+	if err != nil {
 		return nil, err
 	}
 	return startDecryptReader(inner, dec, leaveOpen)
@@ -307,13 +265,12 @@ func NewBoxDecryptReader(inner io.Reader, secret *BoxSecretKey, leaveOpen bool) 
 
 // NewBox384DecryptReader is the crypto_box384 counterpart of NewBoxDecryptReader.
 func NewBox384DecryptReader(inner io.Reader, secret *Box384SecretKey, leaveOpen bool) (*SecretStreamDecryptReader, error) {
-	prefix, err := readPrefix(inner, box384OpenStreamPrefixBytes, "sealed message")
+	prefix, err := readPrefix(inner, Box384OpenStreamPrefixBytes, "sealed message")
 	if err != nil {
 		return nil, err
 	}
-	prefixPtr, _ := cBytes(prefix)
-	var dec *C.DstuFileDecryptor
-	if err := statusError(C.dstu_box384_open_stream(secret.ptr, prefixPtr, &dec)); err != nil {
+	dec, err := NewSecretStreamFileDecryptorBox384Open(secret, prefix)
+	if err != nil {
 		return nil, err
 	}
 	return startDecryptReader(inner, dec, leaveOpen)
@@ -321,13 +278,12 @@ func NewBox384DecryptReader(inner io.Reader, secret *Box384SecretKey, leaveOpen 
 
 // NewBox512DecryptReader is the crypto_box512 counterpart of NewBoxDecryptReader.
 func NewBox512DecryptReader(inner io.Reader, secret *Box512SecretKey, leaveOpen bool) (*SecretStreamDecryptReader, error) {
-	prefix, err := readPrefix(inner, box512OpenStreamPrefixBytes, "sealed message")
+	prefix, err := readPrefix(inner, Box512OpenStreamPrefixBytes, "sealed message")
 	if err != nil {
 		return nil, err
 	}
-	prefixPtr, _ := cBytes(prefix)
-	var dec *C.DstuFileDecryptor
-	if err := statusError(C.dstu_box512_open_stream(secret.ptr, prefixPtr, &dec)); err != nil {
+	dec, err := NewSecretStreamFileDecryptorBox512Open(secret, prefix)
+	if err != nil {
 		return nil, err
 	}
 	return startDecryptReader(inner, dec, leaveOpen)
@@ -339,25 +295,23 @@ func NewPassphraseDecryptReader(inner io.Reader, passphrase []byte, leaveOpen bo
 	if len(passphrase) == 0 {
 		return nil, &ArgumentError{"the passphrase is empty"}
 	}
-	header, err := readPrefix(inner, passphraseFileHeaderBytes, "passphrase file header")
+	header, err := readPrefix(inner, PassphraseFileHeaderBytes, "passphrase file header")
 	if err != nil {
 		return nil, err
 	}
-	headerPtr, _ := cBytes(header)
-	pwPtr, pwLen := cBytes(passphrase)
-	var dec *C.DstuFileDecryptor
-	if err := statusError(C.dstu_passphrase_file_open_stream(headerPtr, pwPtr, pwLen, &dec)); err != nil {
+	dec, err := NewSecretStreamFileDecryptorPassphraseOpen(header, passphrase)
+	if err != nil {
 		return nil, err
 	}
 	return startDecryptReader(inner, dec, leaveOpen)
 }
 
-func startDecryptReader(inner io.Reader, dec *C.DstuFileDecryptor, leaveOpen bool) (*SecretStreamDecryptReader, error) {
+func startDecryptReader(inner io.Reader, dec *SecretStreamFileDecryptor, leaveOpen bool) (*SecretStreamDecryptReader, error) {
 	r := &SecretStreamDecryptReader{inner: inner, dec: dec}
 	for i := 0; i < 2; i++ {
 		if _, err := r.step(); err != nil {
-			C.dstu_secretstream_file_decryptor_free(r.dec)
-			return nil, err
+			closeErr := dec.Close()
+			return nil, errors.Join(err, closeErr)
 		}
 	}
 	if closer, ok := inner.(io.Closer); ok && !leaveOpen {
@@ -389,37 +343,28 @@ func (r *SecretStreamDecryptReader) Read(p []byte) (int, error) {
 // step feeds the codec one next_len read and returns how many plaintext bytes that released into
 // r.plaintext (at end of input, the Final chunk's).
 func (r *SecretStreamDecryptReader) step() (int, error) {
-	want := int(C.dstu_secretstream_file_decryptor_next_len(r.dec))
+	want := r.dec.NextLen()
 	data := make([]byte, want)
 	got, err := io.ReadFull(r.inner, data)
 	if err != nil && err != io.EOF && err != io.ErrUnexpectedEOF {
 		return 0, err
 	}
-	outPtr, outCap := cBytes(r.plaintext[:])
-	var n C.size_t
-	var status C.DstuStatus
 	if got < want {
-		r.done = true
-		status = C.dstu_secretstream_file_decryptor_finish(r.dec, outPtr, outCap, &n)
-	} else {
-		dataPtr, dataLen := cBytes(data)
-		status = C.dstu_secretstream_file_decryptor_feed(r.dec, dataPtr, dataLen, outPtr, outCap, &n)
-	}
-	if status != C.DSTU_OK {
-		if msg := C.dstu_secretstream_file_decryptor_last_error(r.dec); msg != nil {
-			return 0, &CryptoError{C.GoString(msg)}
+		n, err := r.dec.finishInto(r.plaintext[:])
+		if err != nil {
+			return 0, err
 		}
-		return 0, statusError(status)
+		r.done = true
+		return n, nil
 	}
-	return int(n), nil
+	return r.dec.feedInto(data, r.plaintext[:])
 }
 
 // Close releases the underlying native state and, unless leaveOpen was set, closes inner. Safe
 // to call more than once.
 func (r *SecretStreamDecryptReader) Close() error {
-	if r.dec != nil {
-		C.dstu_secretstream_file_decryptor_free(r.dec)
-		r.dec = nil
+	if err := r.dec.Close(); err != nil {
+		return err
 	}
 	if r.innerCloser != nil {
 		closer := r.innerCloser

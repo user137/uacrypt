@@ -8,7 +8,7 @@ for the full threat model and per-construction status. This binding wraps the fu
 
 ```sh
 pip install dstu-core
-python -c "import dstu_core; dstu_core.selftest()"
+python -c "import dstu_core; dstu_core.self_test()"
 ```
 
 Prebuilt wheels for Python 3.9 or newer on Windows x64, Linux x64 (glibc 2.17+) and macOS on
@@ -23,7 +23,7 @@ python -m venv .venv
 source .venv/bin/activate        # or .venv\Scripts\activate on Windows
 pip install maturin
 maturin develop --release
-python -c "import dstu_core; dstu_core.selftest()"
+python -c "import dstu_core; dstu_core.self_test()"
 ```
 
 `pyo3` needs a real Python interpreter to link against at build time. Plain `python`/`python3` may
@@ -37,7 +37,7 @@ $env:PYO3_PYTHON = "C:\path\to\python.exe"   # PowerShell
 ```
 
 `maturin develop` builds the Rust extension and installs it into the active virtualenv as an
-editable package. `dstu_core.selftest()` re-runs `dstu_core::selftest::run()` (`docs/TASKS.md`
+editable package. `dstu_core.self_test()` re-runs `dstu_core::selftest::run()` (`docs/TASKS.md`
 T-161) against the exact compiled build and raises `RuntimeError` if anything official-vector-level
 is wrong — the first thing to run after any build to confirm it actually works, not just compiled.
 
@@ -61,19 +61,19 @@ assert d.secretbox_open(key, sealed) == b"a message worth protecting"
 | Module | Functions/classes | Notes |
 |---|---|---|
 | `crypto_secretbox` | `secretbox_keygen`, `secretbox_seal`, `secretbox_open` | Single-message authenticated encryption. `examples/secretbox.py`. |
-| `crypto_box` | `box_keygen`, `box_public_key`, `box_seal`, `box_open`, `BoxEncryptor`, `BoxDecryptor` | Public-key encryption (hybrid via KDF over `hazmat::dstu9041`, `l(p)=256`, D-169). `box_seal`/`box_open` hold the whole message in memory; the file-like `BoxEncryptor`/`BoxDecryptor` write and read the same bytes (format v3) chunk by chunk, as `uacrypt box-seal`/`box-open` do. `examples/box.py`. |
-| `crypto_box384` | `box384_keygen`, `box384_public_key`, `box384_seal`, `box384_open`, `Box384Encryptor`, `Box384Decryptor` | `l(p)=384`/E384/1 sibling of `crypto_box` (T-297). `examples/box384.py`. |
-| `crypto_box512` | `box512_keygen`, `box512_public_key`, `box512_seal`, `box512_open`, `Box512Encryptor`, `Box512Decryptor` | `l(p)=512`/E512/1 sibling of `crypto_box` (T-193/T-204). `examples/box512.py`. |
-| `crypto_secretstream` | `secretstream_keygen`, `SecretStreamPushState`, `SecretStreamPullState`, `SecretStreamEncryptor`, `SecretStreamDecryptor` | Chunked streaming AEAD. The file-like `SecretStreamEncryptor`/`SecretStreamDecryptor` wire format matches `uacrypt encrypt`/`decrypt` exactly (D-118). `examples/secretstream_file.py`. |
+| `crypto_box` | `box_keygen`, `box_public_key`, `box_seal`, `box_open`, `SecretStreamEncryptor.for_box`, `SecretStreamDecryptor.for_box` | Public-key encryption (hybrid via KDF over `hazmat::dstu9041`, `l(p)=256`, D-169). `box_seal`/`box_open` hold the whole message in memory; the file-like `SecretStreamEncryptor.for_box`/`SecretStreamDecryptor.for_box` write and read the same bytes (format v3) chunk by chunk, as `uacrypt box-seal`/`box-open` do. `examples/box.py`. |
+| `crypto_box384` | `box384_keygen`, `box384_public_key`, `box384_seal`, `box384_open`, `SecretStreamEncryptor.for_box384`, `SecretStreamDecryptor.for_box384` | `l(p)=384`/E384/1 sibling of `crypto_box` (T-297). `examples/box384.py`. |
+| `crypto_box512` | `box512_keygen`, `box512_public_key`, `box512_seal`, `box512_open`, `SecretStreamEncryptor.for_box512`, `SecretStreamDecryptor.for_box512` | `l(p)=512`/E512/1 sibling of `crypto_box` (T-193/T-204). `examples/box512.py`. |
+| `crypto_secretstream` | `secretstream_keygen`, `SecretStreamPushState`, `SecretStreamPullState`, `SecretStreamEncryptor`, `SecretStreamDecryptor` | Chunked streaming AEAD. The file-like `SecretStreamEncryptor`/`SecretStreamDecryptor` wire format matches `uacrypt encrypt`/`decrypt` exactly (D-118). `examples/secretstream_file.py`. The codec under them, `SecretStreamFileEncryptor`/`SecretStreamFileDecryptor` (`prefix`, `seal_chunk`, `seal_final`; `next_len`, `feed`, `finish`), is public for your own I/O (T-335). |
 | `crypto_sign` | `sign_keygen`, `sign_verifying_key`, `sign_message`, `sign_verify` | DSTU 4145 `m=163` digital signatures (deprecated: about 80-bit security, use the `m=257` row below for new keys), deterministic nonce (no RNG dependency). `examples/sign.py`. |
 | `crypto_sign257` | `sign257_keygen`, `sign257_verifying_key`, `sign257_message`, `sign257_verify` | `m=257` sibling of `crypto_sign` (T-199/T-204) — the curve real Diia-issued qualified signatures use. `examples/sign257.py`. |
-| `crypto_pwhash` | `pwhash_hash_password`, `pwhash_verify_password`, `pwhash_derive_key`, `PWHASH_INTERACTIVE`/`PWHASH_MODERATE`/`PWHASH_SENSITIVE`, `PassphraseEncryptor`, `PassphraseDecryptor` | Argon2id (the one deliberately non-DSTU component, D-49/D-50). `pwhash_derive_key` equals libsodium's `crypto_pwhash`. `PassphraseEncryptor`/`PassphraseDecryptor` write and read the files `uacrypt encrypt --passphrase` makes (D-219/D-240); each runs Argon2id at 256 MiB once. `examples/password_hashing.py`. |
+| `crypto_pwhash` | `pwhash_hash_password`, `pwhash_verify_password`, `pwhash_derive_key`, `PWHASH_INTERACTIVE`/`PWHASH_MODERATE`/`PWHASH_SENSITIVE`, `SecretStreamEncryptor.for_passphrase`, `SecretStreamDecryptor.for_passphrase` | Argon2id (the one deliberately non-DSTU component, D-49/D-50). `pwhash_derive_key` equals libsodium's `crypto_pwhash`. `SecretStreamEncryptor.for_passphrase`/`SecretStreamDecryptor.for_passphrase` write and read the files `uacrypt encrypt --passphrase` makes (D-219/D-240); each runs Argon2id at 256 MiB once. `examples/password_hashing.py`. |
 | `crypto_auth` | `auth_keygen`, `auth`, `auth_verify` | Keyed message authentication (Kupyna-KMAC). `examples/misc.py`. |
 | `crypto_kdf` | `kdf_keygen`, `kdf_derive_subkey` | Deterministic subkey derivation. `examples/misc.py`. |
-| `crypto_generichash` | `kupyna256`, `kupyna512`, `Kupyna256Hasher`, `Kupyna512Hasher` | One-shot and streaming Kupyna hashing. `examples/misc.py`. |
+| `crypto_generichash` | `generichash_hash256`, `generichash_hash512`, `Kupyna256Hasher`, `Kupyna512Hasher` | One-shot and streaming Kupyna hashing. `examples/misc.py`. |
 | `crypto_stream` | `stream_keygen`, `stream_encrypt`, `stream_decrypt` | Strumok-256 keystream — **unauthenticated**, `stream_decrypt` never fails on tampered input. `examples/misc.py`. |
 | `randombytes` | `randombytes_buf` | CSPRNG-backed random bytes. `examples/misc.py`. |
-| — | `selftest`, `DstuError` | Runtime KAT self-check (T-161); the one exception type every crypto-operation failure raises. |
+| — | `self_test`, `DstuError` | Runtime KAT self-check (T-161); the one exception type every crypto-operation failure raises. |
 
 **Elliptic curves.** Every public-key encryption and signature entry above rests on the
 elliptic-curve discrete logarithm problem. The `m=163` signature entry gives only about 80-bit
@@ -85,11 +85,16 @@ of that problem would cost each entry, and what does not depend on it:
 ## Testing
 
 ```sh
-pip install pytest ruff
+pip install pytest ruff mypy
 pytest
 ruff check .
 ruff format --check .
+python -m mypy.stubtest dstu_core._dstu_core
+python -m mypy
 ```
+
+The package ships type hints (`py.typed`, `_dstu_core.pyi`); `mypy.stubtest` checks the stub's
+names and signatures against the compiled module; its types are kept by hand.
 
 `cargo build -p uacrypt --release` (from the repo root) first if you want
 `tests/test_secretstream.py`'s live `uacrypt` CLI interop test to actually run instead of skipping.

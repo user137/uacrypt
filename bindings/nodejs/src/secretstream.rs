@@ -11,17 +11,49 @@
 //! `FileEncryptor`/`FileDecryptor` through them and does only I/O; it no longer parses the
 //! file format itself.
 
+use crate::util::{argument, crypto, state, Error, Result};
 use crate::util::{to_array, IntoDstuError};
-use dstu_core::crypto_pwhash::passphrase_file::{self, Header, HEADER_BYTES};
+use dstu_core::crypto_pwhash::passphrase_file::{self, Header, PassphraseFileError, HEADER_BYTES};
 use dstu_core::crypto_secretstream::{
-    FileDecryptor, FileEncryptor, Key, PullState, PushState, Tag, CHUNK_BYTES, MAX_RECORD_BYTES,
+    FileDecryptor, FileEncryptor, FileError, Key, PullState, PushState, SecretstreamError, Tag,
+    CHUNK_BYTES, MAX_RECORD_BYTES,
 };
 use dstu_core::{crypto_box, crypto_box384, crypto_box512};
 use napi::bindgen_prelude::Buffer;
-use napi::{Error, Result};
 use napi_derive::napi;
 
 /// Generates a fresh 32-byte `crypto_secretstream` master key from the OS CSPRNG.
+/// The API spec's error categories (T-335, `docs/api-spec.md`): a wrong-length argument is an
+/// argument error, a call after the stream finished a state error, everything else a failed
+/// check on the data.
+/// An empty passphrase is a caller mistake, the spec's argument category (T-335); any other
+/// passphrase-file error is a failed check on the data.
+fn passphrase_err(e: PassphraseFileError) -> Error {
+    match e {
+        PassphraseFileError::EmptyPassphrase => argument(e.to_string()),
+        _ => crypto(e.to_string()),
+    }
+}
+
+fn session_err(e: SecretstreamError) -> Error {
+    match e {
+        SecretstreamError::InvalidLength => argument(e.to_string()),
+        SecretstreamError::StreamFinalized | SecretstreamError::CounterExhausted => {
+            state(e.to_string())
+        }
+        _ => crypto(e.to_string()),
+    }
+}
+
+/// [`session_err`] for the stream-file codec.
+fn file_err(e: FileError) -> Error {
+    match e {
+        FileError::InvalidLength => argument(e.to_string()),
+        FileError::Finished | FileError::CounterExhausted => state(e.to_string()),
+        _ => crypto(e.to_string()),
+    }
+}
+
 #[napi(js_name = "secretstreamKeygen")]
 pub fn secretstream_keygen() -> Result<Buffer> {
     Key::generate()
@@ -30,7 +62,7 @@ pub fn secretstream_keygen() -> Result<Buffer> {
 }
 
 fn tag_from_byte(byte: u8) -> Result<Tag> {
-    Tag::from_byte(byte).ok_or_else(|| Error::from_reason("unrecognized secretstream tag byte"))
+    Tag::from_byte(byte).ok_or_else(|| crate::util::argument("unrecognized secretstream tag byte"))
 }
 
 /// The result of [`SecretStreamPushState::push`] - `ciphertext` and `authTag` must both be
@@ -85,7 +117,10 @@ impl SecretStreamPushState {
     pub fn push(&mut self, tag: u8, plaintext: Buffer) -> Result<SecretStreamPushResult> {
         let tag = tag_from_byte(tag)?;
         let mut ciphertext = vec![0u8; plaintext.len()];
-        let auth_tag = self.inner.push(tag, &plaintext, &mut ciphertext).dstu()?;
+        let auth_tag = self
+            .inner
+            .push(tag, &plaintext, &mut ciphertext)
+            .map_err(session_err)?;
         Ok(SecretStreamPushResult {
             ciphertext: Buffer::from(ciphertext),
             auth_tag: Buffer::from(auth_tag.to_vec()),
@@ -131,7 +166,7 @@ impl SecretStreamPullState {
         let tag = self
             .inner
             .pull(tag_byte, &ciphertext, &auth_tag, &mut plaintext)
-            .dstu()?;
+            .map_err(session_err)?;
         Ok(SecretStreamPullResult {
             tag: tag.to_byte(),
             plaintext: Buffer::from(plaintext),
@@ -198,7 +233,7 @@ impl SecretStreamFileEncryptor {
     /// as `pwhashHashPassword` does.
     #[napi(factory, js_name = "passphraseSeal")]
     pub fn passphrase_seal(passphrase: Buffer) -> Result<Self> {
-        let (inner, prefix) = passphrase_file::seal_stream(&passphrase).dstu()?;
+        let (inner, prefix) = passphrase_file::seal_stream(&passphrase).map_err(passphrase_err)?;
         Ok(Self {
             inner,
             prefix: prefix.to_vec(),
@@ -219,7 +254,7 @@ impl SecretStreamFileEncryptor {
         let Ok(out) = <&mut [u8; MAX_RECORD_BYTES]>::try_from(record.as_mut_slice()) else {
             unreachable!("record is MAX_RECORD_BYTES long")
         };
-        self.inner.seal_chunk(&chunk, out).dstu()?;
+        self.inner.seal_chunk(&chunk, out).map_err(file_err)?;
         Ok(Buffer::from(record))
     }
 
@@ -227,7 +262,10 @@ impl SecretStreamFileEncryptor {
     #[napi(js_name = "sealFinal")]
     pub fn seal_final(&mut self, last: Buffer) -> Result<Buffer> {
         let mut record = vec![0u8; MAX_RECORD_BYTES];
-        let n = self.inner.seal_final(&last, &mut record).dstu()?;
+        let n = self
+            .inner
+            .seal_final(&last, &mut record)
+            .map_err(file_err)?;
         record.truncate(n);
         Ok(Buffer::from(record))
     }
@@ -287,7 +325,7 @@ impl SecretStreamFileDecryptor {
         let header = to_array::<HEADER_BYTES>(&header, "header")?;
         let inner = Header::parse(&header)
             .and_then(|h| h.open_stream(&passphrase))
-            .dstu()?;
+            .map_err(passphrase_err)?;
         Ok(Self { inner })
     }
 
@@ -302,7 +340,7 @@ impl SecretStreamFileDecryptor {
     #[napi]
     pub fn feed(&mut self, data: Buffer) -> Result<Buffer> {
         let mut plaintext = vec![0u8; CHUNK_BYTES];
-        let n = self.inner.feed(&data, &mut plaintext).dstu()?;
+        let n = self.inner.feed(&data, &mut plaintext).map_err(file_err)?;
         plaintext.truncate(n);
         Ok(Buffer::from(plaintext))
     }
@@ -311,7 +349,7 @@ impl SecretStreamFileDecryptor {
     #[napi]
     pub fn finish(&mut self) -> Result<Buffer> {
         let mut plaintext = vec![0u8; CHUNK_BYTES];
-        let n = self.inner.finish(&mut plaintext).dstu()?;
+        let n = self.inner.finish(&mut plaintext).map_err(file_err)?;
         plaintext.truncate(n);
         Ok(Buffer::from(plaintext))
     }

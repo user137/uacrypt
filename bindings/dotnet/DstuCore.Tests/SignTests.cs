@@ -7,7 +7,7 @@ using Xunit;
 namespace DstuCore.Tests;
 
 /// <summary><c>crypto_sign</c> (DSTU 4145) - the official Annex B.1 verify vector is already
-/// covered by <see cref="Selftest"/> (<see cref="SelftestTests"/>); this file covers what that
+/// covered by <see cref="SelfTest"/> (<see cref="SelfTestTests"/>); this file covers what that
 /// single vector doesn't reach: correctness (round trip, determinism of the nonce derivation),
 /// rejection (wrong message/wrong key), misuse (invalid signing key - zero/out-of-range,
 /// wrong-length key/signature).</summary>

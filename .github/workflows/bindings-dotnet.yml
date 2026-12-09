@@ -41,6 +41,9 @@ jobs:
         working-directory: bindings/dotnet
       - run: dotnet format DstuCore.Tests/DstuCore.Tests.csproj --verify-no-changes
         working-directory: bindings/dotnet
+      # T-336: Directory.Build.props makes analyzer warnings errors; the examples build here too.
+      - run: dotnet build examples
+        working-directory: bindings/dotnet
       # MemoryLeakTests' Linux-only VmRSS-delta assertion (T-213) measures process-wide memory
       # growth around its own loop, with no way to distinguish that from unrelated activity
       # elsewhere in the same process. Running it as the sole test in its own `dotnet test`

@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 /**
  * {@code crypto_generichash} (Kupyna-256/512) - three categories per D-64/D-65: correctness
  * against a real official Kupyna-256 vector (the same JSON the Rust crate's own tests and
- * {@link Selftest} use), misuse ({@code finalize()} called twice - there is no rejection category,
+ * {@link SelfTest} use), misuse ({@code finalize()} called twice - there is no rejection category,
  * a hash has no key/tag to tamper with).
  */
 class GenericHashTest {

@@ -47,7 +47,7 @@ pub fn value_error() -> &'static ClassEntry {
 /// constructor (deliberately - it only ever needs to be constructed on the Rust side via
 /// `PhpException::from_class`), so `new DstuCoreException(...)` fails from pure PHP with "You
 /// cannot instantiate this class from PHP." (confirmed by a real error, not assumed). This
-/// function is the escape hatch the pure-PHP `DstuCoreSecretStreamWriter`/`Reader` wrapper
+/// function is the escape hatch the pure-PHP `DstuCoreSecretStreamEncryptor`/`Decryptor` wrapper
 /// (`lib/DstuCoreSecretStream.php`, step 3) calls instead of `throw new DstuCoreException(...)`
 /// for its own protocol-level failures (truncation, oversized chunk length, trailing data) -
 /// always throws, so a plain call like `dstu_core_throw_error("...")` behaves exactly like a

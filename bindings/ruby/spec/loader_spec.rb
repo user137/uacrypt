@@ -16,7 +16,7 @@ RSpec.describe "DstuCore extension loader" do
   # Stubs for the files lib/dstu_core.rb requires besides the extension itself.
   def write_ruby_stubs(lib)
     File.write(File.join(lib, "dstu_core", "version.rb"), "module DstuCore; VERSION = 'x'; end\n")
-    %w[secretstream.rb legacy_sign.rb].each { |name| File.write(File.join(lib, "dstu_core", name), "") }
+    %w[secretstream.rb legacy_sign.rb renamed.rb].each { |name| File.write(File.join(lib, "dstu_core", name), "") }
   end
 
   def load_with(loader, ext_dir, ext_body)

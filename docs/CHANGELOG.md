@@ -12,6 +12,17 @@ All notable changes to this project are documented in this file. Format follows
   (128), `crypto_box384` (192) and `crypto_box512` (256), `DSTU_*_CLASSICAL_SECURITY_BITS` in the C
   ABI, and the same constants in all eight bindings, so an application can refuse anything below
   its own minimum.
+- **One API across the eight bindings** (T-335, `docs/api-spec.md`, D-276): a shared spec
+  (`crates/dstu-core/tests/vectors/api/`) lists every operation and size constant with its name in
+  each binding, plus 111 behavior cases every binding's tests run. To meet it, the bindings that
+  lacked them gained `sign_digest`/`verify_digest` for both curves, the public chunk session
+  (`SecretStreamPushState`/`SecretStreamPullState`) and the public stream-file codec
+  (`SecretStreamFileEncryptor`/`SecretStreamFileDecryptor`), and every size constant under one
+  name. Node.js errors now carry a `code`: `ERR_DSTU_ARGUMENT`, `ERR_DSTU_CRYPTO` or
+  `ERR_DSTU_STATE`.
+- **The Python package ships type hints** (T-336): `py.typed` and a stub for the compiled module,
+  whose names and signatures `mypy.stubtest` checks against it, so `mypy`/`pyright` see real
+  signatures instead of `Any`.
 
 ### Deprecated
 
@@ -19,6 +30,13 @@ All notable changes to this project are documented in this file. Format follows
   Rust `#[deprecated]`, Python `DeprecationWarning`, Node.js `@deprecated` typings, Ruby
   `:deprecated` warnings, PHP `E_DEPRECATED`, Java `@Deprecated`, .NET `[Obsolete]`, Go
   `Deprecated:`, C++ `[[deprecated]]`. It keeps working; use `crypto_sign257` for new keys.
+- **Binding names the API spec replaced** (T-335), removed in the next release: the one-shot
+  hash `kupyna256`/`kupyna512` (now `generichash_hash256`/`512` in each language's casing), the
+  per-source stream classes (`BoxEncryptor`, Ruby's `BoxWriter`, PHP's
+  `DstuCoreSecretStreamWriter`, ...; now `SecretStreamEncryptor.for_box` and siblings), Python's
+  `selftest`, Go's `Selftest`, C++'s `Selftest`, `Public` and `Verifying`, and a few old constant
+  names (`PWHASH_SALTBYTES`, ...). The full list is `deprecated_aliases` in
+  `crates/dstu-core/tests/vectors/api/operations.json`.
 
 ### Fixed
 
@@ -27,6 +45,15 @@ All notable changes to this project are documented in this file. Format follows
 
 ### Changed
 
+- **Bindings: a few errors changed class** (T-335, D-276). A secretstream state used after its
+  `Final` chunk is now an `ArgumentError` in Go and C++ (was `CryptoError`); PHP's hasher used
+  after `finalize` throws `ValueError` (was `DstuCoreException`). Java and .NET renamed `Selftest`
+  to `SelfTest` with no old name kept: names differing only by case cannot coexist there.
+  The chunk session and the stream-file codec now report a wrong-length argument (an auth tag
+  that is not 16 bytes, a `feed` of other than `next_len` bytes) as the argument error and a call
+  after the `Final` chunk as the state error in every binding; before, the five Rust-linked
+  bindings raised their crypto error for both. An empty passphrase is the argument error in every
+  binding too (it was the crypto error in Python, Node.js, Ruby, PHP and Java).
 - Docs: a step-by-step guide for non-programmers, in English and Ukrainian
   (`docs/getting-started.md`, `docs/getting-started-uk.md`), linked first from the README.
   `docs/CLI.md` gains an "Installing" section, puts the everyday commands first and moves version

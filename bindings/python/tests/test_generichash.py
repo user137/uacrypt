@@ -1,6 +1,6 @@
 """`crypto_generichash` (Kupyna-256/512) - three categories per D-64/D-65: correctness against a
 real official Kupyna-256 vector (loaded directly from the same JSON the Rust crate's own tests and
-`selftest()` use - `crates/dstu-core/tests/vectors/kupyna/kupyna-256.json`, not just round-trip
+`self_test()` use - `crates/dstu-core/tests/vectors/kupyna/kupyna-256.json`, not just round-trip
 self-consistency) plus one-shot/streaming agreement, misuse (calling `finalize()` twice - there is
 no rejection category, a hash has no key/tag to tamper with).
 """
@@ -29,11 +29,11 @@ def test_kupyna256_matches_official_vector() -> None:
     case = vectors["cases"][0]
     message = bytes.fromhex(case["message_hex"])
     expected = bytes.fromhex(case["hash_hex"])
-    assert d.kupyna256(message) == expected
+    assert d.generichash_hash256(message) == expected
 
 
 def test_streaming_hasher_matches_one_shot() -> None:
-    whole = d.kupyna256(b"hello world")
+    whole = d.generichash_hash256(b"hello world")
     hasher = d.Kupyna256Hasher()
     hasher.update(b"hello ")
     hasher.update(b"world")
@@ -41,7 +41,7 @@ def test_streaming_hasher_matches_one_shot() -> None:
 
 
 def test_kupyna512_streaming_hasher_matches_one_shot() -> None:
-    whole = d.kupyna512(b"hello world")
+    whole = d.generichash_hash512(b"hello world")
     hasher = d.Kupyna512Hasher()
     hasher.update(b"hello ")
     hasher.update(b"world")

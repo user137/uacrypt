@@ -17,7 +17,7 @@ public class PassphraseFileTests
 {
     private static readonly string Vectors = Path.Combine(RepoRoot.Path, "crates", "dstu-core", "tests", "vectors", "pwhash", "passphrase_file.json");
 
-    private static IEnumerable<JsonElement> Cases(bool argon2) =>
+    private static List<JsonElement> Cases(bool argon2) =>
         JsonDocument.Parse(File.ReadAllText(Vectors)).RootElement.GetProperty("cases").EnumerateArray()
             .Where(c => c.GetProperty("argon2").GetBoolean() == argon2).ToList();
 

@@ -18,15 +18,16 @@ from __future__ import annotations
 
 import queue
 import threading
+from collections.abc import Callable
 
 import dstu_core as d
 import pytest
 
 
-def _run_concurrently(thread_count: int, target) -> None:
+def _run_concurrently(thread_count: int, target: Callable[[int], None]) -> None:
     """Runs `target(thread_index)` on `thread_count` real Python threads, re-raising the first
     exception/assertion failure any of them hit."""
-    errors: queue.Queue = queue.Queue()
+    errors: queue.Queue[BaseException] = queue.Queue()
 
     def wrapper(index: int) -> None:
         try:

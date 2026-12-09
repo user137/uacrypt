@@ -16,6 +16,7 @@
 - [Release readiness gap analysis](release-readiness.md)
 - [User-journey gap analysis](user-journey-gaps.md)
 - [Language bindings strategy](bindings-strategy.md)
+- [One API across the bindings](api-spec.md)
 - [Ecosystem integration research (OpenSSL, PKCS#11, CMS, browser)](ecosystem-integration.md)
 
 # Engineering

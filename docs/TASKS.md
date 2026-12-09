@@ -11012,3 +11012,60 @@ bounds"; picked items 1-2 now, item 3 as a draft (D-274). Facts and module map:
     runtime `E_DEPRECATED`, Java `@Deprecated`, .NET `[Obsolete]`, Go `Deprecated:`, C++
     `[[deprecated]]` on the three factories), and every binding tests that an `m=257`/box user sees
     no warning. Part (b) stays open.
+
+## One API across the bindings (2026-12-09, owner-requested: "one API with the same behavior")
+
+- [ ] **T-335** (L, D-276, `docs/api-spec.md`) **Shared API spec and behavior cases for all eight
+  bindings.** Owner chose option 1 (spec + shared tests, each language keeps its idiom), renames
+  with deprecated aliases for one release, gap fill in this task, verify semantics unchanged,
+  stream factories canonical, size constants aligned everywhere.
+  - [x] Spec: `crates/dstu-core/tests/vectors/api/operations.json` (80 operations, 51 constants,
+    aliases) and `behavior.json` (101 cases, `layer` core/binding); `tests/api_behavior.rs` runs
+    the core cases; missing size constants added to the core, capi asserts each `DSTU_*` macro
+    equals its core constant.
+  - [x] Python, Node.js, Ruby, PHP, Java, .NET, Go, C++: existence, constants, aliases and
+    behavior tests; renames with aliases; gaps filled (`sign_digest`/`verify_digest`, the public
+    push/pull session and stream-file codec); Node.js error codes; READMEs. C++'s new spec test is
+    in `cargo xtask cpp-tidy`/`cpp-cppcheck`'s source list.
+  - [x] Docs: `docs/api-spec.md`, D-276, CHANGELOG, `docs/bindings-strategy.md` step 6.
+  - [x] Stream session and codec cases (8, added after the advisor review): they found every
+    binding reporting some of those calls in the wrong category, fixed in each (D-276).
+  - [x] The owner's check (2026-12-09): each binding's self-test one-liner and every README
+    example, run as documented from the source tree, pass in all eight bindings (80 commands).
+  - [ ] Remove the deprecated aliases in the release after the one that ships them.
+  - [x] Fresh review (2026-12-09, owner delegated, D-277). Fixed from it: three runner gaps
+    (Java counted reflection's own
+    `IllegalArgumentException`, Ruby a wrong-arity `ArgumentError`, .NET a caught panic's
+    `InvalidOperationException` as the binding's error); two `docs/api-spec.md` errors.
+  - [ ] Same input, different category across bindings, where two checks fail at once: .NET, Go
+    and C++ check lengths and an empty passphrase before the core, the five Rust-linked bindings
+    follow the core's order (`passphrase_open` with a malformed header and an empty passphrase;
+    an 8191-byte `seal_chunk` or a 15-byte-tag `pull` after `Final`). Both answers are errors; pick
+    one order and add spec cases. Also: .NET/Go/C++ word `DSTU_ERR_FINALIZED` as "already
+    consumed a Final chunk", misleading after a stream-file decryptor's authentication failure.
+  - [x] An empty passphrase (`passphrase_seal`/`passphrase_open`, the `for_passphrase` streams) is
+    the argument category in .NET, Go and C++ (checked before the core) but the crypto error in
+    Python, Node.js, Ruby, PHP and Java (the core's `PassphraseFileError::EmptyPassphrase`
+    passed through), while `docs/api-spec.md` names it an argument error. Found by the sibling
+    sweep for the codec fix. Fixed 2026-12-09 (owner delegated, D-277): the argument category
+    in all eight, two `layer: "binding"` spec cases.
+- [ ] **T-336** (M, owner decision) **Even out the bindings' static analysis.** Each binding has
+  a linter, but the depth differs (inventory 2026-12-09, asked by the owner during T-335): no type
+  checker for Python (mypy/pyright) or for Node.js's `index.d.ts` (`tsc`); no `javac -Xlint` or
+  checkstyle for Java; .NET fails the build only on nullable warnings, other analyzer findings
+  (CA1708 during T-335) only warn; no `staticcheck` for Go; C++ compiler warnings are not errors
+  (five `-Warray-bounds` false positives in `tests/test_dstu.cpp` pass silently); no formatter
+  check for PHP. Turning any on may fail on existing code first; order and scope are the owner's.
+  Owner (2026-12-09): "do it now", choices delegated (D-277). Per language: run in report mode,
+  fix what it finds, then gate it in the tool's config, `cargo xtask <binding>` and
+  `bindings-<lang>.yml`, and name the command in the binding's README.
+  - [x] Python: a `.pyi` stub for `_dstu_core` + `py.typed`, `mypy --strict`, and
+    `mypy.stubtest` against the built module (names and signatures; types kept by hand).
+  - [x] Node.js: a consumer-style `.ts` file over the public API, `tsc --noEmit --strict`
+    (pinned `typescript` devDependency; reverses D-275's "no TypeScript compiler").
+  - [x] Java: `-Xlint:all -Werror`; the deliberate `m=163` uses suppressed at the call site.
+  - [x] .NET: analyzer warnings are errors at a pinned analysis level, library, tests, examples.
+  - [x] Go: `staticcheck` (pinned, run through `go run`, `go.mod` untouched).
+  - [x] C++: `-Werror`/`/WX` behind a CMake option that only xtask and CI turn on; the five
+    `-Warray-bounds` false positives fixed in place.
+  - [x] PHP: `php-cs-fixer` (pinned phar, no Composer, D-144), check mode in CI.

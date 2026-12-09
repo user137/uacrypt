@@ -734,15 +734,14 @@ fn python() -> bool {
             } else {
                 ".venv/bin/python"
             });
-    let pytest_ok = || {
+    // mypy and stubtest import the built `dstu_core` too, so they run from the same interpreter.
+    let module_ok = |args: &[&str]| {
         if venv_python.is_file() {
-            run(
-                &venv_python.to_string_lossy(),
-                &["-m", "pytest", "-ra"],
-                Some(dir),
-            )
+            let mut full = vec!["-m"];
+            full.extend_from_slice(args);
+            run(&venv_python.to_string_lossy(), &full, Some(dir))
         } else {
-            run("pytest", &["-ra"], Some(dir))
+            run("python", &[&["-m"], args].concat(), Some(dir))
         }
     };
     run("cargo", &["build", "-p", "uacrypt", "--release"], None)
@@ -753,9 +752,13 @@ fn python() -> bool {
             Some(dir),
         )
         && run("maturin", &["develop", "--release"], Some(dir))
-        && pytest_ok()
+        && module_ok(&["pytest", "-ra"])
         && run("ruff", &["check", "."], Some(dir))
         && run("ruff", &["format", "--check", "."], Some(dir))
+        // T-336: the hand-checked `.pyi` must match the compiled module, and the package and
+        // tests must type-check against it (`[tool.mypy]` in pyproject.toml sets strict mode).
+        && module_ok(&["mypy.stubtest", "dstu_core._dstu_core"])
+        && module_ok(&["mypy"])
 }
 
 /// Best-effort like python() above - bindings/nodejs's own separate Cargo workspace (D-119) isn't
@@ -845,7 +848,21 @@ fn php() -> bool {
         ));
     }
 
-    let build_ok = run("cargo", &["build", "-p", "uacrypt", "--release"], None)
+    // T-336: the formatter check, phar-based like the two above, pinned to the version CI uses.
+    let fixer = dir.join("php-cs-fixer.phar");
+    if !fixer.is_file() {
+        return skip(&format!(
+            "xtask: '{}' not found - install with: curl -sL https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/releases/download/v3.95.31/php-cs-fixer.phar -o {}",
+            fixer.display(),
+            fixer.display()
+        ));
+    }
+
+    let build_ok = run(
+        "php",
+        &["php-cs-fixer.phar", "check", "--show-progress=none"],
+        Some(dir),
+    ) && run("cargo", &["build", "-p", "uacrypt", "--release"], None)
         && run("cargo", &["fmt", "--all", "--", "--check"], Some(dir))
         && run(
             "cargo",
@@ -1218,6 +1235,8 @@ fn dotnet() -> bool {
         ],
         Some(dir),
     ) && run("dotnet", &["test"], Some(&dir.join("DstuCore.Tests")))
+        // T-336: the examples build under the same warnings-as-errors analyzers.
+        && run("dotnet", &["build", "examples"], Some(dir))
 }
 
 /// Best-effort like python()/nodejs()/ruby()/php() above - bindings/java/native's own separate
@@ -1282,6 +1301,17 @@ fn go() -> bool {
     print_go_link_libs(dir);
     go_fmt_check(dir)
         && run("go", &["vet", "./..."], Some(dir))
+        // T-336: pinned staticcheck through `go run`, so go.mod/go.sum stay untouched.
+        // v0.8.2 is the 2026.2.2 release.
+        && run(
+            "go",
+            &[
+                "run",
+                "honnef.co/go/tools/cmd/staticcheck@v0.8.2",
+                "./...",
+            ],
+            Some(dir),
+        )
         && run("go", &["test", "./..."], Some(dir))
 }
 
@@ -1408,7 +1438,14 @@ fn cpp() -> bool {
     }
 
     let dir = Path::new("bindings/cpp");
-    let mut configure_args = vec!["-S", ".", "-B", "build", "-DCMAKE_BUILD_TYPE=Release"];
+    let mut configure_args = vec![
+        "-S",
+        ".",
+        "-B",
+        "build",
+        "-DCMAKE_BUILD_TYPE=Release",
+        "-DDSTU_CORE_CPP_WARNINGS_AS_ERRORS=ON",
+    ];
     // MinGW Makefiles on this project's Windows-GNU dev machines specifically - CMake's own
     // default generator probe picks a Visual Studio generator on a real MSVC-hosted CI runner,
     // which is what's wanted there, so this branch only fires where it's actually needed.
@@ -1476,7 +1513,10 @@ fn cpp_configure_compile_commands(dir: &Path) -> bool {
 /// (INTERFACE library, no .cpp of its own), so its headers are only reachable through the .cpp
 /// files that #include them. Shared by `cpp_clang_tidy()`/`cpp_cppcheck()`.
 fn cpp_sources(dir: &Path) -> Option<Vec<String>> {
-    let mut sources: Vec<String> = vec!["tests/test_dstu.cpp".to_string()];
+    let mut sources: Vec<String> = vec![
+        "tests/test_dstu.cpp".to_string(),
+        "tests/test_api_spec.cpp".to_string(),
+    ];
     match std::fs::read_dir(dir.join("examples")) {
         Ok(entries) => {
             let mut examples: Vec<String> = entries

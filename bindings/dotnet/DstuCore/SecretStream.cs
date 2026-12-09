@@ -1,4 +1,3 @@
-using System.Runtime.InteropServices;
 using DstuCore.Native;
 
 namespace DstuCore;
@@ -64,26 +63,27 @@ public sealed class SecretStreamEncryptStream : Stream
     private const int ChunkBytes = DstuConstants.SecretstreamChunkBytes;
     private readonly Stream _inner;
     private readonly bool _leaveOpen;
-    private readonly FileEncryptorHandle _enc;
+    private readonly SecretStreamFileEncryptor _enc;
     private readonly byte[] _buffer = new byte[ChunkBytes];
     private readonly byte[] _record = new byte[DstuConstants.SecretstreamMaxRecordBytes];
     private int _bufferLen;
     private bool _completed;
 
     public SecretStreamEncryptStream(Stream inner, SecretstreamKey key, bool leaveOpen = false)
-        : this(inner, StartWithKey(key), leaveOpen)
+        : this(inner, new SecretStreamFileEncryptor(key), leaveOpen)
     {
     }
 
-    private SecretStreamEncryptStream(Stream inner, (FileEncryptorHandle Enc, byte[] Prefix) started, bool leaveOpen)
+    private SecretStreamEncryptStream(Stream inner, SecretStreamFileEncryptor enc, bool leaveOpen)
     {
         ArgumentNullException.ThrowIfNull(inner);
         _inner = inner;
         _leaveOpen = leaveOpen;
-        _enc = started.Enc;
+        _enc = enc;
         try
         {
-            _inner.Write(started.Prefix, 0, started.Prefix.Length);
+            var prefix = enc.Prefix;
+            _inner.Write(prefix, 0, prefix.Length);
         }
         catch
         {
@@ -98,30 +98,21 @@ public sealed class SecretStreamEncryptStream : Stream
     public static SecretStreamEncryptStream ForBox(Stream inner, BoxPublicKey recipient, bool leaveOpen = false)
     {
         ArgumentNullException.ThrowIfNull(inner);
-        ArgumentNullException.ThrowIfNull(recipient);
-        var prefix = new byte[DstuConstants.BoxSealStreamPrefixBytes];
-        NativeStatus.ThrowIfError(NativeMethods.dstu_box_seal_stream(recipient.Handle, prefix, out var enc));
-        return new SecretStreamEncryptStream(inner, (enc, prefix), leaveOpen);
+        return new SecretStreamEncryptStream(inner, SecretStreamFileEncryptor.BoxSeal(recipient), leaveOpen);
     }
 
     /// <summary><c>crypto_box384</c> counterpart of <see cref="ForBox"/>.</summary>
     public static SecretStreamEncryptStream ForBox384(Stream inner, Box384PublicKey recipient, bool leaveOpen = false)
     {
         ArgumentNullException.ThrowIfNull(inner);
-        ArgumentNullException.ThrowIfNull(recipient);
-        var prefix = new byte[DstuConstants.Box384SealStreamPrefixBytes];
-        NativeStatus.ThrowIfError(NativeMethods.dstu_box384_seal_stream(recipient.Handle, prefix, out var enc));
-        return new SecretStreamEncryptStream(inner, (enc, prefix), leaveOpen);
+        return new SecretStreamEncryptStream(inner, SecretStreamFileEncryptor.Box384Seal(recipient), leaveOpen);
     }
 
     /// <summary><c>crypto_box512</c> counterpart of <see cref="ForBox"/>.</summary>
     public static SecretStreamEncryptStream ForBox512(Stream inner, Box512PublicKey recipient, bool leaveOpen = false)
     {
         ArgumentNullException.ThrowIfNull(inner);
-        ArgumentNullException.ThrowIfNull(recipient);
-        var prefix = new byte[DstuConstants.Box512SealStreamPrefixBytes];
-        NativeStatus.ThrowIfError(NativeMethods.dstu_box512_seal_stream(recipient.Handle, prefix, out var enc));
-        return new SecretStreamEncryptStream(inner, (enc, prefix), leaveOpen);
+        return new SecretStreamEncryptStream(inner, SecretStreamFileEncryptor.Box512Seal(recipient), leaveOpen);
     }
 
     /// <summary>A passphrase file (D-219/D-240) - the bytes <c>uacrypt encrypt --passphrase</c>
@@ -130,28 +121,7 @@ public sealed class SecretStreamEncryptStream : Stream
     public static SecretStreamEncryptStream ForPassphrase(Stream inner, byte[] passphrase, bool leaveOpen = false)
     {
         ArgumentNullException.ThrowIfNull(inner);
-        CheckPassphrase(passphrase);
-        var prefix = new byte[DstuConstants.PassphraseFileSealStreamPrefixBytes];
-        NativeStatus.ThrowIfError(NativeMethods.dstu_passphrase_file_seal_stream(
-            passphrase, (nuint)passphrase.Length, prefix, out var enc));
-        return new SecretStreamEncryptStream(inner, (enc, prefix), leaveOpen);
-    }
-
-    internal static void CheckPassphrase(byte[] passphrase)
-    {
-        ArgumentNullException.ThrowIfNull(passphrase);
-        if (passphrase.Length == 0)
-        {
-            throw new ArgumentException("the passphrase is empty", nameof(passphrase));
-        }
-    }
-
-    private static (FileEncryptorHandle, byte[]) StartWithKey(SecretstreamKey key)
-    {
-        ArgumentNullException.ThrowIfNull(key);
-        var prefix = new byte[DstuConstants.SecretstreamFilePrefixBytes];
-        NativeStatus.ThrowIfError(NativeMethods.dstu_secretstream_file_encryptor_new(key.Handle, prefix, out var enc));
-        return (enc, prefix);
+        return new SecretStreamEncryptStream(inner, SecretStreamFileEncryptor.PassphraseSeal(passphrase), leaveOpen);
     }
 
     public override bool CanRead => false;
@@ -223,9 +193,8 @@ public sealed class SecretStreamEncryptStream : Stream
             return;
         }
 
-        NativeStatus.ThrowIfError(NativeMethods.dstu_secretstream_file_encryptor_seal_final(
-            _enc, _buffer.AsSpan(0, _bufferLen), (nuint)_bufferLen, _record, (nuint)_record.Length, out var recordLen));
-        _inner.Write(_record, 0, (int)recordLen);
+        var recordLen = _enc.SealFinalInto(_buffer.AsSpan(0, _bufferLen), _record);
+        _inner.Write(_record, 0, recordLen);
         _bufferLen = 0;
         _completed = true;
         _inner.Flush();
@@ -233,8 +202,7 @@ public sealed class SecretStreamEncryptStream : Stream
 
     private void SealChunk(ReadOnlySpan<byte> chunk)
     {
-        NativeStatus.ThrowIfError(NativeMethods.dstu_secretstream_file_encryptor_seal_chunk(
-            _enc, chunk, (nuint)chunk.Length, _record, (nuint)_record.Length));
+        _enc.SealChunkInto(chunk, _record);
         _inner.Write(_record, 0, _record.Length);
     }
 
@@ -265,14 +233,14 @@ public sealed class SecretStreamDecryptStream : Stream
 {
     private readonly Stream _inner;
     private readonly bool _leaveOpen;
-    private readonly FileDecryptorHandle _dec;
+    private readonly SecretStreamFileDecryptor _dec;
     private readonly byte[] _plaintext = new byte[DstuConstants.SecretstreamChunkBytes];
     private int _pendingPos;
     private int _pendingLen;
     private bool _done;
 
     public SecretStreamDecryptStream(Stream inner, SecretstreamKey key, bool leaveOpen = false)
-        : this(inner, NewWithKey(key), leaveOpen)
+        : this(inner, new SecretStreamFileDecryptor(key), leaveOpen)
     {
     }
 
@@ -283,8 +251,7 @@ public sealed class SecretStreamDecryptStream : Stream
         ArgumentNullException.ThrowIfNull(inner);
         ArgumentNullException.ThrowIfNull(secret);
         var prefix = ReadPrefix(inner, DstuConstants.BoxOpenStreamPrefixBytes, "sealed message");
-        NativeStatus.ThrowIfError(NativeMethods.dstu_box_open_stream(secret.Handle, prefix, out var dec));
-        return new SecretStreamDecryptStream(inner, dec, leaveOpen);
+        return new SecretStreamDecryptStream(inner, SecretStreamFileDecryptor.BoxOpen(secret, prefix), leaveOpen);
     }
 
     /// <summary><c>crypto_box384</c> counterpart of <see cref="ForBox"/>.</summary>
@@ -293,8 +260,7 @@ public sealed class SecretStreamDecryptStream : Stream
         ArgumentNullException.ThrowIfNull(inner);
         ArgumentNullException.ThrowIfNull(secret);
         var prefix = ReadPrefix(inner, DstuConstants.Box384OpenStreamPrefixBytes, "sealed message");
-        NativeStatus.ThrowIfError(NativeMethods.dstu_box384_open_stream(secret.Handle, prefix, out var dec));
-        return new SecretStreamDecryptStream(inner, dec, leaveOpen);
+        return new SecretStreamDecryptStream(inner, SecretStreamFileDecryptor.Box384Open(secret, prefix), leaveOpen);
     }
 
     /// <summary><c>crypto_box512</c> counterpart of <see cref="ForBox"/>.</summary>
@@ -303,8 +269,7 @@ public sealed class SecretStreamDecryptStream : Stream
         ArgumentNullException.ThrowIfNull(inner);
         ArgumentNullException.ThrowIfNull(secret);
         var prefix = ReadPrefix(inner, DstuConstants.Box512OpenStreamPrefixBytes, "sealed message");
-        NativeStatus.ThrowIfError(NativeMethods.dstu_box512_open_stream(secret.Handle, prefix, out var dec));
-        return new SecretStreamDecryptStream(inner, dec, leaveOpen);
+        return new SecretStreamDecryptStream(inner, SecretStreamFileDecryptor.Box512Open(secret, prefix), leaveOpen);
     }
 
     /// <summary>Reads a passphrase file. The header is checked before Argon2 runs (on the calling
@@ -312,11 +277,9 @@ public sealed class SecretStreamDecryptStream : Stream
     public static SecretStreamDecryptStream ForPassphrase(Stream inner, byte[] passphrase, bool leaveOpen = false)
     {
         ArgumentNullException.ThrowIfNull(inner);
-        SecretStreamEncryptStream.CheckPassphrase(passphrase);
+        SecretStreamFileEncryptor.CheckPassphrase(passphrase);
         var header = ReadPrefix(inner, DstuConstants.PassphraseFileHeaderBytes, "passphrase file header");
-        NativeStatus.ThrowIfError(NativeMethods.dstu_passphrase_file_open_stream(
-            header, passphrase, (nuint)passphrase.Length, out var dec));
-        return new SecretStreamDecryptStream(inner, dec, leaveOpen);
+        return new SecretStreamDecryptStream(inner, SecretStreamFileDecryptor.PassphraseOpen(header, passphrase), leaveOpen);
     }
 
     /// <summary>The bytes in front of the stream file; a shorter input cannot be opened.</summary>
@@ -338,13 +301,7 @@ public sealed class SecretStreamDecryptStream : Stream
         return prefix;
     }
 
-    private static FileDecryptorHandle NewWithKey(SecretstreamKey key)
-    {
-        ArgumentNullException.ThrowIfNull(key);
-        return NativeMethods.dstu_secretstream_file_decryptor_new(key.Handle);
-    }
-
-    private SecretStreamDecryptStream(Stream inner, FileDecryptorHandle dec, bool leaveOpen)
+    private SecretStreamDecryptStream(Stream inner, SecretStreamFileDecryptor dec, bool leaveOpen)
     {
         ArgumentNullException.ThrowIfNull(inner);
         _inner = inner;
@@ -405,7 +362,7 @@ public sealed class SecretStreamDecryptStream : Stream
     /// released into <c>_plaintext</c> (at end of input, the <c>Final</c> chunk's).</summary>
     private int Step()
     {
-        var want = (int)NativeMethods.dstu_secretstream_file_decryptor_next_len(_dec);
+        var want = _dec.NextLen;
         var data = new byte[want];
         var got = 0;
         while (got < want)
@@ -419,32 +376,14 @@ public sealed class SecretStreamDecryptStream : Stream
             got += r;
         }
 
-        nuint len;
-        DstuStatus status;
         if (got < want)
         {
+            var last = _dec.FinishInto(_plaintext);
             _done = true;
-            status = NativeMethods.dstu_secretstream_file_decryptor_finish(
-                _dec, _plaintext, (nuint)_plaintext.Length, out len);
-        }
-        else
-        {
-            status = NativeMethods.dstu_secretstream_file_decryptor_feed(
-                _dec, data, (nuint)want, _plaintext, (nuint)_plaintext.Length, out len);
+            return last;
         }
 
-        if (status != DstuStatus.Ok)
-        {
-            var message = NativeMethods.dstu_secretstream_file_decryptor_last_error(_dec);
-            if (message != IntPtr.Zero)
-            {
-                throw new DstuException(Marshal.PtrToStringUTF8(message)!);
-            }
-
-            NativeStatus.ThrowIfError(status);
-        }
-
-        return (int)len;
+        return _dec.FeedInto(data, _plaintext);
     }
 
     protected override void Dispose(bool disposing)

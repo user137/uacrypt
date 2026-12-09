@@ -24,12 +24,12 @@ final class GenerichashTest extends TestCase
         $case = $vectors['cases'][0];
         $message = hex2bin($case['message_hex']);
         $expected = hex2bin($case['hash_hex']);
-        $this->assertSame($expected, dstu_core_generichash_kupyna256($message));
+        $this->assertSame($expected, dstu_core_generichash_hash256($message));
     }
 
     public function testMatchesOneShotWithAStreamingKupyna256Hasher(): void
     {
-        $whole = dstu_core_generichash_kupyna256('hello world');
+        $whole = dstu_core_generichash_hash256('hello world');
         $hasher = new DstuCoreKupyna256Hasher();
         $hasher->update('hello ');
         $hasher->update('world');
@@ -38,7 +38,7 @@ final class GenerichashTest extends TestCase
 
     public function testMatchesOneShotWithAStreamingKupyna512Hasher(): void
     {
-        $whole = dstu_core_generichash_kupyna512('hello world');
+        $whole = dstu_core_generichash_hash512('hello world');
         $hasher = new DstuCoreKupyna512Hasher();
         $hasher->update('hello ');
         $hasher->update('world');
@@ -50,7 +50,7 @@ final class GenerichashTest extends TestCase
         $hasher = new DstuCoreKupyna256Hasher();
         $hasher->update('data');
         $hasher->finalize();
-        $this->expectException(DstuCoreException::class);
+        $this->expectException(ValueError::class);
         $hasher->finalize();
     }
 
@@ -58,7 +58,7 @@ final class GenerichashTest extends TestCase
     {
         $hasher = new DstuCoreKupyna256Hasher();
         $hasher->finalize();
-        $this->expectException(DstuCoreException::class);
+        $this->expectException(ValueError::class);
         $hasher->update('more data');
     }
 }

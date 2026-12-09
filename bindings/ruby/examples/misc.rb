@@ -32,13 +32,13 @@ def kdf_example
 end
 
 def generichash_example
-  one_shot = DstuCore.kupyna256("hello world")
+  one_shot = DstuCore.generichash_hash256("hello world")
   hasher = DstuCore::Kupyna256Hasher.new
   hasher.update("hello ")
   hasher.update("world")
   raise "streaming mismatch" unless hasher.finalize == one_shot
 
-  puts "generichash: kupyna256('hello world') = #{one_shot.unpack1('H*')}"
+  puts "generichash: generichash_hash256('hello world') = #{one_shot.unpack1('H*')}"
 end
 
 def stream_example

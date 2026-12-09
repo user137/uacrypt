@@ -23,10 +23,10 @@ mvn compile                  # copies the native library onto the classpath, com
 ```
 
 ```java
-import ua.dstucrypto.dstucore.Selftest;
+import ua.dstucrypto.dstucore.SelfTest;
 import ua.dstucrypto.dstucore.SecretBox;
 
-Selftest.run(); // re-verifies official KAT vectors against this exact compiled build, throws on any mismatch
+SelfTest.run(); // re-verifies official KAT vectors against this exact compiled build, throws on any mismatch
 
 byte[] key = SecretBox.keygen();
 byte[] sealed = SecretBox.seal(key, "a message worth protecting".getBytes("UTF-8"));
@@ -44,8 +44,8 @@ correctness/rejection/misuse suite each surface is verified against (D-64/D-65).
 | `Box` | `keygen`, `publicKey`, `seal`, `open`; `SecretStreamEncryptor.forBox`, `SecretStreamDecryptor.forBox` | Public-key encryption (hybrid via KDF over `hazmat::dstu9041`, `l(p)=256`, D-169). `seal`/`open` hold the whole message in memory; the `forBox` streams write and read the same bytes (format v3) chunk by chunk, as `uacrypt box-seal`/`box-open` do (`forBox384`/`forBox512` for `Box384`/`Box512`). `examples box`. |
 | `Box384` | Same members as `Box` | `l(p)=384`/E384/1 sibling of `crypto_box` (T-297) — distinct class, not interchangeable. `examples box384`. |
 | `Box512` | Same members as `Box` | `l(p)=512`/E512/1 sibling of `crypto_box` (T-193/T-204) — distinct class, not interchangeable. `examples box512`. |
-| `SecretStream`, `SecretStreamEncryptor`, `SecretStreamDecryptor` | `keygen`; `OutputStream`/`InputStream` subclasses | Chunked streaming AEAD. Wire format matches `uacrypt encrypt`/`decrypt` exactly (D-118). `close()` deliberately never emits the `Final` chunk — call `complete()` explicitly on the success path (it also flushes the sink); `close()` closes the sink or source, as `java.io` filter streams do (0.2.0, T-275); see the class doc comment. `examples secretstream-file`. |
-| `Sign` | `keygen`, `verifyingKey`, `sign`, `verify` | DSTU 4145 `m=163` digital signatures (deprecated: about 80-bit security, use the `m=257` row below for new keys), deterministic nonce (no RNG dependency). `examples sign`. |
+| `SecretStream`, `SecretStreamEncryptor`, `SecretStreamDecryptor`, `SecretStreamFileEncryptor`, `SecretStreamFileDecryptor` | `keygen`; `OutputStream`/`InputStream` subclasses; the stream-file codec they drive, for your own I/O | Chunked streaming AEAD. Wire format matches `uacrypt encrypt`/`decrypt` exactly (D-118). `close()` deliberately never emits the `Final` chunk — call `complete()` explicitly on the success path (it also flushes the sink); `close()` closes the sink or source, as `java.io` filter streams do (0.2.0, T-275); see the class doc comment. `examples secretstream-file`. |
+| `Sign` | `keygen`, `verifyingKey`, `sign`, `verify`, `signDigest`, `verifyDigest` | DSTU 4145 `m=163` digital signatures (deprecated: about 80-bit security, use the `m=257` row below for new keys), deterministic nonce (no RNG dependency). `examples sign`. |
 | `Sign257` | Same members as `Sign` | `m=257` sibling of `crypto_sign` (T-199/T-204) — the curve real Diia-issued qualified signatures use. Distinct class, untagged (curve dispatch stays a `uacrypt`-layer concern, D-118). `examples sign257`. |
 | `Pwhash`, `PwhashStrength` | `hashPassword`, `verifyPassword`, `deriveKey`, `{INTERACTIVE,MODERATE,SENSITIVE}`; `SecretStreamEncryptor.forPassphrase`, `SecretStreamDecryptor.forPassphrase` | Argon2id (the one deliberately non-DSTU component, D-49/D-50). `deriveKey` equals libsodium's `crypto_pwhash`. The `forPassphrase` streams write and read the files `uacrypt encrypt --passphrase` makes (D-219/D-240); each runs Argon2id at 256 MiB once, on the calling thread. `examples password-hashing`. |
 | `Auth` | `keygen`, `auth`, `verify` | Keyed message authentication (Kupyna-KMAC). `examples misc`. |
@@ -53,7 +53,12 @@ correctness/rejection/misuse suite each surface is verified against (D-64/D-65).
 | `GenericHash`, `Kupyna256Hasher`, `Kupyna512Hasher` | `hash256`, `hash512`, `update`, `finish` | One-shot and streaming Kupyna hashing. `examples misc`. |
 | `StreamCipher` | `keygen`, `encrypt`, `decrypt` | Strumok-256 keystream — **unauthenticated**, `decrypt` never fails on tampered input. Named to avoid colliding with `java.util.stream.Stream`. `examples misc`. |
 | `RandomBytes` | `buf` | CSPRNG-backed random bytes. `examples misc`. |
-| — | `Selftest.run`, `DstuException` | Runtime KAT self-check (T-161); the exception type every crypto-operation failure raises (`IllegalArgumentException`/`IllegalStateException` cover caller-input/call-sequence mistakes instead — see `native/src/util.rs`). |
+| — | `SelfTest.run`, `DstuException` | Runtime KAT self-check (T-161); the exception type every crypto-operation failure raises (`IllegalArgumentException`/`IllegalStateException` cover caller-input/call-sequence mistakes instead — see `native/src/util.rs`). |
+
+**Sizes and renames.** Every key, tag, header and overhead size is a `static final int` on its class,
+named as in the shared [API spec](https://github.com/user137/uacrypt/blob/master/docs/api-spec.md)
+(`SecretBox.KEY_BYTES`, `Box.PUBLIC_KEY_BYTES`, `Pwhash.SALT_BYTES`, ...). `Selftest` is now `SelfTest`,
+with no deprecated alias: the two names would be the same file on Windows and macOS.
 
 **Elliptic curves.** Every public-key encryption and signature entry above rests on the
 elliptic-curve discrete logarithm problem. The `m=163` signature entry gives only about 80-bit
@@ -78,6 +83,10 @@ SpotBugs (bug-pattern detection, not a style-only linter - `pom.xml`'s `spotbugs
 `effort=Max`/`threshold=Medium`) is bound to the `verify` phase, so `mvn verify`/`cargo xtask java`
 both gate on it as a real required check, not advisory (T-208). A justified finding is suppressed
 with `@SuppressFBWarnings` and a `justification` string, not silently excluded.
+
+javac itself compiles main and test sources with `-Xlint:all -Werror` (`pom.xml`'s
+`maven-compiler-plugin`, T-336): a deliberate use of the deprecated `m=163` API is marked
+`@SuppressWarnings("deprecation")` at that spot, with the reason beside it.
 
 ## Examples
 

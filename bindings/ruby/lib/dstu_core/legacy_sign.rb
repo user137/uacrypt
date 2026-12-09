@@ -9,7 +9,7 @@ module DstuCore
     MESSAGE = "DSTU 4145 m=163 gives about 80-bit security and is deprecated; " \
               "use the sign257_* methods for new keys (see docs/SECURITY.md)"
 
-    %i[sign_keygen sign_verifying_key sign_message sign_verify].each do |name|
+    %i[sign_keygen sign_verifying_key sign_message sign_verify sign_digest sign_verify_digest].each do |name|
       define_method(name) do |*args|
         warn(MESSAGE, category: :deprecated, uplevel: 1)
         super(*args)

@@ -1,0 +1,4575 @@
+{
+  "description": "T-335/D-276 behavior cases for every binding: each case is a list of steps over operations.json ids, with positional arguments in the function-style order. Not an oracle: it checks outcomes and error categories, never output bytes against a standard. layer=core cases are also run against dstu-core by tests/api_behavior.rs; layer=binding cases check what only a binding object can show: its own argument conversion and its state after a final call. See docs/api-spec.md.",
+  "step_fields": {
+    "op": "an operations.json id",
+    "args": "positional arguments, see `arguments`",
+    "save": "keep the result under this name",
+    "on": "call the operation as a method of this saved object",
+    "expect": "see `expectations`"
+  },
+  "arguments": {
+    "hex": "bytes from hex",
+    "fill": "[byte, count]: count copies of byte",
+    "ref": "a value saved by an earlier step",
+    "flip": "a saved value with the byte at index `at` XORed with 1 (negative index counts from the end)",
+    "append": "a saved value with `hex` appended",
+    "int": "an integer",
+    "utf8": "the UTF-8 bytes of a string",
+    "text": "a string, for a parameter whose type is a string",
+    "tag": "a secretstream tag by name: message, push, rekey or final"
+  },
+  "expectations": {
+    "ok": "no error",
+    "error": "fails with this category",
+    "on": "(a step field) call the method on the object an earlier step saved",
+    "returns": "returns this boolean",
+    "equals": "returns these bytes",
+    "not_equals": "returns other bytes",
+    "length": "returns this many bytes"
+  },
+  "cases": [
+    {
+      "name": "secretbox: open returns what seal sealed",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "secretbox.keygen",
+          "args": [],
+          "save": "k",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "secretbox.seal",
+          "args": [
+            {
+              "ref": "k"
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "save": "s",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "secretbox.open",
+          "args": [
+            {
+              "ref": "k"
+            },
+            {
+              "ref": "s"
+            }
+          ],
+          "expect": {
+            "equals": {
+              "hex": "68656c6c6f"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "secretbox: empty message round-trips",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "secretbox.keygen",
+          "args": [],
+          "save": "k",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "secretbox.seal",
+          "args": [
+            {
+              "ref": "k"
+            },
+            {
+              "hex": ""
+            }
+          ],
+          "save": "s",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "secretbox.open",
+          "args": [
+            {
+              "ref": "k"
+            },
+            {
+              "ref": "s"
+            }
+          ],
+          "expect": {
+            "equals": {
+              "hex": ""
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "secretbox: sealed is message + overhead",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "secretbox.keygen",
+          "args": [],
+          "save": "k",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "secretbox.seal",
+          "args": [
+            {
+              "ref": "k"
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "expect": {
+            "length": 54
+          }
+        }
+      ]
+    },
+    {
+      "name": "secretbox: open fails closed, last byte flipped",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "secretbox.keygen",
+          "args": [],
+          "save": "k",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "secretbox.seal",
+          "args": [
+            {
+              "ref": "k"
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "save": "s",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "secretbox.open",
+          "args": [
+            {
+              "ref": "k"
+            },
+            {
+              "flip": "s",
+              "at": -1
+            }
+          ],
+          "expect": {
+            "error": "crypto"
+          }
+        }
+      ]
+    },
+    {
+      "name": "secretbox: open fails closed, first byte flipped",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "secretbox.keygen",
+          "args": [],
+          "save": "k",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "secretbox.seal",
+          "args": [
+            {
+              "ref": "k"
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "save": "s",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "secretbox.open",
+          "args": [
+            {
+              "ref": "k"
+            },
+            {
+              "flip": "s",
+              "at": 0
+            }
+          ],
+          "expect": {
+            "error": "crypto"
+          }
+        }
+      ]
+    },
+    {
+      "name": "secretbox: open fails closed, a byte appended",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "secretbox.keygen",
+          "args": [],
+          "save": "k",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "secretbox.seal",
+          "args": [
+            {
+              "ref": "k"
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "save": "s",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "secretbox.open",
+          "args": [
+            {
+              "ref": "k"
+            },
+            {
+              "append": "s",
+              "hex": "00"
+            }
+          ],
+          "expect": {
+            "error": "crypto"
+          }
+        }
+      ]
+    },
+    {
+      "name": "secretbox: open fails closed, 3 bytes only",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "secretbox.keygen",
+          "args": [],
+          "save": "k",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "secretbox.seal",
+          "args": [
+            {
+              "ref": "k"
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "save": "s",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "secretbox.open",
+          "args": [
+            {
+              "ref": "k"
+            },
+            {
+              "hex": "000102"
+            }
+          ],
+          "expect": {
+            "error": "crypto"
+          }
+        }
+      ]
+    },
+    {
+      "name": "secretbox: open fails closed, empty",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "secretbox.keygen",
+          "args": [],
+          "save": "k",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "secretbox.seal",
+          "args": [
+            {
+              "ref": "k"
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "save": "s",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "secretbox.open",
+          "args": [
+            {
+              "ref": "k"
+            },
+            {
+              "hex": ""
+            }
+          ],
+          "expect": {
+            "error": "crypto"
+          }
+        }
+      ]
+    },
+    {
+      "name": "secretbox: open under another key fails",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "secretbox.keygen",
+          "args": [],
+          "save": "k",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "secretbox.seal",
+          "args": [
+            {
+              "ref": "k"
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "save": "s",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "secretbox.keygen",
+          "args": [],
+          "save": "k2",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "secretbox.open",
+          "args": [
+            {
+              "ref": "k2"
+            },
+            {
+              "ref": "s"
+            }
+          ],
+          "expect": {
+            "error": "crypto"
+          }
+        }
+      ]
+    },
+    {
+      "name": "secretbox: 31-byte key is an argument error",
+      "layer": "binding",
+      "steps": [
+        {
+          "op": "secretbox.seal",
+          "args": [
+            {
+              "fill": [
+                7,
+                31
+              ]
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "expect": {
+            "error": "argument"
+          }
+        }
+      ]
+    },
+    {
+      "name": "secretbox: 33-byte key is an argument error",
+      "layer": "binding",
+      "steps": [
+        {
+          "op": "secretbox.keygen",
+          "args": [],
+          "save": "k",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "secretbox.seal",
+          "args": [
+            {
+              "ref": "k"
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "save": "s",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "secretbox.open",
+          "args": [
+            {
+              "fill": [
+                7,
+                33
+              ]
+            },
+            {
+              "ref": "s"
+            }
+          ],
+          "expect": {
+            "error": "argument"
+          }
+        }
+      ]
+    },
+    {
+      "name": "box: open returns what seal sealed",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "box.keygen",
+          "args": [],
+          "save": "sk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box.public_key",
+          "args": [
+            {
+              "ref": "sk"
+            }
+          ],
+          "save": "pk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box.seal",
+          "args": [
+            {
+              "ref": "pk"
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "save": "c",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box.open",
+          "args": [
+            {
+              "ref": "sk"
+            },
+            {
+              "ref": "c"
+            }
+          ],
+          "expect": {
+            "equals": {
+              "hex": "68656c6c6f"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "box: empty message round-trips",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "box.keygen",
+          "args": [],
+          "save": "sk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box.public_key",
+          "args": [
+            {
+              "ref": "sk"
+            }
+          ],
+          "save": "pk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box.seal",
+          "args": [
+            {
+              "ref": "pk"
+            },
+            {
+              "hex": ""
+            }
+          ],
+          "save": "c",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box.open",
+          "args": [
+            {
+              "ref": "sk"
+            },
+            {
+              "ref": "c"
+            }
+          ],
+          "expect": {
+            "equals": {
+              "hex": ""
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "box: public key has the declared length",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "box.keygen",
+          "args": [],
+          "save": "sk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box.public_key",
+          "args": [
+            {
+              "ref": "sk"
+            }
+          ],
+          "expect": {
+            "length": 32
+          }
+        }
+      ]
+    },
+    {
+      "name": "box: open fails closed, last byte flipped",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "box.keygen",
+          "args": [],
+          "save": "sk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box.public_key",
+          "args": [
+            {
+              "ref": "sk"
+            }
+          ],
+          "save": "pk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box.seal",
+          "args": [
+            {
+              "ref": "pk"
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "save": "c",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box.open",
+          "args": [
+            {
+              "ref": "sk"
+            },
+            {
+              "flip": "c",
+              "at": -1
+            }
+          ],
+          "expect": {
+            "error": "crypto"
+          }
+        }
+      ]
+    },
+    {
+      "name": "box: open fails closed, first byte flipped",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "box.keygen",
+          "args": [],
+          "save": "sk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box.public_key",
+          "args": [
+            {
+              "ref": "sk"
+            }
+          ],
+          "save": "pk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box.seal",
+          "args": [
+            {
+              "ref": "pk"
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "save": "c",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box.open",
+          "args": [
+            {
+              "ref": "sk"
+            },
+            {
+              "flip": "c",
+              "at": 0
+            }
+          ],
+          "expect": {
+            "error": "crypto"
+          }
+        }
+      ]
+    },
+    {
+      "name": "box: open fails closed, a byte appended",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "box.keygen",
+          "args": [],
+          "save": "sk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box.public_key",
+          "args": [
+            {
+              "ref": "sk"
+            }
+          ],
+          "save": "pk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box.seal",
+          "args": [
+            {
+              "ref": "pk"
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "save": "c",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box.open",
+          "args": [
+            {
+              "ref": "sk"
+            },
+            {
+              "append": "c",
+              "hex": "00"
+            }
+          ],
+          "expect": {
+            "error": "crypto"
+          }
+        }
+      ]
+    },
+    {
+      "name": "box: open fails closed, 3 bytes only",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "box.keygen",
+          "args": [],
+          "save": "sk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box.public_key",
+          "args": [
+            {
+              "ref": "sk"
+            }
+          ],
+          "save": "pk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box.seal",
+          "args": [
+            {
+              "ref": "pk"
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "save": "c",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box.open",
+          "args": [
+            {
+              "ref": "sk"
+            },
+            {
+              "hex": "000102"
+            }
+          ],
+          "expect": {
+            "error": "crypto"
+          }
+        }
+      ]
+    },
+    {
+      "name": "box: open under another key fails",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "box.keygen",
+          "args": [],
+          "save": "sk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box.public_key",
+          "args": [
+            {
+              "ref": "sk"
+            }
+          ],
+          "save": "pk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box.seal",
+          "args": [
+            {
+              "ref": "pk"
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "save": "c",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box.keygen",
+          "args": [],
+          "save": "sk2",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box.open",
+          "args": [
+            {
+              "ref": "sk2"
+            },
+            {
+              "ref": "c"
+            }
+          ],
+          "expect": {
+            "error": "crypto"
+          }
+        }
+      ]
+    },
+    {
+      "name": "box: all-zero secret key is an argument error",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "box.public_key",
+          "args": [
+            {
+              "fill": [
+                0,
+                32
+              ]
+            }
+          ],
+          "expect": {
+            "error": "argument"
+          }
+        }
+      ]
+    },
+    {
+      "name": "box: short secret key is an argument error",
+      "layer": "binding",
+      "steps": [
+        {
+          "op": "box.public_key",
+          "args": [
+            {
+              "fill": [
+                1,
+                31
+              ]
+            }
+          ],
+          "expect": {
+            "error": "argument"
+          }
+        }
+      ]
+    },
+    {
+      "name": "box: long public key is an argument error",
+      "layer": "binding",
+      "steps": [
+        {
+          "op": "box.seal",
+          "args": [
+            {
+              "fill": [
+                1,
+                33
+              ]
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "expect": {
+            "error": "argument"
+          }
+        }
+      ]
+    },
+    {
+      "name": "box384: open returns what seal sealed",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "box384.keygen",
+          "args": [],
+          "save": "sk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box384.public_key",
+          "args": [
+            {
+              "ref": "sk"
+            }
+          ],
+          "save": "pk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box384.seal",
+          "args": [
+            {
+              "ref": "pk"
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "save": "c",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box384.open",
+          "args": [
+            {
+              "ref": "sk"
+            },
+            {
+              "ref": "c"
+            }
+          ],
+          "expect": {
+            "equals": {
+              "hex": "68656c6c6f"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "box384: empty message round-trips",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "box384.keygen",
+          "args": [],
+          "save": "sk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box384.public_key",
+          "args": [
+            {
+              "ref": "sk"
+            }
+          ],
+          "save": "pk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box384.seal",
+          "args": [
+            {
+              "ref": "pk"
+            },
+            {
+              "hex": ""
+            }
+          ],
+          "save": "c",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box384.open",
+          "args": [
+            {
+              "ref": "sk"
+            },
+            {
+              "ref": "c"
+            }
+          ],
+          "expect": {
+            "equals": {
+              "hex": ""
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "box384: public key has the declared length",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "box384.keygen",
+          "args": [],
+          "save": "sk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box384.public_key",
+          "args": [
+            {
+              "ref": "sk"
+            }
+          ],
+          "expect": {
+            "length": 48
+          }
+        }
+      ]
+    },
+    {
+      "name": "box384: open fails closed, last byte flipped",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "box384.keygen",
+          "args": [],
+          "save": "sk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box384.public_key",
+          "args": [
+            {
+              "ref": "sk"
+            }
+          ],
+          "save": "pk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box384.seal",
+          "args": [
+            {
+              "ref": "pk"
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "save": "c",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box384.open",
+          "args": [
+            {
+              "ref": "sk"
+            },
+            {
+              "flip": "c",
+              "at": -1
+            }
+          ],
+          "expect": {
+            "error": "crypto"
+          }
+        }
+      ]
+    },
+    {
+      "name": "box384: open fails closed, first byte flipped",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "box384.keygen",
+          "args": [],
+          "save": "sk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box384.public_key",
+          "args": [
+            {
+              "ref": "sk"
+            }
+          ],
+          "save": "pk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box384.seal",
+          "args": [
+            {
+              "ref": "pk"
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "save": "c",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box384.open",
+          "args": [
+            {
+              "ref": "sk"
+            },
+            {
+              "flip": "c",
+              "at": 0
+            }
+          ],
+          "expect": {
+            "error": "crypto"
+          }
+        }
+      ]
+    },
+    {
+      "name": "box384: open fails closed, a byte appended",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "box384.keygen",
+          "args": [],
+          "save": "sk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box384.public_key",
+          "args": [
+            {
+              "ref": "sk"
+            }
+          ],
+          "save": "pk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box384.seal",
+          "args": [
+            {
+              "ref": "pk"
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "save": "c",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box384.open",
+          "args": [
+            {
+              "ref": "sk"
+            },
+            {
+              "append": "c",
+              "hex": "00"
+            }
+          ],
+          "expect": {
+            "error": "crypto"
+          }
+        }
+      ]
+    },
+    {
+      "name": "box384: open fails closed, 3 bytes only",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "box384.keygen",
+          "args": [],
+          "save": "sk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box384.public_key",
+          "args": [
+            {
+              "ref": "sk"
+            }
+          ],
+          "save": "pk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box384.seal",
+          "args": [
+            {
+              "ref": "pk"
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "save": "c",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box384.open",
+          "args": [
+            {
+              "ref": "sk"
+            },
+            {
+              "hex": "000102"
+            }
+          ],
+          "expect": {
+            "error": "crypto"
+          }
+        }
+      ]
+    },
+    {
+      "name": "box384: open under another key fails",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "box384.keygen",
+          "args": [],
+          "save": "sk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box384.public_key",
+          "args": [
+            {
+              "ref": "sk"
+            }
+          ],
+          "save": "pk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box384.seal",
+          "args": [
+            {
+              "ref": "pk"
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "save": "c",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box384.keygen",
+          "args": [],
+          "save": "sk2",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box384.open",
+          "args": [
+            {
+              "ref": "sk2"
+            },
+            {
+              "ref": "c"
+            }
+          ],
+          "expect": {
+            "error": "crypto"
+          }
+        }
+      ]
+    },
+    {
+      "name": "box384: all-zero secret key is an argument error",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "box384.public_key",
+          "args": [
+            {
+              "fill": [
+                0,
+                48
+              ]
+            }
+          ],
+          "expect": {
+            "error": "argument"
+          }
+        }
+      ]
+    },
+    {
+      "name": "box384: short secret key is an argument error",
+      "layer": "binding",
+      "steps": [
+        {
+          "op": "box384.public_key",
+          "args": [
+            {
+              "fill": [
+                1,
+                47
+              ]
+            }
+          ],
+          "expect": {
+            "error": "argument"
+          }
+        }
+      ]
+    },
+    {
+      "name": "box384: long public key is an argument error",
+      "layer": "binding",
+      "steps": [
+        {
+          "op": "box384.seal",
+          "args": [
+            {
+              "fill": [
+                1,
+                49
+              ]
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "expect": {
+            "error": "argument"
+          }
+        }
+      ]
+    },
+    {
+      "name": "box512: open returns what seal sealed",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "box512.keygen",
+          "args": [],
+          "save": "sk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box512.public_key",
+          "args": [
+            {
+              "ref": "sk"
+            }
+          ],
+          "save": "pk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box512.seal",
+          "args": [
+            {
+              "ref": "pk"
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "save": "c",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box512.open",
+          "args": [
+            {
+              "ref": "sk"
+            },
+            {
+              "ref": "c"
+            }
+          ],
+          "expect": {
+            "equals": {
+              "hex": "68656c6c6f"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "box512: empty message round-trips",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "box512.keygen",
+          "args": [],
+          "save": "sk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box512.public_key",
+          "args": [
+            {
+              "ref": "sk"
+            }
+          ],
+          "save": "pk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box512.seal",
+          "args": [
+            {
+              "ref": "pk"
+            },
+            {
+              "hex": ""
+            }
+          ],
+          "save": "c",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box512.open",
+          "args": [
+            {
+              "ref": "sk"
+            },
+            {
+              "ref": "c"
+            }
+          ],
+          "expect": {
+            "equals": {
+              "hex": ""
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "box512: public key has the declared length",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "box512.keygen",
+          "args": [],
+          "save": "sk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box512.public_key",
+          "args": [
+            {
+              "ref": "sk"
+            }
+          ],
+          "expect": {
+            "length": 64
+          }
+        }
+      ]
+    },
+    {
+      "name": "box512: open fails closed, last byte flipped",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "box512.keygen",
+          "args": [],
+          "save": "sk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box512.public_key",
+          "args": [
+            {
+              "ref": "sk"
+            }
+          ],
+          "save": "pk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box512.seal",
+          "args": [
+            {
+              "ref": "pk"
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "save": "c",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box512.open",
+          "args": [
+            {
+              "ref": "sk"
+            },
+            {
+              "flip": "c",
+              "at": -1
+            }
+          ],
+          "expect": {
+            "error": "crypto"
+          }
+        }
+      ]
+    },
+    {
+      "name": "box512: open fails closed, first byte flipped",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "box512.keygen",
+          "args": [],
+          "save": "sk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box512.public_key",
+          "args": [
+            {
+              "ref": "sk"
+            }
+          ],
+          "save": "pk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box512.seal",
+          "args": [
+            {
+              "ref": "pk"
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "save": "c",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box512.open",
+          "args": [
+            {
+              "ref": "sk"
+            },
+            {
+              "flip": "c",
+              "at": 0
+            }
+          ],
+          "expect": {
+            "error": "crypto"
+          }
+        }
+      ]
+    },
+    {
+      "name": "box512: open fails closed, a byte appended",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "box512.keygen",
+          "args": [],
+          "save": "sk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box512.public_key",
+          "args": [
+            {
+              "ref": "sk"
+            }
+          ],
+          "save": "pk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box512.seal",
+          "args": [
+            {
+              "ref": "pk"
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "save": "c",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box512.open",
+          "args": [
+            {
+              "ref": "sk"
+            },
+            {
+              "append": "c",
+              "hex": "00"
+            }
+          ],
+          "expect": {
+            "error": "crypto"
+          }
+        }
+      ]
+    },
+    {
+      "name": "box512: open fails closed, 3 bytes only",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "box512.keygen",
+          "args": [],
+          "save": "sk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box512.public_key",
+          "args": [
+            {
+              "ref": "sk"
+            }
+          ],
+          "save": "pk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box512.seal",
+          "args": [
+            {
+              "ref": "pk"
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "save": "c",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box512.open",
+          "args": [
+            {
+              "ref": "sk"
+            },
+            {
+              "hex": "000102"
+            }
+          ],
+          "expect": {
+            "error": "crypto"
+          }
+        }
+      ]
+    },
+    {
+      "name": "box512: open under another key fails",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "box512.keygen",
+          "args": [],
+          "save": "sk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box512.public_key",
+          "args": [
+            {
+              "ref": "sk"
+            }
+          ],
+          "save": "pk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box512.seal",
+          "args": [
+            {
+              "ref": "pk"
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "save": "c",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box512.keygen",
+          "args": [],
+          "save": "sk2",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box512.open",
+          "args": [
+            {
+              "ref": "sk2"
+            },
+            {
+              "ref": "c"
+            }
+          ],
+          "expect": {
+            "error": "crypto"
+          }
+        }
+      ]
+    },
+    {
+      "name": "box512: all-zero secret key is an argument error",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "box512.public_key",
+          "args": [
+            {
+              "fill": [
+                0,
+                64
+              ]
+            }
+          ],
+          "expect": {
+            "error": "argument"
+          }
+        }
+      ]
+    },
+    {
+      "name": "box512: short secret key is an argument error",
+      "layer": "binding",
+      "steps": [
+        {
+          "op": "box512.public_key",
+          "args": [
+            {
+              "fill": [
+                1,
+                63
+              ]
+            }
+          ],
+          "expect": {
+            "error": "argument"
+          }
+        }
+      ]
+    },
+    {
+      "name": "box512: long public key is an argument error",
+      "layer": "binding",
+      "steps": [
+        {
+          "op": "box512.seal",
+          "args": [
+            {
+              "fill": [
+                1,
+                65
+              ]
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "expect": {
+            "error": "argument"
+          }
+        }
+      ]
+    },
+    {
+      "name": "auth: verify accepts the computed tag",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "auth.keygen",
+          "args": [],
+          "save": "k",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "auth.compute",
+          "args": [
+            {
+              "ref": "k"
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "save": "t",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "auth.verify",
+          "args": [
+            {
+              "ref": "k"
+            },
+            {
+              "hex": "68656c6c6f"
+            },
+            {
+              "ref": "t"
+            }
+          ],
+          "expect": {
+            "ok": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "auth: tag is 32 bytes",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "auth.keygen",
+          "args": [],
+          "save": "k",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "auth.compute",
+          "args": [
+            {
+              "ref": "k"
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "expect": {
+            "length": 32
+          }
+        }
+      ]
+    },
+    {
+      "name": "auth: a flipped tag is a crypto error",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "auth.keygen",
+          "args": [],
+          "save": "k",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "auth.compute",
+          "args": [
+            {
+              "ref": "k"
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "save": "t",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "auth.verify",
+          "args": [
+            {
+              "ref": "k"
+            },
+            {
+              "hex": "68656c6c6f"
+            },
+            {
+              "flip": "t",
+              "at": 0
+            }
+          ],
+          "expect": {
+            "error": "crypto"
+          }
+        }
+      ]
+    },
+    {
+      "name": "auth: another message is a crypto error",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "auth.keygen",
+          "args": [],
+          "save": "k",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "auth.compute",
+          "args": [
+            {
+              "ref": "k"
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "save": "t",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "auth.verify",
+          "args": [
+            {
+              "ref": "k"
+            },
+            {
+              "hex": "00"
+            },
+            {
+              "ref": "t"
+            }
+          ],
+          "expect": {
+            "error": "crypto"
+          }
+        }
+      ]
+    },
+    {
+      "name": "auth: 31-byte tag is an argument error",
+      "layer": "binding",
+      "steps": [
+        {
+          "op": "auth.keygen",
+          "args": [],
+          "save": "k",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "auth.verify",
+          "args": [
+            {
+              "ref": "k"
+            },
+            {
+              "hex": "68656c6c6f"
+            },
+            {
+              "fill": [
+                0,
+                31
+              ]
+            }
+          ],
+          "expect": {
+            "error": "argument"
+          }
+        }
+      ]
+    },
+    {
+      "name": "auth: 31-byte key is an argument error",
+      "layer": "binding",
+      "steps": [
+        {
+          "op": "auth.compute",
+          "args": [
+            {
+              "fill": [
+                0,
+                31
+              ]
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "expect": {
+            "error": "argument"
+          }
+        }
+      ]
+    },
+    {
+      "name": "generichash: hash256 is 32 bytes",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "generichash.hash256",
+          "args": [
+            {
+              "hex": ""
+            }
+          ],
+          "expect": {
+            "length": 32
+          }
+        }
+      ]
+    },
+    {
+      "name": "generichash: hash512 is 64 bytes",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "generichash.hash512",
+          "args": [
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "expect": {
+            "length": 64
+          }
+        }
+      ]
+    },
+    {
+      "name": "generichash: a finalized kupyna256 hasher refuses another finalize",
+      "layer": "binding",
+      "steps": [
+        {
+          "op": "generichash.kupyna256_hasher.new",
+          "args": [],
+          "save": "h",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "generichash.kupyna256_hasher.update",
+          "on": "h",
+          "args": [
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "generichash.kupyna256_hasher.finalize",
+          "on": "h",
+          "args": [],
+          "expect": {
+            "length": 32
+          }
+        },
+        {
+          "op": "generichash.kupyna256_hasher.finalize",
+          "on": "h",
+          "args": [],
+          "expect": {
+            "error": "state"
+          }
+        }
+      ]
+    },
+    {
+      "name": "generichash: a finalized kupyna256 hasher refuses update",
+      "layer": "binding",
+      "steps": [
+        {
+          "op": "generichash.kupyna256_hasher.new",
+          "args": [],
+          "save": "h",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "generichash.kupyna256_hasher.finalize",
+          "on": "h",
+          "args": [],
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "generichash.kupyna256_hasher.update",
+          "on": "h",
+          "args": [
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "expect": {
+            "error": "state"
+          }
+        }
+      ]
+    },
+    {
+      "name": "generichash: a finalized kupyna512 hasher refuses another finalize",
+      "layer": "binding",
+      "steps": [
+        {
+          "op": "generichash.kupyna512_hasher.new",
+          "args": [],
+          "save": "h",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "generichash.kupyna512_hasher.update",
+          "on": "h",
+          "args": [
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "generichash.kupyna512_hasher.finalize",
+          "on": "h",
+          "args": [],
+          "expect": {
+            "length": 64
+          }
+        },
+        {
+          "op": "generichash.kupyna512_hasher.finalize",
+          "on": "h",
+          "args": [],
+          "expect": {
+            "error": "state"
+          }
+        }
+      ]
+    },
+    {
+      "name": "generichash: a finalized kupyna512 hasher refuses update",
+      "layer": "binding",
+      "steps": [
+        {
+          "op": "generichash.kupyna512_hasher.new",
+          "args": [],
+          "save": "h",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "generichash.kupyna512_hasher.finalize",
+          "on": "h",
+          "args": [],
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "generichash.kupyna512_hasher.update",
+          "on": "h",
+          "args": [
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "expect": {
+            "error": "state"
+          }
+        }
+      ]
+    },
+    {
+      "name": "kdf: subkey is 32 bytes and deterministic",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "kdf.keygen",
+          "args": [],
+          "save": "k",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "kdf.derive_subkey",
+          "args": [
+            {
+              "ref": "k"
+            },
+            {
+              "int": 1
+            },
+            {
+              "utf8": "Examples"
+            }
+          ],
+          "save": "a",
+          "expect": {
+            "length": 32
+          }
+        },
+        {
+          "op": "kdf.derive_subkey",
+          "args": [
+            {
+              "ref": "k"
+            },
+            {
+              "int": 1
+            },
+            {
+              "utf8": "Examples"
+            }
+          ],
+          "expect": {
+            "equals": {
+              "ref": "a"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "kdf: another subkey id gives another subkey",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "kdf.keygen",
+          "args": [],
+          "save": "k",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "kdf.derive_subkey",
+          "args": [
+            {
+              "ref": "k"
+            },
+            {
+              "int": 1
+            },
+            {
+              "utf8": "Examples"
+            }
+          ],
+          "save": "a",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "kdf.derive_subkey",
+          "args": [
+            {
+              "ref": "k"
+            },
+            {
+              "int": 2
+            },
+            {
+              "utf8": "Examples"
+            }
+          ],
+          "expect": {
+            "not_equals": {
+              "ref": "a"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "kdf: 7-byte context is an argument error",
+      "layer": "binding",
+      "steps": [
+        {
+          "op": "kdf.keygen",
+          "args": [],
+          "save": "k",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "kdf.derive_subkey",
+          "args": [
+            {
+              "ref": "k"
+            },
+            {
+              "int": 1
+            },
+            {
+              "utf8": "Example"
+            }
+          ],
+          "expect": {
+            "error": "argument"
+          }
+        }
+      ]
+    },
+    {
+      "name": "kdf: 31-byte key is an argument error",
+      "layer": "binding",
+      "steps": [
+        {
+          "op": "kdf.derive_subkey",
+          "args": [
+            {
+              "fill": [
+                0,
+                31
+              ]
+            },
+            {
+              "int": 1
+            },
+            {
+              "utf8": "Examples"
+            }
+          ],
+          "expect": {
+            "error": "argument"
+          }
+        }
+      ]
+    },
+    {
+      "name": "pwhash: a string that is not a hash verifies false",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "pwhash.verify_password",
+          "args": [
+            {
+              "utf8": "pw"
+            },
+            {
+              "text": "not a hash"
+            }
+          ],
+          "expect": {
+            "returns": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "pwhash: an empty hash string verifies false",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "pwhash.verify_password",
+          "args": [
+            {
+              "utf8": "pw"
+            },
+            {
+              "text": ""
+            }
+          ],
+          "expect": {
+            "returns": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "pwhash: unknown strength is an argument error",
+      "layer": "binding",
+      "steps": [
+        {
+          "op": "pwhash.hash_password",
+          "args": [
+            {
+              "utf8": "pw"
+            },
+            {
+              "int": 99
+            }
+          ],
+          "expect": {
+            "error": "argument"
+          }
+        }
+      ]
+    },
+    {
+      "name": "pwhash: 15-byte salt is an argument error",
+      "layer": "binding",
+      "steps": [
+        {
+          "op": "pwhash.derive_key",
+          "args": [
+            {
+              "utf8": "pw"
+            },
+            {
+              "fill": [
+                0,
+                15
+              ]
+            },
+            {
+              "int": 0
+            }
+          ],
+          "expect": {
+            "error": "argument"
+          }
+        }
+      ]
+    },
+    {
+      "name": "randombytes: buf(0) is empty",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "randombytes.buf",
+          "args": [
+            {
+              "int": 0
+            }
+          ],
+          "expect": {
+            "length": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "randombytes: buf(32) is 32 bytes",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "randombytes.buf",
+          "args": [
+            {
+              "int": 32
+            }
+          ],
+          "expect": {
+            "length": 32
+          }
+        }
+      ]
+    },
+    {
+      "name": "sign: verify accepts the signature",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "sign.keygen",
+          "args": [],
+          "save": "sk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign.verifying_key",
+          "args": [
+            {
+              "ref": "sk"
+            }
+          ],
+          "save": "vk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign.sign",
+          "args": [
+            {
+              "ref": "sk"
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "save": "sig",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign.verify",
+          "args": [
+            {
+              "ref": "vk"
+            },
+            {
+              "hex": "68656c6c6f"
+            },
+            {
+              "ref": "sig"
+            }
+          ],
+          "expect": {
+            "returns": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "sign: signing is deterministic",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "sign.keygen",
+          "args": [],
+          "save": "sk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign.sign",
+          "args": [
+            {
+              "ref": "sk"
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "save": "sig",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign.sign",
+          "args": [
+            {
+              "ref": "sk"
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "expect": {
+            "equals": {
+              "ref": "sig"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "sign: lengths are as declared",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "sign.keygen",
+          "args": [],
+          "save": "sk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign.verifying_key",
+          "args": [
+            {
+              "ref": "sk"
+            }
+          ],
+          "expect": {
+            "length": 42
+          }
+        },
+        {
+          "op": "sign.sign",
+          "args": [
+            {
+              "ref": "sk"
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "expect": {
+            "length": 42
+          }
+        }
+      ]
+    },
+    {
+      "name": "sign: another message verifies false",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "sign.keygen",
+          "args": [],
+          "save": "sk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign.verifying_key",
+          "args": [
+            {
+              "ref": "sk"
+            }
+          ],
+          "save": "vk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign.sign",
+          "args": [
+            {
+              "ref": "sk"
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "save": "sig",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign.verify",
+          "args": [
+            {
+              "ref": "vk"
+            },
+            {
+              "hex": "00"
+            },
+            {
+              "ref": "sig"
+            }
+          ],
+          "expect": {
+            "returns": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "sign: a flipped signature verifies false",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "sign.keygen",
+          "args": [],
+          "save": "sk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign.verifying_key",
+          "args": [
+            {
+              "ref": "sk"
+            }
+          ],
+          "save": "vk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign.sign",
+          "args": [
+            {
+              "ref": "sk"
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "save": "sig",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign.verify",
+          "args": [
+            {
+              "ref": "vk"
+            },
+            {
+              "hex": "68656c6c6f"
+            },
+            {
+              "flip": "sig",
+              "at": 0
+            }
+          ],
+          "expect": {
+            "returns": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "sign: another key verifies false",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "sign.keygen",
+          "args": [],
+          "save": "sk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign.sign",
+          "args": [
+            {
+              "ref": "sk"
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "save": "sig",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign.keygen",
+          "args": [],
+          "save": "sk2",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign.verifying_key",
+          "args": [
+            {
+              "ref": "sk2"
+            }
+          ],
+          "save": "vk2",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign.verify",
+          "args": [
+            {
+              "ref": "vk2"
+            },
+            {
+              "hex": "68656c6c6f"
+            },
+            {
+              "ref": "sig"
+            }
+          ],
+          "expect": {
+            "returns": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "sign: digest signature verifies",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "sign.keygen",
+          "args": [],
+          "save": "sk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign.verifying_key",
+          "args": [
+            {
+              "ref": "sk"
+            }
+          ],
+          "save": "vk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign.sign_digest",
+          "args": [
+            {
+              "ref": "sk"
+            },
+            {
+              "hex": "1111111111111111111111111111111111111111111111111111111111111111"
+            }
+          ],
+          "save": "dsig",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign.verify_digest",
+          "args": [
+            {
+              "ref": "vk"
+            },
+            {
+              "hex": "1111111111111111111111111111111111111111111111111111111111111111"
+            },
+            {
+              "ref": "dsig"
+            }
+          ],
+          "expect": {
+            "returns": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "sign: digest signature does not verify another digest",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "sign.keygen",
+          "args": [],
+          "save": "sk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign.verifying_key",
+          "args": [
+            {
+              "ref": "sk"
+            }
+          ],
+          "save": "vk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign.sign_digest",
+          "args": [
+            {
+              "ref": "sk"
+            },
+            {
+              "hex": "1111111111111111111111111111111111111111111111111111111111111111"
+            }
+          ],
+          "save": "dsig",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign.verify_digest",
+          "args": [
+            {
+              "ref": "vk"
+            },
+            {
+              "hex": "2222222222222222222222222222222222222222222222222222222222222222"
+            },
+            {
+              "ref": "dsig"
+            }
+          ],
+          "expect": {
+            "returns": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "sign: all-zero signing key is an argument error",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "sign.verifying_key",
+          "args": [
+            {
+              "fill": [
+                0,
+                21
+              ]
+            }
+          ],
+          "expect": {
+            "error": "argument"
+          }
+        }
+      ]
+    },
+    {
+      "name": "sign: short signing key is an argument error",
+      "layer": "binding",
+      "steps": [
+        {
+          "op": "sign.sign",
+          "args": [
+            {
+              "fill": [
+                1,
+                20
+              ]
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "expect": {
+            "error": "argument"
+          }
+        }
+      ]
+    },
+    {
+      "name": "sign: short signature is an argument error",
+      "layer": "binding",
+      "steps": [
+        {
+          "op": "sign.keygen",
+          "args": [],
+          "save": "sk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign.verifying_key",
+          "args": [
+            {
+              "ref": "sk"
+            }
+          ],
+          "save": "vk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign.sign",
+          "args": [
+            {
+              "ref": "sk"
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "save": "sig",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign.verify",
+          "args": [
+            {
+              "ref": "vk"
+            },
+            {
+              "hex": "68656c6c6f"
+            },
+            {
+              "fill": [
+                0,
+                41
+              ]
+            }
+          ],
+          "expect": {
+            "error": "argument"
+          }
+        }
+      ]
+    },
+    {
+      "name": "sign: long verifying key is an argument error",
+      "layer": "binding",
+      "steps": [
+        {
+          "op": "sign.keygen",
+          "args": [],
+          "save": "sk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign.sign",
+          "args": [
+            {
+              "ref": "sk"
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "save": "sig",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign.verify",
+          "args": [
+            {
+              "fill": [
+                0,
+                43
+              ]
+            },
+            {
+              "hex": "68656c6c6f"
+            },
+            {
+              "ref": "sig"
+            }
+          ],
+          "expect": {
+            "error": "argument"
+          }
+        }
+      ]
+    },
+    {
+      "name": "sign: 31-byte digest is an argument error",
+      "layer": "binding",
+      "steps": [
+        {
+          "op": "sign.keygen",
+          "args": [],
+          "save": "sk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign.sign_digest",
+          "args": [
+            {
+              "ref": "sk"
+            },
+            {
+              "fill": [
+                1,
+                31
+              ]
+            }
+          ],
+          "expect": {
+            "error": "argument"
+          }
+        }
+      ]
+    },
+    {
+      "name": "sign257: verify accepts the signature",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "sign257.keygen",
+          "args": [],
+          "save": "sk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign257.verifying_key",
+          "args": [
+            {
+              "ref": "sk"
+            }
+          ],
+          "save": "vk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign257.sign",
+          "args": [
+            {
+              "ref": "sk"
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "save": "sig",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign257.verify",
+          "args": [
+            {
+              "ref": "vk"
+            },
+            {
+              "hex": "68656c6c6f"
+            },
+            {
+              "ref": "sig"
+            }
+          ],
+          "expect": {
+            "returns": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "sign257: signing is deterministic",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "sign257.keygen",
+          "args": [],
+          "save": "sk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign257.sign",
+          "args": [
+            {
+              "ref": "sk"
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "save": "sig",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign257.sign",
+          "args": [
+            {
+              "ref": "sk"
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "expect": {
+            "equals": {
+              "ref": "sig"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "sign257: lengths are as declared",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "sign257.keygen",
+          "args": [],
+          "save": "sk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign257.verifying_key",
+          "args": [
+            {
+              "ref": "sk"
+            }
+          ],
+          "expect": {
+            "length": 66
+          }
+        },
+        {
+          "op": "sign257.sign",
+          "args": [
+            {
+              "ref": "sk"
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "expect": {
+            "length": 66
+          }
+        }
+      ]
+    },
+    {
+      "name": "sign257: another message verifies false",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "sign257.keygen",
+          "args": [],
+          "save": "sk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign257.verifying_key",
+          "args": [
+            {
+              "ref": "sk"
+            }
+          ],
+          "save": "vk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign257.sign",
+          "args": [
+            {
+              "ref": "sk"
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "save": "sig",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign257.verify",
+          "args": [
+            {
+              "ref": "vk"
+            },
+            {
+              "hex": "00"
+            },
+            {
+              "ref": "sig"
+            }
+          ],
+          "expect": {
+            "returns": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "sign257: a flipped signature verifies false",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "sign257.keygen",
+          "args": [],
+          "save": "sk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign257.verifying_key",
+          "args": [
+            {
+              "ref": "sk"
+            }
+          ],
+          "save": "vk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign257.sign",
+          "args": [
+            {
+              "ref": "sk"
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "save": "sig",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign257.verify",
+          "args": [
+            {
+              "ref": "vk"
+            },
+            {
+              "hex": "68656c6c6f"
+            },
+            {
+              "flip": "sig",
+              "at": 0
+            }
+          ],
+          "expect": {
+            "returns": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "sign257: another key verifies false",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "sign257.keygen",
+          "args": [],
+          "save": "sk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign257.sign",
+          "args": [
+            {
+              "ref": "sk"
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "save": "sig",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign257.keygen",
+          "args": [],
+          "save": "sk2",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign257.verifying_key",
+          "args": [
+            {
+              "ref": "sk2"
+            }
+          ],
+          "save": "vk2",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign257.verify",
+          "args": [
+            {
+              "ref": "vk2"
+            },
+            {
+              "hex": "68656c6c6f"
+            },
+            {
+              "ref": "sig"
+            }
+          ],
+          "expect": {
+            "returns": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "sign257: digest signature verifies",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "sign257.keygen",
+          "args": [],
+          "save": "sk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign257.verifying_key",
+          "args": [
+            {
+              "ref": "sk"
+            }
+          ],
+          "save": "vk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign257.sign_digest",
+          "args": [
+            {
+              "ref": "sk"
+            },
+            {
+              "hex": "1111111111111111111111111111111111111111111111111111111111111111"
+            }
+          ],
+          "save": "dsig",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign257.verify_digest",
+          "args": [
+            {
+              "ref": "vk"
+            },
+            {
+              "hex": "1111111111111111111111111111111111111111111111111111111111111111"
+            },
+            {
+              "ref": "dsig"
+            }
+          ],
+          "expect": {
+            "returns": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "sign257: digest signature does not verify another digest",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "sign257.keygen",
+          "args": [],
+          "save": "sk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign257.verifying_key",
+          "args": [
+            {
+              "ref": "sk"
+            }
+          ],
+          "save": "vk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign257.sign_digest",
+          "args": [
+            {
+              "ref": "sk"
+            },
+            {
+              "hex": "1111111111111111111111111111111111111111111111111111111111111111"
+            }
+          ],
+          "save": "dsig",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign257.verify_digest",
+          "args": [
+            {
+              "ref": "vk"
+            },
+            {
+              "hex": "2222222222222222222222222222222222222222222222222222222222222222"
+            },
+            {
+              "ref": "dsig"
+            }
+          ],
+          "expect": {
+            "returns": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "sign257: all-zero signing key is an argument error",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "sign257.verifying_key",
+          "args": [
+            {
+              "fill": [
+                0,
+                33
+              ]
+            }
+          ],
+          "expect": {
+            "error": "argument"
+          }
+        }
+      ]
+    },
+    {
+      "name": "sign257: short signing key is an argument error",
+      "layer": "binding",
+      "steps": [
+        {
+          "op": "sign257.sign",
+          "args": [
+            {
+              "fill": [
+                1,
+                32
+              ]
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "expect": {
+            "error": "argument"
+          }
+        }
+      ]
+    },
+    {
+      "name": "sign257: short signature is an argument error",
+      "layer": "binding",
+      "steps": [
+        {
+          "op": "sign257.keygen",
+          "args": [],
+          "save": "sk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign257.verifying_key",
+          "args": [
+            {
+              "ref": "sk"
+            }
+          ],
+          "save": "vk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign257.sign",
+          "args": [
+            {
+              "ref": "sk"
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "save": "sig",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign257.verify",
+          "args": [
+            {
+              "ref": "vk"
+            },
+            {
+              "hex": "68656c6c6f"
+            },
+            {
+              "fill": [
+                0,
+                65
+              ]
+            }
+          ],
+          "expect": {
+            "error": "argument"
+          }
+        }
+      ]
+    },
+    {
+      "name": "sign257: long verifying key is an argument error",
+      "layer": "binding",
+      "steps": [
+        {
+          "op": "sign257.keygen",
+          "args": [],
+          "save": "sk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign257.sign",
+          "args": [
+            {
+              "ref": "sk"
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "save": "sig",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign257.verify",
+          "args": [
+            {
+              "fill": [
+                0,
+                67
+              ]
+            },
+            {
+              "hex": "68656c6c6f"
+            },
+            {
+              "ref": "sig"
+            }
+          ],
+          "expect": {
+            "error": "argument"
+          }
+        }
+      ]
+    },
+    {
+      "name": "sign257: 31-byte digest is an argument error",
+      "layer": "binding",
+      "steps": [
+        {
+          "op": "sign257.keygen",
+          "args": [],
+          "save": "sk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign257.sign_digest",
+          "args": [
+            {
+              "ref": "sk"
+            },
+            {
+              "fill": [
+                1,
+                31
+              ]
+            }
+          ],
+          "expect": {
+            "error": "argument"
+          }
+        }
+      ]
+    },
+    {
+      "name": "stream: decrypt returns what encrypt encrypted",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "stream.keygen",
+          "args": [],
+          "save": "k",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "stream.encrypt",
+          "args": [
+            {
+              "ref": "k"
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "save": "c",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "stream.decrypt",
+          "args": [
+            {
+              "ref": "k"
+            },
+            {
+              "ref": "c"
+            }
+          ],
+          "expect": {
+            "equals": {
+              "hex": "68656c6c6f"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "stream: a flipped byte decrypts to other bytes, not an error",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "stream.keygen",
+          "args": [],
+          "save": "k",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "stream.encrypt",
+          "args": [
+            {
+              "ref": "k"
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "save": "c",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "stream.decrypt",
+          "args": [
+            {
+              "ref": "k"
+            },
+            {
+              "flip": "c",
+              "at": -1
+            }
+          ],
+          "expect": {
+            "not_equals": {
+              "hex": "68656c6c6f"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "stream: input shorter than the IV is a crypto error",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "stream.keygen",
+          "args": [],
+          "save": "k",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "stream.decrypt",
+          "args": [
+            {
+              "ref": "k"
+            },
+            {
+              "hex": "0001"
+            }
+          ],
+          "expect": {
+            "error": "crypto"
+          }
+        }
+      ]
+    },
+    {
+      "name": "stream: 31-byte key is an argument error",
+      "layer": "binding",
+      "steps": [
+        {
+          "op": "stream.encrypt",
+          "args": [
+            {
+              "fill": [
+                0,
+                31
+              ]
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "expect": {
+            "error": "argument"
+          }
+        }
+      ]
+    },
+    {
+      "name": "self_test passes",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "self_test",
+          "args": [],
+          "expect": {
+            "ok": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "secretstream: push state with a 31-byte key is an argument error",
+      "layer": "binding",
+      "steps": [
+        {
+          "op": "secretstream.push_state.new",
+          "args": [
+            {
+              "fill": [
+                0,
+                31
+              ]
+            }
+          ],
+          "expect": {
+            "error": "argument"
+          }
+        }
+      ]
+    },
+    {
+      "name": "secretstream: pull state with a 31-byte header is an argument error",
+      "layer": "binding",
+      "steps": [
+        {
+          "op": "secretstream.keygen",
+          "args": [],
+          "save": "k",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "secretstream.pull_state.new",
+          "args": [
+            {
+              "ref": "k"
+            },
+            {
+              "fill": [
+                0,
+                31
+              ]
+            }
+          ],
+          "expect": {
+            "error": "argument"
+          }
+        }
+      ]
+    },
+    {
+      "name": "secretstream: file decryptor with a 31-byte key is an argument error",
+      "layer": "binding",
+      "steps": [
+        {
+          "op": "secretstream.file_decryptor.new",
+          "args": [
+            {
+              "fill": [
+                0,
+                31
+              ]
+            }
+          ],
+          "expect": {
+            "error": "argument"
+          }
+        }
+      ]
+    },
+    {
+      "name": "secretstream: file encryptor with a 31-byte key is an argument error",
+      "layer": "binding",
+      "steps": [
+        {
+          "op": "secretstream.file_encryptor.new",
+          "args": [
+            {
+              "fill": [
+                0,
+                31
+              ]
+            }
+          ],
+          "expect": {
+            "error": "argument"
+          }
+        }
+      ]
+    },
+    {
+      "name": "secretstream: a file encryptor refuses seal_final after its final record",
+      "layer": "binding",
+      "steps": [
+        {
+          "op": "secretstream.file_encryptor.new",
+          "args": [
+            {
+              "fill": [
+                7,
+                32
+              ]
+            }
+          ],
+          "save": "e",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "secretstream.file_encryptor.seal_final",
+          "args": [
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "on": "e",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "secretstream.file_encryptor.seal_final",
+          "args": [
+            {
+              "hex": ""
+            }
+          ],
+          "on": "e",
+          "expect": {
+            "error": "state"
+          }
+        }
+      ]
+    },
+    {
+      "name": "secretstream: a file encryptor refuses seal_chunk after its final record",
+      "layer": "binding",
+      "steps": [
+        {
+          "op": "secretstream.file_encryptor.new",
+          "args": [
+            {
+              "fill": [
+                7,
+                32
+              ]
+            }
+          ],
+          "save": "e",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "secretstream.file_encryptor.seal_final",
+          "args": [
+            {
+              "hex": ""
+            }
+          ],
+          "on": "e",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "secretstream.file_encryptor.seal_chunk",
+          "args": [
+            {
+              "fill": [
+                0,
+                8192
+              ]
+            }
+          ],
+          "on": "e",
+          "expect": {
+            "error": "state"
+          }
+        }
+      ]
+    },
+    {
+      "name": "secretstream: seal_chunk of 8191 bytes is an argument error",
+      "layer": "binding",
+      "steps": [
+        {
+          "op": "secretstream.file_encryptor.new",
+          "args": [
+            {
+              "fill": [
+                7,
+                32
+              ]
+            }
+          ],
+          "save": "e",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "secretstream.file_encryptor.seal_chunk",
+          "args": [
+            {
+              "fill": [
+                0,
+                8191
+              ]
+            }
+          ],
+          "on": "e",
+          "expect": {
+            "error": "argument"
+          }
+        }
+      ]
+    },
+    {
+      "name": "secretstream: seal_final of 8193 bytes is an argument error",
+      "layer": "binding",
+      "steps": [
+        {
+          "op": "secretstream.file_encryptor.new",
+          "args": [
+            {
+              "fill": [
+                7,
+                32
+              ]
+            }
+          ],
+          "save": "e",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "secretstream.file_encryptor.seal_final",
+          "args": [
+            {
+              "fill": [
+                0,
+                8193
+              ]
+            }
+          ],
+          "on": "e",
+          "expect": {
+            "error": "argument"
+          }
+        }
+      ]
+    },
+    {
+      "name": "secretstream: a file decryptor finished with no final record is a crypto error, then a state error",
+      "layer": "binding",
+      "steps": [
+        {
+          "op": "secretstream.file_decryptor.new",
+          "args": [
+            {
+              "fill": [
+                7,
+                32
+              ]
+            }
+          ],
+          "save": "d",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "secretstream.file_decryptor.finish",
+          "args": [],
+          "on": "d",
+          "expect": {
+            "error": "crypto"
+          }
+        },
+        {
+          "op": "secretstream.file_decryptor.finish",
+          "args": [],
+          "on": "d",
+          "expect": {
+            "error": "state"
+          }
+        }
+      ]
+    },
+    {
+      "name": "secretstream: feed with more than next_len bytes is an argument error",
+      "layer": "binding",
+      "steps": [
+        {
+          "op": "secretstream.file_decryptor.new",
+          "args": [
+            {
+              "fill": [
+                7,
+                32
+              ]
+            }
+          ],
+          "save": "d",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "secretstream.file_decryptor.feed",
+          "args": [
+            {
+              "fill": [
+                1,
+                2
+              ]
+            }
+          ],
+          "on": "d",
+          "expect": {
+            "error": "argument"
+          }
+        }
+      ]
+    },
+    {
+      "name": "secretstream: a push state refuses push after its final chunk",
+      "layer": "binding",
+      "steps": [
+        {
+          "op": "secretstream.push_state.new",
+          "args": [
+            {
+              "fill": [
+                7,
+                32
+              ]
+            }
+          ],
+          "save": "s",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "secretstream.push_state.is_finalized",
+          "args": [],
+          "on": "s",
+          "expect": {
+            "returns": false
+          }
+        },
+        {
+          "op": "secretstream.push_state.push",
+          "args": [
+            {
+              "tag": "final"
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "on": "s",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "secretstream.push_state.is_finalized",
+          "args": [],
+          "on": "s",
+          "expect": {
+            "returns": true
+          }
+        },
+        {
+          "op": "secretstream.push_state.push",
+          "args": [
+            {
+              "tag": "message"
+            },
+            {
+              "hex": ""
+            }
+          ],
+          "on": "s",
+          "expect": {
+            "error": "state"
+          }
+        }
+      ]
+    },
+    {
+      "name": "secretstream: a pull state rejects a forged chunk, and a 15-byte auth tag is an argument error",
+      "layer": "binding",
+      "steps": [
+        {
+          "op": "secretstream.push_state.new",
+          "args": [
+            {
+              "fill": [
+                7,
+                32
+              ]
+            }
+          ],
+          "save": "s",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "secretstream.push_state.header",
+          "args": [],
+          "on": "s",
+          "save": "h",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "secretstream.pull_state.new",
+          "args": [
+            {
+              "fill": [
+                7,
+                32
+              ]
+            },
+            {
+              "ref": "h"
+            }
+          ],
+          "save": "p",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "secretstream.pull_state.pull",
+          "args": [
+            {
+              "tag": "message"
+            },
+            {
+              "fill": [
+                0,
+                5
+              ]
+            },
+            {
+              "fill": [
+                0,
+                16
+              ]
+            }
+          ],
+          "on": "p",
+          "expect": {
+            "error": "crypto"
+          }
+        },
+        {
+          "op": "secretstream.pull_state.pull",
+          "args": [
+            {
+              "tag": "message"
+            },
+            {
+              "fill": [
+                0,
+                5
+              ]
+            },
+            {
+              "fill": [
+                0,
+                15
+              ]
+            }
+          ],
+          "on": "p",
+          "expect": {
+            "error": "argument"
+          }
+        }
+      ]
+    },
+    {
+      "name": "secretstream: passphrase_seal with an empty passphrase is an argument error",
+      "layer": "binding",
+      "steps": [
+        {
+          "op": "secretstream.file_encryptor.passphrase_seal",
+          "args": [
+            {
+              "utf8": ""
+            }
+          ],
+          "expect": {
+            "error": "argument"
+          }
+        }
+      ]
+    },
+    {
+      "name": "secretstream: passphrase_open with an empty passphrase is an argument error",
+      "layer": "binding",
+      "steps": [
+        {
+          "op": "secretstream.file_decryptor.passphrase_open",
+          "args": [
+            {
+              "hex": "50010100000400030000000179345587f5427def23158052189f5680"
+            },
+            {
+              "utf8": ""
+            }
+          ],
+          "expect": {
+            "error": "argument"
+          }
+        }
+      ]
+    }
+  ]
+}

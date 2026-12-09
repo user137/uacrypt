@@ -161,6 +161,7 @@ class SecretStreamTest {
         byte[] truncated = java.util.Arrays.copyOf(out.toByteArray(), 100);
         try (SecretStreamDecryptor dec = new SecretStreamDecryptor(key, new ByteArrayInputStream(truncated))) {
             assertThrows(DstuException.class, dec::readAll);
+            assertThrows(RuntimeException.class, dec::readAll);
         }
     }
 

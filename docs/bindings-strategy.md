@@ -195,7 +195,8 @@ this is the template every phase below instantiates:
   suite.** See D-117: `dstu_core` gains one shared `selftest` module that re-runs the official KAT
   vectors against the live compiled code and reports pass/fail (which primitive failed, if any).
   Every binding exposes a thin, idiomatically-named wrapper around that single implementation
-  (`dstu_core.selftest()` in Python, `selfTest()` in Node/Java/.NET, `dstu_selftest()` in the C ABI)
+  (`dstu_core.self_test()` in Python, `selfTest()` in Node.js, `SelfTest.run()`/`SelfTest.Run()` in
+  Java/.NET, `dstu_selftest()` in the C ABI; every binding's name is in the API spec, T-335)
   — built once at the core, not reimplemented per language. This lets a consumer verify their exact
   installed binary is producing correct outputs on their exact platform before trusting it with real
   data, the same "don't just trust it compiled" instinct this project already applies to itself via
@@ -397,7 +398,9 @@ retroactively the same day it was added, see that entry.)
        requirement. Since T-334/D-275 also: the five `CLASSICAL_SECURITY_BITS` constants under
        their exact names, checked against `tests/vectors/classical_security_bits.json`; the
        `m=163` sign API deprecated in the language's own way; and a test that an `m=257`/box
-       caller sees no deprecation warning.
+       caller sees no deprecation warning. Since T-335/D-276 also: the binding's column in the
+       shared API spec (`crates/dstu-core/tests/vectors/api/operations.json`) and a test that runs
+       every `behavior.json` case through it (`docs/api-spec.md`).
 7. [ ] `examples/` + `README.md` with the provisional-status banner (T-112).
 8. [ ] Doc-map sweep (`README.md`/`dstu-crypto-project.md`/`release-readiness.md`/
        `user-journey-gaps.md`/`cross-language-style-guide.md`) + mark the task done in

@@ -64,23 +64,31 @@ assert(dstu_core_secretbox_open($key, $sealed) === 'a message worth protecting')
 | Module | Functions/classes | Notes |
 |---|---|---|
 | `crypto_secretbox` | `dstu_core_secretbox_keygen`, `_seal`, `_open` | Single-message authenticated encryption. `examples/secretbox.php`. |
-| `crypto_box` | `dstu_core_box_keygen`, `_public_key`, `_seal`, `_open`, `DstuCoreSecretStreamWriter::forBox`, `DstuCoreSecretStreamReader::forBox` | Public-key encryption (hybrid via KDF over `hazmat::dstu9041`, `l(p)=256`, D-169). `_seal`/`_open` hold the whole message in memory; the `forBox` writer/reader write and read the same bytes (format v3) chunk by chunk, as `uacrypt box-seal`/`box-open` do. `examples/box.php`. |
-| `crypto_box384` | `dstu_core_box384_keygen`, `_public_key`, `_seal`, `_open`, `DstuCoreSecretStreamWriter::forBox384`, `DstuCoreSecretStreamReader::forBox384` | `l(p)=384`/E384/1 sibling of `crypto_box` (T-297). `examples/box384.php`. |
-| `crypto_box512` | `dstu_core_box512_keygen`, `_public_key`, `_seal`, `_open`, `DstuCoreSecretStreamWriter::forBox512`, `DstuCoreSecretStreamReader::forBox512` | `l(p)=512`/E512/1 sibling of `crypto_box` (T-193/T-204). `examples/box512.php`. |
-| `crypto_secretstream` | `dstu_core_secretstream_keygen`, `DstuCoreSecretStreamPushState`, `DstuCoreSecretStreamPullState`, `DstuCoreSecretStreamWriter`, `DstuCoreSecretStreamReader` | Chunked streaming AEAD. `Writer`/`Reader` (`lib/DstuCoreSecretStream.php`, plain PHP over a `resource`, implementing `Iterator`) wire format matches `uacrypt encrypt`/`decrypt` exactly (D-118/D-143). `examples/secretstream-file.php`. |
-| `crypto_sign` | `dstu_core_sign_keygen`, `_verifying_key`, `_message`, `_verify` | DSTU 4145 `m=163` digital signatures (deprecated: about 80-bit security, use the `m=257` row below for new keys), deterministic nonce (no RNG dependency). `examples/sign.php`. |
-| `crypto_sign257` | `dstu_core_sign257_keygen`, `_verifying_key`, `_message`, `_verify` | `m=257` sibling of `crypto_sign` (T-199/T-204) — the curve real Diia-issued qualified signatures use. `examples/sign257.php`. |
-| `crypto_pwhash` | `dstu_core_pwhash_hash_password`, `_verify_password`, `_derive_key`, `DSTU_CORE_PWHASH_INTERACTIVE`/`_MODERATE`/`_SENSITIVE`, `DstuCoreSecretStreamWriter::forPassphrase`, `DstuCoreSecretStreamReader::forPassphrase` | Argon2id (the one deliberately non-DSTU component, D-49/D-50). `dstu_core_pwhash_derive_key` equals libsodium's `crypto_pwhash`. The `forPassphrase` writer/reader write and read the files `uacrypt encrypt --passphrase` makes (D-219/D-240); each runs Argon2id at 256 MiB once. `examples/password-hashing.php`. |
+| `crypto_box` | `dstu_core_box_keygen`, `_public_key`, `_seal`, `_open`, `DstuCoreSecretStreamEncryptor::forBox`, `DstuCoreSecretStreamDecryptor::forBox` | Public-key encryption (hybrid via KDF over `hazmat::dstu9041`, `l(p)=256`, D-169). `_seal`/`_open` hold the whole message in memory; the `forBox` writer/reader write and read the same bytes (format v3) chunk by chunk, as `uacrypt box-seal`/`box-open` do. `examples/box.php`. |
+| `crypto_box384` | `dstu_core_box384_keygen`, `_public_key`, `_seal`, `_open`, `DstuCoreSecretStreamEncryptor::forBox384`, `DstuCoreSecretStreamDecryptor::forBox384` | `l(p)=384`/E384/1 sibling of `crypto_box` (T-297). `examples/box384.php`. |
+| `crypto_box512` | `dstu_core_box512_keygen`, `_public_key`, `_seal`, `_open`, `DstuCoreSecretStreamEncryptor::forBox512`, `DstuCoreSecretStreamDecryptor::forBox512` | `l(p)=512`/E512/1 sibling of `crypto_box` (T-193/T-204). `examples/box512.php`. |
+| `crypto_secretstream` | `dstu_core_secretstream_keygen`, `DstuCoreSecretStreamPushState`, `DstuCoreSecretStreamPullState`, `DstuCoreSecretStreamEncryptor`, `DstuCoreSecretStreamDecryptor` | Chunked streaming AEAD. The encryptor/decryptor (`lib/DstuCoreSecretStream.php`, plain PHP over a `resource`, the decryptor implementing `Iterator`) wire format matches `uacrypt encrypt`/`decrypt` exactly (D-118/D-143). `examples/secretstream-file.php`. The codec under them, `DstuCoreSecretStreamFileEncryptor`/`DstuCoreSecretStreamFileDecryptor` (`prefix`, `seal_chunk`, `seal_final`; `next_len`, `feed`, `finish`), is public for your own I/O (T-335). |
+| `crypto_sign` | `dstu_core_sign_keygen`, `_verifying_key`, `_message`, `_verify`, `_digest`, `_verify_digest` | DSTU 4145 `m=163` digital signatures (deprecated: about 80-bit security, use the `m=257` row below for new keys), deterministic nonce (no RNG dependency). `examples/sign.php`. |
+| `crypto_sign257` | `dstu_core_sign257_keygen`, `_verifying_key`, `_message`, `_verify`, `_digest`, `_verify_digest` | `m=257` sibling of `crypto_sign` (T-199/T-204) — the curve real Diia-issued qualified signatures use. `examples/sign257.php`. |
+| `crypto_pwhash` | `dstu_core_pwhash_hash_password`, `_verify_password`, `_derive_key`, `DSTU_CORE_PWHASH_INTERACTIVE`/`_MODERATE`/`_SENSITIVE`, `DstuCoreSecretStreamEncryptor::forPassphrase`, `DstuCoreSecretStreamDecryptor::forPassphrase` | Argon2id (the one deliberately non-DSTU component, D-49/D-50). `dstu_core_pwhash_derive_key` equals libsodium's `crypto_pwhash`. The `forPassphrase` writer/reader write and read the files `uacrypt encrypt --passphrase` makes (D-219/D-240); each runs Argon2id at 256 MiB once. `examples/password-hashing.php`. |
 | `crypto_auth` | `dstu_core_auth_keygen`, `dstu_core_auth`, `_auth_verify` | Keyed message authentication (Kupyna-KMAC). `examples/misc.php`. |
 | `crypto_kdf` | `dstu_core_kdf_keygen`, `_derive_subkey` | Deterministic subkey derivation. `examples/misc.php`. |
-| `crypto_generichash` | `dstu_core_generichash_kupyna256`, `_kupyna512`, `DstuCoreKupyna256Hasher`, `DstuCoreKupyna512Hasher` | One-shot and streaming Kupyna hashing. `examples/misc.php`. |
+| `crypto_generichash` | `dstu_core_generichash_hash256`, `_hash512`, `DstuCoreKupyna256Hasher`, `DstuCoreKupyna512Hasher` | One-shot and streaming Kupyna hashing. `examples/misc.php`. |
 | `crypto_stream` | `dstu_core_stream_keygen`, `_encrypt`, `_decrypt` | Strumok-256 keystream — **unauthenticated**, `_decrypt` never fails on tampered input. `examples/misc.php`. |
 | `randombytes` | `dstu_core_randombytes_buf` | CSPRNG-backed random bytes. `examples/misc.php`. |
 | — | `dstu_core_self_test`, `DstuCoreException`, `\ValueError` | Runtime KAT self-check (T-161); `DstuCoreException` is the one exception class every crypto-operation failure throws (PHP's own built-in `\ValueError` covers caller-input mistakes like a wrong-length key instead). |
 
+**Sizes and old names.** Every key, tag, header and overhead size is a `DSTU_CORE_*` constant named as
+in the shared [API spec](https://github.com/user137/uacrypt/blob/master/docs/api-spec.md)
+(`DSTU_CORE_SECRETBOX_KEY_BYTES`, `DSTU_CORE_BOX_PUBLIC_KEY_BYTES`, `DSTU_CORE_PWHASH_SALT_BYTES`, ...).
+A finalized hasher, and a secretstream state or stream-file codec past its `Final` chunk, throws
+`\ValueError` on further use. The names from before the spec
+(`dstu_core_generichash_kupyna256`/`_kupyna512`, `DSTU_CORE_PWHASH_SALTBYTES`,
+`DstuCoreSecretStreamWriter`/`Reader`) still work for one release and raise a deprecation.
+
 **Elliptic curves.** Every public-key encryption and signature entry above rests on the
 elliptic-curve discrete logarithm problem. The `m=163` signature entry gives only about 80-bit
-security and is deprecated, kept for interoperability only: the four `dstu_core_sign_*` functions raise `E_DEPRECATED` on every call. Use the `m=257` one for new keys. Each curve-based module also exposes its classical
+security and is deprecated, kept for interoperability only: the six `dstu_core_sign_*` functions raise `E_DEPRECATED` on every call. Use the `m=257` one for new keys. Each curve-based module also exposes its classical
 (pre-quantum) security level in bits - `DSTU_CORE_SIGN_CLASSICAL_SECURITY_BITS`, `DSTU_CORE_SIGN257_…`, `DSTU_CORE_BOX_…`, `DSTU_CORE_BOX384_…` and `DSTU_CORE_BOX512_CLASSICAL_SECURITY_BITS` - so an application can enforce its own minimum. What a break
 of that problem would cost each entry, and what does not depend on it:
 [Elliptic-curve exposure](https://github.com/user137/uacrypt/blob/master/docs/SECURITY.md#elliptic-curve-exposure).
@@ -108,3 +116,10 @@ extension loaded, since `phpstan-stubs/dstu_core.stub.php` (`phpstan.neon`'s `bo
 declares this extension's own `dstu_core_*` functions/classes for it. A real required CI step, and
 part of `cargo xtask php`. Keep the stub file in sync by hand whenever `src/*.rs` gains/changes a
 `#[php_function]`/`#[php_class]` - there is no automated generator for this.
+
+Formatting is checked by PHP CS Fixer (`@PER-CS`, `.php-cs-fixer.dist.php`, T-336), pinned:
+
+```sh
+curl -sL https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/releases/download/v3.95.31/php-cs-fixer.phar -o php-cs-fixer.phar
+php php-cs-fixer.phar check   # `fix` applies it
+```
