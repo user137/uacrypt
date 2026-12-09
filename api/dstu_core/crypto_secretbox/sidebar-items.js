@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"enum":["SecretboxError"],"fn":["open","seal"],"struct":["SecretKey"]};
+window.SIDEBAR_ITEMS = {"constant":["KEY_BYTES","OVERHEAD"],"enum":["SecretboxError"],"fn":["open","seal"],"struct":["SecretKey"]};

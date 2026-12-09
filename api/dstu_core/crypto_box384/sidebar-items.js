@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"constant":["FORMAT_VERSION","OPEN_STREAM_PREFIX_BYTES","SEAL_STREAM_PREFIX_BYTES"],"enum":["OpenError","SealError"],"fn":["open","open_stream","seal","seal_stream","sealed_len"],"struct":["PublicKey","SecretKey"]};
+window.SIDEBAR_ITEMS = {"constant":["CLASSICAL_SECURITY_BITS","FORMAT_VERSION","OPEN_MIN_OVERHEAD","OPEN_STREAM_PREFIX_BYTES","PUBLIC_KEY_BYTES","SEAL_STREAM_PREFIX_BYTES","SECRET_KEY_BYTES"],"enum":["OpenError","SealError"],"fn":["open","open_stream","seal","seal_stream","sealed_len"],"struct":["PublicKey","SecretKey"]};

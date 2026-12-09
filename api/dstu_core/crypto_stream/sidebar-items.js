@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"enum":["StreamError"],"fn":["decrypt","encrypt"],"struct":["Key"]};
+window.SIDEBAR_ITEMS = {"constant":["KEY_BYTES","OVERHEAD"],"enum":["StreamError"],"fn":["decrypt","encrypt"],"struct":["Key"]};

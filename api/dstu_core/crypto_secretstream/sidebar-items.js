@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"constant":["CHUNK_BYTES","FILE_PREFIX_BYTES","FORMAT_VERSION","MAX_RECORD_BYTES","RECORD_OVERHEAD_BYTES"],"enum":["FileError","SecretstreamError","Tag"],"struct":["FileDecryptor","FileEncryptor","Key","PullState","PushState"]};
+window.SIDEBAR_ITEMS = {"constant":["CHUNK_BYTES","FILE_PREFIX_BYTES","FORMAT_VERSION","HEADER_BYTES","KEY_BYTES","MAX_RECORD_BYTES","RECORD_OVERHEAD_BYTES","TAG_BYTES"],"enum":["FileError","SecretstreamError","Tag"],"struct":["FileDecryptor","FileEncryptor","Key","PullState","PushState"]};

@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"struct":["MasterKey"]};
+window.SIDEBAR_ITEMS = {"constant":["CONTEXT_BYTES","KEY_BYTES","SUBKEY_BYTES"],"struct":["MasterKey"]};

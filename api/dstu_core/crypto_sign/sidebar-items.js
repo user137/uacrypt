@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"enum":["CurveId"],"struct":["Signature","SigningKey","VerifyingKey"]};
+window.SIDEBAR_ITEMS = {"constant":["CLASSICAL_SECURITY_BITS","DIGEST_BYTES","PRIVATE_KEY_BYTES","PUBLIC_KEY_BYTES","SIGNATURE_BYTES"],"enum":["CurveId"],"struct":["Signature","SigningKey","VerifyingKey"]};

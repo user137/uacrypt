@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["auth","verify"],"struct":["Key","TagMismatch"]};
+window.SIDEBAR_ITEMS = {"constant":["KEY_BYTES","TAG_BYTES"],"fn":["auth","verify"],"struct":["Key","TagMismatch"]};
