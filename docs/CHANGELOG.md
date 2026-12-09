@@ -5,6 +5,10 @@ All notable changes to this project are documented in this file. Format follows
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-09
+
+- The Python, Node.js and Ruby packages are 0.6.0, built on `dstu-core` 0.9.0.
+
 ### Added
 
 - **Every curve-based module states its classical security level** (T-334, `docs/DECISIONS.md`
