@@ -11,3 +11,4 @@ else
   require "dstu_core/dstu_core_rb"
 end
 require_relative "dstu_core/secretstream"
+require_relative "dstu_core/legacy_sign"

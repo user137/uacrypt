@@ -9,6 +9,9 @@
 //! [`crate::crypto_box`]'s own top doc comment - `dstu_core::crypto_box512::OpenError` already
 //! collapses wrong-key/tampered-wire-segment/bad-recovered-seed-length into one variant, this layer
 //! must not reopen that distinction.
+//!
+//! About 256-bit security. It rests on the elliptic-curve discrete logarithm problem: see
+//! `docs/SECURITY.md` "Elliptic-curve exposure" (`docs/TASKS.md` T-333).
 
 use crate::error::DstuStatus;
 use crate::secretstream::{DstuFileDecryptor, DstuFileEncryptor};
@@ -22,6 +25,10 @@ use dstu_core::crypto_box512::{
 
 pub const DSTU_BOX512_SECRETKEY_BYTES: usize = 64;
 pub const DSTU_BOX512_PUBLICKEY_BYTES: usize = 64;
+/// Classical (pre-quantum, generic-attack) security level of this curve in bits - not a guarantee;
+/// see `docs/SECURITY.md` "Elliptic-curve exposure" (T-334). Equals the library's
+/// `crypto_box512::CLASSICAL_SECURITY_BITS`.
+pub const DSTU_BOX512_CLASSICAL_SECURITY_BITS: u32 = 256;
 /// The smallest sealed message (T-265, D-239: format v3, `version (1) || KEM ciphertext (256) ||
 /// stream file` with one empty `Final` record). `dstu_box512_open`'s plaintext is at most `sealed_len -
 /// DSTU_BOX512_OPEN_MIN_OVERHEAD` bytes; `dstu_box512_sealed_len` gives `dstu_box512_seal`'s exact output size.

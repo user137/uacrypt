@@ -4,6 +4,9 @@
 //! verifying key (`x || y`, not the DSTU standard's own compressed point encoding - see
 //! `dstu_core::crypto_sign`'s module doc), a 42-byte signature (`r || s`).
 
+// Wraps the deprecated m=163 types on purpose; Python callers get a DeprecationWarning instead.
+#![allow(deprecated)]
+
 use crate::util::{to_array, IntoDstuError};
 use dstu_core::crypto_sign::{Signature, SigningKey, VerifyingKey};
 use pyo3::exceptions::PyValueError;

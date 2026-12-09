@@ -139,8 +139,8 @@ impl KeyKind {
     pub fn made_by(self) -> &'static str {
         match self {
             KeyKind::Symmetric => "uacrypt keygen",
-            KeyKind::Sign163Secret => "uacrypt sign-keygen",
-            KeyKind::Sign257Secret => "uacrypt sign-keygen257",
+            KeyKind::Sign163Secret => "uacrypt sign-keygen163",
+            KeyKind::Sign257Secret => "uacrypt sign-keygen",
             KeyKind::Sign163Public | KeyKind::Sign257Public => "uacrypt sign-pubkey",
             KeyKind::Box256Secret => "uacrypt box-keygen",
             KeyKind::Box384Secret => "uacrypt box-keygen384",
@@ -605,7 +605,7 @@ mod tests {
         );
         assert_eq!(
             wrong_kind_hint(&[KeyKind::Sign163Secret, KeyKind::Sign257Secret]),
-            "make the right key with `uacrypt sign-keygen` or `uacrypt sign-keygen257`"
+            "make the right key with `uacrypt sign-keygen163` or `uacrypt sign-keygen`"
         );
         assert_eq!(
             wrong_kind_hint(&[KeyKind::Sign163Public, KeyKind::Sign257Public]),

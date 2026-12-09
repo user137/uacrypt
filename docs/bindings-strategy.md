@@ -394,7 +394,10 @@ retroactively the same day it was added, see that entry.)
 5. [ ] `cargo xtask` subcommand + CI wiring (D-12).
 6. [ ] Local test suite: official vectors through the binding's own API (category 1), rejection
        (category 2), misuse (category 3) — D-64/D-65 plus this session's official-vectors
-       requirement.
+       requirement. Since T-334/D-275 also: the five `CLASSICAL_SECURITY_BITS` constants under
+       their exact names, checked against `tests/vectors/classical_security_bits.json`; the
+       `m=163` sign API deprecated in the language's own way; and a test that an `m=257`/box
+       caller sees no deprecation warning.
 7. [ ] `examples/` + `README.md` with the provisional-status banner (T-112).
 8. [ ] Doc-map sweep (`README.md`/`dstu-crypto-project.md`/`release-readiness.md`/
        `user-journey-gaps.md`/`cross-language-style-guide.md`) + mark the task done in

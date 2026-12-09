@@ -65,7 +65,7 @@ assert d.secretbox_open(key, sealed) == b"a message worth protecting"
 | `crypto_box384` | `box384_keygen`, `box384_public_key`, `box384_seal`, `box384_open`, `Box384Encryptor`, `Box384Decryptor` | `l(p)=384`/E384/1 sibling of `crypto_box` (T-297). `examples/box384.py`. |
 | `crypto_box512` | `box512_keygen`, `box512_public_key`, `box512_seal`, `box512_open`, `Box512Encryptor`, `Box512Decryptor` | `l(p)=512`/E512/1 sibling of `crypto_box` (T-193/T-204). `examples/box512.py`. |
 | `crypto_secretstream` | `secretstream_keygen`, `SecretStreamPushState`, `SecretStreamPullState`, `SecretStreamEncryptor`, `SecretStreamDecryptor` | Chunked streaming AEAD. The file-like `SecretStreamEncryptor`/`SecretStreamDecryptor` wire format matches `uacrypt encrypt`/`decrypt` exactly (D-118). `examples/secretstream_file.py`. |
-| `crypto_sign` | `sign_keygen`, `sign_verifying_key`, `sign_message`, `sign_verify` | DSTU 4145 `m=163` digital signatures, deterministic nonce (no RNG dependency). `examples/sign.py`. |
+| `crypto_sign` | `sign_keygen`, `sign_verifying_key`, `sign_message`, `sign_verify` | DSTU 4145 `m=163` digital signatures (deprecated: about 80-bit security, use the `m=257` row below for new keys), deterministic nonce (no RNG dependency). `examples/sign.py`. |
 | `crypto_sign257` | `sign257_keygen`, `sign257_verifying_key`, `sign257_message`, `sign257_verify` | `m=257` sibling of `crypto_sign` (T-199/T-204) — the curve real Diia-issued qualified signatures use. `examples/sign257.py`. |
 | `crypto_pwhash` | `pwhash_hash_password`, `pwhash_verify_password`, `pwhash_derive_key`, `PWHASH_INTERACTIVE`/`PWHASH_MODERATE`/`PWHASH_SENSITIVE`, `PassphraseEncryptor`, `PassphraseDecryptor` | Argon2id (the one deliberately non-DSTU component, D-49/D-50). `pwhash_derive_key` equals libsodium's `crypto_pwhash`. `PassphraseEncryptor`/`PassphraseDecryptor` write and read the files `uacrypt encrypt --passphrase` makes (D-219/D-240); each runs Argon2id at 256 MiB once. `examples/password_hashing.py`. |
 | `crypto_auth` | `auth_keygen`, `auth`, `auth_verify` | Keyed message authentication (Kupyna-KMAC). `examples/misc.py`. |
@@ -74,6 +74,13 @@ assert d.secretbox_open(key, sealed) == b"a message worth protecting"
 | `crypto_stream` | `stream_keygen`, `stream_encrypt`, `stream_decrypt` | Strumok-256 keystream — **unauthenticated**, `stream_decrypt` never fails on tampered input. `examples/misc.py`. |
 | `randombytes` | `randombytes_buf` | CSPRNG-backed random bytes. `examples/misc.py`. |
 | — | `selftest`, `DstuError` | Runtime KAT self-check (T-161); the one exception type every crypto-operation failure raises. |
+
+**Elliptic curves.** Every public-key encryption and signature entry above rests on the
+elliptic-curve discrete logarithm problem. The `m=163` signature entry gives only about 80-bit
+security and is deprecated, kept for interoperability only: the four `sign_*` functions emit `DeprecationWarning`. Use the `m=257` one for new keys. Each curve-based module also exposes its classical
+(pre-quantum) security level in bits - `SIGN_CLASSICAL_SECURITY_BITS`, `SIGN257_…`, `BOX_…`, `BOX384_…` and `BOX512_CLASSICAL_SECURITY_BITS` - so an application can enforce its own minimum. What a break
+of that problem would cost each entry, and what does not depend on it:
+[Elliptic-curve exposure](https://github.com/user137/uacrypt/blob/master/docs/SECURITY.md#elliptic-curve-exposure).
 
 ## Testing
 

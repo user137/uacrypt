@@ -9,6 +9,8 @@
 //! *this* wrapper's deterministic nonce (no reference implementation derives DSTU 4145 nonces this
 //! way), so it's tested via round-trip + tamper-rejection + a proptest sweep, same posture as
 //! `hazmat::kupyna_kdf`'s tests (`docs/pseudocode/kupyna-kdf.md`).
+// Exercises the deprecated m=163 crypto_sign types on purpose (T-334).
+#![allow(deprecated)]
 
 use dstu_core::crypto_sign::SigningKey;
 use dstu_core::hazmat::dstu4145::gf2m163::FieldElement;

@@ -510,7 +510,7 @@ fn sign_m163_full_flow_keygen_pubkey_sign_verify() {
     let sig = dir.file("sig.bin");
     write_bytes(&msg, b"sign m=163 smoke test message");
 
-    ok(&uacrypt(["sign-keygen", "--out", sk.to_str().unwrap()]));
+    ok(&uacrypt(["sign-keygen163", "--out", sk.to_str().unwrap()]));
     support::assert_key_line(&sk, "UACRYPT-SECRET-SIGN163", 21);
 
     ok(&uacrypt([

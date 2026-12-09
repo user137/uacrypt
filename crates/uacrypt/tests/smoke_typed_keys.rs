@@ -112,7 +112,7 @@ fn ok(r: &support::Run) {
 fn make_all_keys(dir: &TempDir) {
     for (cmd, out) in [
         ("keygen", "sym.key"),
-        ("sign-keygen", "sign163.key"),
+        ("sign-keygen163", "sign163.key"),
         ("sign-keygen257", "sign257.key"),
         ("box-keygen", "box256.key"),
         ("box-keygen384", "box384.key"),

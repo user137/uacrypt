@@ -86,6 +86,36 @@ const _: () = assert!(
             == dstu_core::crypto_box512::OPEN_STREAM_PREFIX_BYTES
 );
 
+// Classical (pre-quantum, generic-attack) security level of each curve-based module, in bits
+// (T-334). Named explicitly: the default rename would split the digits.
+#[php_const]
+#[php(name = "DSTU_CORE_SIGN_CLASSICAL_SECURITY_BITS")]
+pub const DSTU_CORE_SIGN_CLASSICAL_SECURITY_BITS: i32 = 80;
+#[php_const]
+#[php(name = "DSTU_CORE_SIGN257_CLASSICAL_SECURITY_BITS")]
+pub const DSTU_CORE_SIGN257_CLASSICAL_SECURITY_BITS: i32 = 128;
+#[php_const]
+#[php(name = "DSTU_CORE_BOX_CLASSICAL_SECURITY_BITS")]
+pub const DSTU_CORE_BOX_CLASSICAL_SECURITY_BITS: i32 = 128;
+#[php_const]
+#[php(name = "DSTU_CORE_BOX384_CLASSICAL_SECURITY_BITS")]
+pub const DSTU_CORE_BOX384_CLASSICAL_SECURITY_BITS: i32 = 192;
+#[php_const]
+#[php(name = "DSTU_CORE_BOX512_CLASSICAL_SECURITY_BITS")]
+pub const DSTU_CORE_BOX512_CLASSICAL_SECURITY_BITS: i32 = 256;
+const _: () = assert!(
+    DSTU_CORE_SIGN_CLASSICAL_SECURITY_BITS as u32
+        == dstu_core::crypto_sign::CLASSICAL_SECURITY_BITS
+        && DSTU_CORE_SIGN257_CLASSICAL_SECURITY_BITS as u32
+            == dstu_core::crypto_sign257::CLASSICAL_SECURITY_BITS
+        && DSTU_CORE_BOX_CLASSICAL_SECURITY_BITS as u32
+            == dstu_core::crypto_box::CLASSICAL_SECURITY_BITS
+        && DSTU_CORE_BOX384_CLASSICAL_SECURITY_BITS as u32
+            == dstu_core::crypto_box384::CLASSICAL_SECURITY_BITS
+        && DSTU_CORE_BOX512_CLASSICAL_SECURITY_BITS as u32
+            == dstu_core::crypto_box512::CLASSICAL_SECURITY_BITS
+);
+
 #[php_const]
 pub const DSTU_CORE_SECRETSTREAM_TAG_MESSAGE: i32 = 0x00;
 #[php_const]
@@ -107,6 +137,11 @@ pub fn module(module: ModuleBuilder) -> ModuleBuilder {
         .constant(wrap_constant!(DSTU_CORE_BOX_OPEN_STREAM_PREFIX_BYTES))
         .constant(wrap_constant!(DSTU_CORE_BOX384_OPEN_STREAM_PREFIX_BYTES))
         .constant(wrap_constant!(DSTU_CORE_BOX512_OPEN_STREAM_PREFIX_BYTES))
+        .constant(wrap_constant!(DSTU_CORE_SIGN_CLASSICAL_SECURITY_BITS))
+        .constant(wrap_constant!(DSTU_CORE_SIGN257_CLASSICAL_SECURITY_BITS))
+        .constant(wrap_constant!(DSTU_CORE_BOX_CLASSICAL_SECURITY_BITS))
+        .constant(wrap_constant!(DSTU_CORE_BOX384_CLASSICAL_SECURITY_BITS))
+        .constant(wrap_constant!(DSTU_CORE_BOX512_CLASSICAL_SECURITY_BITS))
         .constant(wrap_constant!(DSTU_CORE_SECRETSTREAM_TAG_MESSAGE))
         .constant(wrap_constant!(DSTU_CORE_SECRETSTREAM_TAG_PUSH))
         .constant(wrap_constant!(DSTU_CORE_SECRETSTREAM_TAG_REKEY))

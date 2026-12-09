@@ -90,10 +90,29 @@ if(DSTU_CORE_CPP_BUILD_TESTS)
     DSTU_BOX_V3_VECTORS="${CMAKE_CURRENT_SOURCE_DIR}/../../crates/dstu-core/tests/vectors/box/v3.json"
     DSTU_BOX_LEGACY_VECTORS="${CMAKE_CURRENT_SOURCE_DIR}/../../crates/dstu-core/tests/vectors/box/legacy_v2.json"
     DSTU_PASSPHRASE_FILE_VECTORS="${CMAKE_CURRENT_SOURCE_DIR}/../../crates/dstu-core/tests/vectors/pwhash/passphrase_file.json"
-    DSTU_DERIVE_KEY_VECTORS="${CMAKE_CURRENT_SOURCE_DIR}/../../crates/dstu-core/tests/vectors/pwhash/derive_key.json")
+    DSTU_DERIVE_KEY_VECTORS="${CMAKE_CURRENT_SOURCE_DIR}/../../crates/dstu-core/tests/vectors/pwhash/derive_key.json"
+    DSTU_CLASSICAL_SECURITY_BITS_VECTOR="${CMAKE_CURRENT_SOURCE_DIR}/../../crates/dstu-core/tests/vectors/classical_security_bits.json")
   dstu_core_cpp_warnings(dstu_core_cpp_tests)
   dstu_core_cpp_copy_shared_lib(dstu_core_cpp_tests)
   add_test(NAME dstu_core_cpp_tests COMMAND dstu_core_cpp_tests)
+
+  # T-334: deprecation of the m=163 API, checked both ways. The negative check is part of the
+  # normal build; the positive one is built only by its ctest, which looks for the message.
+  if(MSVC)
+    set(DSTU_DEPRECATION_AS_ERROR /we4996)
+  else()
+    set(DSTU_DEPRECATION_AS_ERROR -Werror=deprecated-declarations)
+  endif()
+  add_library(dstu_core_cpp_no_deprecation_check OBJECT tests/no_deprecation_check.cpp)
+  target_link_libraries(dstu_core_cpp_no_deprecation_check PRIVATE dstu_core_cpp)
+  target_compile_options(dstu_core_cpp_no_deprecation_check PRIVATE ${DSTU_DEPRECATION_AS_ERROR})
+  add_library(dstu_core_cpp_deprecation_positive_check OBJECT EXCLUDE_FROM_ALL tests/deprecation_positive_check.cpp)
+  target_link_libraries(dstu_core_cpp_deprecation_positive_check PRIVATE dstu_core_cpp)
+  target_compile_options(dstu_core_cpp_deprecation_positive_check PRIVATE ${DSTU_DEPRECATION_AS_ERROR})
+  add_test(NAME dstu_core_cpp_m163_is_deprecated
+    COMMAND ${CMAKE_COMMAND} --build ${CMAKE_BINARY_DIR} --target dstu_core_cpp_deprecation_positive_check --config $<CONFIG>)
+  set_tests_properties(dstu_core_cpp_m163_is_deprecated PROPERTIES
+    PASS_REGULAR_EXPRESSION "m=163 gives about 80-bit security")
 endif()
 
 if(DSTU_CORE_CPP_BUILD_EXAMPLES)

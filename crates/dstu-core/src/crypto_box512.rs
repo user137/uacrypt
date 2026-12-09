@@ -3,6 +3,12 @@
 //! project's established per-curve-size sibling-module precedent (`hazmat::dstu9041::curve512`
 //! etc., D-181), not a generic-over-width merge.
 //!
+//! # Security level
+//!
+//! `l(p)=512` gives about 256 bits of security against the best known generic attack. It depends on the elliptic-curve discrete logarithm problem staying hard. See
+//! `docs/SECURITY.md` "Elliptic-curve exposure" (`docs/TASKS.md` T-333): nothing here is known
+//! to be broken, but a break of that problem would let an attacker who stored a ciphertext open it later, however long ago it was sealed.
+//!
 //! # Seed width - fixed at 32 bytes, not `l(p)=512`'s full 424-bit KEM capacity
 //!
 //! `crypto_box`'s own `embed_seed` (`l(p)=256`, `SEED_LEN = L_MAX_P/8 = 25`) does not generalize
@@ -77,6 +83,12 @@ const SEED_LEN: usize = 32;
 /// `SEED_LEN * 8`, deliberately far below `L_MAX_P` (424).
 const SEED_BITS: usize = SEED_LEN * 8;
 const KEM_CIPHERTEXT_LEN: usize = 256;
+/// Classical security level of this module's curve, in bits: the generic (Pollard rho) estimate,
+/// about half the group order's size. Not a post-quantum level and not a guarantee - see
+/// `docs/SECURITY.md` "Elliptic-curve exposure" (`docs/TASKS.md` T-334). The same value is exported
+/// by `dstu-core-capi` and every binding, so an application can enforce its own minimum.
+pub const CLASSICAL_SECURITY_BITS: u32 = 256;
+
 /// Wire-format version, the sealed blob's first byte (T-265, D-239: a D-208 stream file follows
 /// the KEM ciphertext).
 pub const FORMAT_VERSION: u8 = 3;

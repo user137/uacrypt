@@ -13,13 +13,18 @@ RSpec.describe "DstuCore extension loader" do
   minor = RUBY_VERSION[/\A\d+\.\d+/]
   loader = File.expand_path("../lib/dstu_core.rb", __dir__)
 
+  # Stubs for the files lib/dstu_core.rb requires besides the extension itself.
+  def write_ruby_stubs(lib)
+    File.write(File.join(lib, "dstu_core", "version.rb"), "module DstuCore; VERSION = 'x'; end\n")
+    %w[secretstream.rb legacy_sign.rb].each { |name| File.write(File.join(lib, "dstu_core", name), "") }
+  end
+
   def load_with(loader, ext_dir, ext_body)
     Dir.mktmpdir do |root|
       lib = File.join(root, "lib")
       FileUtils.mkdir_p(File.join(lib, ext_dir))
       FileUtils.cp(loader, File.join(lib, "dstu_core.rb"))
-      File.write(File.join(lib, "dstu_core", "version.rb"), "module DstuCore; VERSION = 'x'; end\n")
-      File.write(File.join(lib, "dstu_core", "secretstream.rb"), "")
+      write_ruby_stubs(lib)
       File.write(File.join(lib, ext_dir, "dstu_core_rb.rb"), ext_body)
       script = 'begin; require "dstu_core"; print $loaded; rescue LoadError => e; print "LoadError: " + e.message; end'
       out, status = Open3.capture2(RbConfig.ruby, "-I", lib, "-e", script)

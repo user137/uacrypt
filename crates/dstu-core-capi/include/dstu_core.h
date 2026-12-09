@@ -26,6 +26,13 @@
 #define DSTU_BOX384_PUBLICKEY_BYTES 48
 
 /**
+ * Classical (pre-quantum, generic-attack) security level of this curve in bits - not a guarantee;
+ * see `docs/SECURITY.md` "Elliptic-curve exposure" (T-334). Equals the library's
+ * `crypto_box384::CLASSICAL_SECURITY_BITS`.
+ */
+#define DSTU_BOX384_CLASSICAL_SECURITY_BITS 192
+
+/**
  * The smallest sealed message (T-265, D-239: format v3, `version (1) || KEM ciphertext (176) ||
  * stream file` with one empty `Final` record). `dstu_box384_open`'s plaintext is at most `sealed_len -
  * DSTU_BOX384_OPEN_MIN_OVERHEAD` bytes; `dstu_box384_sealed_len` gives `dstu_box384_seal`'s exact output size.
@@ -45,6 +52,13 @@
 #define DSTU_BOX512_SECRETKEY_BYTES 64
 
 #define DSTU_BOX512_PUBLICKEY_BYTES 64
+
+/**
+ * Classical (pre-quantum, generic-attack) security level of this curve in bits - not a guarantee;
+ * see `docs/SECURITY.md` "Elliptic-curve exposure" (T-334). Equals the library's
+ * `crypto_box512::CLASSICAL_SECURITY_BITS`.
+ */
+#define DSTU_BOX512_CLASSICAL_SECURITY_BITS 256
 
 /**
  * The smallest sealed message (T-265, D-239: format v3, `version (1) || KEM ciphertext (256) ||
@@ -67,6 +81,13 @@
 #define DSTU_BOX_SECRETKEY_BYTES 32
 
 #define DSTU_BOX_PUBLICKEY_BYTES 32
+
+/**
+ * Classical (pre-quantum, generic-attack) security level of this curve in bits - not a guarantee;
+ * see `docs/SECURITY.md` "Elliptic-curve exposure" (T-334). Equals the library's
+ * `crypto_box::CLASSICAL_SECURITY_BITS`.
+ */
+#define DSTU_BOX_CLASSICAL_SECURITY_BITS 128
 
 /**
  * The smallest sealed message (T-265, D-239: format v3, `version (1) || KEM ciphertext (128) ||
@@ -172,6 +193,13 @@
 
 #define DSTU_SIGN_DIGEST_BYTES 32
 
+/**
+ * Classical (pre-quantum, generic-attack) security level of this curve in bits - not a guarantee;
+ * see `docs/SECURITY.md` "Elliptic-curve exposure" (T-334). Equals the library's
+ * `crypto_sign::CLASSICAL_SECURITY_BITS`.
+ */
+#define DSTU_SIGN_CLASSICAL_SECURITY_BITS 80
+
 #define DSTU_SIGN257_PRIVATE_KEY_BYTES 33
 
 #define DSTU_SIGN257_PUBLIC_KEY_BYTES 66
@@ -179,6 +207,13 @@
 #define DSTU_SIGN257_SIGNATURE_BYTES 66
 
 #define DSTU_SIGN257_DIGEST_BYTES 32
+
+/**
+ * Classical (pre-quantum, generic-attack) security level of this curve in bits - not a guarantee;
+ * see `docs/SECURITY.md` "Elliptic-curve exposure" (T-334). Equals the library's
+ * `crypto_sign257::CLASSICAL_SECURITY_BITS`.
+ */
+#define DSTU_SIGN257_CLASSICAL_SECURITY_BITS 128
 
 #define DSTU_STREAM_KEY_BYTES 32
 
@@ -1699,6 +1734,9 @@ DstuStatus dstu_secretstream_file_decryptor_finish(DstuFileDecryptor *dec,
 /**
  * Generates a fresh signing key from the OS CSPRNG. Returns `DSTU_OK` (writing `*out`) or
  * `DSTU_ERR_RANDOM`/`DSTU_ERR_NULL_POINTER`.
+ *
+ * `m=163` gives only about 80-bit security: legacy, for interoperability only. Use
+ * `dstu_sign257_key_generate` for new keys.
  *
  * # Safety
  *

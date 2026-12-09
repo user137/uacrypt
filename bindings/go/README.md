@@ -56,7 +56,7 @@ correctness/rejection/misuse suite each surface is verified against (D-64/D-65).
 | `Box384SecretKey`, `Box384PublicKey` | Same members as `BoxSecretKey`/`BoxPublicKey` | `l(p)=384`/E384/1 sibling of `crypto_box` (T-297) — distinct type, not interchangeable. `examples box384`. |
 | `Box512SecretKey`, `Box512PublicKey` | Same members as `BoxSecretKey`/`BoxPublicKey` | `l(p)=512`/E512/1 sibling of `crypto_box` (T-193/T-204) — distinct type, not interchangeable. `examples box512`. |
 | `SecretstreamKey`, `SecretStreamEncryptWriter`, `SecretStreamDecryptReader` | `GenerateSecretstreamKey`, `SecretstreamKeyFromBytes`, `Bytes` | Chunked streaming AEAD, `io.Writer`/`io.Reader`-shaped. Wire format matches `uacrypt encrypt`/`decrypt` exactly (D-118). `Close()` deliberately never emits the Final chunk — call `Complete()` explicitly on the success path; see the type doc comment. `examples secretstream-file`. |
-| `SigningKey`, `VerifyingKey` | `GenerateSigningKey`, `SigningKeyFromBytes`, `Bytes`, `Sign`, `SignDigest`, `Verify`, `VerifyDigest` | DSTU 4145 `m=163` digital signatures, deterministic nonce (no RNG dependency). `examples sign`. |
+| `SigningKey`, `VerifyingKey` | `GenerateSigningKey`, `SigningKeyFromBytes`, `Bytes`, `Sign`, `SignDigest`, `Verify`, `VerifyDigest` | DSTU 4145 `m=163` digital signatures (deprecated: about 80-bit security, use the `m=257` row below for new keys), deterministic nonce (no RNG dependency). `examples sign`. |
 | `SigningKey257`, `VerifyingKey257` | Same members as `SigningKey`/`VerifyingKey` | `m=257` sibling of `crypto_sign` (T-199/T-204) — the curve real Diia-issued qualified signatures use. Distinct type, untagged (curve dispatch stays a `uacrypt`-layer concern, D-118). `examples sign257`. |
 | `HashPassword`, `VerifyPassword`, `DeriveKey`, `NewPassphraseEncryptWriter`, `NewPassphraseDecryptReader` | `PwhashInteractive`/`PwhashModerate`/`PwhashSensitive` | Argon2id (the one deliberately non-DSTU component, D-49/D-50). `DeriveKey` equals libsodium's `crypto_pwhash`. The passphrase writer/reader write and read the files `uacrypt encrypt --passphrase` makes (D-219/D-240); each runs Argon2id at 256 MiB once, on the calling goroutine. `examples password-hashing`. |
 | `AuthKey` | `GenerateAuthKey`, `AuthKeyFromBytes`, `Bytes`, `Compute`, `Verify` | Keyed message authentication (Kupyna-KMAC). `examples misc`. |
@@ -65,6 +65,13 @@ correctness/rejection/misuse suite each surface is verified against (D-64/D-65).
 | `StreamCipherKey` | `GenerateStreamCipherKey`, `StreamCipherKeyFromBytes`, `Bytes`, `Encrypt`, `Decrypt` | Strumok-256 keystream — **unauthenticated**, `Decrypt` never fails on tampered input. `examples misc`. |
 | `RandomBytes` | — | CSPRNG-backed random bytes. `examples misc`. |
 | — | `Selftest`, `CryptoError`, `ArgumentError`, `InternalError` | Runtime KAT self-check (T-161); the three error types every failure surfaces as (cross-language style guide principle 4) — see `dstu/status.go`. |
+
+**Elliptic curves.** Every public-key encryption and signature entry above rests on the
+elliptic-curve discrete logarithm problem. The `m=163` signature entry gives only about 80-bit
+security and is deprecated, kept for interoperability only: `SigningKey`, `VerifyingKey` and their constructors carry a `Deprecated:` doc paragraph (flagged by gopls and staticcheck). Use the `m=257` one for new keys. Each curve-based module also exposes its classical
+(pre-quantum) security level in bits - `SignClassicalSecurityBits`, `Sign257…`, `Box…`, `Box384…` and `Box512ClassicalSecurityBits` - so an application can enforce its own minimum. What a break
+of that problem would cost each entry, and what does not depend on it:
+[Elliptic-curve exposure](https://github.com/user137/uacrypt/blob/master/docs/SECURITY.md#elliptic-curve-exposure).
 
 ## Testing
 

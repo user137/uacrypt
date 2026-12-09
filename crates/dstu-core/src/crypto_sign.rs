@@ -4,6 +4,15 @@
 //! 4) - this session's shape for it: `SigningKey`/`VerifyingKey`/`Signature`, `ed25519-dalek`-style
 //! naming (`docs/DECISIONS.md` D-04's addendum cites that crate's convention).
 //!
+//! # Security level - legacy curve, not for new keys
+//!
+//! `m=163` gives only about 80 bits of security, below what is considered safe for new keys
+//! (`docs/DECISIONS.md` D-185, D-274). Use [`crate::crypto_sign257`] for anything new, and this
+//! module only to interoperate with a system that accepts nothing else; `uacrypt` warns whenever
+//! it makes or uses an `m=163` key (`docs/TASKS.md` T-332). Both curves depend on the
+//! elliptic-curve discrete logarithm problem staying hard: see `docs/SECURITY.md` "Elliptic-curve
+//! exposure".
+//!
 //! Two departures from `hazmat::dstu4145::signature`'s raw API, both documented in `docs/DECISIONS.md`
 //! D-46:
 //! - **The ephemeral nonce is derived deterministically** from `(d, message)` via
@@ -72,6 +81,9 @@
 //! assert!(!other_key.verifying_key().verify(message, &signature));
 //! ```
 
+// The module's own impls name its deprecated types (T-334); callers still get the warning.
+#![allow(deprecated)]
+
 use crate::hazmat::dstu4145::curve163::Point;
 use crate::hazmat::dstu4145::gf2m163::FieldElement;
 use crate::hazmat::dstu4145::scalar::Scalar;
@@ -121,8 +133,15 @@ impl CurveId {
     }
 }
 
+/// Classical security level of this module's curve, in bits: the generic (Pollard rho) estimate,
+/// about half the group order's size. Not a post-quantum level and not a guarantee - see
+/// `docs/SECURITY.md` "Elliptic-curve exposure" (`docs/TASKS.md` T-334). The same value is exported
+/// by `dstu-core-capi` and every binding, so an application can enforce its own minimum.
+pub const CLASSICAL_SECURITY_BITS: u32 = 80;
+
 /// A DSTU 4145 signature, `r || s` (21 bytes each, 42 total - `hazmat::dstu4145::signature`'s own
 /// byte convention).
+#[deprecated(note = "DSTU 4145 m=163 gives about 80-bit security; use crypto_sign257")]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Signature {
     r: [u8; 21],
@@ -151,6 +170,7 @@ impl Signature {
 /// A DSTU 4145 private key. Signing needs no RNG (see the module doc) - only key generation from
 /// external entropy is the caller's concern, same posture as `hazmat::kalyna_ccm`'s nonce
 /// (`docs/DECISIONS.md` D-40): this module takes `d` as given rather than generating it.
+#[deprecated(note = "DSTU 4145 m=163 gives about 80-bit security; use crypto_sign257")]
 pub struct SigningKey(Scalar);
 
 impl Drop for SigningKey {
@@ -161,6 +181,7 @@ impl Drop for SigningKey {
 
 /// A DSTU 4145 public key `Q = -d*G` (`hazmat::dstu4145::signature`'s module doc / `docs/DECISIONS.md`
 /// D-25's follow-up entry on the sign convention).
+#[deprecated(note = "DSTU 4145 m=163 gives about 80-bit security; use crypto_sign257")]
 #[derive(Clone, Copy)]
 pub struct VerifyingKey(Point);
 

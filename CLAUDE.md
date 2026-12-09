@@ -91,14 +91,14 @@ canonical source (`docs/TASKS.md`/`docs/DECISIONS.md`) — this section states c
 - `crypto_*` (high-level, misuse-resistant, zero-config — D-09's second layer, D-47's "delete the
   knob" applied throughout: one fixed construction/variant per module, no caller-facing nonce/IV/
   mode/AAD parameter unless noted):
-  - `crypto_sign` (`SigningKey`/`VerifyingKey`/`Signature`) — wraps `hazmat::dstu4145` (`m=163`),
+  - `crypto_sign` (`SigningKey`/`VerifyingKey`/`Signature`, `#[deprecated]` and deprecated in every
+    binding, T-334/D-275) — wraps `hazmat::dstu4145` (`m=163`),
     deterministic Kupyna-KMAC-derived nonce, no RNG dependency for signing (T-48/D-46).
     `crypto_sign257` (T-199, D-185/D-186) is its `m=257` sibling — what real Diia-issued
-    qualified signatures actually use in production, confirmed from real issued certificates —
-    a separate, additively-shipped module with the same shape, not a curve flag on `crypto_sign`
-    itself (D-186's addendum: a curve-tagged enum would have broken the C ABI). In `uacrypt` only
-    the keygen has a twin (`sign-keygen257`); `sign-pubkey`/`sign`/`verify` read the curve from
-    the typed key (on `ux-0.5.0`, D-212/D-213). **Wired into all
+    qualified signatures use — a separate module with the same shape, not a curve flag (a
+    curve-tagged enum would have broken the C ABI, D-186). In `uacrypt` only
+    the keygen has a twin: `sign-keygen` is m=257, `sign-keygen163` the legacy m=163 that warns
+    (T-332/D-274); `sign-pubkey`/`sign`/`verify` read the curve from the typed key (D-212/D-213). **Wired into all
     eight language bindings plus `dstu-core-capi` as of T-204 (2026-08-09/10)** - untagged
     everywhere, the curve-tag dispatch stays a `uacrypt`-layer-only concern, never duplicated into
     a binding (D-118).

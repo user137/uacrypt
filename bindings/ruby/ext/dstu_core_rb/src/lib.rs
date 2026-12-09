@@ -99,6 +99,26 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     module.const_set("PWHASH_INTERACTIVE", 0u8)?;
     module.const_set("PWHASH_MODERATE", 1u8)?;
     module.const_set("PWHASH_SENSITIVE", 2u8)?;
+    module.const_set(
+        "SIGN_CLASSICAL_SECURITY_BITS",
+        dstu_core::crypto_sign::CLASSICAL_SECURITY_BITS,
+    )?;
+    module.const_set(
+        "SIGN257_CLASSICAL_SECURITY_BITS",
+        dstu_core::crypto_sign257::CLASSICAL_SECURITY_BITS,
+    )?;
+    module.const_set(
+        "BOX_CLASSICAL_SECURITY_BITS",
+        dstu_core::crypto_box::CLASSICAL_SECURITY_BITS,
+    )?;
+    module.const_set(
+        "BOX384_CLASSICAL_SECURITY_BITS",
+        dstu_core::crypto_box384::CLASSICAL_SECURITY_BITS,
+    )?;
+    module.const_set(
+        "BOX512_CLASSICAL_SECURITY_BITS",
+        dstu_core::crypto_box512::CLASSICAL_SECURITY_BITS,
+    )?;
 
     module.define_singleton_method(
         "randombytes_buf",

@@ -2,6 +2,12 @@
 //! D-245) - a sibling of [`crate::crypto_box`] (256) and [`crate::crypto_box512`] (512) at this
 //! curve size's widths, generated from `crypto_box512.rs` (owner: sibling modules, D-241).
 //!
+//! # Security level
+//!
+//! `l(p)=384` gives about 192 bits of security against the best known generic attack. It depends on the elliptic-curve discrete logarithm problem staying hard. See
+//! `docs/SECURITY.md` "Elliptic-curve exposure" (`docs/TASKS.md` T-333): nothing here is known
+//! to be broken, but a break of that problem would let an attacker who stored a ciphertext open it later, however long ago it was sealed.
+//!
 //! # Seed width - 32 bytes, as `crypto_box512` (D-182)
 //!
 //! `l(p)=384`'s `L_MAX_P` is 296 bits (37 bytes), more than the 32-byte seed the stream-key
@@ -56,6 +62,12 @@ const SEED_LEN: usize = 32;
 /// `SEED_LEN * 8`, below `L_MAX_P` (296).
 const SEED_BITS: usize = SEED_LEN * 8;
 const KEM_CIPHERTEXT_LEN: usize = 176;
+/// Classical security level of this module's curve, in bits: the generic (Pollard rho) estimate,
+/// about half the group order's size. Not a post-quantum level and not a guarantee - see
+/// `docs/SECURITY.md` "Elliptic-curve exposure" (`docs/TASKS.md` T-334). The same value is exported
+/// by `dstu-core-capi` and every binding, so an application can enforce its own minimum.
+pub const CLASSICAL_SECURITY_BITS: u32 = 192;
+
 /// Wire-format version, the sealed blob's first byte (T-265, D-239: a D-208 stream file follows
 /// the KEM ciphertext).
 pub const FORMAT_VERSION: u8 = 3;

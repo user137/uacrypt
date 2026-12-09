@@ -1832,7 +1832,7 @@ findings, one abandoned mid-session for a security reason worth recording, not j
 
 **Reproducing**: `openssl speed -elapsed -seconds 3 ecdsab163` / `ecdsap256` (no legacy provider or
 `ia32cap` tricks needed - both curves are in the default provider on this build). `uacrypt` side:
-`sign-keygen --out signing.key`, `sign-pubkey --key signing.key --out verifying.key`, a tiny
+`sign-keygen163 --out signing.key` (`sign-keygen` before T-332), `sign-pubkey --key signing.key --out verifying.key`, a tiny
 (few-byte) `--in` file, then `sign --key signing.key --in msg.bin --out msg.sig --iterations 5000`
 and `verify --key verifying.key --in msg.bin --sig msg.sig --iterations 2000`. T-196's own spike:
 `cargo test --release --lib dstu4145::gf2m163::clmul_spike::isolated_timing_clmul_vs_software_multiply -- --ignored --nocapture`
@@ -1966,7 +1966,7 @@ payload.bin 104857600`): `kalyna-gcm encrypt/decrypt --variant 256-256 --key ...
 payload.bin --out ... --tag ... --iterations 5` (same as the T-195 table's own command);
 `kalyna-xts encrypt --variant 256-256 --key ... --tweak ... --in payload.bin --out ... --iterations
 5` for the ceiling row (32-byte tweak, not 16 - `l(p)`-sized key material, distinct from GCM's
-nonce); `sign-keygen`/`sign-pubkey`/`sign --iterations 5000`/`verify --iterations 5000` as T-153's
+nonce); `sign-keygen163`/`sign-pubkey`/`sign --iterations 5000`/`verify --iterations 5000` as T-153's
 table. Correctness spot-checked before timing (`cmp` on the GCM round trip) on every run.
 
 ### `verify`: classic vs. fast path (ops/s — higher is better) — T-151/D-108
@@ -2006,7 +2006,7 @@ so the `sign/s` numbers in the table above still reflect the classic (only) impl
 
 **Reproducing**: build once with `cargo build --release -p uacrypt` (default profile) and once
 with `cargo build --release -p uacrypt --features dstu-core/small-tables`, running each binary's
-`verify --key ... --in ... --sig ... --iterations 5000` in turn (same `sign-keygen`/`sign-pubkey`/
+`verify --key ... --in ... --sig ... --iterations 5000` in turn (same `sign-keygen163`/`sign-pubkey`/
 `sign` setup as the table above - `sign`'s own output is unaffected by either feature, so one
 signature/key pair works for both `verify` runs).
 

@@ -348,7 +348,8 @@ fn bench_dstu4145_vs_ecdsa(dir: &Path) {
     if !write_zeros(&msg_path, 64) {
         return;
     }
-    if run_uacrypt(&["sign-keygen", "--out", &sk_path.to_string_lossy()]).is_none() {
+    // m=163: the curve docs/PERFORMANCE.md compares against ECDSA (T-332 moved `sign-keygen` to m=257).
+    if run_uacrypt(&["sign-keygen163", "--out", &sk_path.to_string_lossy()]).is_none() {
         return;
     }
     if run_uacrypt(&[

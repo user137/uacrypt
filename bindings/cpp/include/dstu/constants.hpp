@@ -65,6 +65,15 @@ enum class SecretstreamTag : std::uint8_t {
   kFinal = DSTU_TAG_FINAL,
 };
 
+
+/// Classical (pre-quantum, generic-attack) security level of each curve-based module, in bits
+/// (T-334) - compare against an application's own minimum.
+inline constexpr long kSignClassicalSecurityBits = DSTU_SIGN_CLASSICAL_SECURITY_BITS;
+inline constexpr long kSign257ClassicalSecurityBits = DSTU_SIGN257_CLASSICAL_SECURITY_BITS;
+inline constexpr long kBoxClassicalSecurityBits = DSTU_BOX_CLASSICAL_SECURITY_BITS;
+inline constexpr long kBox384ClassicalSecurityBits = DSTU_BOX384_CLASSICAL_SECURITY_BITS;
+inline constexpr long kBox512ClassicalSecurityBits = DSTU_BOX512_CLASSICAL_SECURITY_BITS;
+
 }  // namespace dstu
 
 #endif  // DSTU_CPP_CONSTANTS_HPP

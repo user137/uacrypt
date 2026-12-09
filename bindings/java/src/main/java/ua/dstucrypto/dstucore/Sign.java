@@ -4,11 +4,20 @@ package ua.dstucrypto.dstucore;
  * {@code crypto_sign} - DSTU 4145, deterministic nonce, no RNG dependency for signing itself (only
  * {@link #keygen} touches the OS CSPRNG). Keys are fixed-length byte encodings: a 21-byte signing
  * key, a 42-byte uncompressed verifying key ({@code x || y}), a 42-byte signature ({@code r || s}).
+ *
+ * @deprecated DSTU 4145 m=163 gives about 80-bit security; use {@link Sign257} for new keys.
  */
+@Deprecated
 public final class Sign {
     static {
         NativeLoader.ensureLoaded();
     }
+
+    /**
+     * Classical (pre-quantum, generic-attack) security level of {@code crypto_sign}, in bits (T-334);
+     * compare it against an application's own minimum.
+     */
+    public static final int CLASSICAL_SECURITY_BITS = 80;
 
     private Sign() {
     }

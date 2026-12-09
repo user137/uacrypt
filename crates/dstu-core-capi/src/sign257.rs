@@ -16,6 +16,9 @@
 //! `hazmat::dstu4145::signature257::verify` itself (the cofactor-4 small-subgroup rejection,
 //! `crypto_sign257`'s own module doc), not in construction - a degenerate point is only ever fed to
 //! the verify equation, never trusted before it.
+//!
+//! About 128-bit security. It rests on the elliptic-curve discrete logarithm problem: see
+//! `docs/SECURITY.md` "Elliptic-curve exposure" (`docs/TASKS.md` T-333).
 
 use crate::error::DstuStatus;
 use crate::util::{guard_bool, guard_ptr, guard_status, guard_void, overlaps, slice_from_raw};
@@ -25,6 +28,10 @@ pub const DSTU_SIGN257_PRIVATE_KEY_BYTES: usize = 33;
 pub const DSTU_SIGN257_PUBLIC_KEY_BYTES: usize = 66;
 pub const DSTU_SIGN257_SIGNATURE_BYTES: usize = 66;
 pub const DSTU_SIGN257_DIGEST_BYTES: usize = 32;
+/// Classical (pre-quantum, generic-attack) security level of this curve in bits - not a guarantee;
+/// see `docs/SECURITY.md` "Elliptic-curve exposure" (T-334). Equals the library's
+/// `crypto_sign257::CLASSICAL_SECURITY_BITS`.
+pub const DSTU_SIGN257_CLASSICAL_SECURITY_BITS: u32 = 128;
 
 /// Opaque signing-key handle. `dstu_sign257_key_free`'s `Box::from_raw` fires the wrapped
 /// `SigningKey`'s own `Zeroize`-on-`Drop` impl.

@@ -68,3 +68,13 @@ const (
 	TagRekey   SecretstreamTag = C.DSTU_TAG_REKEY
 	TagFinal   SecretstreamTag = C.DSTU_TAG_FINAL
 )
+
+// Classical (pre-quantum, generic-attack) security level of each curve-based module, in bits
+// (T-334) - compare against an application's own minimum.
+const (
+	SignClassicalSecurityBits    = int(C.DSTU_SIGN_CLASSICAL_SECURITY_BITS)
+	Sign257ClassicalSecurityBits = int(C.DSTU_SIGN257_CLASSICAL_SECURITY_BITS)
+	BoxClassicalSecurityBits     = int(C.DSTU_BOX_CLASSICAL_SECURITY_BITS)
+	Box384ClassicalSecurityBits  = int(C.DSTU_BOX384_CLASSICAL_SECURITY_BITS)
+	Box512ClassicalSecurityBits  = int(C.DSTU_BOX512_CLASSICAL_SECURITY_BITS)
+)

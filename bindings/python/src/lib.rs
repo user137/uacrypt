@@ -121,6 +121,26 @@ fn _dstu_core(m: &Bound<'_, PyModule>) -> PyResult<()> {
         dstu_core::crypto_pwhash::passphrase_file::HEADER_BYTES,
     )?;
     m.add("PWHASH_INTERACTIVE", 0u8)?;
+    m.add(
+        "SIGN_CLASSICAL_SECURITY_BITS",
+        dstu_core::crypto_sign::CLASSICAL_SECURITY_BITS,
+    )?;
+    m.add(
+        "SIGN257_CLASSICAL_SECURITY_BITS",
+        dstu_core::crypto_sign257::CLASSICAL_SECURITY_BITS,
+    )?;
+    m.add(
+        "BOX_CLASSICAL_SECURITY_BITS",
+        dstu_core::crypto_box::CLASSICAL_SECURITY_BITS,
+    )?;
+    m.add(
+        "BOX384_CLASSICAL_SECURITY_BITS",
+        dstu_core::crypto_box384::CLASSICAL_SECURITY_BITS,
+    )?;
+    m.add(
+        "BOX512_CLASSICAL_SECURITY_BITS",
+        dstu_core::crypto_box512::CLASSICAL_SECURITY_BITS,
+    )?;
     m.add("PWHASH_MODERATE", 1u8)?;
     m.add("PWHASH_SENSITIVE", 2u8)?;
 

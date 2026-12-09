@@ -1,4 +1,6 @@
 #![no_main]
+// Fuzzes the deprecated m=163 crypto_sign types on purpose (T-334).
+#![allow(deprecated)]
 
 #[path = "../common/negative.rs"]
 mod negative;

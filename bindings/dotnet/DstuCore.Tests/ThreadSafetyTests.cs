@@ -3,6 +3,8 @@ using System.Text;
 using DstuCore;
 using Xunit;
 
+#pragma warning disable CS0618 // tests the obsolete m=163 SigningKey/VerifyingKey on purpose (T-334)
+
 namespace DstuCore.Tests;
 
 /// <summary>

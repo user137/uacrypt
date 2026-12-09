@@ -1,6 +1,8 @@
 using System.Text;
 using DstuCore;
 
+#pragma warning disable CS0618 // shows the obsolete m=163 API; new code uses SigningKey257
+
 namespace DstuCore.Examples;
 
 /// <summary><c>crypto_sign</c> (DSTU 4145): generate a signing keypair, sign a message, verify it.</summary>

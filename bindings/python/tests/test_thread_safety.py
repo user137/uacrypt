@@ -20,6 +20,7 @@ import queue
 import threading
 
 import dstu_core as d
+import pytest
 
 
 def _run_concurrently(thread_count: int, target) -> None:
@@ -43,6 +44,7 @@ def _run_concurrently(thread_count: int, target) -> None:
         raise errors.get()
 
 
+@pytest.mark.filterwarnings("ignore::DeprecationWarning")  # m=163 on purpose (T-334)
 def test_concurrent_verify_on_shared_key_is_safe() -> None:
     signing_key = d.sign_keygen()
     verifying_key = d.sign_verifying_key(signing_key)
@@ -56,6 +58,7 @@ def test_concurrent_verify_on_shared_key_is_safe() -> None:
     _run_concurrently(16, worker)
 
 
+@pytest.mark.filterwarnings("ignore::DeprecationWarning")  # m=163 on purpose (T-334)
 def test_concurrent_sign_on_shared_key_is_safe() -> None:
     signing_key = d.sign_keygen()
     verifying_key = d.sign_verifying_key(signing_key)

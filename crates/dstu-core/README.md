@@ -112,13 +112,14 @@ assert!(pull2
     .is_err());
 ```
 
-### `crypto_sign` — prove a message's origin and integrity
+### `crypto_sign257` — prove a message's origin and integrity
 
 Unlike `crypto_secretbox`, a signature does not hide the message — it only attests to who signed it
-and that it hasn't changed since.
+and that it hasn't changed since. DSTU 4145 `m=257`; the `m=163` `crypto_sign` gives only about
+80-bit security and is deprecated.
 
 ```rust
-use dstu_core::crypto_sign::SigningKey;
+use dstu_core::crypto_sign257::SigningKey;
 
 let signing_key = SigningKey::generate().expect("OS CSPRNG should not fail");
 let verifying_key = signing_key.verifying_key(); // safe to share/publish

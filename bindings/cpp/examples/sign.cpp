@@ -20,6 +20,14 @@ std::vector<std::uint8_t> ToBytes(const std::string &s) { return std::vector<std
 // bugprone-exception-escape flags every std::cout/cerr use in main (ostream::operator<<'s own
 // theoretical ios_base::failure, unrelated to this example's dstu::DstuException catch below,
 // same as box.cpp's own comment on this) - inherent to any example that prints anything.
+// This example shows the deprecated m=163 API (T-334); new code uses examples/sign257.cpp.
+#if defined(_MSC_VER)
+#pragma warning(push)
+#pragma warning(disable : 4996)
+#else
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+#endif
 // NOLINTNEXTLINE(bugprone-exception-escape)
 int main() {
   try {
@@ -51,3 +59,8 @@ int main() {
     Die(e.what());
   }
 }
+#if defined(_MSC_VER)
+#pragma warning(pop)
+#else
+#pragma GCC diagnostic pop
+#endif

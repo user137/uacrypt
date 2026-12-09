@@ -85,6 +85,14 @@ public static class DstuConstants
     public const int Sign257SignatureBytes = 66;
     public const int Sign257DigestBytes = 32;
 
+    // Classical (pre-quantum, generic-attack) security level of each curve-based module, in bits
+    // (T-334) - compare against an application's own minimum.
+    public const int SignClassicalSecurityBits = 80;
+    public const int Sign257ClassicalSecurityBits = 128;
+    public const int BoxClassicalSecurityBits = 128;
+    public const int Box384ClassicalSecurityBits = 192;
+    public const int Box512ClassicalSecurityBits = 256;
+
     public const int StreamKeyBytes = 32;
 
     /// <summary>IV only - no tag, this primitive is unauthenticated by design.</summary>

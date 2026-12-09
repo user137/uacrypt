@@ -3,6 +3,8 @@
 //! byte for byte with direct `dstu_core` calls, so a crossed dispatch in the merged commands
 //! cannot pass on self-consistency alone. The removed twin names are usage errors (exit 2) that
 //! name the replacement.
+// Exercises the deprecated m=163 crypto_sign types on purpose (T-334).
+#![allow(deprecated)]
 
 mod support;
 use dstu_core::hazmat::kupyna::Kupyna256;
@@ -32,7 +34,7 @@ fn sign_and_sign_pubkey_follow_the_key_curve_and_match_the_library() {
     let sk = dir.file("s163.key");
     let vk = dir.file("s163.pub");
     let sig = dir.file("s163.sig");
-    ok(&uacrypt(["sign-keygen", "--out", p(&sk)]));
+    ok(&uacrypt(["sign-keygen163", "--out", p(&sk)]));
     let d = assert_key_line(&sk, "UACRYPT-SECRET-SIGN163", 21);
     let lib_sk = dstu_core::crypto_sign::SigningKey::from_bytes(&d.try_into().unwrap()).unwrap();
     ok(&uacrypt(["sign-pubkey", "--key", p(&sk), "--out", p(&vk)]));
@@ -301,7 +303,7 @@ fn an_m163_signature_does_not_verify_under_an_m257_key() {
     let s257 = dir.file("s257.key");
     let v257 = dir.file("s257.pub");
     let sig = dir.file("sig");
-    ok(&uacrypt(["sign-keygen", "--out", p(&s163)]));
+    ok(&uacrypt(["sign-keygen163", "--out", p(&s163)]));
     ok(&uacrypt(["sign-keygen257", "--out", p(&s257)]));
     ok(&uacrypt([
         "sign-pubkey",
@@ -423,7 +425,7 @@ fn wrong_kind_keys_point_to_the_one_right_command() {
     assert_eq!(r.code, Some(3), "{}", r.stderr);
     assert!(r.stderr.contains("`uacrypt sign-keygen`"), "{}", r.stderr);
     assert!(
-        r.stderr.contains("`uacrypt sign-keygen257`"),
+        r.stderr.contains("`uacrypt sign-keygen163`"),
         "{}",
         r.stderr
     );

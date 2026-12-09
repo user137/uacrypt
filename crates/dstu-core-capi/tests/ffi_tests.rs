@@ -1630,3 +1630,28 @@ fn box384_constants_match_the_core() {
     );
     assert_eq!(Some(DSTU_BOX384_OPEN_MIN_OVERHEAD), core::sealed_len(0));
 }
+
+/// T-334(a): the header's `DSTU_*_CLASSICAL_SECURITY_BITS` literals are the library's values.
+#[test]
+fn classical_security_bits_match_the_library() {
+    assert_eq!(
+        DSTU_SIGN_CLASSICAL_SECURITY_BITS,
+        dstu_core::crypto_sign::CLASSICAL_SECURITY_BITS
+    );
+    assert_eq!(
+        DSTU_SIGN257_CLASSICAL_SECURITY_BITS,
+        dstu_core::crypto_sign257::CLASSICAL_SECURITY_BITS
+    );
+    assert_eq!(
+        DSTU_BOX_CLASSICAL_SECURITY_BITS,
+        dstu_core::crypto_box::CLASSICAL_SECURITY_BITS
+    );
+    assert_eq!(
+        DSTU_BOX384_CLASSICAL_SECURITY_BITS,
+        dstu_core::crypto_box384::CLASSICAL_SECURITY_BITS
+    );
+    assert_eq!(
+        DSTU_BOX512_CLASSICAL_SECURITY_BITS,
+        dstu_core::crypto_box512::CLASSICAL_SECURITY_BITS
+    );
+}

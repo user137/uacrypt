@@ -54,6 +54,65 @@ point of order 4 exists on E256/1, E384/1 or E512/1 - `a*d` is a square, so the 
 infinity are rational and of order 2, and `E(F_p) = Z/2 x Z/2 x Z/n`. The points outside `<P>`
 have order `2n`, and `point_from_x`'s `n*Q` check rejects all of them.
 
+## Elliptic-curve exposure
+
+Recorded 2026-12-08 (`docs/TASKS.md` T-333, `docs/DECISIONS.md` D-274). On 2026-12-05 Anthropic and
+OpenAI said in a joint statement that their researchers had separately found weaknesses "in some
+of the cryptography that protects the internet", that "the weaknesses are in the underlying
+mathematics", that the findings "aren't an immediate threat to the public", and that they "do not
+affect NIST's post-quantum standards" (anthropic.com/news/joint-statement-cryptography). It points readers to "the steps
+the NSA has laid out" in an NSA announcement of 2026-12-02, not read for this section. The
+statement names no algorithm and the methods are not published. Press reports citing unnamed
+people say the work concerns elliptic-curve cryptography and appears to "only affect a weaker
+version of E.C.C." (The New York Times, 2026-12-07); that is unconfirmed, and nothing says which curves, sizes or fields count as weaker. This section
+therefore records what in this library depends on elliptic curves, not a verdict on any curve.
+
+**What depends on the elliptic-curve discrete logarithm problem (ECDLP).** Generic security below
+is the Pollard-rho estimate, about half the bit size of the group order.
+
+| Module | Curve | Generic security | If ECDLP on it falls |
+|---|---|---|---|
+| `crypto_sign` | DSTU 4145, binary field `m=163` | about 80 bits - legacy, not for new keys (D-185) | signatures can be forged from then on |
+| `crypto_sign257` | DSTU 4145, binary field `m=257` | about 128 bits | signatures can be forged from then on |
+| `crypto_box` | DSTU 9041 E256/1, prime field | about 128 bits | every stored ciphertext can be opened, however old |
+| `crypto_box384` | DSTU 9041 E384/1, prime field | about 192 bits | as above |
+| `crypto_box512` | DSTU 9041 E512/1, prime field | about 256 bits | as above |
+
+The two rows differ in when the damage lands. A broken signature curve lets an attacker forge new
+signatures; a signature checked before the break, with the check recorded, is not affected. A
+broken `crypto_box` curve exposes every ciphertext an attacker recorded earlier ("store now,
+decrypt later"), so data that must stay secret for years is the more urgent case. Moving to a
+larger curve helps only if the attack's cost grows with the curve size; if it removes the problem's
+hardness itself, no curve size helps.
+
+**What does not depend on it.** Kalyna, Kupyna, Strumok and everything built only on them:
+`crypto_secretbox`, `crypto_secretstream`, `crypto_stream`, `crypto_auth`, `crypto_kdf`,
+`crypto_generichash`, and `crypto_pwhash` (Argon2id). The symmetric half of `crypto_box` is
+unaffected, but its key comes from the elliptic-curve step.
+
+**Binary fields.** DSTU 4145 works over `GF(2^m)`. The Weil descent (GHS) attack can break some
+binary curves whose degree `m` is composite. 163 and 257 are prime, and Menezes and Qu showed that
+the GHS attack fails for binary curves of prime degree in the range used in practice, which
+includes both ("Analysis of the Weil Descent Attack of Gaudry, Hess and Smart", CT-RSA 2001,
+LNCS 2020; checked against the abstract and citing papers, not the full text). Index-calculus approaches
+through summation polynomials claim subexponential cost for binary curves under heuristic
+assumptions that are disputed, and none is practical at these sizes. Still, binary curves have
+drawn more structural attacks than prime-field ones. Separately, and without giving a security
+reason, NIST SP 800-186 (February 2023) deprecates its own binary curves, saying that the use of
+prime curves "is strongly recommended". Both are further reasons to treat `m=163` as legacy.
+
+**Earlier signal: NSA's 2015 CNSA guidance.** In 2015 NSA replaced Suite B with the CNSA suite:
+national security systems were told to stop using ECDH/ECDSA on P-256 and use P-384 only, while
+preparing for post-quantum algorithms. At that guidance's bar, the 128-bit rows above
+(`crypto_sign257`, `crypto_box`) sit at the dropped P-256 level and `crypto_box384` at the P-384
+level; `crypto_sign` (`m=163`) sits below anything Suite B ever allowed.
+
+**What this project did.** `uacrypt` makes `m=257` signing keys by default and warns on every use
+of an `m=163` key (T-332). The library, the C ABI and all eight bindings deprecate `crypto_sign`
+(`m=163`) and expose each curve-based module's classical security level as a constant
+(`CLASSICAL_SECURITY_BITS`, T-334(a), D-275), so an application can enforce its own minimum. A hybrid `crypto_box` that adds a post-quantum KEM is proposed as T-334 and awaits the
+owner's decision. Revisit this section when details of the attack are published.
+
 ## Known cryptanalysis (third-party literature)
 
 Three papers sit in `docs/papers/` and were never actually surfaced anywhere in this project's

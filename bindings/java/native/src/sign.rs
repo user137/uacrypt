@@ -3,6 +3,9 @@
 //! own fixed-length byte encodings: a 21-byte signing key, a 42-byte uncompressed verifying key
 //! (`x || y`), a 42-byte signature (`r || s`) - matches `bindings/python/src/sign.rs` exactly.
 
+// Wraps the deprecated m=163 types on purpose; Java callers see @Deprecated on Sign instead.
+#![allow(deprecated)]
+
 use crate::util::{guard, to_array, Failure, IntoCrypto};
 use dstu_core::crypto_sign::{Signature, SigningKey, VerifyingKey};
 use jni::objects::{JByteArray, JClass};

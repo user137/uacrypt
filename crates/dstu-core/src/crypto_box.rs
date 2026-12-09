@@ -2,6 +2,12 @@
 //! `docs/TASKS.md` T-178) - public-key encryption over `hazmat::dstu9041` (`l(p)=256`, E256/1
 //! only, T-177).
 //!
+//! # Security level
+//!
+//! `l(p)=256` gives about 128 bits of security against the best known generic attack. It depends on the elliptic-curve discrete logarithm problem staying hard. See
+//! `docs/SECURITY.md` "Elliptic-curve exposure" (`docs/TASKS.md` T-333): nothing here is known
+//! to be broken, but a break of that problem would let an attacker who stored a ciphertext open it later, however long ago it was sealed.
+//!
 //! # Hybrid via KDF - why, not just "how"
 //!
 //! `hazmat::dstu9041`'s `l(p)=256` variant caps a single ciphertext's payload at `L_MAX_P` = 200
@@ -104,6 +110,12 @@ use zeroize::Zeroize;
 
 const SEED_LEN: usize = L_MAX_P / 8;
 const KEM_CIPHERTEXT_LEN: usize = 128;
+/// Classical security level of this module's curve, in bits: the generic (Pollard rho) estimate,
+/// about half the group order's size. Not a post-quantum level and not a guarantee - see
+/// `docs/SECURITY.md` "Elliptic-curve exposure" (`docs/TASKS.md` T-334). The same value is exported
+/// by `dstu-core-capi` and every binding, so an application can enforce its own minimum.
+pub const CLASSICAL_SECURITY_BITS: u32 = 128;
+
 /// Wire-format version, the sealed blob's first byte (T-265, D-239: a D-208 stream file follows
 /// the KEM ciphertext).
 pub const FORMAT_VERSION: u8 = 3;

@@ -37,6 +37,7 @@ import static org.junit.jupiter.api.Assertions.fail;
  */
 class ThreadSafetyTest {
     @Test
+    @SuppressWarnings("deprecation") // exercises the legacy m=163 API (T-334)
     void concurrentVerifyOnSharedKeyIsSafe() throws Exception {
         byte[] signingKey = Sign.keygen();
         byte[] verifyingKey = Sign.verifyingKey(signingKey);
@@ -56,6 +57,7 @@ class ThreadSafetyTest {
     }
 
     @Test
+    @SuppressWarnings("deprecation") // exercises the legacy m=163 API (T-334)
     void concurrentSignOnSharedKeyIsSafe() throws Exception {
         byte[] signingKey = Sign.keygen();
         byte[] verifyingKey = Sign.verifyingKey(signingKey);

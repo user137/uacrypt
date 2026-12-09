@@ -319,8 +319,8 @@ fn p(path: &std::path::Path) -> &str {
     path.to_str().unwrap()
 }
 
-/// `SIGN_HELP` (T-257): "The curve is the key's: writes a 42-byte signature to --out for an m=163
-/// key, 66 bytes for an m=257 key." The help text is read from the binary itself, so the claim and
+/// `SIGN_HELP` (T-257, T-332): "The curve is the key's: writes a 66-byte signature to --out for an
+/// m=257 key, 42 bytes for an m=163 key." The help text is read from the binary itself, so the claim and
 /// the behaviour are checked together.
 #[test]
 #[cfg_attr(
@@ -330,9 +330,9 @@ fn p(path: &std::path::Path) -> &str {
 fn sign_help_claims_signature_length_follows_the_key_curve() {
     let help = uacrypt(["sign", "--help"]);
     ok(&help);
-    assert!(help.stdout.contains("42-byte signature"), "{}", help.stdout);
+    assert!(help.stdout.contains("66-byte signature"), "{}", help.stdout);
     assert!(
-        help.stdout.contains("66 bytes for an m=257 key"),
+        help.stdout.contains("42 bytes for an m=163 key"),
         "{}",
         help.stdout
     );
@@ -340,7 +340,7 @@ fn sign_help_claims_signature_length_follows_the_key_curve() {
     let dir = TempDir::new("help_sign_curve_len");
     let msg = dir.file("msg");
     write_bytes(&msg, b"help claim");
-    for (keygen, len) in [("sign-keygen", 42), ("sign-keygen257", 66)] {
+    for (keygen, len) in [("sign-keygen163", 42), ("sign-keygen", 66)] {
         let key = dir.file(&format!("{keygen}.key"));
         let sig = dir.file(&format!("{keygen}.sig"));
         ok(&uacrypt([keygen, "--out", p(&key)]));

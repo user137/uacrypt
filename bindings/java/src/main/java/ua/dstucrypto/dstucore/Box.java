@@ -10,6 +10,12 @@ public final class Box {
         NativeLoader.ensureLoaded();
     }
 
+    /**
+     * Classical (pre-quantum, generic-attack) security level of {@code crypto_box}, in bits (T-334);
+     * compare it against an application's own minimum.
+     */
+    public static final int CLASSICAL_SECURITY_BITS = 128;
+
     private Box() {
     }
 

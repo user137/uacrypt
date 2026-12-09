@@ -8,11 +8,15 @@ import "C"
 //
 // No runtime.SetFinalizer backstop - see AuthKey's own doc comment for why: Close() is the only
 // way to free.
+//
+// Deprecated: DSTU 4145 m=163 gives about 80-bit security; use the m=257 SigningKey257 for new keys.
 type SigningKey struct {
 	ptr *C.DstuSigningKey
 }
 
 // GenerateSigningKey generates a fresh signing key from the OS CSPRNG.
+//
+// Deprecated: DSTU 4145 m=163 gives about 80-bit security; use the m=257 GenerateSigningKey257 for new keys.
 func GenerateSigningKey() (*SigningKey, error) {
 	var out *C.DstuSigningKey
 	if err := statusError(C.dstu_sign_key_generate(&out)); err != nil {
@@ -23,6 +27,8 @@ func GenerateSigningKey() (*SigningKey, error) {
 
 // SigningKeyFromBytes builds a signing key from a big-endian SignPrivateKeyBytes-byte scalar d.
 // Returns a *ArgumentError if d is zero or >= the curve order.
+//
+// Deprecated: DSTU 4145 m=163 gives about 80-bit security; use the m=257 SigningKey257FromBytes for new keys.
 func SigningKeyFromBytes(d []byte) (*SigningKey, error) {
 	if len(d) != SignPrivateKeyBytes {
 		return nil, &ArgumentError{"d must be exactly SignPrivateKeyBytes bytes"}
@@ -85,6 +91,8 @@ func (k *SigningKey) Close() error {
 //
 // No runtime.SetFinalizer backstop - see AuthKey's own doc comment for why: Close() is the only
 // way to free.
+//
+// Deprecated: DSTU 4145 m=163 gives about 80-bit security; use the m=257 VerifyingKey257 for new keys.
 type VerifyingKey struct {
 	ptr *C.DstuVerifyingKey
 }
@@ -92,6 +100,8 @@ type VerifyingKey struct {
 // VerifyingKeyFromBytes builds a verifying key from SignPublicKeyBytes bytes of plain x || y
 // encoding - no validation that the point is on the curve, matching the wrapped native function's
 // own convention.
+//
+// Deprecated: DSTU 4145 m=163 gives about 80-bit security; use the m=257 VerifyingKey257FromBytes for new keys.
 func VerifyingKeyFromBytes(b []byte) (*VerifyingKey, error) {
 	if len(b) != SignPublicKeyBytes {
 		return nil, &ArgumentError{"b must be exactly SignPublicKeyBytes bytes"}

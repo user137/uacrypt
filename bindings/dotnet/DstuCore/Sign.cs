@@ -5,6 +5,7 @@ namespace DstuCore;
 
 /// <summary>DSTU 4145 signing key (<c>crypto_sign</c>). Signing is deterministic (Kupyna-KMAC-derived
 /// nonce) - no RNG dependency beyond key generation.</summary>
+[Obsolete("DSTU 4145 m=163 gives about 80-bit security; use SigningKey257/VerifyingKey257 for new keys.")]
 public sealed class SigningKey : IDisposable
 {
     private readonly SigningKeyHandle _handle;
@@ -78,6 +79,7 @@ public sealed class SigningKey : IDisposable
 }
 
 /// <summary>DSTU 4145 public verifying key.</summary>
+[Obsolete("DSTU 4145 m=163 gives about 80-bit security; use SigningKey257/VerifyingKey257 for new keys.")]
 public sealed class VerifyingKey : IDisposable
 {
     private readonly VerifyingKeyHandle _handle;

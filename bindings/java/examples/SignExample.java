@@ -1,6 +1,7 @@
 import ua.dstucrypto.dstucore.Sign;
 
 /** {@code crypto_sign} (DSTU 4145): generate a signing keypair, sign a message, verify it. */
+@SuppressWarnings("deprecation") // shows the legacy m=163 API; new code uses Sign257
 final class SignExample {
     private SignExample() {
     }

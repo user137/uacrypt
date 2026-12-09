@@ -547,7 +547,7 @@ impl fmt::Display for CliError {
             ),
             CliError::SignKeyInvalid => write!(
                 f,
-                "--key is not a valid signing key (must be nonzero and less than the curve order - see uacrypt sign-keygen/sign-keygen257)"
+                "--key is not a valid signing key (must be nonzero and less than the curve order - see uacrypt sign-keygen/sign-keygen163)"
             ),
             CliError::SignVerifyFailed => write!(
                 f,
@@ -3353,6 +3353,7 @@ fn key_array<const N: usize>(key: &[u8]) -> zeroize::Zeroizing<[u8; N]> {
 
 /// Validates `key` as `kind` the same way the commands that use it will, and returns the check
 /// value of the matching public key for a sign/box secret key.
+#[allow(deprecated)] // uacrypt keeps legacy m=163 interop on purpose (T-332, T-334)
 fn validate_imported_key(kind: KeyKind, key: &[u8]) -> Result<Option<String>, CliError> {
     Ok(match kind {
         KeyKind::Symmetric | KeyKind::Sign163Public | KeyKind::Sign257Public => None,
@@ -3486,12 +3487,19 @@ fn hash_file_streamed(source: &Source) -> Result<[u8; 32], CliError> {
 
 /// A signing key of either curve; the key file's kind decides which (T-257, D-213). Like
 /// [`AnyVerifyingKey`], a `uacrypt`-only dispatch enum: the library types stay separate (D-186).
+#[allow(deprecated)] // uacrypt keeps legacy m=163 interop on purpose (T-332, T-334)
 enum AnySigningKey {
     M163(dstu_core::crypto_sign::SigningKey),
     M257(dstu_core::crypto_sign257::SigningKey),
 }
 
 impl AnySigningKey {
+    fn warn_if_m163(&self) {
+        if matches!(self, AnySigningKey::M163(_)) {
+            warn_weak_curve();
+        }
+    }
+
     /// `r || s`: 42 bytes for m=163, 66 for m=257.
     fn sign_digest(&self, digest: &[u8; 32]) -> Vec<u8> {
         match self {
@@ -3517,6 +3525,7 @@ impl AnySigningKey {
 
 /// Reads a signing key of either curve and validates it with that curve's
 /// `SigningKey::from_bytes`.
+#[allow(deprecated)] // uacrypt keeps legacy m=163 interop on purpose (T-332, T-334)
 fn read_signing_key(
     path: &std::path::Path,
     command: &'static str,
@@ -3534,6 +3543,15 @@ fn read_signing_key(
             .map(AnySigningKey::M257)
     };
     key.ok_or(CliError::SignKeyInvalid)
+}
+
+/// Printed once by every command that makes or uses an m=163 key (T-332, D-274): stderr only, so
+/// a key or signature written to stdout stays clean, and only once the command's own checks have
+/// passed, so a refused command prints its error alone.
+const M163_WARNING: &str = "uacrypt: warning: DSTU 4145 m=163 gives only about 80-bit security and is not recommended - use an m=257 key from `uacrypt sign-keygen` (docs/SECURITY.md)";
+
+fn warn_weak_curve() {
+    eprintln!("{M163_WARNING}");
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -3554,28 +3572,31 @@ pub fn parse_sign_keygen_args(args: &[String]) -> Result<SignKeygenArgs, CliErro
     })
 }
 
-/// Runs `sign-keygen`: draws a fresh signing key via rejection sampling against the curve order
-/// ([`dstu_core::crypto_sign::SigningKey::generate`], `docs/TASKS.md` T-122/D-72) and writes its raw
-/// 21-byte encoding to `--out`. A separate command from `keygen` rather than a `--type` flag on
-/// it - a flag choosing between two incompatible key shapes (32-byte symmetric vs. 21-byte
-/// signing scalar) is exactly the kind of knob D-47's "delete the knob" criterion avoids;
-/// `sign-keygen` can't be pointed at the wrong algorithm by a typo'd flag value.
+/// Runs `sign-keygen163`: draws a fresh m=163 signing key via rejection sampling against the curve
+/// order ([`dstu_core::crypto_sign::SigningKey::generate`], `docs/TASKS.md` T-122/D-72), writes its
+/// raw 21-byte encoding to `--out`, then prints the weak-curve warning (T-332, D-274). A separate
+/// command from `keygen` rather than a `--type` flag on it - a flag choosing between two
+/// incompatible key shapes is exactly the kind of knob D-47's "delete the knob" criterion avoids.
 ///
 /// # Errors
 ///
 /// Returns [`CliError::Random`] if the OS CSPRNG fails, or [`CliError::Io`] if `--out` can't be
 /// written (e.g. it names a directory).
-pub fn run_sign_keygen_command(args: &SignKeygenArgs) -> Result<(), CliError> {
+#[allow(deprecated)] // uacrypt keeps legacy m=163 interop on purpose (T-332, T-334)
+pub fn run_sign_keygen163_command(args: &SignKeygenArgs) -> Result<(), CliError> {
     let key = dstu_core::crypto_sign::SigningKey::generate()
         .map_err(|e| CliError::Random(e.to_string()))?;
     write_new_key_file(
         &args.out_path,
         &keyfile::encode(KeyKind::Sign163Secret, &key.to_bytes()),
-    )
+    )?;
+    warn_weak_curve();
+    Ok(())
 }
 
-/// `m=257` sibling of [`run_sign_keygen_command`] - writes the raw 33-byte private scalar.
-/// A separate command, not a `--curve` flag, same `box-keygen512` precedent
+/// Runs `sign-keygen` (and its older name `sign-keygen257`): the m=257 sibling of
+/// [`run_sign_keygen163_command`], writing the raw 33-byte private scalar. The default since
+/// T-332/D-274. A separate command, not a `--curve` flag, same `box-keygen512` precedent
 /// `BOX_KEYGEN512_HELP` already documents (`docs/TASKS.md` T-199).
 ///
 /// # Errors
@@ -3622,7 +3643,9 @@ pub fn parse_sign_pubkey_args(args: &[String]) -> Result<SignPubkeyArgs, CliErro
 pub fn run_sign_pubkey_command(args: &SignPubkeyArgs) -> Result<(), CliError> {
     let signing_key = read_signing_key(&args.key_path, "sign-pubkey")?;
     let line = signing_key.verifying_key_line();
-    write_key_output(&args.out_path, &line)
+    write_key_output(&args.out_path, &line)?;
+    signing_key.warn_if_m163();
+    Ok(())
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -3674,6 +3697,7 @@ pub fn run_sign_command(args: &SignArgs) -> Result<(), CliError> {
     let signing_key = read_signing_key(&args.key_path, "sign")?;
     args.out_path.check_against(&[("--key", &args.key_path)])?;
     let mut out = Output::create(&args.out_path, &args.in_path, args.force)?;
+    signing_key.warn_if_m163();
     let digest = hash_file_streamed(&args.in_path)?;
     let iterations = args.iterations.max(1);
 
@@ -3732,6 +3756,7 @@ pub fn parse_verify_args(args: &[String]) -> Result<VerifyArgs, CliError> {
 /// verifying key - `uacrypt`'s own dispatch enum, not part of `dstu-core`'s public API (the
 /// library's `crypto_sign`/`crypto_sign257` types stay distinct and untagged, D-186's own
 /// reasoning for why that split lives here, not in the library).
+#[allow(deprecated)] // uacrypt keeps legacy m=163 interop on purpose (T-332, T-334)
 enum AnyVerifyingKey {
     M163(dstu_core::crypto_sign::VerifyingKey),
     M257(dstu_core::crypto_sign257::VerifyingKey),
@@ -3740,7 +3765,14 @@ enum AnyVerifyingKey {
 /// The longest signature `verify` accepts: `m=257`'s `r || s`.
 const MAX_SIGNATURE_BYTES: usize = 66;
 
+#[allow(deprecated)] // uacrypt keeps legacy m=163 interop on purpose (T-332, T-334)
 impl AnyVerifyingKey {
+    fn warn_if_m163(&self) {
+        if matches!(self, AnyVerifyingKey::M163(_)) {
+            warn_weak_curve();
+        }
+    }
+
     fn signature_len(&self) -> usize {
         match self {
             AnyVerifyingKey::M163(_) => 42,
@@ -3789,6 +3821,7 @@ impl AnyVerifyingKey {
 
 /// Reads `verify --key`: a verifying key of either curve (D-212 - the key line's prefix names
 /// the curve, replacing D-186's leading tag byte).
+#[allow(deprecated)] // uacrypt keeps legacy m=163 interop on purpose (T-332, T-334)
 fn read_verifying_key(path: &std::path::Path) -> Result<AnyVerifyingKey, CliError> {
     let (kind, bytes) = keyfile::read_key(
         path,
@@ -3852,6 +3885,14 @@ pub fn run_verify_command(args: &VerifyArgs) -> Result<(), CliError> {
         });
     }
 
+    if sig_bytes.len() != verifying_key.signature_len() {
+        return Err(CliError::WrongLength {
+            what: LengthOf::Signature,
+            expected: verifying_key.signature_len(),
+            actual: sig_bytes.len(),
+        });
+    }
+    verifying_key.warn_if_m163();
     let digest = hash_file_streamed(&args.in_path)?;
     let iterations = args.iterations.max(1);
 
@@ -4629,8 +4670,8 @@ EVERYDAY COMMANDS:
                     streamed).
     decrypt         Decrypt a file produced by `encrypt` (asks for the passphrase if it needs one).
     hash            Print a file's Kupyna-256 digest, or --check a list of them.
-    sign-keygen     Generate a fresh signing key (DSTU 4145, m=163).
-    sign-keygen257  Generate a fresh signing key (DSTU 4145, m=257, what Diia signatures use).
+    sign-keygen     Generate a fresh signing key (DSTU 4145, m=257, what Diia signatures use).
+    sign-keygen163  Generate a legacy m=163 signing key (about 80-bit security, not recommended).
     sign-pubkey     Derive the matching verifying key from a signing key, for `verify`.
     sign            Sign a file of any size with a signing key.
     verify          Check a `sign` signature against a verifying key.
@@ -4832,14 +4873,14 @@ Notes:
 ";
 
 const SIGN_KEYGEN_HELP: &str = "\
-uacrypt sign-keygen - generate a fresh signing key for `sign` (DSTU 4145, m=163).
+uacrypt sign-keygen - generate a fresh signing key for `sign` (DSTU 4145, m=257).
 
 Draws from the OS CSPRNG via rejection sampling against the DSTU 4145 curve order (never a modulo
 reduction, which would bias the result) and writes it to --out as a typed key file
 (docs/CLI.md 'Key files'). A separate command from `keygen` - a signing key and an `encrypt`/`decrypt` key
-are different, incompatible things, not two settings of the same command. For DSTU 4145's other
-implemented curve (m=257, what real Diia-issued signatures use), use `sign-keygen257` instead.
-`sign-pubkey`, `sign` and `verify` take a key of either curve and read the curve from it.
+are different, incompatible things, not two settings of the same command. m=257 is the curve
+real Diia-issued qualified signatures use. The curve is recorded in the key: `sign-pubkey`,
+`sign` and `verify` read it from there.
 
 USAGE:
     uacrypt sign-keygen --out <path>
@@ -4853,12 +4894,14 @@ EXAMPLE:
 Notes:
     - Keep this file secret - anyone who has it can sign as you.
     - Derive the matching public verifying key with `uacrypt sign-pubkey`.
+    - `sign-keygen257` is an older name for this command and does the same.
+    - In uacrypt 0.8.2 and earlier, this command made an m=163 key; `sign-keygen163` does now.
 ";
 
 const SIGN_PUBKEY_HELP: &str = "\
 uacrypt sign-pubkey - derive the matching verifying key from a signing key.
 
-Reads --key (a `sign-keygen` or `sign-keygen257` output) and writes the matching verifying key,
+Reads --key (a `sign-keygen` or `sign-keygen163` output) and writes the matching verifying key,
 of the same curve, to --out as a typed key file - safe to share, unlike the signing key.
 Never replaces an existing --out, which could be the secret key itself.
 
@@ -4866,7 +4909,7 @@ USAGE:
     uacrypt sign-pubkey --key <path> --out <path>
 
 FLAGS:
-    --key <path>    a signing key (from `uacrypt sign-keygen` or `sign-keygen257`)
+    --key <path>    a signing key (from `uacrypt sign-keygen` or `sign-keygen163`)
     --out <path>    where to write the verifying key, or - to print it
 
 EXAMPLE:
@@ -4878,13 +4921,14 @@ uacrypt sign - sign a file of any size with a signing key (DSTU 4145).
 
 Hashes --in with Kupyna-256 in bounded memory chunks, then signs the digest (deterministic nonce -
 no RNG involved in signing itself, only in `sign-keygen`). The curve is the key's: writes a
-42-byte signature to --out for an m=163 key, 66 bytes for an m=257 key.
+66-byte signature to --out for an m=257 key, 42 bytes for an m=163 key (with a warning: m=163
+is not recommended).
 
 USAGE:
     uacrypt sign --key <path> --in <path> --out <path> [--force]
 
 FLAGS:
-    --key <path>        a signing key (from `uacrypt sign-keygen` or `sign-keygen257`)
+    --key <path>        a signing key (from `uacrypt sign-keygen` or `sign-keygen163`)
     --in <path>         file to sign, or - for stdin
     --out <path>        where to write the signature, or - for stdout (not a terminal)
     --force             replace --out if it already exists (without it: refused; never a key file)
@@ -4915,13 +4959,10 @@ EXAMPLE:
 ";
 
 const SIGN_KEYGEN257_HELP: &str = "\
-uacrypt sign-keygen257 - generate a fresh signing key for `sign` (DSTU 4145, m=257).
+uacrypt sign-keygen257 - an older name for `sign-keygen` (DSTU 4145, m=257).
 
-Same shape as `sign-keygen`, over DSTU 4145's m=257 curve instead of m=163. The curve is chosen
-here, once, and recorded in the key: `sign-pubkey`, `sign` and `verify` read it from there.
-m=257 is what real Diia-issued qualified signatures use in production, confirmed by inspecting an
-actual issued certificate - m=163 is the plain `sign-keygen` only because this project shipped it
-first, not because it's recommended over m=257.
+Does exactly what `sign-keygen` does: writes a fresh m=257 signing key to --out. Kept so scripts
+written for uacrypt 0.8.2 and earlier, when the plain `sign-keygen` made an m=163 key, keep working.
 
 USAGE:
     uacrypt sign-keygen257 --out <path>
@@ -4930,7 +4971,28 @@ FLAGS:
     --out <path>    where to write the signing key
 
 EXAMPLE:
-    uacrypt sign-keygen257 --out signing257.key
+    uacrypt sign-keygen257 --out signing.key
+
+Notes:
+    - Keep this file secret - anyone who has it can sign as you.
+    - Derive the matching public verifying key with `uacrypt sign-pubkey`.
+";
+
+const SIGN_KEYGEN163_HELP: &str = "\
+uacrypt sign-keygen163 - generate a legacy m=163 signing key (DSTU 4145, not recommended).
+
+m=163 gives only about 80-bit security, below what is considered safe for new keys. Use
+`sign-keygen` (m=257) unless you must interoperate with a system that accepts only m=163. Every
+command that makes or uses an m=163 key prints a warning to stderr.
+
+USAGE:
+    uacrypt sign-keygen163 --out <path>
+
+FLAGS:
+    --out <path>    where to write the signing key
+
+EXAMPLE:
+    uacrypt sign-keygen163 --out signing163.key
 
 Notes:
     - Keep this file secret - anyone who has it can sign as you.
@@ -5540,6 +5602,7 @@ pub(crate) const COMMANDS: &[Command] = &[
     command("sign", SIGN_HELP, &SIGN_FLAGS),
     command("verify", VERIFY_HELP, &VERIFY_FLAGS),
     command("sign-keygen257", SIGN_KEYGEN257_HELP, &OUT_ONLY_FLAGS),
+    command("sign-keygen163", SIGN_KEYGEN163_HELP, &OUT_ONLY_FLAGS),
     command("box-keygen", BOX_KEYGEN_HELP, &OUT_ONLY_FLAGS),
     command("box-pubkey", BOX_PUBKEY_HELP, &PUBKEY_FLAGS),
     command("box-seal", BOX_SEAL_HELP, &SIGN_FLAGS),
@@ -5782,9 +5845,9 @@ fn run_help_command(rest: &[String]) -> Result<(), CliError> {
     }
 }
 
-/// Dispatches `sign-keygen`/`sign-keygen257`/`sign-pubkey`/`sign`/`verify` - split out of [`run`] for
+/// Dispatches `sign-keygen`/`sign-keygen163`/`sign-keygen257`/`sign-pubkey`/`sign`/`verify` - split out of [`run`] for
 /// the same `clippy::pedantic` line-count reason as [`dispatch_kalyna_mode`] (`docs/DECISIONS.md`
-/// D-71's precedent, `docs/TASKS.md` T-124); `cmd` is always one of the five literals [`run`]'s own match arm
+/// D-71's precedent, `docs/TASKS.md` T-124); `cmd` is always one of the six literals [`run`]'s own match arms
 /// already narrowed it to. `rest` excludes both the program name and `cmd` itself.
 /// Shared "check `--help` once, then parse-and-run" shape every single-purpose command
 /// (`kupyna-digest`/`strumok-crypt`/`hash`/`keygen`/`encrypt`/`decrypt`) repeated inline in
@@ -5814,8 +5877,10 @@ fn dispatch_sign_command(cmd: &str, rest: &[String]) -> Result<(), CliError> {
         return Ok(());
     }
     match cmd {
-        "sign-keygen" => run_sign_keygen_command(&parse_sign_keygen_args(rest)?),
-        "sign-keygen257" => run_sign_keygen257_command(&parse_sign_keygen_args(rest)?),
+        "sign-keygen" | "sign-keygen257" => {
+            run_sign_keygen257_command(&parse_sign_keygen_args(rest)?)
+        }
+        "sign-keygen163" => run_sign_keygen163_command(&parse_sign_keygen_args(rest)?),
         "sign-pubkey" => run_sign_pubkey_command(&parse_sign_pubkey_args(rest)?),
         "sign" => run_sign_command(&parse_sign_args(rest)?),
         _ => run_verify_command(&parse_verify_args(rest)?),
@@ -5929,6 +5994,7 @@ pub fn run(args: &[String]) -> Result<(), CliError> {
         Some("decrypt") => dispatch_simple("decrypt", &args[1..], parse_decrypt_args, |a| {
             run_secretstream_command(true, a)
         }),
+        Some(cmd @ "sign-keygen163") => dispatch_sign_command(cmd, &args[1..]),
         Some(cmd @ ("sign-keygen" | "sign-keygen257" | "sign-pubkey" | "sign" | "verify")) => {
             dispatch_sign_command(cmd, &args[1..])
         }
@@ -5949,6 +6015,7 @@ pub fn run(args: &[String]) -> Result<(), CliError> {
     }
 }
 
+#[allow(deprecated)] // the tests check m=163 output against the library's legacy types (T-334)
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -8414,7 +8481,7 @@ mod tests {
     #[test]
     fn sign_verify_golden_path_round_trips() {
         let dir = TempDir::new("sign_golden_path");
-        run_sign_keygen_command(&SignKeygenArgs {
+        run_sign_keygen163_command(&SignKeygenArgs {
             out_path: dir.file("signing.key"),
         })
         .expect("sign-keygen should succeed");
@@ -8507,7 +8574,7 @@ mod tests {
     #[test]
     fn verify_rejects_m257_signature_against_m163_key() {
         let dir = TempDir::new("verify_cross_curve");
-        run_sign_keygen_command(&SignKeygenArgs {
+        run_sign_keygen163_command(&SignKeygenArgs {
             out_path: dir.file("signing163.key"),
         })
         .expect("sign-keygen should succeed");
@@ -8556,7 +8623,7 @@ mod tests {
     #[test]
     fn sign_verify_with_iterations_still_round_trips() {
         let dir = TempDir::new("sign_verify_iterations");
-        run_sign_keygen_command(&SignKeygenArgs {
+        run_sign_keygen163_command(&SignKeygenArgs {
             out_path: dir.file("signing.key"),
         })
         .expect("sign-keygen should succeed");
@@ -8620,13 +8687,13 @@ mod tests {
         ignore = "Point::scalar_multiply's 163-iteration ladder is too slow to interpret under Miri - see docs/TASKS.md T-100"
     )]
     #[test]
-    fn run_sign_keygen_command_produces_distinct_keys_each_call() {
+    fn run_sign_keygen163_command_produces_distinct_keys_each_call() {
         let dir = TempDir::new("sign_keygen_distinct");
-        run_sign_keygen_command(&SignKeygenArgs {
+        run_sign_keygen163_command(&SignKeygenArgs {
             out_path: dir.file("key1.bin"),
         })
         .expect("first sign-keygen should succeed");
-        run_sign_keygen_command(&SignKeygenArgs {
+        run_sign_keygen163_command(&SignKeygenArgs {
             out_path: dir.file("key2.bin"),
         })
         .expect("second sign-keygen should succeed");
@@ -8640,11 +8707,11 @@ mod tests {
     }
 
     #[test]
-    fn run_sign_keygen_command_directory_as_out_is_io_error_not_panic() {
+    fn run_sign_keygen163_command_directory_as_out_is_io_error_not_panic() {
         let dir = TempDir::new("sign_keygen_dir_out");
         std::fs::create_dir_all(dir.file("a_directory")).expect("create sub-directory");
         // OS-specific error, see run_keygen_command_directory_as_out_is_io_error_not_panic.
-        let result = run_sign_keygen_command(&SignKeygenArgs {
+        let result = run_sign_keygen163_command(&SignKeygenArgs {
             out_path: dir.file("a_directory"),
         });
         #[cfg(unix)]
@@ -8750,7 +8817,7 @@ mod tests {
     #[test]
     fn run_verify_command_rejects_tampered_message() {
         let dir = TempDir::new("verify_tampered_message");
-        run_sign_keygen_command(&SignKeygenArgs {
+        run_sign_keygen163_command(&SignKeygenArgs {
             out_path: dir.file("signing.key"),
         })
         .expect("sign-keygen should succeed");
@@ -8788,7 +8855,7 @@ mod tests {
     #[test]
     fn run_verify_command_rejects_tampered_signature() {
         let dir = TempDir::new("verify_tampered_sig");
-        run_sign_keygen_command(&SignKeygenArgs {
+        run_sign_keygen163_command(&SignKeygenArgs {
             out_path: dir.file("signing.key"),
         })
         .expect("sign-keygen should succeed");
@@ -8829,11 +8896,11 @@ mod tests {
     #[test]
     fn run_verify_command_rejects_wrong_key() {
         let dir = TempDir::new("verify_wrong_key");
-        run_sign_keygen_command(&SignKeygenArgs {
+        run_sign_keygen163_command(&SignKeygenArgs {
             out_path: dir.file("signing_a.key"),
         })
         .expect("sign-keygen a should succeed");
-        run_sign_keygen_command(&SignKeygenArgs {
+        run_sign_keygen163_command(&SignKeygenArgs {
             out_path: dir.file("signing_b.key"),
         })
         .expect("sign-keygen b should succeed");
@@ -9845,8 +9912,8 @@ mod tests {
                 Box::new(|out_path| run_keygen_command(&KeygenArgs { out_path })),
             ),
             (
-                "sign-keygen",
-                Box::new(|out_path| run_sign_keygen_command(&SignKeygenArgs { out_path })),
+                "sign-keygen163",
+                Box::new(|out_path| run_sign_keygen163_command(&SignKeygenArgs { out_path })),
             ),
             (
                 "sign-keygen257",
@@ -10123,6 +10190,7 @@ mod tests {
             SIGN_HELP,
             VERIFY_HELP,
             SIGN_KEYGEN257_HELP,
+            SIGN_KEYGEN163_HELP,
             BOX_KEYGEN_HELP,
             BOX_PUBKEY_HELP,
             BOX_SEAL_HELP,
@@ -10252,7 +10320,9 @@ mod tests {
             "encrypt" => |a| parse_encrypt_args(a).err(),
             "decrypt" => |a| parse_decrypt_args(a).err(),
             "hash" => |a| parse_hash_args(a).err(),
-            "sign-keygen" | "sign-keygen257" => |a| parse_sign_keygen_args(a).err(),
+            "sign-keygen" | "sign-keygen163" | "sign-keygen257" => {
+                |a| parse_sign_keygen_args(a).err()
+            }
             "sign-pubkey" => |a| parse_sign_pubkey_args(a).err(),
             "sign" => |a| parse_sign_args(a).err(),
             "verify" => |a| parse_verify_args(a).err(),

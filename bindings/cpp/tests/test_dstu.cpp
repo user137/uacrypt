@@ -695,6 +695,14 @@ void TestUacryptInterop() {
 }
 #endif  // DSTU_UACRYPT_EXE
 
+// Tests the deprecated m=163 API on purpose (T-334).
+#if defined(_MSC_VER)
+#pragma warning(push)
+#pragma warning(disable : 4996)
+#else
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+#endif
 void TestSign() {
   auto key = dstu::SigningKey::Generate();
   auto verifying = key.Verifying();
@@ -739,6 +747,11 @@ void TestSign() {
   CHECK(Throws<dstu::ArgumentError>([&] { verifying.VerifyDigest(std::vector<std::uint8_t>{1, 2, 3}, sig); }),
         "VerifyDigest should reject a wrong-length digest");
 }
+#if defined(_MSC_VER)
+#pragma warning(pop)
+#else
+#pragma GCC diagnostic pop
+#endif
 
 void TestSign257() {
   auto key = dstu::SigningKey257::Generate();
@@ -810,6 +823,14 @@ void TestStream() {
 //    many threads, each driving its own encryptor/decryptor pair concurrently, all round-trip
 //    correctly - deliberately not tested by racing a single shared instance, since that would just
 //    induce undefined behavior on the native side rather than test a contract.
+// Shares the deprecated m=163 keys across threads on purpose (T-334).
+#if defined(_MSC_VER)
+#pragma warning(push)
+#pragma warning(disable : 4996)
+#else
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+#endif
 void TestThreadSafety() {
   {
     auto signingKey = dstu::SigningKey::Generate();
@@ -905,6 +926,11 @@ void TestThreadSafety() {
     CHECK(failures_seen == 0, "independent secretstream loops on separate threads should each round-trip correctly");
   }
 }
+#if defined(_MSC_VER)
+#pragma warning(pop)
+#else
+#pragma GCC diagnostic pop
+#endif
 
 void TestPwhash() {
   const std::string password = "correct horse battery staple";
@@ -1204,6 +1230,17 @@ void TestPassphraseFile() {
         "an empty passphrase should be refused when reading");
 }
 
+void TestClassicalSecurityBits() {
+  const std::string text = ReadText(DSTU_CLASSICAL_SECURITY_BITS_VECTOR);
+  CHECK(JsonNumber(text, "sign") == dstu::kSignClassicalSecurityBits, "sign bits should match the shared vector");
+  CHECK(JsonNumber(text, "sign257") == dstu::kSign257ClassicalSecurityBits, "sign257 bits should match the shared vector");
+  CHECK(JsonNumber(text, "box") == dstu::kBoxClassicalSecurityBits, "box bits should match the shared vector");
+  CHECK(JsonNumber(text, "box384") == dstu::kBox384ClassicalSecurityBits, "box384 bits should match the shared vector");
+  CHECK(JsonNumber(text, "box512") == dstu::kBox512ClassicalSecurityBits, "box512 bits should match the shared vector");
+  CHECK(dstu::kSignClassicalSecurityBits < 128 && dstu::kSign257ClassicalSecurityBits >= 128,
+        "an application's >= 128 minimum should reject m=163 and accept m=257");
+}
+
 void TestDeriveKey() {
   const std::string text = ReadText(DSTU_DERIVE_KEY_VECTORS);
   int cases = 0;
@@ -1305,6 +1342,7 @@ int main() {
     TestBoxStream();
     TestPassphraseFile();
     TestDeriveKey();
+    TestClassicalSecurityBits();
 #ifdef DSTU_UACRYPT_EXE
     TestPassphraseFileUacryptInterop();
 #endif

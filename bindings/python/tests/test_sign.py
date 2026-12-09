@@ -7,6 +7,10 @@ key), misuse (invalid signing key - zero/out-of-range, wrong-length verifying ke
 import dstu_core as d
 import pytest
 
+# T-334: these tests exercise the deprecated m=163 API on purpose; the warning itself is checked
+# in test_classical_security_bits.py.
+pytestmark = pytest.mark.filterwarnings("ignore::DeprecationWarning")
+
 
 def test_sign_verify_round_trips() -> None:
     signing_key = d.sign_keygen()

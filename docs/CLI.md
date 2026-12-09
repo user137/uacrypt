@@ -80,7 +80,8 @@ as UTF-16 (which `--check` names as such and refuses) and garbles non-ASCII path
 leading UTF-8 BOM is accepted. 
 
 `uacrypt sign-keygen`/`sign-pubkey`/`sign`/`verify` are the
-digital-signature equivalent, built over `dstu_core::crypto_sign` (DSTU 4145): a signature proves a
+digital-signature equivalent, built over `dstu_core::crypto_sign257` (DSTU 4145, `m=257`; legacy
+`m=163` keys go through `dstu_core::crypto_sign`): a signature proves a
 file came from whoever holds the signing key and hasn't been changed since — unlike `encrypt`, it
 does not hide the file's contents, only attests to who signed it and that it's unmodified. For example:
 
@@ -94,14 +95,14 @@ uacrypt verify --key verifying.key --in message.bin --sig message.bin.sig
 `sign-keygen`'s output (`signing.key`) is secret — keep it like any other private key.
 `sign-pubkey` derives the matching `verifying.key` from it, safe to share or publish. Both are typed
 key files ([Key files](#key-files)); `verify` reads the curve from the verifying key's own line.
-`verify` prints `Signature OK (DSTU 4145, m=163)` (or `m=257`) to stderr, nothing to stdout, and
+`verify` prints `Signature OK (DSTU 4145, m=257)` (or `m=163`) to stderr, nothing to stdout, and
 exits `0` on a valid signature; on a tampered file, a tampered signature,
 or the wrong verifying key, it exits `1` with an error and writes nothing — it does not, and cannot,
 silently accept a mismatch:
 
 ```
 $ uacrypt verify --key verifying.key --in message.bin --sig message.bin.sig
-Signature OK (DSTU 4145, m=163)
+Signature OK (DSTU 4145, m=257)
 $ echo $?
 0
 
@@ -112,19 +113,21 @@ $ echo $?
 1
 ```
 
-For DSTU 4145's `m=257` curve, generate the
-key with `sign-keygen257` instead; the other three commands are the same. The curve is chosen once,
-at key generation, and recorded in the key: `sign-pubkey`, `sign` and `verify` read it from there
-, and `sign` writes a 66-byte signature instead of 42. `m=257` is what real
-Diia-issued qualified signatures use in production (confirmed from an actual issued certificate) -
-`m=163` is the plain `sign-keygen` only because it shipped first, not because it's recommended
-over `m=257`:
+`sign-keygen` makes a key on DSTU 4145's `m=257` curve, what real Diia-issued qualified
+signatures use in production (confirmed from an actual issued certificate); `sign` writes a 66-byte
+signature with it. `sign-keygen257` is an older name for the same command. The curve is chosen
+once, at key generation, and recorded in the key: `sign-pubkey`, `sign` and `verify` read it from
+there.
+
+The `m=163` curve gives only about 80-bit security and is not recommended (see
+`docs/SECURITY.md` "Elliptic-curve exposure"). Use it only to interoperate with a system that
+accepts nothing else: `sign-keygen163` makes such a key, `sign` writes a 42-byte signature with
+it, and every command that makes or uses an `m=163` key prints a warning to stderr (stdout is
+unaffected):
 
 ```
-uacrypt sign-keygen257 --out signing257.key
-uacrypt sign-pubkey --key signing257.key --out verifying257.key
-uacrypt sign --key signing257.key --in message.bin --out message.bin.sig257
-uacrypt verify --key verifying257.key --in message.bin --sig message.bin.sig257
+$ uacrypt sign-keygen163 --out signing163.key
+uacrypt: warning: DSTU 4145 m=163 gives only about 80-bit security and is not recommended - use an m=257 key from `uacrypt sign-keygen` (docs/SECURITY.md)
 ```
 
 `uacrypt box-keygen`/`box-pubkey`/`box-seal`/`box-open` are public-key encryption, built over `dstu_core::crypto_box` (DSTU 9041, hybrid via KDF):
@@ -431,9 +434,9 @@ the containers bind it a second time, as defence in depth.
 | `encrypt --passphrase` / `--passphrase-file` | encrypted file | `0x50 \|\| 0x01 \|\| 0x01 \|\| m_cost KiB (4) \|\| t_cost (4) \|\| p_cost (1) \|\| salt (16)`, then the `encrypt` layout above |
 | `box-keygen` / `box-keygen384` / `box-keygen512` / `box-pubkey` | secret / public key | a key line each (the public key is the curve point's `x`-coordinate) |
 | `box-seal` | sealed file | `version (1, = 3) \|\| KEM ciphertext (128, or 176/256 for an l(p)=384/512 key) \|\| <the encrypt stream format>`: 183, 231 or 311 bytes for an input under 8 KiB, plus 21 per further started 8 KiB (older versions: see [Upgrading](#upgrading-from-older-versions)) |
-| `sign-keygen` / `sign-keygen257` | signing key | a key line (the scalar `d`, big-endian) |
+| `sign-keygen` / `sign-keygen257` / `sign-keygen163` | signing key | a key line (the scalar `d`, big-endian) |
 | `sign-pubkey` | verifying key | a key line (`x \|\| y`) of the signing key's curve |
-| `sign` | signature | 42 raw bytes for an m=163 key, 66 for m=257; `verify` picks the curve from the verifying key's kind |
+| `sign` | signature | 66 raw bytes for an m=257 key, 42 for m=163; `verify` picks the curve from the verifying key's kind |
 | `hash` | digest line (stdout) | `<64 lower-case hex digits>  <path>` and a newline (Kupyna-256); `kupyna-digest --out` writes the raw 32 or 64 bytes |
 
 The `encrypt` record rules:
@@ -476,8 +479,8 @@ spaces, no second line, no byte-order mark, no upper-case hex. The prefix names 
 | Kind (`key-import --kind`) | Prefix | Key bytes | Made by |
 |---|---|---|---|
 | `symmetric` | `UACRYPT-SECRET-SYMMETRIC` | 32 | `keygen` |
-| `sign163-secret` / `sign163-public` | `UACRYPT-SECRET-SIGN163` / `uacrypt-sign163-public` | 21 / 42 | `sign-keygen` / `sign-pubkey` |
-| `sign257-secret` / `sign257-public` | `UACRYPT-SECRET-SIGN257` / `uacrypt-sign257-public` | 33 / 66 | `sign-keygen257` / `sign-pubkey` |
+| `sign163-secret` / `sign163-public` | `UACRYPT-SECRET-SIGN163` / `uacrypt-sign163-public` | 21 / 42 | `sign-keygen163` / `sign-pubkey` |
+| `sign257-secret` / `sign257-public` | `UACRYPT-SECRET-SIGN257` / `uacrypt-sign257-public` | 33 / 66 | `sign-keygen` / `sign-pubkey` |
 | `box256-secret` / `box256-public` | `UACRYPT-SECRET-BOX256` / `uacrypt-box256-public` | 32 / 32 | `box-keygen` / `box-pubkey` |
 | `box384-secret` / `box384-public` | `UACRYPT-SECRET-BOX384` / `uacrypt-box384-public` | 48 / 48 | `box-keygen384` / `box-pubkey` |
 | `box512-secret` / `box512-public` | `UACRYPT-SECRET-BOX512` / `uacrypt-box512-public` | 64 / 64 | `box-keygen512` / `box-pubkey` |
@@ -529,6 +532,11 @@ as an unsupported version: open it with uacrypt 0.7.x, and re-seal it if you sti
 0.6 cannot open 0.7 output.
 
 **Key files from 0.4 or older:** convert them with `key-import`, see [Key files](#key-files).
+
+**`sign-keygen` makes an `m=257` key after 0.8.2.** In 0.8.2 and earlier it made an `m=163` key;
+that is now `sign-keygen163`, which warns on stderr, as do `sign-pubkey`, `sign` and `verify`
+given an `m=163` key. Existing `m=163` keys and signatures keep working. A script that needs
+`m=163` must call `sign-keygen163`; `sign-keygen257` still works and makes an `m=257` key.
 
 **Removed command names.** Up to 0.4, the non-keygen commands had curve twins (`sign-pubkey257`, `sign257`, `box-pubkey512`,
 `box-seal512`, `box-open512`). They are gone in 0.5.0; each name now fails as a usage error

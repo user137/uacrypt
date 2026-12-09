@@ -11,6 +11,9 @@
 //! distinction that matters (KEM failure vs. secretstream tag failure vs. wrong-length seed all
 //! read the same from outside, D-169's "Error collapsing" section) - this layer must not reopen
 //! it by inventing a differently-named status that a caller could branch on.
+//!
+//! About 128-bit security. It rests on the elliptic-curve discrete logarithm problem: see
+//! `docs/SECURITY.md` "Elliptic-curve exposure" (`docs/TASKS.md` T-333).
 
 use crate::error::DstuStatus;
 use crate::secretstream::{DstuFileDecryptor, DstuFileEncryptor};
@@ -24,6 +27,10 @@ use dstu_core::crypto_box::{
 
 pub const DSTU_BOX_SECRETKEY_BYTES: usize = 32;
 pub const DSTU_BOX_PUBLICKEY_BYTES: usize = 32;
+/// Classical (pre-quantum, generic-attack) security level of this curve in bits - not a guarantee;
+/// see `docs/SECURITY.md` "Elliptic-curve exposure" (T-334). Equals the library's
+/// `crypto_box::CLASSICAL_SECURITY_BITS`.
+pub const DSTU_BOX_CLASSICAL_SECURITY_BITS: u32 = 128;
 /// The smallest sealed message (T-265, D-239: format v3, `version (1) || KEM ciphertext (128) ||
 /// stream file` with one empty `Final` record). `dstu_box_open`'s plaintext is at most `sealed_len -
 /// DSTU_BOX_OPEN_MIN_OVERHEAD` bytes; `dstu_box_sealed_len` gives `dstu_box_seal`'s exact output size.

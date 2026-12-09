@@ -48,6 +48,11 @@ const CASES: &[Case] = &[
         required: &["--out"],
     },
     Case {
+        name: "sign-keygen163",
+        args: &["sign-keygen163", "--out", "o"],
+        required: &["--out"],
+    },
+    Case {
         name: "box-keygen",
         args: &["box-keygen", "--out", "o"],
         required: &["--out"],

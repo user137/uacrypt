@@ -42,12 +42,15 @@ by mistake. `hash` streams `--in` from disk in fixed-size chunks regardless of s
 Kupyna-256 (no `--variant` choice), and works like `sha256sum`: it prints `<hex>  <path>` to
 stdout, and `hash --check` verifies a file of such lines.
 
-`sign`/`verify` are the DSTU 4145 digital-signature equivalent, built over `dstu_core::crypto_sign`
+`sign`/`verify` are the DSTU 4145 digital-signature equivalent, built over `dstu_core::crypto_sign257`
+(legacy `m=163` keys: `dstu_core::crypto_sign`)
 (deterministic nonce — no RNG involved in signing itself, only in `sign-keygen`). Both stream
 `--in` through Kupyna-256 in fixed-size chunks before signing/checking the digest, so file size is
 not a memory concern. `--key` for `sign` is the signing key `sign-keygen` wrote; `--key` for
 `verify` is the verifying key `sign-pubkey` derived from it (safe to share); the signature itself is
-a raw 42-byte file (66 bytes for an `m=257` key). `verify` prints `Signature OK` to stderr and exits 0 on a valid signature, or exits with an error (nothing written) if the message, signature, or key don't match.
+a raw 66-byte file for the `m=257` key `sign-keygen` makes. The `m=163` curve (about 80-bit
+security) is legacy only: `sign-keygen163` makes such a key, and every command that uses one
+warns on stderr; its signatures are 42 bytes. `verify` prints `Signature OK` to stderr and exits 0 on a valid signature, or exits with an error (nothing written) if the message, signature, or key don't match.
 
 Lower-level, `hazmat`-scoped commands also exist for anyone who wants direct control instead of the
 misuse-resistant trio above:

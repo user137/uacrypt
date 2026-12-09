@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use PHPUnit\Framework\Attributes\IgnoreDeprecations;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -11,6 +12,7 @@ use PHPUnit\Framework\TestCase;
  * message/wrong key), misuse (invalid signing key - zero/out-of-range, wrong-length verifying
  * key/signature).
  */
+#[IgnoreDeprecations] // the legacy m=163 API raises E_DEPRECATED on every call (T-334)
 final class SignTest extends TestCase
 {
     public function testRoundTripsSignVerify(): void

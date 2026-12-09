@@ -26,6 +26,8 @@ fn keygen(dir: &TempDir, name: &str) -> std::path::PathBuf {
     key
 }
 
+const M163_WARNING: &str = "uacrypt: warning: DSTU 4145 m=163 gives only about 80-bit security and is not recommended - use an m=257 key from `uacrypt sign-keygen` (docs/SECURITY.md)";
+
 #[test]
 #[cfg_attr(
     miri,
@@ -312,7 +314,7 @@ fn tampered_ciphertext_exits_1() {
 )]
 fn verify_success_reports_the_curve_on_stderr_and_bad_signature_exits_1() {
     for (keygen_cmd, pubkey_cmd, sign_cmd, curve) in [
-        ("sign-keygen", "sign-pubkey", "sign", "m=163"),
+        ("sign-keygen163", "sign-pubkey", "sign", "m=163"),
         ("sign-keygen257", "sign-pubkey", "sign", "m=257"),
     ] {
         let dir = TempDir::new(&format!("strict_verify_{curve}"));
@@ -331,10 +333,14 @@ fn verify_success_reports_the_curve_on_stderr_and_bad_signature_exits_1() {
         let r = uacrypt(["verify", "--key", p(&pk), "--in", p(&msg), "--sig", p(&sig)]);
         assert_code(&r, 0);
         assert_eq!(r.stdout, "");
-        assert_eq!(
-            r.stderr.trim_end(),
-            format!("Signature OK (DSTU 4145, {curve})")
-        );
+        // T-332: an m=163 key adds exactly its weak-curve warning line before the result.
+        let ok_line = format!("Signature OK (DSTU 4145, {curve})");
+        let mut expected = Vec::new();
+        if curve == "m=163" {
+            expected.push(M163_WARNING);
+        }
+        expected.push(&ok_line);
+        assert_eq!(r.stderr.lines().collect::<Vec<_>>(), expected);
 
         write_bytes(&msg, b"other message");
         let r = uacrypt(["verify", "--key", p(&pk), "--in", p(&msg), "--sig", p(&sig)]);

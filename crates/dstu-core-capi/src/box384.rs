@@ -6,6 +6,9 @@
 //! **`DSTU_ERR_TAG_MISMATCH` is reused for [`OpenError::InvalidCiphertext`]**, as in
 //! [`crate::crypto_box`]: `dstu_core::crypto_box384::OpenError` already collapses wrong key,
 //! tampered segment and bad recovered seed length into one variant.
+//!
+//! About 192-bit security. It rests on the elliptic-curve discrete logarithm problem: see
+//! `docs/SECURITY.md` "Elliptic-curve exposure" (`docs/TASKS.md` T-333).
 
 use crate::error::DstuStatus;
 use crate::secretstream::{DstuFileDecryptor, DstuFileEncryptor};
@@ -19,6 +22,10 @@ use dstu_core::crypto_box384::{
 
 pub const DSTU_BOX384_SECRETKEY_BYTES: usize = 48;
 pub const DSTU_BOX384_PUBLICKEY_BYTES: usize = 48;
+/// Classical (pre-quantum, generic-attack) security level of this curve in bits - not a guarantee;
+/// see `docs/SECURITY.md` "Elliptic-curve exposure" (T-334). Equals the library's
+/// `crypto_box384::CLASSICAL_SECURITY_BITS`.
+pub const DSTU_BOX384_CLASSICAL_SECURITY_BITS: u32 = 192;
 /// The smallest sealed message (T-265, D-239: format v3, `version (1) || KEM ciphertext (176) ||
 /// stream file` with one empty `Final` record). `dstu_box384_open`'s plaintext is at most `sealed_len -
 /// DSTU_BOX384_OPEN_MIN_OVERHEAD` bytes; `dstu_box384_sealed_len` gives `dstu_box384_seal`'s exact output size.

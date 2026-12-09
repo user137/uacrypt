@@ -5,6 +5,23 @@ All notable changes to this project are documented in this file. Format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Every curve-based module states its classical security level** (T-334, `docs/DECISIONS.md`
+  D-275): `CLASSICAL_SECURITY_BITS` in `crypto_sign` (80), `crypto_sign257` (128), `crypto_box`
+  (128), `crypto_box384` (192) and `crypto_box512` (256), `DSTU_*_CLASSICAL_SECURITY_BITS` in the C
+  ABI, and the same constants in all eight bindings, so an application can refuse anything below
+  its own minimum.
+
+### Deprecated
+
+- **`crypto_sign` (DSTU 4145 `m=163`, about 80-bit security)** in the library and every binding:
+  Rust `#[deprecated]`, Python `DeprecationWarning`, Node.js `@deprecated` typings, Ruby
+  `:deprecated` warnings, PHP `E_DEPRECATED`, Java `@Deprecated`, .NET `[Obsolete]`, Go
+  `Deprecated:`, C++ `[[deprecated]]`. It keeps working; use `crypto_sign257` for new keys.
+
+### Changed
+
 - Docs: a step-by-step guide for non-programmers, in English and Ukrainian
   (`docs/getting-started.md`, `docs/getting-started-uk.md`), linked first from the README.
   `docs/CLI.md` gains an "Installing" section, puts the everyday commands first and moves version
@@ -12,6 +29,13 @@ All notable changes to this project are documented in this file. Format follows
   all five standards, the supported platforms and the current API (the npm example now uses
   `require('dstu-core')`).
 - `uacrypt --help` and `uacrypt man` name all five standards.
+- **Breaking - `uacrypt sign-keygen` makes an `m=257` key** (T-332, `docs/DECISIONS.md` D-274). The
+  `m=163` curve gives only about 80-bit security: it moves to `sign-keygen163`, and every command
+  that makes or uses an `m=163` key prints a warning to stderr. Existing `m=163` keys and
+  signatures keep working. `sign-keygen257` still works, as another name for `sign-keygen`.
+- Docs: `docs/SECURITY.md` "Elliptic-curve exposure" lists which modules rest on elliptic curves
+  and what a break would cost each (T-333). The library, C ABI and binding docs mark `crypto_sign`
+  (`m=163`) as legacy and point there.
 
 ## [0.8.2] - 2026-11-25
 

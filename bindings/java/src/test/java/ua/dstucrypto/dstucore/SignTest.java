@@ -13,6 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * trip, determinism of the nonce derivation), rejection (wrong message/wrong key), misuse
  * (invalid signing key - zero/out-of-range, wrong-length verifying key/signature).
  */
+@SuppressWarnings("deprecation") // tests the legacy m=163 API (T-334)
 class SignTest {
     @Test
     void signVerifyRoundTrips() throws Exception {

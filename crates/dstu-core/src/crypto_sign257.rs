@@ -4,6 +4,12 @@
 //! `hazmat::dstu4145::{gf2m257, curve257, scalar257, signature257}` instead of the `m=163`
 //! modules. `docs/TASKS.md` T-199, `docs/DECISIONS.md` D-185/D-186.
 //!
+//! # Security level
+//!
+//! `m=257` gives about 128 bits of security against the best known generic attack. It depends on the elliptic-curve discrete logarithm problem staying hard. See
+//! `docs/SECURITY.md` "Elliptic-curve exposure" (`docs/TASKS.md` T-333): nothing here is known
+//! to be broken, but a break of that problem would let an attacker forge signatures from then on.
+//!
 //! **Why a separate module, not a curve-selecting `crypto_sign`** (`docs/DECISIONS.md` D-186's own
 //! addendum, reversing that entry's original Decisions 1-3): converting `crypto_sign`'s
 //! `SigningKey`/`VerifyingKey`/`Signature` into curve-tagged enums would break
@@ -65,6 +71,12 @@ use crate::hazmat::dstu4145::signature257;
 use crate::hazmat::kupyna::Kupyna256;
 use crate::hazmat::kupyna_kmac::Kupyna384Kmac;
 use zeroize::Zeroize;
+
+/// Classical security level of this module's curve, in bits: the generic (Pollard rho) estimate,
+/// about half the group order's size. Not a post-quantum level and not a guarantee - see
+/// `docs/SECURITY.md` "Elliptic-curve exposure" (`docs/TASKS.md` T-334). The same value is exported
+/// by `dstu-core-capi` and every binding, so an application can enforce its own minimum.
+pub const CLASSICAL_SECURITY_BITS: u32 = 128;
 
 /// A DSTU 4145 `m=257` signature, `r || s` (33 bytes each, 66 total).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

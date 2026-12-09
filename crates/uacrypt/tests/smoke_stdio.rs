@@ -223,7 +223,7 @@ fn box_seal_and_open_and_public_keys_use_stdio() {
         assert_eq!(opened.stdout, message);
     }
 
-    keygen(&dir, "sign-keygen", "s.key");
+    keygen(&dir, "sign-keygen163", "s.key");
     ok(&run(
         &dir.0,
         &["sign-pubkey", "--key", "s.key", "--out", "v.key"],
@@ -256,6 +256,12 @@ fn box_seal_and_open_and_public_keys_use_stdio() {
     ok(&imported);
     assert_eq!(imported.stdout, read_bytes(&dir.file("v.key")));
     assert!(imported.stderr.contains("stdout"), "{}", imported.stderr);
+    // T-332: key-import converts an m=163 key without using it, so it does not warn.
+    assert!(
+        !imported.stderr.contains("m=163 gives"),
+        "{}",
+        imported.stderr
+    );
 }
 
 /// The key bytes of a typed public key line.
@@ -468,6 +474,7 @@ fn dash_is_refused_everywhere_it_is_not_stdio() {
         &["keygen", "--out", "-"],
         &["sign-keygen", "--out", "-"],
         &["sign-keygen257", "--out", "-"],
+        &["sign-keygen163", "--out", "-"],
         &["box-keygen", "--out", "-"],
         &["box-keygen512", "--out", "-"],
         &[

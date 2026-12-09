@@ -16720,3 +16720,77 @@ affected functions are Linux/macOS xattr calls. Both lockfiles move to the patch
 `scheduled-failure.yml` already opens the issue. Cost: no check-run annotation - the job log has the
 report. The weekly run adds `--deny unsound --deny yanked`, so an informational advisory like this
 one still surfaces, while a push is not blocked by it.
+
+## D-274: `m=163` becomes legacy in `uacrypt`; the elliptic-curve exposure is recorded, not acted on further (2026-12-08)
+
+**Context.** On 2026-12-05 Anthropic and OpenAI said they had found weaknesses "in the underlying
+mathematics" of some widely used cryptography, not an immediate threat, not affecting NIST's
+post-quantum standards; no algorithm named (anthropic.com/news/joint-statement-cryptography, read
+in full 2026-12-08). Press reports from unnamed sources tie it to "a weaker version" of
+elliptic-curve cryptography. Every asymmetric module here rests on ECDLP (`docs/SECURITY.md`
+"Elliptic-curve exposure").
+
+**Decision (owner, from three options).** "Soft + `sign-keygen` -> 257": the default signing key
+is `m=257`, `m=163` keys need `sign-keygen163`, and every command that makes or uses one warns on
+stderr. `verify` keeps accepting `m=163` without a flag. Rejected: warnings only, keeping
+`sign-keygen` at `m=163` (the default would stay the weak curve); the hard option, where `verify`
+refuses `m=163` unless given `--allow-m163` (a new knob, and existing signatures would need it).
+Breaking `sign-keygen`'s curve is allowed by the owner's standing compatibility stance.
+
+**Forks decided by implementation (reported to the owner together).** `sign-keygen257` stays as a
+second name for `sign-keygen` (scripts written to the old recommendation keep working; two names
+for one thing go against D-47, accepted as a transition aid). `sign-pubkey` warns too (it reads an
+`m=163` secret key). `key-import --kind sign163-*` does not warn (it converts, does not use, a key).
+The library, capi and the 8 binding READMEs get documentation notes only: no `#[deprecated]`,
+which would ripple into all 8 bindings; that choice is T-334(a) (made the next day, D-275).
+
+**Not settled by citation.** The ~80-bit figure for `m=163` is the generic Pollard-rho estimate
+(D-185). The GHS note in `docs/SECURITY.md` (Menezes and Qu, CT-RSA 2001) and the SP 800-186
+note were checked against abstracts, NIST's announcement and citing papers, not the full texts;
+neither paper is in `docs/papers/`. The 2015 CNSA facts come from NSA's FAQ, via a third-party copy.
+
+## D-275: Curve strength is a constant on every curve-based module; `crypto_sign` (`m=163`) is deprecated in each language's own way (2026-12-09)
+
+**Context.** T-334(a): after D-274 the weak curve was marked only in `uacrypt` and in docs. The
+owner chose options 2 + 3 of T-334(a): expose each module's security level so an application can
+enforce a minimum, and deprecate `crypto_sign` (`m=163`) in the library and every binding.
+
+**Decision.** `pub const CLASSICAL_SECURITY_BITS: u32` in `crypto_sign` (80), `crypto_sign257`
+(128), `crypto_box` (128), `crypto_box384` (192), `crypto_box512` (256);
+`DSTU_*_CLASSICAL_SECURITY_BITS` in capi; the same five values in every binding under its own
+naming. One shared vector, `crates/dstu-core/tests/vectors/classical_security_bits.json`, is checked
+by the core test and by every binding's test (D-124). `#[deprecated]` sits on
+`crypto_sign::{SigningKey, VerifyingKey, Signature}`.
+
+**Forks decided by implementation (reported to the owner together).**
+- An integer, not the `SecurityLevel` enum T-334 sketched: it crosses every FFI as a plain
+  constant, and an application checks `>= N` with one comparison. Named `CLASSICAL_` so nobody
+  reads it as a post-quantum level; the figure is the generic Pollard-rho estimate (D-185).
+- The types are deprecated, not the module, so `crypto_sign::CLASSICAL_SECURITY_BITS` stays
+  warning-free. No `since`: the next version is not decided, and the bindings version separately.
+  Every deliberate internal user (`uacrypt`, capi, binding glue, tests, the fuzz target) has a
+  scoped `#[allow(deprecated)]` with its reason; clippy `-D warnings` proves none is missed.
+- capi: no C deprecation attribute. cbindgen would need compiler-specific macros, so the header
+  carries a doc note on `dstu_sign_key_generate` instead.
+- Per binding. Python: wrappers in `__init__.py` emit `DeprecationWarning` pointing at the caller.
+  Node.js: JSDoc `@deprecated` in the generated typings, no runtime warning (the TypeScript and
+  editor convention). Ruby: a prepended module warns in the `:deprecated` category, silent unless
+  the program enables it (Ruby's own convention). PHP: ext-php-rs 0.16.3's `FunctionBuilder` has no
+  way to set `ZEND_ACC_DEPRECATED`, so each function raises `E_DEPRECATED` itself through
+  `php_error`, as PHP's own deprecated functions do, and the phpstan stub carries `@deprecated`.
+  Java: `@Deprecated` on `Sign`. .NET: `[Obsolete]` on `SigningKey`/`VerifyingKey`. Go: a
+  `Deprecated:` paragraph on both types and their three constructors.
+- C++: `[[deprecated]]` on the three entry points (`SigningKey::Generate`/`FromBytes`,
+  `VerifyingKey::FromBytes`), not on the classes. `SigningKey::Verifying()` returns a
+  `VerifyingKey`, so deprecated classes would make the public header warn every includer unless it
+  silenced itself with compiler-specific pragmas. No `m=163` key can be had without one of the three.
+  CMake checks both directions: a source using only `m=257` and box is built with deprecation
+  warnings as errors, and a ctest builds a source calling `SigningKey::Generate` and passes only if
+  the compiler prints the deprecation message.
+- Every binding tests that a caller of only `m=257` and box sees no deprecation warning.
+- Java breaks the "types, not the module" rule: its constants live on the classes, so reading
+  `Sign.CLASSICAL_SECURITY_BITS` names the deprecated `Sign` class and javac warns. Accepted for
+  now; moving every constant to one class would change the shape the other four classes follow.
+- Known gap, not caused here: `bindings/nodejs/package.json` has no `types` field and the main
+  entry `js/index.js` has no `.d.ts` beside it, so TypeScript users get no typings at all, the
+  `@deprecated` tags included. Reported to the owner as its own fix.

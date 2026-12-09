@@ -10958,3 +10958,57 @@ owner's. Pushes batched (`rust`/`miri` are `cancel-in-progress`).
   from an unchecked rustc; a new rustc's codegen is checked daily) without a manual bump per Rust
   release. A pin would hold for most jobs (incl. `bindings-go`'s Windows `rustup default`), but not
   for the Ruby/PHP Windows legs' `RUSTUP_TOOLCHAIN`, nor the containers in T-323's gap.
+
+## Elliptic-curve exposure (2026-12-08, owner-requested after the 2026-12-05 Anthropic/OpenAI statement)
+
+Trigger: a joint Anthropic/OpenAI statement (2026-12-05) on weaknesses "in the underlying
+mathematics" of some widely used cryptography, reported by the press as elliptic-curve, "a weaker
+version". No algorithm named. Owner: "4145 is at risk, key exchange must stay within safe
+bounds"; picked items 1-2 now, item 3 as a draft (D-274). Facts and module map:
+`docs/SECURITY.md` "Elliptic-curve exposure".
+
+- [x] **T-332** (S) **`m=163` is legacy in `uacrypt`.** Owner chose "soft + `sign-keygen` -> 257":
+  `sign-keygen` makes an `m=257` key, `sign-keygen257` stays as its older name, the new
+  `sign-keygen163` makes `m=163`. `sign-keygen163`, and `sign-pubkey`/`sign`/`verify` given an
+  `m=163` key, print one warning line to stderr (never stdout, once per run even with
+  `--iterations`). `verify` still accepts `m=163`. `xtask bench` keeps benchmarking `m=163` via
+  `sign-keygen163`, so `docs/PERFORMANCE.md`'s DSTU 4145 rows stay comparable. Library, capi and
+  bindings unchanged apart from module docs. Tests: `smoke_weak_curve_warning.rs` (new), older
+  tests that meant `m=163` repointed to `sign-keygen163`.
+- [x] **T-333** (S) **`docs/SECURITY.md` "Elliptic-curve exposure".** Which modules depend on
+  ECDLP and what a break costs each (forgery from then on vs. store-now-decrypt-later), what is
+  unaffected, the binary-field note (prime `m`, GHS), NSA's 2015 CNSA bar. Module docs of
+  `crypto_sign`/`crypto_sign257`/`crypto_box`/`384`/`512` state their level and point there; so do
+  the matching `dstu-core-capi` modules (plus `dstu_sign_key_generate`'s header doc) and the API
+  tables of the capi and all 8 binding READMEs (owner: "add", 2026-12-08).
+- [ ] **T-334** (L, owner decision; (a) done, (b) draft only) **Hybrid post-quantum `crypto_box`
+  and a library-level curve marking.** Two parts, either can go alone:
+  - **(a) Marking curves in the library.** Options: (1) doc-only, as T-333 did - zero ripple, but
+    a caller sees it only if they read docs; (2) a `SecurityLevel` const (`Legacy80`, `Bits128`,
+    `Bits192`, `Bits256`) on every curve-based module, exported through capi and the 8 bindings so
+    an application can enforce its own minimum - additive, no break; (3) `#[deprecated]` on
+    `crypto_sign` (`m=163`) - a compiler warning for every Rust caller, but the 8 bindings and capi
+    need `#[allow(deprecated)]` and their own deprecation notes (Python `DeprecationWarning`, .NET
+    `[Obsolete]`, Java `@Deprecated`, ...), so it is 10 small edits; (4) a `legacy-curves` Cargo
+    feature gating `crypto_sign` out of the default build - a real break for every caller,
+    bindings included. Recommended: (2) + (3) together; (4) only once `m=163` has no known user.
+  - **(b) Hybrid `crypto_box` ("`crypto_box_hybrid`" or a v4 format).** The KEM seed becomes
+    `KDF(ss_9041 || ss_mlkem || kem_ct_9041 || kem_ct_mlkem || recipient_pk_9041 ||
+    recipient_pk_mlkem)`, so a ciphertext stays secret while either half holds - the X25519MLKEM768
+    pattern TLS 1.3 deployed (D-47 criterion 1). PQ half: ML-KEM-768 (FIPS 203), an international
+    standard where DSTU has a gap (D-03/D-04), not DSTU 8961/9212 (D-08 untouched). Size: +1184
+    bytes public key, +1088 bytes per ciphertext. Open questions before any code: which ML-KEM crate
+    (supply-chain vetting, `no_std`, constant-time record), its oracle (NIST ACVP vectors + a
+    second implementation, dual-oracle rule), whether it pairs with E256/1 or E384/1 by default
+    (CNSA's bar is P-384), the KDF input order and domain label, a new key-file kind, and capi plus
+    8 bindings (the binding gate). Signatures have no such hybrid here: ML-DSA is a separate,
+    bigger decision.
+  - **(a) done 2026-12-09 (options 2 + 3, D-275):** `CLASSICAL_SECURITY_BITS` (`u32`: 80/128/128/
+    192/256) on `crypto_sign`/`crypto_sign257`/`crypto_box`/`crypto_box384`/`crypto_box512`,
+    `DSTU_*_CLASSICAL_SECURITY_BITS` in capi, the same constants in all 8 bindings, checked against
+    one shared vector (`crates/dstu-core/tests/vectors/classical_security_bits.json`, D-124).
+    `crypto_sign`'s three types are `#[deprecated]`; each binding deprecates its `m=163` API in its
+    own way (Python `DeprecationWarning`, Node JSDoc `@deprecated`, Ruby `:deprecated` warning, PHP
+    runtime `E_DEPRECATED`, Java `@Deprecated`, .NET `[Obsolete]`, Go `Deprecated:`, C++
+    `[[deprecated]]` on the three factories), and every binding tests that an `m=257`/box user sees
+    no warning. Part (b) stays open.

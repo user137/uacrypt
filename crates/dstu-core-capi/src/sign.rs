@@ -2,6 +2,13 @@
 //! `dstu_verify` hash the message internally (Kupyna-256); `dstu_sign_digest`/`dstu_verify_digest`
 //! take an already-computed digest directly, for a caller hashing a large/streamed message
 //! incrementally (see the wrapped Rust module's own doc comment, T-113).
+//!
+//! `m=163` gives only about 80-bit security: legacy, kept for interoperability; use
+//! [`crate::sign257`] for new keys. It rests on the elliptic-curve discrete logarithm problem: see
+//! `docs/SECURITY.md` "Elliptic-curve exposure" (`docs/TASKS.md` T-333).
+
+// This module is the C ABI of the deprecated m=163 types; C callers see the header note instead.
+#![allow(deprecated)]
 
 use crate::error::DstuStatus;
 use crate::util::{guard_bool, guard_ptr, guard_status, guard_void, overlaps, slice_from_raw};
@@ -11,6 +18,10 @@ pub const DSTU_SIGN_PRIVATE_KEY_BYTES: usize = 21;
 pub const DSTU_SIGN_PUBLIC_KEY_BYTES: usize = 42;
 pub const DSTU_SIGN_SIGNATURE_BYTES: usize = 42;
 pub const DSTU_SIGN_DIGEST_BYTES: usize = 32;
+/// Classical (pre-quantum, generic-attack) security level of this curve in bits - not a guarantee;
+/// see `docs/SECURITY.md` "Elliptic-curve exposure" (T-334). Equals the library's
+/// `crypto_sign::CLASSICAL_SECURITY_BITS`.
+pub const DSTU_SIGN_CLASSICAL_SECURITY_BITS: u32 = 80;
 
 /// Opaque signing-key handle. `dstu_sign_key_free`'s `Box::from_raw` fires the wrapped
 /// `SigningKey`'s own `Zeroize`-on-`Drop` impl.
@@ -18,6 +29,9 @@ pub struct DstuSigningKey(SigningKey);
 
 /// Generates a fresh signing key from the OS CSPRNG. Returns `DSTU_OK` (writing `*out`) or
 /// `DSTU_ERR_RANDOM`/`DSTU_ERR_NULL_POINTER`.
+///
+/// `m=163` gives only about 80-bit security: legacy, for interoperability only. Use
+/// `dstu_sign257_key_generate` for new keys.
 ///
 /// # Safety
 ///

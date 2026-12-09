@@ -15,9 +15,12 @@ class VerifyingKey;
 
 /// A DSTU 4145 signing key (crypto_sign). Signing is deterministic (Kupyna-KMAC-derived nonce) -
 /// no RNG dependency beyond key generation. Move-only, same handle-ownership shape as AuthKey.
+/// Deprecated (T-334): m=163 gives about 80-bit security. The entry points (Generate/FromBytes)
+/// carry [[deprecated]], not the class, so this header names the type without warning anyone.
 class SigningKey {
  public:
   /// Generates a fresh signing key from the OS CSPRNG.
+  [[deprecated("DSTU 4145 m=163 gives about 80-bit security; use SigningKey257/VerifyingKey257 for new keys")]]
   static SigningKey Generate() {
     DstuSigningKey *out = nullptr;
     CheckStatus(dstu_sign_key_generate(&out));
@@ -26,6 +29,7 @@ class SigningKey {
 
   /// Builds a signing key from a big-endian kSignPrivateKeyBytes-byte scalar d. Throws
   /// ArgumentError if d is zero or >= the curve order.
+  [[deprecated("DSTU 4145 m=163 gives about 80-bit security; use SigningKey257/VerifyingKey257 for new keys")]]
   static SigningKey FromBytes(ByteView d) {
     if (d.size() != kSignPrivateKeyBytes) {
       throw ArgumentError("d must be exactly kSignPrivateKeyBytes bytes");
@@ -86,6 +90,7 @@ class VerifyingKey {
   /// Builds a verifying key from kSignPublicKeyBytes bytes of plain x || y encoding - no
   /// validation that the point is on the curve, matching the wrapped native function's own
   /// convention.
+  [[deprecated("DSTU 4145 m=163 gives about 80-bit security; use SigningKey257/VerifyingKey257 for new keys")]]
   static VerifyingKey FromBytes(ByteView b) {
     if (b.size() != kSignPublicKeyBytes) {
       throw ArgumentError("b must be exactly kSignPublicKeyBytes bytes");

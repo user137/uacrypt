@@ -48,7 +48,7 @@ bidirectional `uacrypt` CLI interop.
 | `Box384SecretKey`, `Box384PublicKey` | Same members as `BoxSecretKey`/`BoxPublicKey` | `l(p)=384`/E384/1 sibling of `crypto_box` (T-297) — distinct type, not interchangeable. `examples/box384.cpp`. |
 | `Box512SecretKey`, `Box512PublicKey` | Same members as `BoxSecretKey`/`BoxPublicKey` | `l(p)=512`/E512/1 sibling of `crypto_box` (T-193/T-204) — distinct type, not interchangeable. `examples/box512.cpp`. |
 | `SecretstreamKey`, `SecretStreamEncryptor`, `SecretStreamDecryptor` | `Generate`, `FromBytes`, `Bytes` | Chunked streaming AEAD, over a caller-owned `std::ostream&`/`std::istream&` (never opened or closed by this wrapper). Wire format matches `uacrypt encrypt`/`decrypt` exactly (D-118). The destructor deliberately never emits the Final chunk — call `Finish()` explicitly on the success path; see the class doc comment and D-158 point 1. `examples/secretstream_file.cpp`. |
-| `SigningKey`, `VerifyingKey` | `Generate`, `FromBytes`, `Bytes`, `Sign`, `SignDigest`, `Verifying`, `Verify`, `VerifyDigest` | DSTU 4145 `m=163` digital signatures, deterministic nonce (no RNG dependency). `examples/sign.cpp`. |
+| `SigningKey`, `VerifyingKey` | `Generate`, `FromBytes`, `Bytes`, `Sign`, `SignDigest`, `Verifying`, `Verify`, `VerifyDigest` | DSTU 4145 `m=163` digital signatures (deprecated: about 80-bit security, use the `m=257` row below for new keys), deterministic nonce (no RNG dependency). `examples/sign.cpp`. |
 | `SigningKey257`, `VerifyingKey257` | Same members as `SigningKey`/`VerifyingKey` | `m=257` sibling of `crypto_sign` (T-199/T-204) — the curve real Diia-issued qualified signatures use. Distinct type, untagged (curve dispatch stays a `uacrypt`-layer concern, D-118). `examples/sign257.cpp`. |
 | `HashPassword`, `VerifyPassword`, `DeriveKey`, `SecretStreamEncryptor::ForPassphrase`, `SecretStreamDecryptor::ForPassphrase` | `PwhashStrength::{kInteractive,kModerate,kSensitive}` | Argon2id (the one deliberately non-DSTU component, D-49/D-50). `DeriveKey` equals libsodium's `crypto_pwhash`. The `ForPassphrase` streams write and read the files `uacrypt encrypt --passphrase` makes (D-219/D-240); each runs Argon2id at 256 MiB once, on the calling thread. `examples/password_hashing.cpp`. |
 | `AuthKey` | `Generate`, `FromBytes`, `Bytes`, `Compute`, `Verify` | Keyed message authentication (Kupyna-KMAC). `examples/misc.cpp`. |
@@ -57,6 +57,13 @@ bidirectional `uacrypt` CLI interop.
 | `StreamCipherKey` | `Generate`, `FromBytes`, `Bytes`, `Encrypt`, `Decrypt` | Strumok-256 keystream — **unauthenticated**, `Decrypt` never fails on tampered input. `examples/misc.cpp`. |
 | `RandomBytes` | — | CSPRNG-backed random bytes. `examples/misc.cpp`. |
 | — | `Selftest`, `Memzero`, `CryptoError`, `ArgumentError`, `InternalError` | Runtime KAT self-check (T-161); the three error types every failure surfaces as (cross-language style guide principle 4) — see `include/dstu/status.hpp`. |
+
+**Elliptic curves.** Every public-key encryption and signature entry above rests on the
+elliptic-curve discrete logarithm problem. The `m=163` signature entry gives only about 80-bit
+security and is deprecated, kept for interoperability only: `SigningKey::Generate`/`FromBytes` and `VerifyingKey::FromBytes` are `[[deprecated]]`. Use the `m=257` one for new keys. Each curve-based module also exposes its classical
+(pre-quantum) security level in bits - `dstu::kSignClassicalSecurityBits`, `kSign257…`, `kBox…`, `kBox384…` and `kBox512ClassicalSecurityBits` - so an application can enforce its own minimum. What a break
+of that problem would cost each entry, and what does not depend on it:
+[Elliptic-curve exposure](https://github.com/user137/uacrypt/blob/master/docs/SECURITY.md#elliptic-curve-exposure).
 
 ## Testing
 

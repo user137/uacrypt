@@ -66,6 +66,21 @@ pub const SECRETSTREAM_TAG_REKEY: u8 = 0x02;
 #[napi]
 pub const SECRETSTREAM_TAG_FINAL: u8 = 0x03;
 
+/// Classical (pre-quantum, generic-attack) security level of `crypto_sign`, in bits (T-334).
+#[napi]
+pub const SIGN_CLASSICAL_SECURITY_BITS: u32 = dstu_core::crypto_sign::CLASSICAL_SECURITY_BITS;
+/// Classical (pre-quantum, generic-attack) security level of `crypto_sign257`, in bits (T-334).
+#[napi]
+pub const SIGN257_CLASSICAL_SECURITY_BITS: u32 = dstu_core::crypto_sign257::CLASSICAL_SECURITY_BITS;
+/// Classical (pre-quantum, generic-attack) security level of `crypto_box`, in bits (T-334).
+#[napi]
+pub const BOX_CLASSICAL_SECURITY_BITS: u32 = dstu_core::crypto_box::CLASSICAL_SECURITY_BITS;
+/// Classical (pre-quantum, generic-attack) security level of `crypto_box384`, in bits (T-334).
+#[napi]
+pub const BOX384_CLASSICAL_SECURITY_BITS: u32 = dstu_core::crypto_box384::CLASSICAL_SECURITY_BITS;
+/// Classical (pre-quantum, generic-attack) security level of `crypto_box512`, in bits (T-334).
+#[napi]
+pub const BOX512_CLASSICAL_SECURITY_BITS: u32 = dstu_core::crypto_box512::CLASSICAL_SECURITY_BITS;
 #[napi]
 pub const PWHASH_SALTBYTES: u32 = 16;
 #[napi]

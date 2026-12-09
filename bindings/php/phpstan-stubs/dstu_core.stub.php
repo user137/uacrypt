@@ -154,9 +154,13 @@ class DstuCoreSecretStreamFileDecryptor
 }
 
 // --- crypto_sign (DSTU 4145 m=163) ---
+/** @deprecated DSTU 4145 m=163 gives about 80-bit security; use the dstu_core_sign257_* functions. */
 function dstu_core_sign_keygen(): string {}
+/** @deprecated DSTU 4145 m=163 gives about 80-bit security; use the dstu_core_sign257_* functions. */
 function dstu_core_sign_verifying_key(string $signing_key): string {}
+/** @deprecated DSTU 4145 m=163 gives about 80-bit security; use the dstu_core_sign257_* functions. */
 function dstu_core_sign_message(string $signing_key, string $message): string {}
+/** @deprecated DSTU 4145 m=163 gives about 80-bit security; use the dstu_core_sign257_* functions. */
 function dstu_core_sign_verify(string $verifying_key, string $message, string $signature): bool {}
 
 // --- crypto_sign257 (DSTU 4145 m=257, T-199/T-204) ---
@@ -178,6 +182,11 @@ const DSTU_CORE_PASSPHRASE_FILE_HEADER_BYTES = 28;
 const DSTU_CORE_BOX_OPEN_STREAM_PREFIX_BYTES = 129;
 const DSTU_CORE_BOX384_OPEN_STREAM_PREFIX_BYTES = 177;
 const DSTU_CORE_BOX512_OPEN_STREAM_PREFIX_BYTES = 257;
+const DSTU_CORE_SIGN_CLASSICAL_SECURITY_BITS = 80;
+const DSTU_CORE_SIGN257_CLASSICAL_SECURITY_BITS = 128;
+const DSTU_CORE_BOX_CLASSICAL_SECURITY_BITS = 128;
+const DSTU_CORE_BOX384_CLASSICAL_SECURITY_BITS = 192;
+const DSTU_CORE_BOX512_CLASSICAL_SECURITY_BITS = 256;
 
 // --- crypto_auth ---
 function dstu_core_auth_keygen(): string {}

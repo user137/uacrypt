@@ -4,12 +4,22 @@
 //! verifying key (`x || y`, not the DSTU standard's own compressed point encoding - see
 //! `dstu_core::crypto_sign`'s module doc), a 42-byte signature (`r || s`).
 
+// Wraps the deprecated m=163 types on purpose; PHP callers get E_DEPRECATED instead (T-334).
+#![allow(deprecated)]
+
 use ext_php_rs::{
-    binary::Binary, builders::ModuleBuilder, exception::PhpException, php_function, wrap_function,
+    binary::Binary, builders::ModuleBuilder, error::php_error, exception::PhpException,
+    flags::ErrorType, php_function, wrap_function,
 };
 
 use crate::{error::IntoDstuException, util::to_array};
 use dstu_core::crypto_sign::{Signature, SigningKey, VerifyingKey};
+
+const M163_DEPRECATION: &str = "DSTU 4145 m=163 gives about 80-bit security and is deprecated; use the dstu_core_sign257_* functions for new keys";
+
+fn warn_m163() {
+    php_error(&ErrorType::Deprecated, M163_DEPRECATION);
+}
 
 fn signing_key_from_bytes(bytes: &[u8]) -> Result<SigningKey, PhpException> {
     let d = to_array::<21>(bytes, "signing_key")?;
@@ -26,6 +36,7 @@ fn signing_key_from_bytes(bytes: &[u8]) -> Result<SigningKey, PhpException> {
 /// rejection sampling.
 #[php_function]
 pub fn dstu_core_sign_keygen() -> Result<Binary<u8>, PhpException> {
+    warn_m163();
     let key = SigningKey::generate().dstu()?;
     Ok(Binary::from(key.to_bytes().to_vec()))
 }
@@ -33,6 +44,7 @@ pub fn dstu_core_sign_keygen() -> Result<Binary<u8>, PhpException> {
 /// Derives the 42-byte public verifying key for `signing_key` - safe to share/publish.
 #[php_function]
 pub fn dstu_core_sign_verifying_key(signing_key: Binary<u8>) -> Result<Binary<u8>, PhpException> {
+    warn_m163();
     let key = signing_key_from_bytes(&signing_key)?;
     Ok(Binary::from(
         key.verifying_key().to_uncompressed_bytes().to_vec(),
@@ -46,6 +58,7 @@ pub fn dstu_core_sign_message(
     signing_key: Binary<u8>,
     message: Binary<u8>,
 ) -> Result<Binary<u8>, PhpException> {
+    warn_m163();
     let key = signing_key_from_bytes(&signing_key)?;
     Ok(Binary::from(key.sign(&message).to_bytes().to_vec()))
 }
@@ -58,6 +71,7 @@ pub fn dstu_core_sign_verify(
     message: Binary<u8>,
     signature: Binary<u8>,
 ) -> Result<bool, PhpException> {
+    warn_m163();
     let verifying_key_bytes = to_array::<42>(&verifying_key, "verifying_key")?;
     let key = VerifyingKey::from_uncompressed_bytes(&verifying_key_bytes);
     let sig_bytes = to_array::<42>(&signature, "signature")?;

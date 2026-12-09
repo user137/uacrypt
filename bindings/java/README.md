@@ -45,7 +45,7 @@ correctness/rejection/misuse suite each surface is verified against (D-64/D-65).
 | `Box384` | Same members as `Box` | `l(p)=384`/E384/1 sibling of `crypto_box` (T-297) — distinct class, not interchangeable. `examples box384`. |
 | `Box512` | Same members as `Box` | `l(p)=512`/E512/1 sibling of `crypto_box` (T-193/T-204) — distinct class, not interchangeable. `examples box512`. |
 | `SecretStream`, `SecretStreamEncryptor`, `SecretStreamDecryptor` | `keygen`; `OutputStream`/`InputStream` subclasses | Chunked streaming AEAD. Wire format matches `uacrypt encrypt`/`decrypt` exactly (D-118). `close()` deliberately never emits the `Final` chunk — call `complete()` explicitly on the success path (it also flushes the sink); `close()` closes the sink or source, as `java.io` filter streams do (0.2.0, T-275); see the class doc comment. `examples secretstream-file`. |
-| `Sign` | `keygen`, `verifyingKey`, `sign`, `verify` | DSTU 4145 `m=163` digital signatures, deterministic nonce (no RNG dependency). `examples sign`. |
+| `Sign` | `keygen`, `verifyingKey`, `sign`, `verify` | DSTU 4145 `m=163` digital signatures (deprecated: about 80-bit security, use the `m=257` row below for new keys), deterministic nonce (no RNG dependency). `examples sign`. |
 | `Sign257` | Same members as `Sign` | `m=257` sibling of `crypto_sign` (T-199/T-204) — the curve real Diia-issued qualified signatures use. Distinct class, untagged (curve dispatch stays a `uacrypt`-layer concern, D-118). `examples sign257`. |
 | `Pwhash`, `PwhashStrength` | `hashPassword`, `verifyPassword`, `deriveKey`, `{INTERACTIVE,MODERATE,SENSITIVE}`; `SecretStreamEncryptor.forPassphrase`, `SecretStreamDecryptor.forPassphrase` | Argon2id (the one deliberately non-DSTU component, D-49/D-50). `deriveKey` equals libsodium's `crypto_pwhash`. The `forPassphrase` streams write and read the files `uacrypt encrypt --passphrase` makes (D-219/D-240); each runs Argon2id at 256 MiB once, on the calling thread. `examples password-hashing`. |
 | `Auth` | `keygen`, `auth`, `verify` | Keyed message authentication (Kupyna-KMAC). `examples misc`. |
@@ -54,6 +54,13 @@ correctness/rejection/misuse suite each surface is verified against (D-64/D-65).
 | `StreamCipher` | `keygen`, `encrypt`, `decrypt` | Strumok-256 keystream — **unauthenticated**, `decrypt` never fails on tampered input. Named to avoid colliding with `java.util.stream.Stream`. `examples misc`. |
 | `RandomBytes` | `buf` | CSPRNG-backed random bytes. `examples misc`. |
 | — | `Selftest.run`, `DstuException` | Runtime KAT self-check (T-161); the exception type every crypto-operation failure raises (`IllegalArgumentException`/`IllegalStateException` cover caller-input/call-sequence mistakes instead — see `native/src/util.rs`). |
+
+**Elliptic curves.** Every public-key encryption and signature entry above rests on the
+elliptic-curve discrete logarithm problem. The `m=163` signature entry gives only about 80-bit
+security and is deprecated, kept for interoperability only: the `Sign` class is `@Deprecated`. Use the `m=257` one for new keys. Each curve-based module also exposes its classical
+(pre-quantum) security level in bits - `CLASSICAL_SECURITY_BITS` on `Sign`, `Sign257`, `Box`, `Box384` and `Box512` - so an application can enforce its own minimum. What a break
+of that problem would cost each entry, and what does not depend on it:
+[Elliptic-curve exposure](https://github.com/user137/uacrypt/blob/master/docs/SECURITY.md#elliptic-curve-exposure).
 
 ## Testing
 
