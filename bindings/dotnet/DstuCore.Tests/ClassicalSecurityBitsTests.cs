@@ -41,9 +41,14 @@ public sealed class ClassicalSecurityBitsTests
     {
         Assert.NotNull(typeof(SigningKey).GetCustomAttribute<ObsoleteAttribute>());
         Assert.NotNull(typeof(VerifyingKey).GetCustomAttribute<ObsoleteAttribute>());
-        foreach (var current in new[] { typeof(SigningKey257), typeof(VerifyingKey257), typeof(BoxSecretKey), typeof(BoxPublicKey), typeof(Box384SecretKey), typeof(Box512SecretKey) })
+        var deprecated = new[] { typeof(SigningKey), typeof(VerifyingKey) };
+        foreach (var current in typeof(SigningKey).Assembly.GetExportedTypes().Except(deprecated))
         {
             Assert.Null(current.GetCustomAttribute<ObsoleteAttribute>());
+            foreach (var member in current.GetMembers(BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly))
+            {
+                Assert.Null(member.GetCustomAttribute<ObsoleteAttribute>());
+            }
         }
     }
 

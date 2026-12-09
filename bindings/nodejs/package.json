@@ -4,6 +4,7 @@
   "private": false,
   "description": "Node.js bindings for dstu-core (Ukrainian DSTU cryptographic standards)",
   "main": "js/index.js",
+  "types": "js/index.d.ts",
   "repository": {
     "type": "git",
     "url": "https://github.com/user137/uacrypt"

@@ -97,7 +97,7 @@ canonical source (`docs/TASKS.md`/`docs/DECISIONS.md`) — this section states c
     `crypto_sign257` (T-199, D-185/D-186) is its `m=257` sibling — what real Diia-issued
     qualified signatures use — a separate module with the same shape, not a curve flag (a
     curve-tagged enum would have broken the C ABI, D-186). In `uacrypt` only
-    the keygen has a twin: `sign-keygen` is m=257, `sign-keygen163` the legacy m=163 that warns
+    the keygen is split by curve: `sign-keygen` is m=257, `sign-keygen163` the legacy m=163 that warns
     (T-332/D-274); `sign-pubkey`/`sign`/`verify` read the curve from the typed key (D-212/D-213). **Wired into all
     eight language bindings plus `dstu-core-capi` as of T-204 (2026-08-09/10)** - untagged
     everywhere, the curve-tag dispatch stays a `uacrypt`-layer-only concern, never duplicated into

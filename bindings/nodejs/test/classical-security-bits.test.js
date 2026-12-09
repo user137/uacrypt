@@ -35,7 +35,9 @@ function jsdocAbove(typings, name) {
   const at = typings.indexOf(`export declare function ${name}(`);
   assert.notEqual(at, -1, name);
   const block = typings.lastIndexOf('/**', at);
-  return typings.slice(block, at);
+  const text = typings.slice(block, at);
+  assert.match(text, /\*\/\s*$/, `${name}: its JSDoc must sit right above it`);
+  return text;
 }
 
 test('only the m=163 functions are marked @deprecated in the typings', () => {

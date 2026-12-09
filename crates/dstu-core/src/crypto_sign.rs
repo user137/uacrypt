@@ -227,7 +227,7 @@ impl SigningKey {
     }
 
     /// Returns `d`'s big-endian 21-byte encoding, so a generated key can be persisted (e.g.
-    /// `uacrypt sign-keygen`, `docs/TASKS.md` T-124) and later reloaded via [`Self::from_bytes`]. The
+    /// `uacrypt sign-keygen163`, `docs/TASKS.md` T-124) and later reloaded via [`Self::from_bytes`]. The
     /// caller becomes responsible for zeroizing the returned array once done with it - the same
     /// convention `hazmat::dstu4145::scalar::Scalar::to_be_bytes` and
     /// `VerifyingKey::to_uncompressed_bytes` already have (this module has no wrapper type for a

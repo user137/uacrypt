@@ -165,7 +165,27 @@ fn a_command_refused_before_its_work_prints_no_warning() {
     let [sk, vk, msg, sig] = m163_fixture(&dir);
     let short_sig = dir.file("short.sig");
     write_bytes(&short_sig, &[0u8; 5]);
+    let missing = dir.file("missing.bin");
+    let fresh_sig = dir.file("fresh.sig");
     for argv in [
+        vec![
+            "sign",
+            "--key",
+            p(&sk),
+            "--in",
+            p(&missing),
+            "--out",
+            p(&fresh_sig),
+        ],
+        vec![
+            "verify",
+            "--key",
+            p(&vk),
+            "--in",
+            p(&missing),
+            "--sig",
+            p(&sig),
+        ],
         vec!["sign", "--key", p(&sk), "--in", p(&msg), "--out", p(&sig)],
         vec!["sign-pubkey", "--key", p(&sk), "--out", p(&vk)],
         vec![

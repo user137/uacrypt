@@ -9,7 +9,7 @@
 
 use ext_php_rs::{
     binary::Binary, builders::ModuleBuilder, error::php_error, exception::PhpException,
-    flags::ErrorType, php_function, wrap_function,
+    flags::ErrorType, php_function, wrap_function, zend::ExecutorGlobals,
 };
 
 use crate::{error::IntoDstuException, util::to_array};
@@ -17,8 +17,12 @@ use dstu_core::crypto_sign::{Signature, SigningKey, VerifyingKey};
 
 const M163_DEPRECATION: &str = "DSTU 4145 m=163 gives about 80-bit security and is deprecated; use the dstu_core_sign257_* functions for new keys";
 
-fn warn_m163() {
+/// Raises `E_DEPRECATED` and reports whether the caller's error handler turned it into an
+/// exception. If so, the function returns at once, as a natively deprecated PHP function would:
+/// PHP discards the placeholder return value and throws the pending exception.
+fn deprecation_threw() -> bool {
     php_error(&ErrorType::Deprecated, M163_DEPRECATION);
+    ExecutorGlobals::has_exception()
 }
 
 fn signing_key_from_bytes(bytes: &[u8]) -> Result<SigningKey, PhpException> {
@@ -36,7 +40,9 @@ fn signing_key_from_bytes(bytes: &[u8]) -> Result<SigningKey, PhpException> {
 /// rejection sampling.
 #[php_function]
 pub fn dstu_core_sign_keygen() -> Result<Binary<u8>, PhpException> {
-    warn_m163();
+    if deprecation_threw() {
+        return Ok(Binary::from(Vec::new()));
+    }
     let key = SigningKey::generate().dstu()?;
     Ok(Binary::from(key.to_bytes().to_vec()))
 }
@@ -44,7 +50,9 @@ pub fn dstu_core_sign_keygen() -> Result<Binary<u8>, PhpException> {
 /// Derives the 42-byte public verifying key for `signing_key` - safe to share/publish.
 #[php_function]
 pub fn dstu_core_sign_verifying_key(signing_key: Binary<u8>) -> Result<Binary<u8>, PhpException> {
-    warn_m163();
+    if deprecation_threw() {
+        return Ok(Binary::from(Vec::new()));
+    }
     let key = signing_key_from_bytes(&signing_key)?;
     Ok(Binary::from(
         key.verifying_key().to_uncompressed_bytes().to_vec(),
@@ -58,7 +66,9 @@ pub fn dstu_core_sign_message(
     signing_key: Binary<u8>,
     message: Binary<u8>,
 ) -> Result<Binary<u8>, PhpException> {
-    warn_m163();
+    if deprecation_threw() {
+        return Ok(Binary::from(Vec::new()));
+    }
     let key = signing_key_from_bytes(&signing_key)?;
     Ok(Binary::from(key.sign(&message).to_bytes().to_vec()))
 }
@@ -71,7 +81,9 @@ pub fn dstu_core_sign_verify(
     message: Binary<u8>,
     signature: Binary<u8>,
 ) -> Result<bool, PhpException> {
-    warn_m163();
+    if deprecation_threw() {
+        return Ok(false);
+    }
     let verifying_key_bytes = to_array::<42>(&verifying_key, "verifying_key")?;
     let key = VerifyingKey::from_uncompressed_bytes(&verifying_key_bytes);
     let sig_bytes = to_array::<42>(&signature, "signature")?;

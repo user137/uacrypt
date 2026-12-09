@@ -20,6 +20,11 @@ All notable changes to this project are documented in this file. Format follows
   `:deprecated` warnings, PHP `E_DEPRECATED`, Java `@Deprecated`, .NET `[Obsolete]`, Go
   `Deprecated:`, C++ `[[deprecated]]`. It keeps working; use `crypto_sign257` for new keys.
 
+### Fixed
+
+- **Node.js: TypeScript sees the package's types.** `package.json` named no typings file, so
+  TypeScript found none; `js/index.d.ts` now covers every export, the stream classes included.
+
 ### Changed
 
 - Docs: a step-by-step guide for non-programmers, in English and Ukrainian
@@ -30,8 +35,9 @@ All notable changes to this project are documented in this file. Format follows
   `require('dstu-core')`).
 - `uacrypt --help` and `uacrypt man` name all five standards.
 - **Breaking - `uacrypt sign-keygen` makes an `m=257` key** (T-332, `docs/DECISIONS.md` D-274). The
-  `m=163` curve gives only about 80-bit security: it moves to `sign-keygen163`, and every command
-  that makes or uses an `m=163` key prints a warning to stderr. Existing `m=163` keys and
+  `m=163` curve gives only about 80-bit security: it moves to `sign-keygen163`, and generating an
+  `m=163` key, or signing, verifying or deriving a verifying key with one, prints a warning to
+  stderr (`key-import` stays silent). Existing `m=163` keys and
   signatures keep working. `sign-keygen257` still works, as another name for `sign-keygen`.
 - Docs: `docs/SECURITY.md` "Elliptic-curve exposure" lists which modules rest on elliptic curves
   and what a break would cost each (T-333). The library, C ABI and binding docs mark `crypto_sign`

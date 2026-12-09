@@ -122,8 +122,8 @@ there.
 The `m=163` curve gives only about 80-bit security and is not recommended (see
 `docs/SECURITY.md` "Elliptic-curve exposure"). Use it only to interoperate with a system that
 accepts nothing else: `sign-keygen163` makes such a key, `sign` writes a 42-byte signature with
-it, and every command that makes or uses an `m=163` key prints a warning to stderr (stdout is
-unaffected):
+it, and generating an `m=163` key, or signing, verifying or deriving a verifying key with one,
+prints a warning to stderr (stdout is unaffected; `key-import` only converts and stays silent):
 
 ```
 $ uacrypt sign-keygen163 --out signing163.key

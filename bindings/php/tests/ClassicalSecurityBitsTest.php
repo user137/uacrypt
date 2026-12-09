@@ -88,6 +88,38 @@ final class ClassicalSecurityBitsTest extends TestCase
         $this->assertCount(1, $this->deprecations);
     }
 
+    /**
+     * Frameworks often turn E_DEPRECATED into an ErrorException. The native function then returns
+     * (or throws its own error) with that exception already pending; PHP must surface a catchable
+     * Throwable, never crash or return a value as if nothing happened.
+     */
+    public function testAThrowingErrorHandlerGivesACleanException(): void
+    {
+        set_error_handler(static function (int $errno, string $message): never {
+            throw new ErrorException($message, 0, $errno);
+        }, E_DEPRECATED);
+        try {
+            foreach ([
+                fn () => dstu_core_sign_keygen(),
+                fn () => dstu_core_sign_verifying_key(str_repeat("\x00", 21)),
+            ] as $call) {
+                $chain = [];
+                try {
+                    $call();
+                    $this->fail('expected the handler\'s exception');
+                } catch (Throwable $e) {
+                    for ($t = $e; $t !== null; $t = $t->getPrevious()) {
+                        $chain[] = $t::class;
+                    }
+                }
+                // Only the handler's exception: the native body never ran, so no ValueError either.
+                $this->assertSame([ErrorException::class], $chain);
+            }
+        } finally {
+            restore_error_handler();
+        }
+    }
+
     public function testM257AndBoxUsersSeeNoDeprecation(): void
     {
         $this->captureDeprecations(function (): void {

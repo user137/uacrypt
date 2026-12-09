@@ -16787,10 +16787,17 @@ by the core test and by every binding's test (D-124). `#[deprecated]` sits on
   CMake checks both directions: a source using only `m=257` and box is built with deprecation
   warnings as errors, and a ctest builds a source calling `SigningKey::Generate` and passes only if
   the compiler prints the deprecation message.
-- Every binding tests that a caller of only `m=257` and box sees no deprecation warning.
+- The "no warning for an `m=257`/box caller" invariant is tested by calling those APIs under a
+  warnings-as-errors setting in Python, Ruby, PHP and C++; in Node.js, Java, .NET and Go, where
+  the marking is compile-time or documentation-only, the tests check that only the `m=163`
+  declarations carry it.
+- PHP: when the caller's error handler turns `E_DEPRECATED` into an exception, the function
+  returns before doing any work, so only that exception surfaces.
 - Java breaks the "types, not the module" rule: its constants live on the classes, so reading
   `Sign.CLASSICAL_SECURITY_BITS` names the deprecated `Sign` class and javac warns. Accepted for
   now; moving every constant to one class would change the shape the other four classes follow.
-- Known gap, not caused here: `bindings/nodejs/package.json` has no `types` field and the main
-  entry `js/index.js` has no `.d.ts` beside it, so TypeScript users get no typings at all, the
-  `@deprecated` tags included. Reported to the owner as its own fix.
+- Node.js had no TypeScript entry: `package.json` named no `types` and `js/index.js` had no
+  `.d.ts` beside it, so TypeScript users got no typings, the `@deprecated` tags included (a gap
+  older than this decision). Fixed: `js/index.d.ts` re-exports the napi-generated typings and
+  declares the stream classes; a structural test keeps it in step, since no TypeScript compiler
+  is a dependency of the package.

@@ -3533,7 +3533,7 @@ fn read_signing_key(
     let (kind, bytes) = keyfile::read_key(
         path,
         command,
-        &[KeyKind::Sign163Secret, KeyKind::Sign257Secret],
+        &[KeyKind::Sign257Secret, KeyKind::Sign163Secret],
     )?;
     let key = if kind == KeyKind::Sign163Secret {
         dstu_core::crypto_sign::SigningKey::from_bytes(&key_array::<21>(&bytes))
@@ -3545,9 +3545,10 @@ fn read_signing_key(
     key.ok_or(CliError::SignKeyInvalid)
 }
 
-/// Printed once by every command that makes or uses an m=163 key (T-332, D-274): stderr only, so
-/// a key or signature written to stdout stays clean, and only once the command's own checks have
-/// passed, so a refused command prints its error alone.
+/// Printed once by every command that generates an m=163 key or signs, verifies or derives with one
+/// (T-332, D-274; `key-import` converts and stays silent): stderr only, so a key or signature
+/// written to stdout stays clean, and only once every check that can refuse the command has passed,
+/// `--in` opened and read included, so a refused command prints its error alone.
 const M163_WARNING: &str = "uacrypt: warning: DSTU 4145 m=163 gives only about 80-bit security and is not recommended - use an m=257 key from `uacrypt sign-keygen` (docs/SECURITY.md)";
 
 fn warn_weak_curve() {
@@ -3697,8 +3698,8 @@ pub fn run_sign_command(args: &SignArgs) -> Result<(), CliError> {
     let signing_key = read_signing_key(&args.key_path, "sign")?;
     args.out_path.check_against(&[("--key", &args.key_path)])?;
     let mut out = Output::create(&args.out_path, &args.in_path, args.force)?;
-    signing_key.warn_if_m163();
     let digest = hash_file_streamed(&args.in_path)?;
+    signing_key.warn_if_m163();
     let iterations = args.iterations.max(1);
 
     let start = Instant::now();
@@ -3826,7 +3827,7 @@ fn read_verifying_key(path: &std::path::Path) -> Result<AnyVerifyingKey, CliErro
     let (kind, bytes) = keyfile::read_key(
         path,
         "verify",
-        &[KeyKind::Sign163Public, KeyKind::Sign257Public],
+        &[KeyKind::Sign257Public, KeyKind::Sign163Public],
     )?;
     if kind == KeyKind::Sign163Public {
         let mut q = [0u8; 42];
@@ -3892,8 +3893,8 @@ pub fn run_verify_command(args: &VerifyArgs) -> Result<(), CliError> {
             actual: sig_bytes.len(),
         });
     }
-    verifying_key.warn_if_m163();
     let digest = hash_file_streamed(&args.in_path)?;
+    verifying_key.warn_if_m163();
     let iterations = args.iterations.max(1);
 
     let start = Instant::now();
@@ -4902,7 +4903,8 @@ const SIGN_PUBKEY_HELP: &str = "\
 uacrypt sign-pubkey - derive the matching verifying key from a signing key.
 
 Reads --key (a `sign-keygen` or `sign-keygen163` output) and writes the matching verifying key,
-of the same curve, to --out as a typed key file - safe to share, unlike the signing key.
+of the same curve, to --out as a typed key file - safe to share, unlike the signing key. An m=163
+key works, with a warning on stderr.
 Never replaces an existing --out, which could be the secret key itself.
 
 USAGE:
@@ -4944,7 +4946,7 @@ Hashes --in the same way `sign` did, then checks --sig against --key (a `sign-pu
 either curve). The key file names its curve, so you never need to tell `verify` which one; a key of any other kind is refused by name. Prints `Signature OK (DSTU 4145, m=...)` to stderr and exits 0 on a
 valid signature; exits with an error
 (nothing written) if the message, signature, or key do not match - a tampered file or a wrong key
-is detected, not silently accepted.
+is detected, not silently accepted. An m=163 key works, with a warning on stderr.
 
 USAGE:
     uacrypt verify --key <path> --in <path> --sig <path>
@@ -4982,8 +4984,9 @@ const SIGN_KEYGEN163_HELP: &str = "\
 uacrypt sign-keygen163 - generate a legacy m=163 signing key (DSTU 4145, not recommended).
 
 m=163 gives only about 80-bit security, below what is considered safe for new keys. Use
-`sign-keygen` (m=257) unless you must interoperate with a system that accepts only m=163. Every
-command that makes or uses an m=163 key prints a warning to stderr.
+`sign-keygen` (m=257) unless you must interoperate with a system that accepts only m=163.
+Generating an m=163 key, or signing, verifying or deriving its verifying key with one, prints a
+warning to stderr (`key-import` only converts, and stays silent).
 
 USAGE:
     uacrypt sign-keygen163 --out <path>
@@ -8472,7 +8475,7 @@ mod tests {
         );
     }
 
-    /// Full golden path: `sign-keygen` -> `sign-pubkey` -> `sign` -> `verify`, entirely through
+    /// Full golden path: `sign-keygen163` -> `sign-pubkey` -> `sign` -> `verify`, entirely through
     /// the CLI layer, matching how a real user would actually use this feature.
     #[cfg_attr(
         miri,
@@ -8967,7 +8970,7 @@ mod tests {
                 path: dir.file("verifying.key"),
                 command: "verify",
                 found: KeyKind::Sign163Secret,
-                expected: &[KeyKind::Sign163Public, KeyKind::Sign257Public],
+                expected: &[KeyKind::Sign257Public, KeyKind::Sign163Public],
             })
         );
     }
@@ -9779,7 +9782,7 @@ mod tests {
         let dir = TempDir::new("sign_verify_dispatch");
         let path = |p: &std::path::Path| p.to_str().expect("valid utf-8 path").to_string();
 
-        let keygen: Vec<String> = ["sign-keygen", "--out", &path(&dir.file("signing.key"))]
+        let keygen: Vec<String> = ["sign-keygen163", "--out", &path(&dir.file("signing.key"))]
             .into_iter()
             .map(String::from)
             .collect();

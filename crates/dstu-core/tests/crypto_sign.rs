@@ -234,7 +234,7 @@ fn generate_produces_a_key_that_signs_and_verifies() {
     }
 }
 
-// T-124: `uacrypt sign-keygen` needs to persist a generated key to a file, so `to_bytes()` must
+// T-124: `uacrypt sign-keygen163` needs to persist a generated key to a file, so `to_bytes()` must
 // round-trip through `from_bytes()` back to an equivalent key (same `verifying_key()`/signatures) -
 // not just "returns 21 bytes."
 #[cfg_attr(

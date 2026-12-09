@@ -130,7 +130,7 @@ fn sign_hash_and_verify_read_stdin_like_a_file() {
     let dir = TempDir::new("stdio_sign");
     let message = pattern(3 * CHUNK + 11);
     write_bytes(&dir.file("m"), &message);
-    for keygen_cmd in ["sign-keygen", "sign-keygen257"] {
+    for keygen_cmd in ["sign-keygen163", "sign-keygen"] {
         let _ = std::fs::remove_file(dir.file("s.key"));
         let _ = std::fs::remove_file(dir.file("v.key"));
         keygen(&dir, keygen_cmd, "s.key");
@@ -163,7 +163,15 @@ fn sign_hash_and_verify_read_stdin_like_a_file() {
             &message,
         );
         ok(&v);
-        assert!(v.stderr.starts_with("Signature OK"), "{}", v.stderr);
+        // An m=163 key prints its warning first (T-332); the verdict is the last line either way.
+        assert!(
+            v.stderr
+                .lines()
+                .last()
+                .is_some_and(|l| l.starts_with("Signature OK")),
+            "{}",
+            v.stderr
+        );
         let mut other = message.clone();
         other[0] ^= 1;
         let bad = run(

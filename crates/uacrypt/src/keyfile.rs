@@ -604,11 +604,11 @@ mod tests {
             "make the right key with `uacrypt box-pubkey`"
         );
         assert_eq!(
-            wrong_kind_hint(&[KeyKind::Sign163Secret, KeyKind::Sign257Secret]),
-            "make the right key with `uacrypt sign-keygen163` or `uacrypt sign-keygen`"
+            wrong_kind_hint(&[KeyKind::Sign257Secret, KeyKind::Sign163Secret]),
+            "make the right key with `uacrypt sign-keygen` or `uacrypt sign-keygen163`"
         );
         assert_eq!(
-            wrong_kind_hint(&[KeyKind::Sign163Public, KeyKind::Sign257Public]),
+            wrong_kind_hint(&[KeyKind::Sign257Public, KeyKind::Sign163Public]),
             "make the right key with `uacrypt sign-pubkey`"
         );
         assert_eq!(
