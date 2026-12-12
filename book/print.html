@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-ab18aa5e.js";
+            window.path_to_searchindex_js = "searchindex-cbfd9c50.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-beb5549c.js"></script>
@@ -9449,7 +9449,9 @@ arm is fine as a secondary. Sync all three required spots per <code>CLAUDE.md</c
 <strong>2026-09-22 scope addition</strong>: negative-property fuzz check - see “Security audit remediation” (“Attached to existing tasks”).</p>
 </li>
 <li>
-<p><input disabled="" type="checkbox"> <strong>T-224</strong> Bindings: an oversized/near-32-bit-boundary length-prefix test per binding (not a
+<p><input disabled="" type="checkbox" checked=""> <strong>T-224</strong> (<strong>done 2026-12-12</strong>: core <code>t224_*</code> plus every binding’s “oversized declared chunk
+length” test now covers 8193, 0x7FFFFFFF, 0x80000000 and 0xFFFFFFFF; all refused as too large)
+Bindings: an oversized/near-32-bit-boundary length-prefix test per binding (not a
 literal 2GB allocation - a crafted declared-length field just past a 32-bit boundary, same shape
 as the existing “oversized declared chunk length” secretstream tests). Java int-indexed arrays and
 historically-32-bit <code>Buffer</code> lengths in Node.js are the two languages where this class of bug is
@@ -12644,7 +12646,7 @@ npm native-addon gap stays recorded); T-272 (the remaining per-binding test over
 <li><strong>T-335 remainder</strong> (S-M; check order done 2026-12-12, D-278; aliases left for 0.10.0): one check order for the “two checks fail at once” inputs, spec cases
 for it, and the <code>DSTU_ERR_FINALIZED</code> wording in .NET/Go/C++. Then remove the deprecated aliases,
 as the alias rule says: in the release after 0.9.0.</li>
-<li><strong>T-224</strong> (S-M, test-only): a declared length just past a 32-bit boundary, per binding; Java and
+<li><strong>T-224</strong> (S-M, test-only; done 2026-12-12): a declared length just past a 32-bit boundary, per binding; Java and
 Node.js first.</li>
 <li><strong>Release 0.10.0</strong> (bindings 0.7.0) with steps 2-3. Same flow as 0.9.0: green CI on all three
 OSes, tag, three environment approvals, live registry pages, <code>registry-smoke</code>.</li>
