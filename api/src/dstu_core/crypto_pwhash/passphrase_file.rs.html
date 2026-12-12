@@ -183,4 +183,23 @@
 <a href=#183 id=183 data-nosnippet>183</a>        <span class="prelude-val">Ok</span>(FileDecryptor::new(<span class="kw-2">&amp;</span>key))
 <a href=#184 id=184 data-nosnippet>184</a>    }
 <a href=#185 id=185 data-nosnippet>185</a>}
+<a href=#186 id=186 data-nosnippet>186</a>
+<a href=#187 id=187 data-nosnippet>187</a><span class="doccomment">/// Opens a passphrase file from its first [`HEADER_BYTES`] bytes: checks the passphrase, then
+<a href=#188 id=188 data-nosnippet>188</a>/// the header, then runs Argon2. The caller's own error (an empty passphrase) comes before the
+<a href=#189 id=189 data-nosnippet>189</a>/// file's (T-335, `docs/api-spec.md`); a wrong passphrase is reported by the decryptor, at the
+<a href=#190 id=190 data-nosnippet>190</a>/// first record.
+<a href=#191 id=191 data-nosnippet>191</a>///
+<a href=#192 id=192 data-nosnippet>192</a>/// # Errors
+<a href=#193 id=193 data-nosnippet>193</a>///
+<a href=#194 id=194 data-nosnippet>194</a>/// [`PassphraseFileError::EmptyPassphrase`], any error of [`Header::parse`], or
+<a href=#195 id=195 data-nosnippet>195</a>/// [`PassphraseFileError::PwHash`] if Argon2's memory cannot be allocated.
+<a href=#196 id=196 data-nosnippet>196</a></span><span class="kw">pub fn </span>open_stream(
+<a href=#197 id=197 data-nosnippet>197</a>    header: <span class="kw-2">&amp;</span>[u8; HEADER_BYTES],
+<a href=#198 id=198 data-nosnippet>198</a>    passphrase: <span class="kw-2">&amp;</span>[u8],
+<a href=#199 id=199 data-nosnippet>199</a>) -&gt; <span class="prelude-ty">Result</span>&lt;FileDecryptor, PassphraseFileError&gt; {
+<a href=#200 id=200 data-nosnippet>200</a>    <span class="kw">if </span>passphrase.is_empty() {
+<a href=#201 id=201 data-nosnippet>201</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(PassphraseFileError::EmptyPassphrase);
+<a href=#202 id=202 data-nosnippet>202</a>    }
+<a href=#203 id=203 data-nosnippet>203</a>    Header::parse(header)<span class="question-mark">?</span>.open_stream(passphrase)
+<a href=#204 id=204 data-nosnippet>204</a>}
 </code></pre></div></section></main></body></html>
