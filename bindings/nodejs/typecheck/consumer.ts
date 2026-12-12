@@ -58,8 +58,8 @@ const tail: Buffer = decoder.finish();
 async function streams(sink: Writable): Promise<void> {
   await pipeline(Readable.from([message]), new dstu.SecretStreamEncryptor(ssKey), sink);
   await pipeline(Readable.from([fileBytes]), dstu.SecretStreamDecryptor.forBox(boxSecret), sink);
-  const legacy: dstu.SecretStreamEncryptor = new dstu.BoxEncryptor(dstu.boxPublicKey(boxSecret));
-  legacy.end();
+  const sealed: dstu.SecretStreamEncryptor = dstu.SecretStreamEncryptor.forBox(dstu.boxPublicKey(boxSecret));
+  sealed.end();
 }
 
 export const used: unknown[] = [

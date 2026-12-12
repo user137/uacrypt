@@ -73,7 +73,7 @@ jobs:
           python -m venv "$RUNNER_TEMP/venv"
           if [ "$RUNNER_OS" = Windows ]; then py="$RUNNER_TEMP/venv/Scripts/python"; else py="$RUNNER_TEMP/venv/bin/python"; fi
           retry "$py" -m pip install --no-cache-dir --only-binary=:all: "dstu-core==$PY_V"
-          "$py" -c "import dstu_core; dstu_core.selftest(); print('python selftest ok')"
+          "$py" -c "import dstu_core; dstu_core.self_test(); print('python selftest ok')"
       - uses: actions/setup-node@v4
         if: ${{ !cancelled() }}
         with:

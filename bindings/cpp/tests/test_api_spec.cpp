@@ -1,9 +1,7 @@
 // T-335/D-276: this binding against the shared API spec (crates/dstu-core/tests/vectors/api/):
 // every operation and constant exists under its spec name, and every behavior case gives the
-// spec's outcome and error category (docs/api-spec.md). That the old names are [[deprecated]] is
-// the dstu_core_cpp_old_names_are_deprecated ctest (tests/old_names_deprecation_check.cpp). Keys
-// are objects here, so each operation a case uses is one entry of Ops(), taking and returning raw
-// bytes. Mirrors bindings/python/tests/test_api_spec.py. C++17 has no JSON in its standard library
+// spec's outcome and error category (docs/api-spec.md). Keys are objects here, so each operation
+// a case uses is one entry of Ops(), taking and returning raw bytes. Mirrors bindings/python/tests/test_api_spec.py. C++17 has no JSON in its standard library
 // and this binding takes no test dependency (D-158 point 4), hence the small reader below.
 
 #include "dstu/dstu.hpp"

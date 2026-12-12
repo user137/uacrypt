@@ -115,9 +115,6 @@ func TestEverySpecOperationExists(t *testing.T) {
 			t.Errorf("new name %s missing", alias.New)
 		}
 	}
-	if err := Selftest(); err != nil { // the old name, on purpose
-		t.Fatal(err)
-	}
 }
 
 func TestEverySpecConstantHasTheSpecValue(t *testing.T) {

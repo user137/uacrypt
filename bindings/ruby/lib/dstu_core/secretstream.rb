@@ -293,21 +293,4 @@ module DstuCore
   # The per-source classes behind the factories (T-335).
   private_constant :BoxEncryptor, :BoxDecryptor, :Box384Encryptor, :Box384Decryptor,
                    :Box512Encryptor, :Box512Decryptor, :PassphraseEncryptor, :PassphraseDecryptor
-
-  # T-335/D-276: the names from before the shared API spec; each still works and warns in the
-  # :deprecated category, for one release.
-  SecretStreamWriter = SecretStreamEncryptor
-  SecretStreamReader = SecretStreamDecryptor
-  BoxWriter = BoxEncryptor
-  BoxReader = BoxDecryptor
-  Box384Writer = Box384Encryptor
-  Box384Reader = Box384Decryptor
-  Box512Writer = Box512Encryptor
-  Box512Reader = Box512Decryptor
-  PassphraseWriter = PassphraseEncryptor
-  PassphraseReader = PassphraseDecryptor
-  SECRETSTREAM_AUTH_TAG_BYTES = SECRETSTREAM_TAG_BYTES
-  deprecate_constant :SecretStreamWriter, :SecretStreamReader, :BoxWriter, :BoxReader,
-                     :Box384Writer, :Box384Reader, :Box512Writer, :Box512Reader,
-                     :PassphraseWriter, :PassphraseReader, :SECRETSTREAM_AUTH_TAG_BYTES
 end

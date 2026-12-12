@@ -63,7 +63,7 @@ bidirectional `uacrypt` CLI interop.
 shared [API spec](https://github.com/user137/uacrypt/blob/master/docs/api-spec.md)
 (`kSecretboxKeyBytes`, `kBoxSealStreamPrefixBytes`, `kPwhashSaltBytes`, ...). `Selftest()`,
 `Box*SecretKey::Public()` and `SigningKey*::Verifying()` are now `SelfTest()`, `PublicKey()` and
-`VerifyingKey()`; the old names still work this release and are `[[deprecated]]`. A secretstream
+`VerifyingKey()`; the old names are gone since 0.7.0. A secretstream
 state used after its `Final` chunk throws `ArgumentError`.
 
 **Elliptic curves.** Every public-key encryption and signature entry above rests on the

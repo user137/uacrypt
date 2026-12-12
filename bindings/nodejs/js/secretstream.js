@@ -208,7 +208,7 @@ function checkLength(buf, bytes, name) {
 
 /**
  * `crypto_box` sealed to `publicKey` as a stream (format v3, T-265/T-269): the same bytes
- * `boxSeal` returns, written chunk by chunk; `boxOpen`/`BoxDecryptor` read them.
+ * `boxSeal` returns, written chunk by chunk; `boxOpen`/`SecretStreamDecryptor.forBox` read them.
  */
 class BoxEncryptor extends SecretStreamEncryptor {
   _startCodec(publicKey) {
@@ -319,17 +319,3 @@ module.exports = {
   SecretStreamEncryptor,
   SecretStreamDecryptor,
 };
-
-// T-335/D-276: the per-source classes from before the factories; js/index.js exports them under
-// their old names, with a DeprecationWarning, for one release.
-module.exports.DEPRECATED_CLASSES = {
-  BoxEncryptor: ['SecretStreamEncryptor.forBox', BoxEncryptor],
-  BoxDecryptor: ['SecretStreamDecryptor.forBox', BoxDecryptor],
-  Box384Encryptor: ['SecretStreamEncryptor.forBox384', Box384Encryptor],
-  Box384Decryptor: ['SecretStreamDecryptor.forBox384', Box384Decryptor],
-  Box512Encryptor: ['SecretStreamEncryptor.forBox512', Box512Encryptor],
-  Box512Decryptor: ['SecretStreamDecryptor.forBox512', Box512Decryptor],
-  PassphraseEncryptor: ['SecretStreamEncryptor.forPassphrase', PassphraseEncryptor],
-  PassphraseDecryptor: ['SecretStreamDecryptor.forPassphrase', PassphraseDecryptor],
-};
-Object.defineProperty(module.exports, 'DEPRECATED_CLASSES', { enumerable: false });

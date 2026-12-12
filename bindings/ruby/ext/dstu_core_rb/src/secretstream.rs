@@ -151,7 +151,7 @@ impl SecretStreamPullState {
 }
 
 /// Stream-file writer (T-284): the D-208 framing from the core codec. `secretstream.rb`'s
-/// `SecretStreamWriter` drives it and does only I/O. `new` takes a stream key; `box_seal`/
+/// `SecretStreamEncryptor` drives it and does only I/O. `new` takes a stream key; `box_seal`/
 /// `box384_seal`/`box512_seal`/`passphrase_seal` (T-269) start the same codec under a `crypto_box` KEM prefix or
 /// a passphrase-file header, and `prefix` then includes it.
 #[wrap(class = "DstuCore::SecretStreamFileEncryptor")]

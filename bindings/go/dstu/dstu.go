@@ -18,10 +18,3 @@ import "C"
 func SelfTest() error {
 	return statusError(C.dstu_selftest())
 }
-
-// Selftest is the name SelfTest had before the shared API spec (T-335/D-276).
-//
-// Deprecated: use SelfTest; Selftest is removed in the next release.
-func Selftest() error {
-	return SelfTest()
-}

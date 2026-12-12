@@ -11025,7 +11025,7 @@ bounds"; picked items 1-2 now, item 3 as a draft (D-274). Facts and module map:
 
 ## One API across the bindings (2026-12-09, owner-requested: "one API with the same behavior")
 
-- [ ] **T-335** (L, D-276, `docs/api-spec.md`) **Shared API spec and behavior cases for all eight
+- [x] **T-335** (L, D-276, `docs/api-spec.md`) **Shared API spec and behavior cases for all eight
   bindings.** Owner chose option 1 (spec + shared tests, each language keeps its idiom), renames
   with deprecated aliases for one release, gap fill in this task, verify semantics unchanged,
   stream factories canonical, size constants aligned everywhere.
@@ -11042,7 +11042,8 @@ bounds"; picked items 1-2 now, item 3 as a draft (D-274). Facts and module map:
     binding reporting some of those calls in the wrong category, fixed in each (D-276).
   - [x] The owner's check (2026-12-09): each binding's self-test one-liner and every README
     example, run as documented from the source tree, pass in all eight bindings (80 commands).
-  - [ ] Remove the deprecated aliases in the release after the one that ships them.
+  - [x] Remove the deprecated aliases in the release after the one that ships them. (**done
+    2026-12-12** for bindings 0.7.0: `deprecated_aliases` lists emptied, the key kept for future renames)
   - [x] Fresh review (2026-12-09, owner delegated, D-277). Fixed from it: three runner gaps
     (Java counted reflection's own
     `IllegalArgumentException`, Ruby a wrong-arity `ArgumentError`, .NET a caught panic's
@@ -11123,7 +11124,7 @@ T-318 is held, so T-319 and T-322, which depend on it, wait as well. T-237 and T
    for `v0.9.0`, run 48808177109, green on all three OSes, Ruby on Linux after retries; the Windows
    npm native-addon gap stays recorded); T-272 (the remaining per-binding test over
    `tests/vectors/pwhash/verify.json` exists in all eight bindings: check each runs it).
-2. **T-335 remainder** (S-M; check order done 2026-12-12, D-278; aliases left for 0.10.0): one check order for the "two checks fail at once" inputs, spec cases
+2. **T-335 remainder** (S-M; done 2026-12-12: check order D-278, aliases removed for 0.10.0): one check order for the "two checks fail at once" inputs, spec cases
    for it, and the `DSTU_ERR_FINALIZED` wording in .NET/Go/C++. Then remove the deprecated aliases,
    as the alias rule says: in the release after 0.9.0.
 3. **T-224** (S-M, test-only; done 2026-12-12): a declared length just past a 32-bit boundary, per binding; Java and

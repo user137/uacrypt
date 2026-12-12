@@ -84,7 +84,7 @@ in the shared [API spec](https://github.com/user137/uacrypt/blob/master/docs/api
 A finalized hasher, and a secretstream state or stream-file codec past its `Final` chunk, throws
 `\ValueError` on further use. The names from before the spec
 (`dstu_core_generichash_kupyna256`/`_kupyna512`, `DSTU_CORE_PWHASH_SALTBYTES`,
-`DstuCoreSecretStreamWriter`/`Reader`) still work for one release and raise a deprecation.
+`DstuCoreSecretStreamWriter`/`Reader`) are gone since 0.7.0.
 
 **Elliptic curves.** Every public-key encryption and signature entry above rests on the
 elliptic-curve discrete logarithm problem. The `m=163` signature entry gives only about 80-bit

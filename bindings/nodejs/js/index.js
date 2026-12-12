@@ -21,27 +21,3 @@ module.exports = {
   ...native,
   ...streams,
 };
-
-// T-335/D-276: names from before the shared API spec. Each still works and emits one
-// DeprecationWarning on first use, for one release.
-const deprecated = {
-  kupyna256: ['generichashHash256', native.generichashHash256],
-  kupyna512: ['generichashHash512', native.generichashHash512],
-  PWHASH_SALTBYTES: ['PWHASH_SALT_BYTES', native.PWHASH_SALT_BYTES],
-};
-for (const [old, [replacement, cls]] of Object.entries(streams.DEPRECATED_CLASSES)) {
-  deprecated[old] = [replacement, cls];
-}
-for (const [old, [replacement, value]] of Object.entries(deprecated)) {
-  let warned = false;
-  Object.defineProperty(module.exports, old, {
-    enumerable: false,
-    get() {
-      if (!warned) {
-        warned = true;
-        process.emitWarning(`${old} is deprecated; use ${replacement}`, 'DeprecationWarning', 'DSTU_CORE_RENAMED');
-      }
-      return value;
-    },
-  });
-}

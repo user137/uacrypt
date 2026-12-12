@@ -55,10 +55,6 @@ class Box384SecretKey {
   /// Derives the public key for this secret key - safe to share/publish.
   Box384PublicKey PublicKey() const;
 
-  /// The name PublicKey had before the shared API spec (T-335/D-276).
-  [[deprecated("renamed by the shared API spec (T-335); Public is removed in the next release - use PublicKey")]]
-  Box384PublicKey Public() const;
-
   /// Decrypts sealed as produced by Box384PublicKey::Seal. Throws CryptoError if authentication
   /// fails (wrong key, or any tampered wire segment - deliberately not distinguished further, see
   /// dstu_core::crypto_box384::OpenError's own doc comment) or sealed is too short to be valid.
@@ -140,8 +136,6 @@ class Box384PublicKey {
 inline Box384PublicKey Box384SecretKey::PublicKey() const {
   return Box384PublicKey(dstu_box384_secretkey_public_key(ptr_.get()));
 }
-
-inline Box384PublicKey Box384SecretKey::Public() const { return PublicKey(); }
 
 }  // namespace dstu
 

@@ -123,14 +123,6 @@ if(DSTU_CORE_CPP_BUILD_TESTS)
     COMMAND ${CMAKE_COMMAND} --build ${CMAKE_BINARY_DIR} --target dstu_core_cpp_deprecation_positive_check --config $<CONFIG>)
   set_tests_properties(dstu_core_cpp_m163_is_deprecated PROPERTIES
     PASS_REGULAR_EXPRESSION "m=163 gives about 80-bit security")
-  # T-335: the names the shared API spec replaced stay [[deprecated]] for one release.
-  add_library(dstu_core_cpp_old_names_deprecation_check OBJECT EXCLUDE_FROM_ALL tests/old_names_deprecation_check.cpp)
-  target_link_libraries(dstu_core_cpp_old_names_deprecation_check PRIVATE dstu_core_cpp)
-  target_compile_options(dstu_core_cpp_old_names_deprecation_check PRIVATE ${DSTU_DEPRECATION_AS_ERROR})
-  add_test(NAME dstu_core_cpp_old_names_are_deprecated
-    COMMAND ${CMAKE_COMMAND} --build ${CMAKE_BINARY_DIR} --target dstu_core_cpp_old_names_deprecation_check --config $<CONFIG>)
-  set_tests_properties(dstu_core_cpp_old_names_are_deprecated PROPERTIES
-    PASS_REGULAR_EXPRESSION "removed in the next release")
 
   # T-335/D-276: the shared API spec (operations, constants, behavior cases).
   add_executable(dstu_core_cpp_api_spec tests/test_api_spec.cpp)

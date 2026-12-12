@@ -96,7 +96,7 @@ raise unless DstuCore.secretbox_open(key, sealed) == "a message worth protecting
 the shared API spec (`SECRETBOX_KEY_BYTES`, `BOX_PUBLIC_KEY_BYTES`, `PWHASH_SALT_BYTES`, ...;
 [API spec](https://github.com/user137/uacrypt/blob/master/docs/api-spec.md)). The names from before it (`kupyna256`/`kupyna512`, `PWHASH_SALTBYTES`,
 `SECRETSTREAM_AUTH_TAG_BYTES`, `SecretStreamWriter`/`Reader`, `BoxWriter`, `PassphraseReader` and the
-like) still work for one release and warn in the `:deprecated` category.
+like) are gone since 0.7.0.
 
 **Elliptic curves.** Every public-key encryption and signature entry above rests on the
 elliptic-curve discrete logarithm problem. The `m=163` signature entry gives only about 80-bit

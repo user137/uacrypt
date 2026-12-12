@@ -56,10 +56,6 @@ class SigningKey257 {
   /// Derives the public verifying key for this signing key.
   VerifyingKey257 VerifyingKey() const;
 
-  /// The name VerifyingKey had before the shared API spec (T-335/D-276).
-  [[deprecated("renamed by the shared API spec (T-335); Verifying is removed in the next release - use VerifyingKey")]]
-  ::dstu::VerifyingKey257 Verifying() const;
-
   /// Signs message, hashing it with Kupyna-256 internally.
   std::vector<std::uint8_t> Sign(ByteView message) const {
     std::vector<std::uint8_t> sig(kSign257SignatureBytes);
@@ -145,8 +141,6 @@ class VerifyingKey257 {
 inline VerifyingKey257 SigningKey257::VerifyingKey() const {
   return ::dstu::VerifyingKey257(dstu_sign257_verifying_key(ptr_.get()));
 }
-
-inline VerifyingKey257 SigningKey257::Verifying() const { return VerifyingKey(); }
 
 }  // namespace dstu
 

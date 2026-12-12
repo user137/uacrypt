@@ -12,4 +12,3 @@ else
 end
 require_relative "dstu_core/secretstream"
 require_relative "dstu_core/legacy_sign"
-require_relative "dstu_core/renamed"

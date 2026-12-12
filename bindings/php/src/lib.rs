@@ -35,8 +35,7 @@ mod stream;
 mod util;
 
 use ext_php_rs::{
-    builders::ModuleBuilder, constant::IntoConst, exception::PhpException,
-    flags::GlobalConstantFlags, php_const, php_function, prelude::*,
+    builders::ModuleBuilder, exception::PhpException, php_const, php_function, prelude::*,
 };
 
 /// Re-runs `dstu_core`'s official-vector self-check against this exact compiled build.
@@ -268,24 +267,6 @@ const SPEC_CONSTANTS: &[(&str, i64)] = &[
     ),
 ];
 
-/// Registers the constants the shared API spec renamed (T-335/D-276) with PHP's own deprecated
-/// flag, so each use raises `E_DEPRECATED`; kept for one release.
-///
-/// # Safety
-///
-/// Called by PHP in MINIT, the only place a module constant may be registered.
-unsafe extern "C" fn register_renamed_constants(_ty: i32, module_number: i32) -> i32 {
-    let flags = GlobalConstantFlags::Persistent | GlobalConstantFlags::Deprecated;
-    match (dstu_core::crypto_pwhash::SALT_BYTES as i64).register_constant_flags(
-        "DSTU_CORE_PWHASH_SALTBYTES",
-        module_number,
-        flags,
-    ) {
-        Ok(()) => 0,
-        Err(_) => -1,
-    }
-}
-
 #[php_const]
 pub const DSTU_CORE_SECRETSTREAM_TAG_MESSAGE: i32 = 0x00;
 #[php_const]
@@ -306,8 +287,7 @@ pub fn module(module: ModuleBuilder) -> ModuleBuilder {
         .constant(wrap_constant!(DSTU_CORE_SECRETSTREAM_TAG_PUSH))
         .constant(wrap_constant!(DSTU_CORE_SECRETSTREAM_TAG_REKEY))
         .constant(wrap_constant!(DSTU_CORE_SECRETSTREAM_TAG_FINAL))
-        .class::<error::DstuCoreException>()
-        .startup_function(register_renamed_constants);
+        .class::<error::DstuCoreException>();
     let module = SPEC_CONSTANTS
         .iter()
         .fold(module, |module, &(name, value)| {

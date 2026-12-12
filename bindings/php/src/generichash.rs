@@ -33,32 +33,6 @@ pub fn dstu_core_generichash_hash512(message: Binary<u8>) -> Binary<u8> {
     Binary::from(core::Kupyna512::digest(&message).to_vec())
 }
 
-/// The name [`dstu_core_generichash_hash256`] had before the shared API spec (T-335/D-276); kept
-/// for one release, raises `E_DEPRECATED`.
-#[php_function]
-#[php(name = "dstu_core_generichash_kupyna256")]
-pub fn dstu_core_generichash_kupyna256(message: Binary<u8>) -> Binary<u8> {
-    if crate::util::deprecation_threw(
-        "dstu_core_generichash_kupyna256() is deprecated; use dstu_core_generichash_hash256()",
-    ) {
-        return Binary::from(Vec::new());
-    }
-    dstu_core_generichash_hash256(message)
-}
-
-/// The name [`dstu_core_generichash_hash512`] had before the shared API spec (T-335/D-276); kept
-/// for one release, raises `E_DEPRECATED`.
-#[php_function]
-#[php(name = "dstu_core_generichash_kupyna512")]
-pub fn dstu_core_generichash_kupyna512(message: Binary<u8>) -> Binary<u8> {
-    if crate::util::deprecation_threw(
-        "dstu_core_generichash_kupyna512() is deprecated; use dstu_core_generichash_hash512()",
-    ) {
-        return Binary::from(Vec::new());
-    }
-    dstu_core_generichash_hash512(message)
-}
-
 /// A call the hasher's state no longer allows: `\ValueError`, as for an argument (docs/api-spec.md).
 fn already_finalized() -> PhpException {
     PhpException::new(
@@ -137,9 +111,7 @@ impl Kupyna512Hasher {
 pub fn register(module: ModuleBuilder) -> ModuleBuilder {
     module
         .function(wrap_function!(dstu_core_generichash_hash256))
-        .function(wrap_function!(dstu_core_generichash_kupyna256))
         .function(wrap_function!(dstu_core_generichash_hash512))
-        .function(wrap_function!(dstu_core_generichash_kupyna512))
         .class::<Kupyna256Hasher>()
         .class::<Kupyna512Hasher>()
 }

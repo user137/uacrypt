@@ -90,7 +90,8 @@ Verification keeps the core's two shapes, the same in every binding: `auth` veri
 A renamed operation keeps its old name for one release, marked the language's own way (Python
 `DeprecationWarning`, Node.js `@deprecated` typings, Ruby `:deprecated` warnings, PHP
 `E_USER_DEPRECATED`/`E_DEPRECATED`, Go `Deprecated:`, C++ `[[deprecated]]`), and is listed under
-`deprecated_aliases` in `operations.json`. The next release removes it. In Java and .NET, where the old
+`deprecated_aliases` in `operations.json`. The next release removes it and empties its list: the
+names T-335 replaced were removed in bindings 0.7.0. In Java and .NET, where the old
 and new names differ only by letter case, no alias is possible (`Selftest`/`SelfTest`:
 one file on a case-insensitive file system, and a CA1708 clash for case-insensitive .NET
 languages), so the old name is gone at once.

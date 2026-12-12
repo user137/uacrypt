@@ -130,9 +130,6 @@ from ._dstu_core import (
     sign_verifying_key as _sign_verifying_key,
 )
 from .secretstream import (
-    _DEPRECATED as _DEPRECATED_STREAM_CLASSES,
-)
-from .secretstream import (
     SecretStreamDecryptor,
     SecretStreamEncryptor,
 )
@@ -181,31 +178,6 @@ def sign_verify_digest(verifying_key: bytes, digest: bytes, signature: bytes) ->
     """Deprecated: m=163 legacy verification over a 32-byte digest. Use sign257_verify_digest."""
     _warn_m163()
     return _sign_verify_digest(verifying_key, digest, signature)
-
-
-# T-335/D-276: names from before the shared API spec; they still work and warn, for one release.
-_RENAMED = {
-    "selftest": "self_test",
-    "kupyna256": "generichash_hash256",
-    "kupyna512": "generichash_hash512",
-    "PWHASH_SALTBYTES": "PWHASH_SALT_BYTES",
-}
-
-
-def __getattr__(name: str) -> object:
-    if name in _RENAMED:
-        new = _RENAMED[name]
-        _warnings.warn(
-            f"{name} is deprecated; use {new}", DeprecationWarning, stacklevel=2
-        )
-        return globals()[new]
-    if name in _DEPRECATED_STREAM_CLASSES:
-        new, cls = _DEPRECATED_STREAM_CLASSES[name]
-        _warnings.warn(
-            f"{name} is deprecated; use {new}", DeprecationWarning, stacklevel=2
-        )
-        return cls
-    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
 __all__ = [

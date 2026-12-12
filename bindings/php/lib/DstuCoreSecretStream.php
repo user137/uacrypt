@@ -403,19 +403,3 @@ final class DstuCoreSecretStreamDecryptor implements Iterator
         return $this->dec->feed($data);
     }
 }
-
-/*
- * T-335/D-276: the class names from before the shared API spec, kept for one release. Each is
- * resolved on first use by this autoloader, which raises E_USER_DEPRECATED and aliases the new
- * class.
- */
-spl_autoload_register(static function (string $class): void {
-    $renamed = [
-        'DstuCoreSecretStreamWriter' => DstuCoreSecretStreamEncryptor::class,
-        'DstuCoreSecretStreamReader' => DstuCoreSecretStreamDecryptor::class,
-    ];
-    if (isset($renamed[$class])) {
-        trigger_error("$class is deprecated; use {$renamed[$class]}", E_USER_DEPRECATED);
-        class_alias($renamed[$class], $class);
-    }
-});

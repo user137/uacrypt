@@ -235,8 +235,6 @@ const DSTU_CORE_SIGN257_DIGEST_BYTES = 32;
 const DSTU_CORE_SIGN257_CLASSICAL_SECURITY_BITS = 128;
 const DSTU_CORE_STREAM_KEY_BYTES = 32;
 const DSTU_CORE_STREAM_OVERHEAD = 32;
-/** @deprecated use DSTU_CORE_PWHASH_SALT_BYTES */
-const DSTU_CORE_PWHASH_SALTBYTES = 16;
 
 // --- crypto_auth ---
 function dstu_core_auth_keygen(): string {}
@@ -250,10 +248,6 @@ function dstu_core_kdf_derive_subkey(string $master_key, int $subkey_id, string 
 // --- crypto_generichash ---
 function dstu_core_generichash_hash256(string $message): string {}
 function dstu_core_generichash_hash512(string $message): string {}
-/** @deprecated use dstu_core_generichash_hash256() */
-function dstu_core_generichash_kupyna256(string $message): string {}
-/** @deprecated use dstu_core_generichash_hash512() */
-function dstu_core_generichash_kupyna512(string $message): string {}
 
 class DstuCoreKupyna256Hasher
 {

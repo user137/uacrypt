@@ -14,7 +14,6 @@ vice versa. The shared vectors in `crates/dstu-core/tests/vectors/secretstream-f
 
 from __future__ import annotations
 
-import warnings
 from typing import Callable, Protocol
 
 from ._dstu_core import (
@@ -281,48 +280,3 @@ _DECRYPT_SOURCES: dict[
         ),
     ),
 }
-
-
-def _old_encryptor(source: str) -> type[SecretStreamEncryptor]:
-    class _Old(SecretStreamEncryptor):
-        def __init__(self, key: bytes, out: _Writable) -> None:
-            self._start(_ENCRYPT_SOURCES[source](key), out)
-
-    return _Old
-
-
-def _old_decryptor(source: str) -> type[SecretStreamDecryptor]:
-    class _Old(SecretStreamDecryptor):
-        def __init__(self, key: bytes, inp: _Readable) -> None:
-            size, what, open_codec = _DECRYPT_SOURCES[source]
-            self._start(open_codec(key, _read_prefix(inp, size, what)), inp)
-
-    return _Old
-
-
-# T-335/D-276: the per-source classes before the factories; they still work and warn on access
-# (`__getattr__` below), for one release.
-_DEPRECATED: dict[str, tuple[str, type]] = {}
-for _source, _prefix in (
-    ("box", "Box"),
-    ("box384", "Box384"),
-    ("box512", "Box512"),
-    ("passphrase", "Passphrase"),
-):
-    for _old, _kind, _make in (
-        (f"{_prefix}Encryptor", "SecretStreamEncryptor", _old_encryptor),
-        (f"{_prefix}Decryptor", "SecretStreamDecryptor", _old_decryptor),
-    ):
-        _cls = _make(_source)
-        _cls.__name__ = _cls.__qualname__ = _old
-        _DEPRECATED[_old] = (f"{_kind}.for_{_source}", _cls)
-
-
-def __getattr__(name: str) -> type:
-    if name in _DEPRECATED:
-        new, cls = _DEPRECATED[name]
-        warnings.warn(
-            f"{name} is deprecated; use {new}", DeprecationWarning, stacklevel=2
-        )
-        return cls
-    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

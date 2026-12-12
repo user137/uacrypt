@@ -10,6 +10,22 @@ All notable changes to this project are documented in this file. Format follows
 - `dstu_core::crypto_pwhash::passphrase_file::open_stream(header, passphrase)`: opens a
   passphrase file in one call, checking the passphrase before the header.
 
+### Removed
+
+- The binding names the shared API spec replaced in 0.9.0 (bindings 0.6.0), deprecated for one
+  release (`docs/api-spec.md`). Use the new names:
+  - Python: `selftest`, `kupyna256`/`kupyna512`, `PWHASH_SALTBYTES`, and the `Box*`/`Passphrase*`
+    `Encryptor`/`Decryptor` classes (use `self_test`, `generichash_hash256`/`512`,
+    `PWHASH_SALT_BYTES`, `SecretStreamEncryptor.for_box` and the other factories).
+  - Node.js: `kupyna256`/`kupyna512`, `PWHASH_SALTBYTES`, and the `Box*`/`Passphrase*`
+    `Encryptor`/`Decryptor` classes (use `generichashHash256`/`512`, `PWHASH_SALT_BYTES`,
+    `SecretStreamEncryptor.forBox` and the other factories).
+  - Ruby: `kupyna256`/`kupyna512`, `PWHASH_SALTBYTES`, `SECRETSTREAM_AUTH_TAG_BYTES`,
+    `SecretStreamWriter`/`Reader`, and the `Box*`/`Passphrase*` `Writer`/`Reader` classes.
+  - PHP: `dstu_core_generichash_kupyna256`/`512`, `DSTU_CORE_PWHASH_SALTBYTES`,
+    `DstuCoreSecretStreamWriter`/`Reader`.
+  - Go: `Selftest`. C++: `Selftest()`, `Box*SecretKey::Public()`, `SigningKey*::Verifying()`.
+
 ### Changed
 
 - When one call breaks more than one rule, the error is picked in the order argument, then state,

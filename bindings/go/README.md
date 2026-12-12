@@ -70,7 +70,7 @@ correctness/rejection/misuse suite each surface is verified against (D-64/D-65).
 **Sizes and renames.** Every key, tag, header and overhead size is an exported constant named as in
 the shared [API spec](https://github.com/user137/uacrypt/blob/master/docs/api-spec.md)
 (`SecretboxKeyBytes`, `BoxSealStreamPrefixBytes`, `SecretstreamMaxRecordBytes`, ...). `Selftest`
-is now `SelfTest`; the old name still works this release and is marked `Deprecated:`. A use after
+is now `SelfTest`; the old name is gone since 0.7.0. A use after
 `Close`, or a secretstream state used after its `TagFinal` chunk, is an `*ArgumentError`.
 
 **Elliptic curves.** Every public-key encryption and signature entry above rests on the
