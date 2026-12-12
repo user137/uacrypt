@@ -9592,7 +9592,9 @@ points at the machine state rather than a GCM-specific regression, but that is n
 
 ### Security-relevant findings - owner question before any work (see O-A, O-B)
 
-- [ ] **T-272** (Medium, arch, **security-flagged**, **Confirmed**; depends: O-B)
+- [x] **T-272** (Medium, arch, **security-flagged**, **Confirmed**; depends: O-B) **Done
+  2026-12-12:** the last item, a per-binding test over `tests/vectors/pwhash/verify.json`, exists
+  and runs in all eight bindings (C++ asserts all 22 cases).
   `crypto_pwhash::verify_password` (`crates/dstu-core/src/crypto_pwhash.rs:171`,
   `Argon2::default().verify_password(password, &parsed)`)
   takes the algorithm, version and `m`/`t`/`p` from the PHC string it is given.
@@ -10914,13 +10916,18 @@ owner's. Pushes batched (`rust`/`miri` are `cancel-in-progress`).
   hard check: the list includes libraries the linker supplies anyway (windows-gnu `kernel32`,
   `msvcrt`, `mingwex`...; Linux `gcc_s`, `util`, `rt`, `c` - folded into glibc 2.34+), so an exact
   compare false-fails; the weekly run (T-324) catches a real link break.
-- [ ] **T-328** (M) **Post-publish registry smoke.** `registry-smoke.yml` (`workflow_run` on a
+- [x] **T-328** (M; **done 2026-12-12:** run 48808177109 for `v0.9.0` installed crates.io, PyPI,
+  npm and RubyGems and passed every selftest on all three OSes, Ruby on Linux after retries until
+  the last gem platform was live; the Windows npm addon gap stays recorded)
+  **Post-publish registry smoke.** `registry-smoke.yml` (`workflow_run` on a
   completed `release.yml` + `workflow_dispatch` with a version input): ubuntu/macos/windows install
   the published version from crates.io (`cargo install uacrypt`), PyPI, npm and RubyGems into a
   clean environment, with a retry loop (npm served 404 for minutes after publishing on 0.8.0 day),
   and run each one's selftest. Windows npm lacks the native addon (D-189): recorded as a known
   gap, not a pass.
-- [ ] **T-330** (owner decision, S) **Ruby gem 0.5.2 with the D-268 loader fix.** Every precompiled
+- [x] **T-330** (owner decision, S; **done 2026-12-12:** gems 0.6.0 live on all four platforms;
+  older gems yanked or in a RubyGems support request, npm older versions deprecated)
+  **Ruby gem 0.5.2 with the D-268 loader fix.** Every precompiled
   `dstu_core` gem so far (0.1.0..0.5.1, four platforms) fails `require` (D-268). Fix landed in
   `lib/dstu_core.rb`; `release.yml`'s `load-ruby-gems` now gates the push. Needs: a bindings-only
   0.5.2 bump (Ruby, and Python/Node.js only if the owner wants versions kept in step), a
@@ -11087,7 +11094,8 @@ bounds"; picked items 1-2 now, item 3 as a draft (D-274). Facts and module map:
 T-318 is held, so T-319 and T-322, which depend on it, wait as well. T-237 and T-263 stay after
 1.0 (owner 2026-10-09). Order:
 
-1. **Bookkeeping, no code.** Close what is done in fact, each after re-reading its entry:
+1. **Done 2026-12-12.** **Bookkeeping, no code.** Close what is done in fact, each after re-reading
+   its entry:
    T-330 (gems 0.6.0 live, old ones yanked or in a RubyGems support request); T-328 (`registry-smoke`
    for `v0.9.0`, run 48808177109, green on all three OSes, Ruby on Linux after retries; the Windows
    npm native-addon gap stays recorded); T-272 (the remaining per-binding test over
