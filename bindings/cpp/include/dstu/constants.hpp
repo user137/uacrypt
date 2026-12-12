@@ -63,6 +63,10 @@ inline constexpr std::size_t kSign257PrivateKeyBytes = DSTU_SIGN257_PRIVATE_KEY_
 inline constexpr std::size_t kSign257PublicKeyBytes = DSTU_SIGN257_PUBLIC_KEY_BYTES;
 inline constexpr std::size_t kSign257SignatureBytes = DSTU_SIGN257_SIGNATURE_BYTES;
 inline constexpr std::size_t kSign257DigestBytes = DSTU_SIGN257_DIGEST_BYTES;
+inline constexpr std::size_t kSign431PrivateKeyBytes = DSTU_SIGN431_PRIVATE_KEY_BYTES;
+inline constexpr std::size_t kSign431PublicKeyBytes = DSTU_SIGN431_PUBLIC_KEY_BYTES;
+inline constexpr std::size_t kSign431SignatureBytes = DSTU_SIGN431_SIGNATURE_BYTES;
+inline constexpr std::size_t kSign431DigestBytes = DSTU_SIGN431_DIGEST_BYTES;
 inline constexpr std::size_t kStreamKeyBytes = DSTU_STREAM_KEY_BYTES;
 /// 32-byte IV added by StreamCipherKey::Encrypt - no tag, unauthenticated.
 inline constexpr std::size_t kStreamOverhead = DSTU_STREAM_OVERHEAD;
@@ -88,6 +92,7 @@ enum class SecretstreamTag : std::uint8_t {
 /// (T-334) - compare against an application's own minimum.
 inline constexpr long kSignClassicalSecurityBits = DSTU_SIGN_CLASSICAL_SECURITY_BITS;
 inline constexpr long kSign257ClassicalSecurityBits = DSTU_SIGN257_CLASSICAL_SECURITY_BITS;
+inline constexpr long kSign431ClassicalSecurityBits = DSTU_SIGN431_CLASSICAL_SECURITY_BITS;
 inline constexpr long kBoxClassicalSecurityBits = DSTU_BOX_CLASSICAL_SECURITY_BITS;
 inline constexpr long kBox384ClassicalSecurityBits = DSTU_BOX384_CLASSICAL_SECURITY_BITS;
 inline constexpr long kBox512ClassicalSecurityBits = DSTU_BOX512_CLASSICAL_SECURITY_BITS;

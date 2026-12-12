@@ -68,6 +68,7 @@ pub mod secretstream;
 pub mod selftest;
 pub mod sign;
 pub mod sign257;
+pub mod sign431;
 pub mod stream;
 mod util;
 
@@ -236,6 +237,25 @@ const _: () = {
     assert!(
         sign257::DSTU_SIGN257_CLASSICAL_SECURITY_BITS as u64
             == dstu_core::crypto_sign257::CLASSICAL_SECURITY_BITS as u64
+    );
+    assert!(
+        sign431::DSTU_SIGN431_PRIVATE_KEY_BYTES as u64
+            == dstu_core::crypto_sign431::PRIVATE_KEY_BYTES as u64
+    );
+    assert!(
+        sign431::DSTU_SIGN431_PUBLIC_KEY_BYTES as u64
+            == dstu_core::crypto_sign431::PUBLIC_KEY_BYTES as u64
+    );
+    assert!(
+        sign431::DSTU_SIGN431_SIGNATURE_BYTES as u64
+            == dstu_core::crypto_sign431::SIGNATURE_BYTES as u64
+    );
+    assert!(
+        sign431::DSTU_SIGN431_DIGEST_BYTES as u64 == dstu_core::crypto_sign431::DIGEST_BYTES as u64
+    );
+    assert!(
+        sign431::DSTU_SIGN431_CLASSICAL_SECURITY_BITS as u64
+            == dstu_core::crypto_sign431::CLASSICAL_SECURITY_BITS as u64
     );
     assert!(stream::DSTU_STREAM_KEY_BYTES as u64 == dstu_core::crypto_stream::KEY_BYTES as u64);
     assert!(stream::DSTU_STREAM_OVERHEAD as u64 == dstu_core::crypto_stream::OVERHEAD as u64);

@@ -218,7 +218,8 @@ Module-by-module status (libsodium name → `dstu_core` module → status):
 `docs/TASKS.md` T-199, D-185/D-186) is a separate, additively-shipped sibling module with the same
 shape — the curve real Diia-issued qualified signatures use in production. Both `crypto_sign` and
 `crypto_sign257` are wired into `dstu-core-capi` plus all eight language bindings (`docs/TASKS.md`
-T-204, 2026-08-09/10). The other 8 named curve sizes aren't wired up. `crypto_sign` (`m=163`, about
+T-204, 2026-08-09/10). `crypto_sign431` (`m=431`, about 192 bits with a Kupyna-384 digest; T-338,
+D-280) is a third sibling, wired the same way. The other 7 named curve sizes aren't wired up. `crypto_sign` (`m=163`, about
 80-bit security) is deprecated in the library and every binding, and each curve-based module
 exposes `CLASSICAL_SECURITY_BITS` (T-334(a), D-275). |
 | `crypto_box` | `hazmat::dstu9041` | **Done** (`docs/TASKS.md` T-178, D-169) — `dstu_core::crypto_box::{seal,open,SecretKey,PublicKey}` plus the bounded `seal_stream`/`open_stream`/`sealed_len` over the stream-file codec (format v3, T-265/D-239; the 0.4-0.6 format is refused since T-310), hybrid via KDF (since T-248/D-201 a `Kupyna256Kmac` derivation binding `kem_ct || recipient_pk`) over the `hazmat::dstu9041` `l(p)=256`/E256/1 primitive (T-177, D-47's "ship the recommended curve first" precedent), plus a `uacrypt box-keygen`/`box-pubkey`/`box-seal`/`box-open` CLI surface. `l(p)=512`/E512/1 has its own direct-sibling `dstu_core::crypto_box512` module (`docs/TASKS.md` T-193, D-182, 2026-08-08); in the CLI only `box-keygen512` is separate, the other box commands read the curve from the key (0.5.0, T-257/D-213). Wired into `dstu-core-capi` plus all eight language

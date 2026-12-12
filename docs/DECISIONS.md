@@ -16992,3 +16992,55 @@ break.
 **Tests.** `smoke_curve_from_key` (the unsuffixed command writes `UACRYPT-SECRET-BOX384`, the new
 one `UACRYPT-SECRET-BOX256`), `smoke_golden_path`, `smoke_help_claims` (overheads per command),
 plus `box-keygen256` in the overwrite, stdout and typed-key matrices; failed before the change.
+
+## D-280: DSTU 4145 `m=431` signatures as an option: `crypto_sign431`, `uacrypt sign-keygen431` (T-338, 2026-12-12)
+
+**Context.** T-338's signature part: no implemented DSTU 4145 curve gave about 192 bits, the CNSA
+1.0 level (P-384). The owner chose (2026-12-12) to add `m=431` as an option and keep `sign-keygen`
+on `m=257`, the curve real Diia signatures use (D-185); tools built for those do not verify `m=431`.
+
+**Sources.**
+- Field and curve: DSTU 4145-2002 (`docs/papers`), p. 21, polynomial No. 46 `x^431+x^5+x^3+x+1`;
+  Table Г.1, row 10: `A=1`, `B=03CE1049...40CAF3`, `n=3FFF...FFBA3175458009A8C0A724F02F81AA8A1FCBAF80D90C7A95110504CF`
+  (430 bits, cofactor 2). Bouncy Castle `DSTU4145NamedCurves` `curves[9]` gives the same `A`, `B`, `n`.
+- Base point: the standard prints none (each user or CA picks one). Taken from BC `points[9]` and
+  checked three ways: cryptonite's `DSTU4145_PARAMS_M431_PB` gives the same point, it lies on the
+  curve, and `n*G = O` (`tests/dstu4145_m431.rs`).
+- Vectors: `Dstu4145VectorGen431.java` runs BC for field, point and signature cases
+  (`gf2m431_arith.json`), plus BC's own `DSTU4145Test.test431` re-run through `DSTU4145Signer` as
+  a known-answer test. Every signature case also satisfies `s = r*d + e mod n`, checked in Python.
+
+**Decision.**
+- Layout as `m=257` (T-199/D-186): an additive module `crypto_sign431`, no curve flag, no C ABI
+  change; `hazmat::dstu4145::{gf2m431, curve431, scalar431, signature431}`, 7 x 64-bit limbs,
+  branchless like `m=257` (masked/clmul multiply, two-pass pentanomial reduction, fixed addition
+  chain for the inverse, 431-step Montgomery ladder).
+- Digest Kupyna-384 (48 bytes): a 32-byte Kupyna-256 digest would cap the signature at about 128
+  bits by collisions whatever the curve. 384 bits is below `m`, so `hash_to_field` keeps the
+  `m=257` rule (last `min(len, 54)` bytes, top bit cleared). Hence `CLASSICAL_SECURITY_BITS = 192`,
+  not the curve's 215. The pair matches CNSA's P-384 with SHA-384.
+- `truncate` keeps `n.bit_length() - 1 = 429` bits (`bytes[0] &= 0x1F`), with a test that the
+  result is always below `n` (the T-199 bug class).
+- `verify` rejects `r`, `s` outside `[1, n)`, a point off the curve, and any point with
+  `q*n != O` (the order-2 point and its sums, cofactor 2).
+- Nonce: `Kupyna512Kmac` over `digest || counter` keyed by `d` (64-byte output, 82 bits above
+  `n`), as `m=257` uses `Kupyna384Kmac` for its 256-bit `n`.
+- Sizes: secret key 54 bytes, public key 108 (`x || y`), signature 108 (`r || s`).
+- CLI: `sign-keygen431` and typed key kinds `sign431-secret`/`sign431-public`
+  (`UACRYPT-SECRET-SIGN431`/`uacrypt-sign431-public`); `sign-pubkey`/`sign`/`verify` read the
+  curve from the key (D-212/D-213). `key-import` refuses these kinds (owner, 2026-12-12): no
+  version ever wrote an m=431 key raw, so there is nothing to convert.
+- Names `crypto_sign431`, `dstu_sign431_*`, `sign431.*` in the API spec, by the `m=257` precedent.
+- `scalar431::N` is a limb constant, not parsed from `order()` bytes at run time, so asm-check
+  sees no branch in `Scalar::add`.
+
+**Rejected.** Making `m=431` the default (owner: Diia compatibility). Kupyna-256 as the digest
+(caps security at 128 bits). Kupyna-512 (above `m`, would need BC's truncation convention ported
+and checked, for no security gain at this curve size).
+
+**Tests.** `dstu4145_m431.rs` (BC vectors, KAT, base point, order, small-subgroup and out-of-range
+rejection), `crypto_sign431.rs` (tamper, wrong key, lengths, non-canonical encodings,
+determinism), unit tests per hazmat module, fuzz target `crypto_sign431_verify`, asm-check rows,
+uacrypt smoke matrices and a full m=431 flow, capi Rust and C tests, 13 shared behavior cases and
+5 spec constants run by all eight bindings. The core, CLI, capi and Python tests were run failing
+before their implementation; the other bindings got the same spec cases, which fail until wired.

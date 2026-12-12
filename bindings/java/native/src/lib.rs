@@ -33,5 +33,6 @@ mod secretstream;
 mod selftest;
 mod sign;
 mod sign257;
+mod sign431;
 mod stream;
 mod util;

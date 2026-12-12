@@ -20,6 +20,7 @@ mod secretbox;
 mod secretstream;
 mod sign;
 mod sign257;
+mod sign431;
 mod stream;
 mod util;
 
@@ -78,6 +79,18 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     module.define_singleton_method(
         "sign257_verify_digest",
         function!(sign257::sign257_verify_digest, 3),
+    )?;
+    module.define_singleton_method("sign431_keygen", function!(sign431::sign431_keygen, 0))?;
+    module.define_singleton_method(
+        "sign431_verifying_key",
+        function!(sign431::sign431_verifying_key, 1),
+    )?;
+    module.define_singleton_method("sign431_message", function!(sign431::sign431_message, 2))?;
+    module.define_singleton_method("sign431_verify", function!(sign431::sign431_verify, 3))?;
+    module.define_singleton_method("sign431_digest", function!(sign431::sign431_digest, 2))?;
+    module.define_singleton_method(
+        "sign431_verify_digest",
+        function!(sign431::sign431_verify_digest, 3),
     )?;
 
     module.define_singleton_method("auth_keygen", function!(auth::auth_keygen, 0))?;
@@ -283,6 +296,26 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     module.const_set(
         "SIGN257_CLASSICAL_SECURITY_BITS",
         dstu_core::crypto_sign257::CLASSICAL_SECURITY_BITS,
+    )?;
+    module.const_set(
+        "SIGN431_PRIVATE_KEY_BYTES",
+        dstu_core::crypto_sign431::PRIVATE_KEY_BYTES,
+    )?;
+    module.const_set(
+        "SIGN431_PUBLIC_KEY_BYTES",
+        dstu_core::crypto_sign431::PUBLIC_KEY_BYTES,
+    )?;
+    module.const_set(
+        "SIGN431_SIGNATURE_BYTES",
+        dstu_core::crypto_sign431::SIGNATURE_BYTES,
+    )?;
+    module.const_set(
+        "SIGN431_DIGEST_BYTES",
+        dstu_core::crypto_sign431::DIGEST_BYTES,
+    )?;
+    module.const_set(
+        "SIGN431_CLASSICAL_SECURITY_BITS",
+        dstu_core::crypto_sign431::CLASSICAL_SECURITY_BITS,
     )?;
     module.const_set("STREAM_KEY_BYTES", dstu_core::crypto_stream::KEY_BYTES)?;
     module.const_set("STREAM_OVERHEAD", dstu_core::crypto_stream::OVERHEAD)?;

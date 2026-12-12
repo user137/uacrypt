@@ -387,6 +387,42 @@ static void test_sign257(void) {
   dstu_verifying_key257_free(other_verifying);
 }
 
+static void test_sign431(void) {
+  DstuSigningKey431 *key = NULL;
+  CHECK(dstu_sign431_key_generate(&key) == DSTU_OK, "sign431 key generate should succeed");
+  DstuVerifyingKey431 *verifying = dstu_sign431_verifying_key(key);
+  CHECK(verifying != NULL, "verifying_key431 should be infallible");
+
+  const char *message = "a message whose origin and integrity matter";
+  uint8_t sig[DSTU_SIGN431_SIGNATURE_BYTES];
+  dstu_sign431(key, (const uint8_t *)message, strlen(message), sig);
+  CHECK(dstu_verify431(verifying, (const uint8_t *)message, strlen(message), sig),
+        "verify431 should accept its own signature");
+
+  const char *other = "a different message";
+  CHECK(!dstu_verify431(verifying, (const uint8_t *)other, strlen(other), sig),
+        "verify431 should reject a different message");
+
+  DstuSigningKey431 *other_key = NULL;
+  dstu_sign431_key_generate(&other_key);
+  DstuVerifyingKey431 *other_verifying = dstu_sign431_verifying_key(other_key);
+  CHECK(!dstu_verify431(other_verifying, (const uint8_t *)message, strlen(message), sig),
+        "verify431 should reject a signature from a different key");
+
+  /* misuse: zero scalar is an invalid private key */
+  uint8_t zero[DSTU_SIGN431_PRIVATE_KEY_BYTES];
+  memset(zero, 0, sizeof(zero));
+  DstuSigningKey431 *invalid = NULL;
+  CHECK(dstu_sign431_key_from_bytes(zero, &invalid) == DSTU_ERR_INVALID_KEY,
+        "sign431 from_bytes should reject an all-zero scalar");
+  CHECK(invalid == NULL, "an invalid key should not write *out");
+
+  dstu_sign431_key_free(key);
+  dstu_sign431_key_free(other_key);
+  dstu_verifying_key431_free(verifying);
+  dstu_verifying_key431_free(other_verifying);
+}
+
 static void test_stream(void) {
   DstuStreamKey *key = NULL;
   CHECK(dstu_stream_key_generate(&key) == DSTU_OK, "stream key generate should succeed");
@@ -749,6 +785,7 @@ int main(void) {
   test_secretstream();
   test_sign();
   test_sign257();
+  test_sign431();
   test_stream();
   test_pwhash();
   test_box();

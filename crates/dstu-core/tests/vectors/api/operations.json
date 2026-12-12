@@ -728,6 +728,101 @@
       }
     },
     {
+      "id": "sign431.keygen",
+      "errors": [],
+      "names": {
+        "python": "sign431_keygen",
+        "nodejs": "sign431Keygen",
+        "ruby": "sign431_keygen",
+        "php": "dstu_core_sign431_keygen",
+        "java": "Sign431.keygen",
+        "dotnet": "SigningKey431.Generate",
+        "go": "GenerateSigningKey431",
+        "cpp": "SigningKey431::Generate"
+      }
+    },
+    {
+      "id": "sign431.verifying_key",
+      "errors": [
+        "argument"
+      ],
+      "names": {
+        "python": "sign431_verifying_key",
+        "nodejs": "sign431VerifyingKey",
+        "ruby": "sign431_verifying_key",
+        "php": "dstu_core_sign431_verifying_key",
+        "java": "Sign431.verifyingKey",
+        "dotnet": "SigningKey431.VerifyingKey",
+        "go": "SigningKey431.VerifyingKey",
+        "cpp": "SigningKey431::VerifyingKey"
+      }
+    },
+    {
+      "id": "sign431.sign",
+      "errors": [
+        "argument"
+      ],
+      "names": {
+        "python": "sign431_message",
+        "nodejs": "sign431Message",
+        "ruby": "sign431_message",
+        "php": "dstu_core_sign431_message",
+        "java": "Sign431.sign",
+        "dotnet": "SigningKey431.Sign",
+        "go": "SigningKey431.Sign",
+        "cpp": "SigningKey431::Sign"
+      }
+    },
+    {
+      "id": "sign431.sign_digest",
+      "errors": [
+        "argument"
+      ],
+      "names": {
+        "python": "sign431_digest",
+        "nodejs": "sign431Digest",
+        "ruby": "sign431_digest",
+        "php": "dstu_core_sign431_digest",
+        "java": "Sign431.signDigest",
+        "dotnet": "SigningKey431.SignDigest",
+        "go": "SigningKey431.SignDigest",
+        "cpp": "SigningKey431::SignDigest"
+      }
+    },
+    {
+      "id": "sign431.verify",
+      "errors": [
+        "argument"
+      ],
+      "names": {
+        "python": "sign431_verify",
+        "nodejs": "sign431Verify",
+        "ruby": "sign431_verify",
+        "php": "dstu_core_sign431_verify",
+        "java": "Sign431.verify",
+        "dotnet": "VerifyingKey431.Verify",
+        "go": "VerifyingKey431.Verify",
+        "cpp": "VerifyingKey431::Verify"
+      },
+      "note": "a wrong signature returns false; a malformed key or signature length is an argument error"
+    },
+    {
+      "id": "sign431.verify_digest",
+      "errors": [
+        "argument"
+      ],
+      "names": {
+        "python": "sign431_verify_digest",
+        "nodejs": "sign431VerifyDigest",
+        "ruby": "sign431_verify_digest",
+        "php": "dstu_core_sign431_verify_digest",
+        "java": "Sign431.verifyDigest",
+        "dotnet": "VerifyingKey431.VerifyDigest",
+        "go": "VerifyingKey431.VerifyDigest",
+        "cpp": "VerifyingKey431::VerifyDigest"
+      }
+    },
+    {
       "id": "stream.keygen",
       "errors": [],
       "names": {
@@ -2074,6 +2169,86 @@
         "dotnet": "DstuConstants.Sign257ClassicalSecurityBits",
         "go": "Sign257ClassicalSecurityBits",
         "cpp": "kSign257ClassicalSecurityBits"
+      }
+    },
+    {
+      "id": "SIGN431_PRIVATE_KEY_BYTES",
+      "value": 54,
+      "core": "crypto_sign431::PRIVATE_KEY_BYTES",
+      "capi": "DSTU_SIGN431_PRIVATE_KEY_BYTES",
+      "names": {
+        "python": "SIGN431_PRIVATE_KEY_BYTES",
+        "nodejs": "SIGN431_PRIVATE_KEY_BYTES",
+        "ruby": "SIGN431_PRIVATE_KEY_BYTES",
+        "php": "DSTU_CORE_SIGN431_PRIVATE_KEY_BYTES",
+        "java": "Sign431.PRIVATE_KEY_BYTES",
+        "dotnet": "DstuConstants.Sign431PrivateKeyBytes",
+        "go": "Sign431PrivateKeyBytes",
+        "cpp": "kSign431PrivateKeyBytes"
+      }
+    },
+    {
+      "id": "SIGN431_PUBLIC_KEY_BYTES",
+      "value": 108,
+      "core": "crypto_sign431::PUBLIC_KEY_BYTES",
+      "capi": "DSTU_SIGN431_PUBLIC_KEY_BYTES",
+      "names": {
+        "python": "SIGN431_PUBLIC_KEY_BYTES",
+        "nodejs": "SIGN431_PUBLIC_KEY_BYTES",
+        "ruby": "SIGN431_PUBLIC_KEY_BYTES",
+        "php": "DSTU_CORE_SIGN431_PUBLIC_KEY_BYTES",
+        "java": "Sign431.PUBLIC_KEY_BYTES",
+        "dotnet": "DstuConstants.Sign431PublicKeyBytes",
+        "go": "Sign431PublicKeyBytes",
+        "cpp": "kSign431PublicKeyBytes"
+      }
+    },
+    {
+      "id": "SIGN431_SIGNATURE_BYTES",
+      "value": 108,
+      "core": "crypto_sign431::SIGNATURE_BYTES",
+      "capi": "DSTU_SIGN431_SIGNATURE_BYTES",
+      "names": {
+        "python": "SIGN431_SIGNATURE_BYTES",
+        "nodejs": "SIGN431_SIGNATURE_BYTES",
+        "ruby": "SIGN431_SIGNATURE_BYTES",
+        "php": "DSTU_CORE_SIGN431_SIGNATURE_BYTES",
+        "java": "Sign431.SIGNATURE_BYTES",
+        "dotnet": "DstuConstants.Sign431SignatureBytes",
+        "go": "Sign431SignatureBytes",
+        "cpp": "kSign431SignatureBytes"
+      }
+    },
+    {
+      "id": "SIGN431_DIGEST_BYTES",
+      "value": 48,
+      "core": "crypto_sign431::DIGEST_BYTES",
+      "capi": "DSTU_SIGN431_DIGEST_BYTES",
+      "names": {
+        "python": "SIGN431_DIGEST_BYTES",
+        "nodejs": "SIGN431_DIGEST_BYTES",
+        "ruby": "SIGN431_DIGEST_BYTES",
+        "php": "DSTU_CORE_SIGN431_DIGEST_BYTES",
+        "java": "Sign431.DIGEST_BYTES",
+        "dotnet": "DstuConstants.Sign431DigestBytes",
+        "go": "Sign431DigestBytes",
+        "cpp": "kSign431DigestBytes"
+      }
+    },
+    {
+      "id": "SIGN431_CLASSICAL_SECURITY_BITS",
+      "value": 192,
+      "core": "crypto_sign431::CLASSICAL_SECURITY_BITS",
+      "capi": "DSTU_SIGN431_CLASSICAL_SECURITY_BITS",
+      "names": {
+        "python": "SIGN431_CLASSICAL_SECURITY_BITS",
+        "nodejs": "SIGN431_CLASSICAL_SECURITY_BITS",
+        "ruby": "SIGN431_CLASSICAL_SECURITY_BITS",
+        "php": "DSTU_CORE_SIGN431_CLASSICAL_SECURITY_BITS",
+        "java": "Sign431.CLASSICAL_SECURITY_BITS",
+        "dotnet": "DstuConstants.Sign431ClassicalSecurityBits",
+        "go": "Sign431ClassicalSecurityBits",
+        "cpp": "kSign431ClassicalSecurityBits"
       }
     },
     {

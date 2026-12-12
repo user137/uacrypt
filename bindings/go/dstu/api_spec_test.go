@@ -144,6 +144,9 @@ func TestEverySpecConstantHasTheSpecValue(t *testing.T) {
 		"Sign257PrivateKeyBytes":    Sign257PrivateKeyBytes, "Sign257PublicKeyBytes": Sign257PublicKeyBytes,
 		"Sign257SignatureBytes": Sign257SignatureBytes, "Sign257DigestBytes": Sign257DigestBytes,
 		"Sign257ClassicalSecurityBits": Sign257ClassicalSecurityBits,
+		"Sign431PrivateKeyBytes":       Sign431PrivateKeyBytes, "Sign431PublicKeyBytes": Sign431PublicKeyBytes,
+		"Sign431SignatureBytes": Sign431SignatureBytes, "Sign431DigestBytes": Sign431DigestBytes,
+		"Sign431ClassicalSecurityBits": Sign431ClassicalSecurityBits,
 		"StreamKeyBytes":               StreamKeyBytes, "StreamOverhead": StreamOverhead,
 	}
 	var spec specOperations
@@ -371,6 +374,20 @@ func specOps(t *testing.T) map[string]specOp {
 			return k.Verify(b(a[0]), b(a[1]))
 		}),
 		"sign257.verify_digest": keyed(VerifyingKey257FromBytes, func(k *VerifyingKey257, a []any) (any, error) {
+			return k.VerifyDigest(b(a[0]), b(a[1]))
+		}),
+		"sign431.keygen": generated(GenerateSigningKey431),
+		"sign431.verifying_key": keyed(SigningKey431FromBytes, func(k *SigningKey431, _ []any) (any, error) {
+			v := k.VerifyingKey()
+			defer v.Close()
+			return v.Bytes(), nil
+		}),
+		"sign431.sign":        keyed(SigningKey431FromBytes, func(k *SigningKey431, a []any) (any, error) { return k.Sign(b(a[0])), nil }),
+		"sign431.sign_digest": keyed(SigningKey431FromBytes, func(k *SigningKey431, a []any) (any, error) { return k.SignDigest(b(a[0])) }),
+		"sign431.verify": keyed(VerifyingKey431FromBytes, func(k *VerifyingKey431, a []any) (any, error) {
+			return k.Verify(b(a[0]), b(a[1]))
+		}),
+		"sign431.verify_digest": keyed(VerifyingKey431FromBytes, func(k *VerifyingKey431, a []any) (any, error) {
 			return k.VerifyDigest(b(a[0]), b(a[1]))
 		}),
 

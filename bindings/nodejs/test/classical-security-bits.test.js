@@ -20,6 +20,7 @@ const VECTOR = JSON.parse(fs.readFileSync(path.resolve(
 test('constants match the shared vector under their exact names', () => {
   assert.equal(dstu.SIGN_CLASSICAL_SECURITY_BITS, VECTOR.sign);
   assert.equal(dstu.SIGN257_CLASSICAL_SECURITY_BITS, VECTOR.sign257);
+  assert.equal(dstu.SIGN431_CLASSICAL_SECURITY_BITS, VECTOR.sign431);
   assert.equal(dstu.BOX_CLASSICAL_SECURITY_BITS, VECTOR.box);
   assert.equal(dstu.BOX384_CLASSICAL_SECURITY_BITS, VECTOR.box384);
   assert.equal(dstu.BOX512_CLASSICAL_SECURITY_BITS, VECTOR.box512);
@@ -28,6 +29,7 @@ test('constants match the shared vector under their exact names', () => {
 test('an application can enforce a minimum', () => {
   assert.ok(dstu.SIGN_CLASSICAL_SECURITY_BITS < 128);
   assert.ok(dstu.SIGN257_CLASSICAL_SECURITY_BITS >= 128);
+  assert.ok(dstu.SIGN431_CLASSICAL_SECURITY_BITS >= 192);
 });
 
 /** The JSDoc block directly above `export declare function <name>(` in the typings. */
@@ -45,7 +47,7 @@ test('only the m=163 functions are marked @deprecated in the typings', () => {
   for (const name of ['signKeygen', 'signVerifyingKey', 'signMessage', 'signVerify']) {
     assert.match(jsdocAbove(typings, name), /@deprecated/, name);
   }
-  for (const name of ['sign257Keygen', 'sign257VerifyingKey', 'sign257Message', 'sign257Verify', 'boxKeygen']) {
+  for (const name of ['sign257Keygen', 'sign257VerifyingKey', 'sign257Message', 'sign257Verify', 'sign431Keygen', 'sign431Verify', 'boxKeygen']) {
     assert.doesNotMatch(jsdocAbove(typings, name), /@deprecated/, name);
   }
 });

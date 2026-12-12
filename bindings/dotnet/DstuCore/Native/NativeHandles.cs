@@ -191,6 +191,24 @@ internal sealed class VerifyingKey257Handle : DstuNativeHandle
     }
 }
 
+internal sealed class SigningKey431Handle : DstuNativeHandle
+{
+    protected override bool ReleaseHandle()
+    {
+        NativeMethods.dstu_sign431_key_free(handle);
+        return true;
+    }
+}
+
+internal sealed class VerifyingKey431Handle : DstuNativeHandle
+{
+    protected override bool ReleaseHandle()
+    {
+        NativeMethods.dstu_verifying_key431_free(handle);
+        return true;
+    }
+}
+
 internal sealed class StreamKeyHandle : DstuNativeHandle
 {
     protected override bool ReleaseHandle()

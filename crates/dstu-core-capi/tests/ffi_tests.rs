@@ -18,6 +18,7 @@ use dstu_core_capi::secretbox::*;
 use dstu_core_capi::secretstream::*;
 use dstu_core_capi::sign::*;
 use dstu_core_capi::sign257::*;
+use dstu_core_capi::sign431::*;
 use dstu_core_capi::stream::*;
 use dstu_core_capi::{
     dstu_memzero, randombytes::dstu_randombytes_buf, selftest::dstu_selftest, DstuStatus,
@@ -687,6 +688,109 @@ fn sign257_digest_matches_sign_of_the_same_hash() {
     unsafe {
         dstu_sign257_key_free(key_ptr);
         dstu_verifying_key257_free(verifying_ptr);
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// crypto_sign431
+// ---------------------------------------------------------------------------------------------
+
+#[test]
+#[cfg_attr(
+    miri,
+    ignore = "Point::scalar_multiply's 431-iteration ladder is too slow to interpret under Miri - m=431 sibling of T-100's m=163 finding"
+)]
+fn sign431_verify_round_trip_and_forgery_rejection() {
+    let mut key_ptr: *mut DstuSigningKey431 = ptr::null_mut();
+    assert_eq!(
+        unsafe { dstu_sign431_key_generate(&mut key_ptr) },
+        DstuStatus::DSTU_OK
+    );
+    let verifying_ptr = unsafe { dstu_sign431_verifying_key(key_ptr) };
+    assert!(!verifying_ptr.is_null());
+
+    let message = b"a message whose origin and integrity matter";
+    let mut sig = [0u8; DSTU_SIGN431_SIGNATURE_BYTES];
+    unsafe { dstu_sign431(key_ptr, message.as_ptr(), message.len(), sig.as_mut_ptr()) };
+
+    assert!(unsafe {
+        dstu_verify431(verifying_ptr, message.as_ptr(), message.len(), sig.as_ptr())
+    });
+
+    // rejection: different message
+    let other = b"a different message";
+    assert!(!unsafe { dstu_verify431(verifying_ptr, other.as_ptr(), other.len(), sig.as_ptr()) });
+
+    // rejection: signature from a different key
+    let mut other_key_ptr: *mut DstuSigningKey431 = ptr::null_mut();
+    assert_eq!(
+        unsafe { dstu_sign431_key_generate(&mut other_key_ptr) },
+        DstuStatus::DSTU_OK
+    );
+    let other_verifying_ptr = unsafe { dstu_sign431_verifying_key(other_key_ptr) };
+    assert!(!unsafe {
+        dstu_verify431(
+            other_verifying_ptr,
+            message.as_ptr(),
+            message.len(),
+            sig.as_ptr(),
+        )
+    });
+
+    unsafe {
+        dstu_sign431_key_free(key_ptr);
+        dstu_sign431_key_free(other_key_ptr);
+        dstu_verifying_key431_free(verifying_ptr);
+        dstu_verifying_key431_free(other_verifying_ptr);
+    }
+}
+
+#[test]
+fn sign431_key_from_bytes_rejects_zero_scalar() {
+    let zero = [0u8; DSTU_SIGN431_PRIVATE_KEY_BYTES];
+    let mut out: *mut DstuSigningKey431 = ptr::null_mut();
+    assert_eq!(
+        unsafe { dstu_sign431_key_from_bytes(zero.as_ptr(), &mut out) },
+        DstuStatus::DSTU_ERR_INVALID_KEY
+    );
+    assert!(out.is_null());
+}
+
+#[test]
+#[cfg_attr(
+    miri,
+    ignore = "Point::scalar_multiply's 431-iteration ladder is too slow to interpret under Miri - m=431 sibling of T-100's m=163 finding"
+)]
+fn sign431_digest_matches_sign_of_the_same_hash() {
+    let mut key_ptr: *mut DstuSigningKey431 = ptr::null_mut();
+    unsafe { dstu_sign431_key_generate(&mut key_ptr) };
+    let verifying_ptr = unsafe { dstu_sign431_verifying_key(key_ptr) };
+
+    let message = b"a message";
+    let digest = dstu_core::hazmat::kupyna::Kupyna384::digest(message);
+    assert_eq!(digest.len(), DSTU_SIGN431_DIGEST_BYTES);
+
+    let mut sig = [0u8; DSTU_SIGN431_SIGNATURE_BYTES];
+    unsafe { dstu_sign431_digest(key_ptr, digest.as_ptr(), sig.as_mut_ptr()) };
+    assert!(unsafe { dstu_verify431_digest(verifying_ptr, digest.as_ptr(), sig.as_ptr()) });
+
+    let mut message_sig = [0u8; DSTU_SIGN431_SIGNATURE_BYTES];
+    unsafe {
+        dstu_sign431(
+            key_ptr,
+            message.as_ptr(),
+            message.len(),
+            message_sig.as_mut_ptr(),
+        )
+    };
+    assert_eq!(
+        sig, message_sig,
+        "sign431_digest(Kupyna-384(m)) must equal sign431(m)"
+    );
+
+    unsafe {
+        dstu_sign431_key_free(key_ptr);
+        dstu_verifying_key431_free(verifying_ptr);
     }
 }
 
@@ -1597,6 +1701,7 @@ fn null_handles_are_rejected_or_return_safe_defaults() {
     );
     assert!(unsafe { dstu_sign_verifying_key(ptr::null()) }.is_null());
     assert!(unsafe { dstu_sign257_verifying_key(ptr::null()) }.is_null());
+    assert!(unsafe { dstu_sign431_verifying_key(ptr::null()) }.is_null());
     assert!(!unsafe { dstu_secretstream_push_is_finalized(ptr::null()) });
     assert!(!unsafe { dstu_secretstream_pull_is_finalized(ptr::null()) });
     assert_eq!(
@@ -1641,6 +1746,10 @@ fn classical_security_bits_match_the_library() {
     assert_eq!(
         DSTU_SIGN257_CLASSICAL_SECURITY_BITS,
         dstu_core::crypto_sign257::CLASSICAL_SECURITY_BITS
+    );
+    assert_eq!(
+        DSTU_SIGN431_CLASSICAL_SECURITY_BITS,
+        dstu_core::crypto_sign431::CLASSICAL_SECURITY_BITS
     );
     assert_eq!(
         DSTU_BOX_CLASSICAL_SECURITY_BITS,

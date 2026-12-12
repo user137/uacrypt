@@ -25,6 +25,7 @@ RSpec.describe "DstuCore classical security bits" do
   it "matches the shared vector under the exact constant names" do
     expect(DstuCore::SIGN_CLASSICAL_SECURITY_BITS).to eq(vector["sign"])
     expect(DstuCore::SIGN257_CLASSICAL_SECURITY_BITS).to eq(vector["sign257"])
+    expect(DstuCore::SIGN431_CLASSICAL_SECURITY_BITS).to eq(vector["sign431"])
     expect(DstuCore::BOX_CLASSICAL_SECURITY_BITS).to eq(vector["box"])
     expect(DstuCore::BOX384_CLASSICAL_SECURITY_BITS).to eq(vector["box384"])
     expect(DstuCore::BOX512_CLASSICAL_SECURITY_BITS).to eq(vector["box512"])
@@ -33,6 +34,7 @@ RSpec.describe "DstuCore classical security bits" do
   it "lets an application enforce a minimum" do
     expect(DstuCore::SIGN_CLASSICAL_SECURITY_BITS).to be < 128
     expect(DstuCore::SIGN257_CLASSICAL_SECURITY_BITS).to be >= 128
+    expect(DstuCore::SIGN431_CLASSICAL_SECURITY_BITS).to be >= 192
   end
 
   it "warns on every m=163 call and still works" do

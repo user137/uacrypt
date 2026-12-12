@@ -21,7 +21,7 @@
 mod support;
 use support::{uacrypt, write_bytes, write_key, TempDir};
 
-use dstu_core::hazmat::dstu4145::{curve163, curve257, gf2m163, gf2m257};
+use dstu_core::hazmat::dstu4145::{curve163, curve257, curve431, gf2m163, gf2m257, gf2m431};
 
 /// Left-pads an odd-length hex string with one `0` nibble first - the vector files store field
 /// elements as plain big-integer hex with no fixed-width zero-padding, so a value whose top nibble
@@ -180,6 +180,76 @@ fn verify_rejects_order_two_public_key_m257() {
     assert!(
         r.failure(),
         "an order-2 (small-subgroup) m=257 public key must never verify, regardless of r/s"
+    );
+    assert!(
+        r.stderr
+            .contains("signature does not verify - message, signature, or key do not match"),
+        "stderr={}",
+        r.stderr
+    );
+}
+
+/// DSTU 4145-2002 Table Г.1, m=431 `B` (the same bytes as `curve431`'s private `b()`).
+const B_M431: [u8; 54] = [
+    0x03, 0xCE, 0x10, 0x49, 0x0F, 0x6A, 0x70, 0x8F, 0xC2, 0x6D, 0xFE, 0x8C, 0x3D, 0x27, 0xC4, 0xF9,
+    0x4E, 0x69, 0x01, 0x34, 0xD5, 0xBF, 0xF9, 0x88, 0xD8, 0xD2, 0x8A, 0xAE, 0xAE, 0xDE, 0x97, 0x59,
+    0x36, 0xC6, 0x6B, 0xAC, 0x53, 0x6B, 0x18, 0xAE, 0x2D, 0xC3, 0x12, 0xCA, 0x49, 0x31, 0x17, 0xDA,
+    0xA4, 0x69, 0xC6, 0x40, 0xCA, 0xF3,
+];
+
+#[test]
+#[cfg_attr(
+    miri,
+    ignore = "spawns the real uacrypt binary - Miri cannot run a subprocess"
+)]
+fn verify_rejects_order_two_public_key_m431() {
+    // y = sqrt(b) = b^(2^430) - Frobenius has order 431 over GF(2^431).
+    let b = gf2m431::FieldElement::from_be_bytes(&B_M431);
+    let mut y = b;
+    for _ in 0..430 {
+        y = y.square();
+    }
+    assert_eq!(y.square(), b, "constructed y must satisfy y^2 = b");
+
+    let q = curve431::Point::Affine(gf2m431::FieldElement::from_be_bytes(&[0u8; 54]), y);
+    assert!(
+        q.is_on_curve(),
+        "constructed order-2 point must be on-curve"
+    );
+
+    let dir = TempDir::new("off_curve_m431");
+    let key_path = dir.file("attacker.key");
+    let mut key_bytes = Vec::new();
+    if let curve431::Point::Affine(x, y) = q {
+        key_bytes.extend_from_slice(&x.to_be_bytes());
+        key_bytes.extend_from_slice(&y.to_be_bytes());
+    }
+    assert_eq!(key_bytes.len(), 108, "108-byte uncompressed x||y");
+    write_key(&key_path, "uacrypt-sign431-public", &key_bytes);
+
+    let msg_path = dir.file("msg.bin");
+    write_bytes(
+        &msg_path,
+        b"arbitrary message - rejection does not depend on it",
+    );
+    let sig_path = dir.file("sig.bin");
+    let mut sig = scalar_one_be(54);
+    sig.extend(scalar_one_be(54));
+    assert_eq!(sig.len(), 108);
+    write_bytes(&sig_path, &sig);
+
+    let r = uacrypt([
+        "verify",
+        "--key",
+        key_path.to_str().unwrap(),
+        "--in",
+        msg_path.to_str().unwrap(),
+        "--sig",
+        sig_path.to_str().unwrap(),
+    ]);
+    assert!(
+        r.failure(),
+        "an order-2 (small-subgroup) m=431 public key must never verify, regardless of r/s"
     );
     assert!(
         r.stderr

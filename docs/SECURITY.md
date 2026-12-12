@@ -74,6 +74,7 @@ is the Pollard-rho estimate, about half the bit size of the group order.
 |---|---|---|---|
 | `crypto_sign` | DSTU 4145, binary field `m=163` | about 80 bits - legacy, not for new keys (D-185) | signatures can be forged from then on |
 | `crypto_sign257` | DSTU 4145, binary field `m=257` | about 128 bits | signatures can be forged from then on |
+| `crypto_sign431` | DSTU 4145, binary field `m=431` | about 215 bits; 192 with its Kupyna-384 digest | as above |
 | `crypto_box` | DSTU 9041 E256/1, prime field | about 128 bits | every stored ciphertext can be opened, however old |
 | `crypto_box384` | DSTU 9041 E384/1, prime field | about 192 bits | as above |
 | `crypto_box512` | DSTU 9041 E512/1, prime field | about 256 bits | as above |
@@ -91,9 +92,9 @@ hardness itself, no curve size helps.
 unaffected, but its key comes from the elliptic-curve step.
 
 **Binary fields.** DSTU 4145 works over `GF(2^m)`. The Weil descent (GHS) attack can break some
-binary curves whose degree `m` is composite. 163 and 257 are prime, and Menezes and Qu showed that
-the GHS attack fails for binary curves of prime degree in the range used in practice, which
-includes both ("Analysis of the Weil Descent Attack of Gaudry, Hess and Smart", CT-RSA 2001,
+binary curves whose degree `m` is composite. 163, 257 and 431 are prime, and Menezes and Qu showed
+that the GHS attack fails for binary curves of prime degree in the range used in practice, which
+includes all three ("Analysis of the Weil Descent Attack of Gaudry, Hess and Smart", CT-RSA 2001,
 LNCS 2020; checked against the abstract and citing papers, not the full text). Index-calculus approaches
 through summation polynomials claim subexponential cost for binary curves under heuristic
 assumptions that are disputed, and none is practical at these sizes. Still, binary curves have
@@ -112,7 +113,9 @@ of an `m=163` key (T-332). The library, the C ABI and all eight bindings depreca
 (`m=163`) and expose each curve-based module's classical security level as a constant
 (`CLASSICAL_SECURITY_BITS`, T-334(a), D-275), so an application can enforce its own minimum.
 From 0.10.0 `uacrypt box-keygen` makes E384/1 keys, at the CNSA P-384 level; E256/1 is
-`box-keygen256` (T-338, D-279). In the library the unsuffixed `crypto_box` stays E256/1, and new
+`box-keygen256` (T-338, D-279). For signatures at that level `uacrypt sign-keygen431` makes an
+`m=431` key (`crypto_sign431`, D-280); `sign-keygen` stays `m=257`, the curve Diia's tools verify.
+In the library the unsuffixed `crypto_box` stays E256/1, and new
 code should pick `crypto_box384`. A hybrid `crypto_box` that adds a post-quantum KEM is proposed as T-334 and awaits the
 owner's decision. Revisit this section when details of the attack are published.
 

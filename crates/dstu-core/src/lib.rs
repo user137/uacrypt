@@ -32,6 +32,7 @@ pub mod crypto_secretbox;
 pub mod crypto_secretstream;
 pub mod crypto_sign;
 pub mod crypto_sign257;
+pub mod crypto_sign431;
 #[cfg(feature = "std")]
 pub mod crypto_stream;
 pub mod hazmat;

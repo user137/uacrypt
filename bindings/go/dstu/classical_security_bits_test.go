@@ -27,6 +27,7 @@ func TestClassicalSecurityBitsMatchTheSharedVector(t *testing.T) {
 	got := map[string]int{
 		"sign":    SignClassicalSecurityBits,
 		"sign257": Sign257ClassicalSecurityBits,
+		"sign431": Sign431ClassicalSecurityBits,
 		"box":     BoxClassicalSecurityBits,
 		"box384":  Box384ClassicalSecurityBits,
 		"box512":  Box512ClassicalSecurityBits,
@@ -38,6 +39,9 @@ func TestClassicalSecurityBitsMatchTheSharedVector(t *testing.T) {
 	}
 	if SignClassicalSecurityBits >= 128 || Sign257ClassicalSecurityBits < 128 {
 		t.Error("an application's >= 128 minimum must reject m=163 and accept m=257")
+	}
+	if Sign431ClassicalSecurityBits < 192 {
+		t.Error("m=431 must meet a 192-bit minimum")
 	}
 }
 
@@ -72,7 +76,7 @@ func TestOnlyTheM163SignAPIIsDeprecated(t *testing.T) {
 			t.Errorf("sign.go: %s lacks a Deprecated: paragraph", name)
 		}
 	}
-	for _, file := range []string{"sign257.go", "box.go", "box384.go", "box512.go"} {
+	for _, file := range []string{"sign257.go", "sign431.go", "box.go", "box384.go", "box512.go"} {
 		for name, deprecated := range deprecatedDecls(t, file) {
 			if deprecated {
 				t.Errorf("%s: %s is marked Deprecated", file, name)

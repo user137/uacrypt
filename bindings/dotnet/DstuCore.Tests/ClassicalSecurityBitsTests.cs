@@ -23,6 +23,7 @@ public sealed class ClassicalSecurityBitsTests
     {
         Assert.Equal(DstuConstants.SignClassicalSecurityBits, Expected("sign"));
         Assert.Equal(DstuConstants.Sign257ClassicalSecurityBits, Expected("sign257"));
+        Assert.Equal(DstuConstants.Sign431ClassicalSecurityBits, Expected("sign431"));
         Assert.Equal(DstuConstants.BoxClassicalSecurityBits, Expected("box"));
         Assert.Equal(DstuConstants.Box384ClassicalSecurityBits, Expected("box384"));
         Assert.Equal(DstuConstants.Box512ClassicalSecurityBits, Expected("box512"));
@@ -33,6 +34,7 @@ public sealed class ClassicalSecurityBitsTests
     {
         Assert.True(DstuConstants.SignClassicalSecurityBits < 128);
         Assert.True(DstuConstants.Sign257ClassicalSecurityBits >= 128);
+        Assert.True(DstuConstants.Sign431ClassicalSecurityBits >= 192);
     }
 
 #pragma warning disable CS0618 // inspects and calls the obsolete m=163 types on purpose

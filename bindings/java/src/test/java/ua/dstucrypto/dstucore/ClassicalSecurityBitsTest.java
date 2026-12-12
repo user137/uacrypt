@@ -33,6 +33,7 @@ class ClassicalSecurityBitsTest {
     void constantsMatchTheSharedVector() throws IOException {
         assertEquals(expected("sign"), Sign.CLASSICAL_SECURITY_BITS);
         assertEquals(expected("sign257"), Sign257.CLASSICAL_SECURITY_BITS);
+        assertEquals(expected("sign431"), Sign431.CLASSICAL_SECURITY_BITS);
         assertEquals(expected("box"), Box.CLASSICAL_SECURITY_BITS);
         assertEquals(expected("box384"), Box384.CLASSICAL_SECURITY_BITS);
         assertEquals(expected("box512"), Box512.CLASSICAL_SECURITY_BITS);
@@ -42,12 +43,13 @@ class ClassicalSecurityBitsTest {
     void anApplicationCanEnforceAMinimum() {
         assertTrue(Sign.CLASSICAL_SECURITY_BITS < 128);
         assertTrue(Sign257.CLASSICAL_SECURITY_BITS >= 128);
+        assertTrue(Sign431.CLASSICAL_SECURITY_BITS >= 192);
     }
 
     @Test
     void onlyTheM163ClassIsDeprecated() {
         assertTrue(Sign.class.isAnnotationPresent(Deprecated.class));
-        for (Class<?> current : new Class<?>[] {Sign257.class, Box.class, Box384.class, Box512.class}) {
+        for (Class<?> current : new Class<?>[] {Sign257.class, Sign431.class, Box.class, Box384.class, Box512.class}) {
             assertFalse(current.isAnnotationPresent(Deprecated.class), current.getName());
         }
     }

@@ -154,6 +154,12 @@ public sealed class ApiSpecTests
         ["sign257.sign_digest"] = (_, a) => { using var k = SigningKey257.FromBytes(B(a[0])); return k.SignDigest(B(a[1])); },
         ["sign257.verify"] = (_, a) => { using var v = VerifyingKey257.FromBytes(B(a[0])); return v.Verify(B(a[1]), B(a[2])); },
         ["sign257.verify_digest"] = (_, a) => { using var v = VerifyingKey257.FromBytes(B(a[0])); return v.VerifyDigest(B(a[1]), B(a[2])); },
+        ["sign431.keygen"] = (_, _) => { using var k = SigningKey431.Generate(); return k.ToBytes(); },
+        ["sign431.verifying_key"] = (_, a) => { using var k = SigningKey431.FromBytes(B(a[0])); using var v = k.VerifyingKey(); return v.ToBytes(); },
+        ["sign431.sign"] = (_, a) => { using var k = SigningKey431.FromBytes(B(a[0])); return k.Sign(B(a[1])); },
+        ["sign431.sign_digest"] = (_, a) => { using var k = SigningKey431.FromBytes(B(a[0])); return k.SignDigest(B(a[1])); },
+        ["sign431.verify"] = (_, a) => { using var v = VerifyingKey431.FromBytes(B(a[0])); return v.Verify(B(a[1]), B(a[2])); },
+        ["sign431.verify_digest"] = (_, a) => { using var v = VerifyingKey431.FromBytes(B(a[0])); return v.VerifyDigest(B(a[1]), B(a[2])); },
 
         ["stream.keygen"] = (_, _) => { using var k = StreamCipherKey.Generate(); return k.ToBytes(); },
         ["stream.encrypt"] = (_, a) => { using var k = StreamCipherKey.FromBytes(B(a[0])); return k.Encrypt(B(a[1])); },

@@ -11098,7 +11098,7 @@ bounds"; picked items 1-2 now, item 3 as a draft (D-274). Facts and module map:
   - Done when: the zip runs natively on Windows ARM64 (`uacrypt --version`, encrypt/decrypt round
     trip) and `winget install User137.uacrypt` on ARM64 picks the arm64 installer.
 
-- [ ] **T-338** (M-L, owner request 2026-12-12; not started) **Raise the default curves to the
+- [x] **T-338** (M-L, owner request 2026-12-12; done 2026-12-12) **Raise the default curves to the
   level NSA and NIST set for their own curves** (box: new default; signature: a new option).
   Today `sign-keygen` makes a DSTU 4145 `m=257` key and `box-keygen` an E256/1 key, about 128 bits
   each (`docs/SECURITY.md`). Target: about 192 bits,
@@ -11117,8 +11117,63 @@ bounds"; picked items 1-2 now, item 3 as a draft (D-274). Facts and module map:
     primary text where it gives any, a BC oracle run, Miri, fuzz, capi and the eight bindings, as
     `m=257` had (T-199). Real Diia-issued signatures use `m=257` (D-185); `m=431` ones will not
     verify in their tools. **Owner (2026-12-12): add `m=431` as an option; the default stays `m=257`.**
+    **Done 2026-12-12 (D-280):** `hazmat::dstu4145::{gf2m431, curve431, scalar431, signature431}`,
+    `crypto_sign431` (Kupyna-384 digest, 54/108/108-byte key/public key/signature), BC vectors and
+    KAT (`gf2m431_arith.json`, `Dstu4145VectorGen431.java`), fuzz target `crypto_sign431_verify`,
+    asm-check rows, `uacrypt sign-keygen431` with typed key kinds `sign431-secret`/`-public`,
+    `dstu_sign431_*` in the C ABI, `sign431` in the shared API spec and all eight bindings.
+    Miri runs in CI (no local Miri). Re-running the seeded generator reproduces the committed
+    JSON byte for byte (checked 2026-12-12).
   - Docs: `docs/CLI.md`, `docs/SECURITY.md`'s table, both getting-started guides (step 5, box),
     CHANGELOG with an upgrade note; a D-entry with the sources.
+
+- [ ] **T-339** (M, from the T-338 reviews 2026-12-12; owner chose option A) **Kupyna-384 as a
+  `generichash` everywhere, so `sign431_digest` is usable outside Rust.** `crypto_sign431` signs a
+  48-byte Kupyna-384 digest, but `crypto_generichash` re-exports only Kupyna-256/512, the C ABI has
+  only `dstu_generichash_256`/`_512`, and no binding has Kupyna-384. A binding or C user who hashes
+  a large file for `sign431_digest` can only use the wrong hash: `verify431_digest` accepts the
+  result, `verify431(message)` and `uacrypt verify` reject it.
+  - Core: `crypto_generichash` re-exports `Kupyna384`/`Kupyna384Hasher` and `BYTES_384`; C ABI:
+    one-shot and streaming 384 next to the 256/512 ones; `operations.json`/`behavior.json`: a
+    `generichash.hash384` operation and streaming ops, with a vector from the DSTU 7564 annex
+    (Kupyna-384 example) or an oracle run; all eight bindings in their own naming.
+  - Tests in every layer: `sign431_digest(Kupyna384(m)) == sign431(m)` and
+    `verify431_digest(Kupyna384(m), sign431(m))` (a shared behavior case, so each binding runs it);
+    the C++ `TestSign431` regains the equality the m=257 test has. Docs: each binding README's
+    generichash row, `docs/CLI.md` nothing (the CLI already streams Kupyna-384 itself).
+  - Done when: every binding's suite runs the new spec cases green and its README lists hash384.
+
+- [ ] **T-340** (M, from the T-338 security review 2026-12-12) **Wipe secret temporaries in the
+  DSTU 4145 code, every curve at once.** No attack without a memory disclosure or core dump, but
+  `r*d` alone gives `d` (`r` is public). Left on the stack today in all three curves (163/257/431):
+  the wide product and accumulator of `Scalar::multiply`/`reduce_mod_n`, the
+  `reduce_wide_bytes` accumulator (holds the nonce), the ladder state for a secret scalar, by-value
+  `Scalar` copies of `d`/`e` passed to `sign`/`derive_nonce`; `SigningKey::to_bytes` returns a
+  plain array; capi `dstu_sign_key_bytes`/`dstu_sign257_key_bytes`/`dstu_sign431_key_bytes` keep an
+  unwiped stack copy; the bindings' `to_array::<N>` for secret keys returns a plain array.
+  - Fix in the owner of each: `Zeroize` on the scalar/field types or `Zeroizing` wrappers at the
+    few places that hold secrets, `SigningKey::to_bytes` returning `Zeroizing`, the capi copies
+    wrapped, the bindings' secret-key conversion through a zeroizing helper. Also check
+    `hazmat::dstu9041` (crypto_box) for the same pattern and fix it there in the same pass.
+  - Measure: asm-check stays green (a wipe must not add a branch), benchmark numbers recorded
+    before and after (`docs/PERFORMANCE.md`), a test per type that the wipe runs (as T-242 did).
+
+- [ ] **T-341** (S-M, from the T-338 security review 2026-12-12) **State the hazmat
+  preconditions and cover the ladder in asm-check, every curve.** A non-canonical field element
+  (bits at or above `m`) breaks `reduce`'s width bound and makes the software and clmul multiply
+  disagree; today only `is_on_curve` stops one reaching `multiply`. Add a `debug_assert!` of
+  canonical input to `gf2m{163,257,431}::multiply`/`square` (and a test that fires it), and
+  asm-check rows for `curve*::Point::scalar_multiply`, `cswap` and `Scalar::reduce_wide_bytes` on
+  every curve, plus the missing x86_64 rows for `scalar*::Scalar::add`. Exact counts from the real
+  asm, per D-229.
+
+- [ ] **T-342** (S, from the T-338 security review 2026-12-12) **Oracle and citation tightening
+  for m=431.** (1) `Dstu4145VectorGen431`'s 20 `signature_cases` use a signing formula the
+  generator re-implements; only the `test431` KAT goes through BC's `DSTU4145Signer`. Drive the
+  cases through the signer with a fixed `k` (as the KAT does), so every case is BC-native; same
+  for the m=257 generator if it has the same shape. (2) `docs/SECURITY.md` says Menezes-Qu cover
+  degree 431; re-read the paper's abstract (prime N in [160, 600]) and cite the exact range, or
+  narrow the sentence.
 
 ## Plan after 0.9.0 (2026-12-12, owner: "plan them all, except T-318 for now")
 
@@ -11144,6 +11199,12 @@ step 7.
    the release.
 5. **T-338** (box part S, signature part L): the box default goes to E384/1; the `m=431`
    signature curve comes as an option, the default stays `m=257` (owner).
+5a. **T-339** (M): Kupyna-384 `generichash` in the core, the C ABI and all eight bindings, so
+   `sign431_digest` is usable (owner, 2026-12-12: the full fix, not a patch, before the release).
+5b. **T-340** (M): wipe secret temporaries in DSTU 4145 (all curves) and the same pattern in
+   `dstu9041`.
+5c. **T-341** (S-M): hazmat canonical-input preconditions and asm-check coverage of the ladder.
+5d. **T-342** (S): BC-native signature cases for the m=431 generator; the Menezes-Qu citation.
 6. **T-334 (b)** (L, owner decision first): hybrid post-quantum `crypto_box`, from its draft.
    If the owner's decision is not ready, the release goes ahead without it.
 7. **Release 0.10.0** (bindings 0.7.0) with everything above. Same flow as 0.9.0: green CI on

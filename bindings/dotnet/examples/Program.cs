@@ -1,12 +1,12 @@
 // Run: dotnet run -- <example>
-// where <example> is one of: secretbox, box, box384, box512, secretstream-file, sign, sign257,
+// where <example> is one of: secretbox, box, box384, box512, secretstream-file, sign, sign257, sign431,
 // password-hashing, misc
 
 using DstuCore.Examples;
 
 if (args.Length != 1)
 {
-    Console.Error.WriteLine("usage: dotnet run -- <secretbox|box|box384|box512|secretstream-file|sign|sign257|password-hashing|misc>");
+    Console.Error.WriteLine("usage: dotnet run -- <secretbox|box|box384|box512|secretstream-file|sign|sign257|sign431|password-hashing|misc>");
     return 1;
 }
 
@@ -32,6 +32,9 @@ switch (args[0])
         break;
     case "sign257":
         Sign257Example.Run();
+        break;
+    case "sign431":
+        Sign431Example.Run();
         break;
     case "password-hashing":
         PasswordHashingExample.Run();

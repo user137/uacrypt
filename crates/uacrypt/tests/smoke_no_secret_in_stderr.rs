@@ -596,3 +596,32 @@ fn box_open512_wrong_key_does_not_leak_key() {
     assert!(r.failure(), "expected BoxOpenFailed, got success");
     assert_no_secret_leak("box-open", &raw_stderr(args), &wrong64);
 }
+
+#[test]
+#[cfg_attr(
+    miri,
+    ignore = "spawns the real uacrypt binary - Miri cannot run a subprocess"
+)]
+fn sign_wrong_length_m431_key_line_does_not_leak_key() {
+    let dir = TempDir::new("nosecret_sign431");
+    let sk = dir.file("sk.key");
+    let msg = dir.file("msg.bin");
+    let sig = dir.file("sig.bin");
+    // A typed m=431 key line with a valid check value but 20 key bytes instead of 54, so the
+    // refusal comes from the m=431 kind's own length check.
+    support::write_key(&sk, "UACRYPT-SECRET-SIGN431", &SECRET[..20]);
+    write_bytes(&msg, b"m=431 sign no-secret-leak test message");
+
+    let args = [
+        "sign",
+        "--key",
+        sk.to_str().unwrap(),
+        "--in",
+        msg.to_str().unwrap(),
+        "--out",
+        sig.to_str().unwrap(),
+    ];
+    let r = uacrypt(args);
+    assert!(r.failure(), "expected a signing-key error, got success");
+    assert_no_secret_leak("sign", &raw_stderr(args), &SECRET[..20]);
+}

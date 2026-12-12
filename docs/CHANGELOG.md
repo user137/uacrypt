@@ -9,6 +9,11 @@ All notable changes to this project are documented in this file. Format follows
 
 - `dstu_core::crypto_pwhash::passphrase_file::open_stream(header, passphrase)`: opens a
   passphrase file in one call, checking the passphrase before the header.
+- DSTU 4145 signatures on the `m=431` curve, about 192-bit security: `dstu_core::crypto_sign431`,
+  `dstu_sign431_*` in the C ABI, `sign431_*` (in each language's own naming) in all eight bindings,
+  and `uacrypt sign-keygen431`. The message digest is Kupyna-384, so `sign_digest` takes 48 bytes;
+  keys are 54 bytes secret, 108 public, signatures 108. `sign-keygen` still makes `m=257` keys,
+  the curve Diia's tools verify; they do not verify `m=431` signatures.
 
 ### Removed
 

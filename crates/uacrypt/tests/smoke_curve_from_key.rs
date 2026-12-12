@@ -7,7 +7,7 @@
 #![allow(deprecated)]
 
 mod support;
-use dstu_core::hazmat::kupyna::Kupyna256;
+use dstu_core::hazmat::kupyna::{Kupyna256, Kupyna384};
 use support::{assert_key_line, read_bytes, typed_key_line, uacrypt, write_bytes, TempDir};
 
 fn p(path: &std::path::Path) -> &str {
@@ -99,6 +99,41 @@ fn sign_and_sign_pubkey_follow_the_key_curve_and_match_the_library() {
     let r = uacrypt(["verify", "--key", p(&vk), "--in", p(&msg), "--sig", p(&sig)]);
     ok(&r);
     assert!(r.stderr.contains("m=257"), "{}", r.stderr);
+
+    // m=431 (T-338): same commands, and the message is hashed with Kupyna-384.
+    let sk = dir.file("s431.key");
+    let vk = dir.file("s431.pub");
+    let sig = dir.file("s431.sig");
+    ok(&uacrypt(["sign-keygen431", "--out", p(&sk)]));
+    let d = assert_key_line(&sk, "UACRYPT-SECRET-SIGN431", 54);
+    let lib_sk = dstu_core::crypto_sign431::SigningKey::from_bytes(&d.try_into().unwrap()).unwrap();
+    ok(&uacrypt(["sign-pubkey", "--key", p(&sk), "--out", p(&vk)]));
+    assert_eq!(
+        String::from_utf8(read_bytes(&vk)).unwrap(),
+        typed_key_line(
+            "uacrypt-sign431-public",
+            &lib_sk.verifying_key().to_uncompressed_bytes()
+        )
+    );
+    ok(&uacrypt([
+        "sign",
+        "--key",
+        p(&sk),
+        "--in",
+        p(&msg),
+        "--out",
+        p(&sig),
+    ]));
+    assert_eq!(
+        read_bytes(&sig),
+        lib_sk
+            .sign_digest(&Kupyna384::digest(message))
+            .to_bytes()
+            .to_vec()
+    );
+    let r = uacrypt(["verify", "--key", p(&vk), "--in", p(&msg), "--sig", p(&sig)]);
+    ok(&r);
+    assert!(r.stderr.contains("m=431"), "{}", r.stderr);
 }
 
 #[test]
@@ -342,6 +377,50 @@ fn an_m163_signature_does_not_verify_under_an_m257_key() {
     assert!(!r.stderr.contains("Signature OK"));
 }
 
+#[test]
+#[cfg_attr(
+    miri,
+    ignore = "spawns the real uacrypt binary - Miri cannot run a subprocess"
+)]
+fn an_m257_signature_does_not_verify_under_an_m431_key() {
+    let dir = TempDir::new("curve_cross_verify_431");
+    let msg = dir.file("msg");
+    write_bytes(&msg, b"signed on m=257");
+    let s257 = dir.file("s257.key");
+    let s431 = dir.file("s431.key");
+    let v431 = dir.file("s431.pub");
+    let sig = dir.file("sig");
+    ok(&uacrypt(["sign-keygen257", "--out", p(&s257)]));
+    ok(&uacrypt(["sign-keygen431", "--out", p(&s431)]));
+    ok(&uacrypt([
+        "sign-pubkey",
+        "--key",
+        p(&s431),
+        "--out",
+        p(&v431),
+    ]));
+    ok(&uacrypt([
+        "sign",
+        "--key",
+        p(&s257),
+        "--in",
+        p(&msg),
+        "--out",
+        p(&sig),
+    ]));
+    let r = uacrypt([
+        "verify",
+        "--key",
+        p(&v431),
+        "--in",
+        p(&msg),
+        "--sig",
+        p(&sig),
+    ]);
+    assert!(r.failure(), "{}", r.stderr);
+    assert!(!r.stderr.contains("Signature OK"));
+}
+
 const REMOVED: [(&str, &str); 5] = [
     ("sign-pubkey257", "sign-pubkey"),
     ("sign257", "sign"),
@@ -432,6 +511,11 @@ fn wrong_kind_keys_point_to_the_one_right_command() {
     ]);
     assert_eq!(r.code, Some(3), "{}", r.stderr);
     assert!(r.stderr.contains("`uacrypt sign-keygen`"), "{}", r.stderr);
+    assert!(
+        r.stderr.contains("`uacrypt sign-keygen431`"),
+        "{}",
+        r.stderr
+    );
     assert!(
         r.stderr.contains("`uacrypt sign-keygen163`"),
         "{}",

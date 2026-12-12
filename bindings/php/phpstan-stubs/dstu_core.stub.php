@@ -175,6 +175,14 @@ function dstu_core_sign257_verify(string $verifying_key, string $message, string
 function dstu_core_sign257_digest(string $signing_key, string $digest): string {}
 function dstu_core_sign257_verify_digest(string $verifying_key, string $digest, string $signature): bool {}
 
+// --- crypto_sign431 (DSTU 4145 m=431, T-338) ---
+function dstu_core_sign431_keygen(): string {}
+function dstu_core_sign431_verifying_key(string $signing_key): string {}
+function dstu_core_sign431_message(string $signing_key, string $message): string {}
+function dstu_core_sign431_verify(string $verifying_key, string $message, string $signature): bool {}
+function dstu_core_sign431_digest(string $signing_key, string $digest): string {}
+function dstu_core_sign431_verify_digest(string $verifying_key, string $digest, string $signature): bool {}
+
 // --- crypto_pwhash ---
 const DSTU_CORE_PWHASH_INTERACTIVE = 0;
 const DSTU_CORE_PWHASH_MODERATE = 1;
@@ -233,6 +241,11 @@ const DSTU_CORE_SIGN257_PUBLIC_KEY_BYTES = 66;
 const DSTU_CORE_SIGN257_SIGNATURE_BYTES = 66;
 const DSTU_CORE_SIGN257_DIGEST_BYTES = 32;
 const DSTU_CORE_SIGN257_CLASSICAL_SECURITY_BITS = 128;
+const DSTU_CORE_SIGN431_PRIVATE_KEY_BYTES = 54;
+const DSTU_CORE_SIGN431_PUBLIC_KEY_BYTES = 108;
+const DSTU_CORE_SIGN431_SIGNATURE_BYTES = 108;
+const DSTU_CORE_SIGN431_DIGEST_BYTES = 48;
+const DSTU_CORE_SIGN431_CLASSICAL_SECURITY_BITS = 192;
 const DSTU_CORE_STREAM_KEY_BYTES = 32;
 const DSTU_CORE_STREAM_OVERHEAD = 32;
 

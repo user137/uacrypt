@@ -52,7 +52,7 @@ use dstu_core::hazmat::kalyna_kw::{
 use dstu_core::hazmat::kalyna_xts::{
     Kalyna128_128Xts, Kalyna128_256Xts, Kalyna256_256Xts, Kalyna256_512Xts, Kalyna512_512Xts,
 };
-use dstu_core::hazmat::kupyna::{Kupyna256Hasher, Kupyna512Hasher};
+use dstu_core::hazmat::kupyna::{Kupyna256Hasher, Kupyna384Hasher, Kupyna512Hasher};
 use dstu_core::hazmat::strumok::{Strumok256, Strumok512};
 pub use keyfile::KeyKind;
 use std::collections::HashMap;
@@ -221,6 +221,8 @@ pub enum CliError {
         value: String,
         suggestion: Option<&'static str>,
     },
+    /// `key-import --kind` of a kind uacrypt 0.4 and older never wrote raw (m=431, T-338).
+    KeyKindNotImportable(KeyKind),
     /// `key-import --kind sign*-public` given an old verifying-key file whose D-186 curve byte
     /// names another curve (or no known one).
     KeyImportCurveByte {
@@ -547,7 +549,7 @@ impl fmt::Display for CliError {
             ),
             CliError::SignKeyInvalid => write!(
                 f,
-                "--key is not a valid signing key (must be nonzero and less than the curve order - see uacrypt sign-keygen/sign-keygen163)"
+                "--key is not a valid signing key (must be nonzero and less than the curve order - see uacrypt sign-keygen/sign-keygen431/sign-keygen163)"
             ),
             CliError::SignVerifyFailed => write!(
                 f,
@@ -604,9 +606,14 @@ impl fmt::Display for CliError {
                 if let Some(s) = suggestion {
                     write!(f, " (did you mean `{s}`?)")?;
                 }
-                let names: Vec<&str> = KeyKind::names().collect();
-                write!(f, " - expected one of {}", names.join(", "))
+                write!(f, " - expected one of {}", KEY_KINDS.join(", "))
             }
+            CliError::KeyKindNotImportable(kind) => write!(
+                f,
+                "uacrypt 0.4 and older never wrote {} keys, so there is nothing to import - make one with `{}`",
+                kind.name(),
+                kind.made_by()
+            ),
             CliError::BoxKeyInvalid => write!(
                 f,
                 "--key is not a valid crypto_box key (see uacrypt box-keygen/box-pubkey)"
@@ -674,6 +681,7 @@ impl CliError {
             | CliError::UnexpectedArgument(_)
             | CliError::InvalidIterations(_)
             | CliError::UnknownKeyKind { .. }
+            | CliError::KeyKindNotImportable(_)
             | CliError::SameOutputPath(..)
             | CliError::MissingOneOf(..)
             | CliError::ExclusiveFlags(..)
@@ -1092,7 +1100,7 @@ impl ArgScanner {
             .ok_or(CliError::MissingFlag("kind"))?;
         KeyKind::parse_name(v).ok_or_else(|| CliError::UnknownKeyKind {
             value: v.clone(),
-            suggestion: suggest(v, KeyKind::names()),
+            suggestion: suggest(v, KEY_KINDS.iter().copied()),
         })
     }
 
@@ -3305,6 +3313,9 @@ pub struct KeyImportArgs {
 pub fn parse_key_import_args(args: &[String]) -> Result<KeyImportArgs, CliError> {
     let scanner = ArgScanner::scan(args, KEY_IMPORT_FLAGS.values, KEY_IMPORT_FLAGS.bools)?;
     let kind = scanner.key_kind()?;
+    if raw_key_layout(kind).is_none() {
+        return Err(CliError::KeyKindNotImportable(kind));
+    }
     let in_path = scanner.path("--in")?;
     let out_path = if kind.is_secret() {
         Sink::File(scanner.secret_key_path("--out")?)
@@ -3319,13 +3330,14 @@ pub fn parse_key_import_args(args: &[String]) -> Result<KeyImportArgs, CliError>
 }
 
 /// The raw 0.4-and-older file layout of `kind`: its length, plus D-186's leading curve byte for a
-/// verifying key.
-fn raw_key_layout(kind: KeyKind) -> (LengthOf, usize, Option<u8>) {
-    match kind {
+/// verifying key. `None` for a kind that postdates the raw format (m=431, T-338).
+fn raw_key_layout(kind: KeyKind) -> Option<(LengthOf, usize, Option<u8>)> {
+    Some(match kind {
         KeyKind::Symmetric => (LengthOf::Key, 32, None),
         KeyKind::Sign163Secret | KeyKind::Sign257Secret => {
             (LengthOf::SigningKey, kind.key_len(), None)
         }
+        KeyKind::Sign431Secret | KeyKind::Sign431Public => return None,
         KeyKind::Sign163Public => (
             LengthOf::VerifyingKey,
             43,
@@ -3342,7 +3354,7 @@ fn raw_key_layout(kind: KeyKind) -> (LengthOf, usize, Option<u8>) {
         KeyKind::Box384Public => (LengthOf::Box384PublicKey, 48, None),
         KeyKind::Box512Secret => (LengthOf::Box512SecretKey, 64, None),
         KeyKind::Box512Public => (LengthOf::Box512PublicKey, 64, None),
-    }
+    })
 }
 
 fn key_array<const N: usize>(key: &[u8]) -> zeroize::Zeroizing<[u8; N]> {
@@ -3356,7 +3368,12 @@ fn key_array<const N: usize>(key: &[u8]) -> zeroize::Zeroizing<[u8; N]> {
 #[allow(deprecated)] // uacrypt keeps legacy m=163 interop on purpose (T-332, T-334)
 fn validate_imported_key(kind: KeyKind, key: &[u8]) -> Result<Option<String>, CliError> {
     Ok(match kind {
-        KeyKind::Symmetric | KeyKind::Sign163Public | KeyKind::Sign257Public => None,
+        // m=431 kinds never reach here: parse_key_import_args refuses them.
+        KeyKind::Symmetric
+        | KeyKind::Sign163Public
+        | KeyKind::Sign257Public
+        | KeyKind::Sign431Secret
+        | KeyKind::Sign431Public => None,
         KeyKind::Sign163Secret => {
             let sk = dstu_core::crypto_sign::SigningKey::from_bytes(&key_array::<21>(key))
                 .ok_or(CliError::SignKeyInvalid)?;
@@ -3425,7 +3442,8 @@ fn validate_imported_key(kind: KeyKind, key: &[u8]) -> Result<Option<String>, Cl
 /// [`CliError::KeyFileExists`] if `--out` exists.
 pub fn run_key_import_command(args: &KeyImportArgs) -> Result<(), CliError> {
     let kind = args.kind;
-    let (what, len, curve_byte) = raw_key_layout(kind);
+    let (what, len, curve_byte) =
+        raw_key_layout(kind).ok_or(CliError::KeyKindNotImportable(kind))?;
     let raw = zeroize::Zeroizing::new(read_exact_file(&args.in_path, what, len)?);
     let key = match curve_byte {
         Some(expected) if raw[0] != expected => {
@@ -3457,7 +3475,7 @@ pub fn run_key_import_command(args: &KeyImportArgs) -> Result<(), CliError> {
     Ok(())
 }
 
-/// Read-buffer size for streaming a message through Kupyna-256 on `sign`/`verify`'s behalf
+/// Read-buffer size for streaming a message through Kupyna on `sign`/`verify`'s behalf
 /// (`docs/TASKS.md` T-124) - same constant value and same reasoning as `kupyna-digest`'s own
 /// [`DIGEST_STREAM_CHUNK_BYTES`] (D-42): `dstu_core::crypto_sign::SigningKey::sign_digest`/
 /// `VerifyingKey::verify_digest` (T-113) exist specifically so a caller can hash a large message
@@ -3465,11 +3483,9 @@ pub fn run_key_import_command(args: &KeyImportArgs) -> Result<(), CliError> {
 /// `SigningKey::sign`/`VerifyingKey::verify`'s own whole-message convenience wrappers.
 const SIGN_STREAM_CHUNK_BYTES: usize = 8 * 1024;
 
-/// Hashes a file or stdin with Kupyna-256 in [`SIGN_STREAM_CHUNK_BYTES`]-sized chunks, for
-/// `hash`/`sign`/`verify`.
-fn hash_file_streamed(source: &Source) -> Result<[u8; 32], CliError> {
+/// Feeds a file or stdin to `update` in [`SIGN_STREAM_CHUNK_BYTES`]-sized chunks.
+fn stream_source(source: &Source, mut update: impl FnMut(&[u8])) -> Result<(), CliError> {
     let mut input = source.open()?;
-    let mut hasher = Kupyna256Hasher::new();
     let mut chunk = [0u8; SIGN_STREAM_CHUNK_BYTES];
     loop {
         let n = match input.read(&mut chunk) {
@@ -3478,19 +3494,44 @@ fn hash_file_streamed(source: &Source) -> Result<[u8; 32], CliError> {
             Err(e) => return Err(source.io_error(&e)),
         };
         if n == 0 {
-            break;
+            return Ok(());
         }
-        hasher.update(&chunk[..n]);
+        update(&chunk[..n]);
     }
+}
+
+/// Hashes a file or stdin with Kupyna-256 in bounded chunks, for `hash` and m=163/m=257
+/// `sign`/`verify`.
+fn hash_file_streamed(source: &Source) -> Result<[u8; 32], CliError> {
+    let mut hasher = Kupyna256Hasher::new();
+    stream_source(source, |chunk| hasher.update(chunk))?;
     Ok(hasher.finalize())
 }
 
-/// A signing key of either curve; the key file's kind decides which (T-257, D-213). Like
+/// Hashes a file or stdin with Kupyna-384 in bounded chunks, for m=431 `sign`/`verify` (T-338).
+fn hash_file_streamed384(source: &Source) -> Result<[u8; 48], CliError> {
+    let mut hasher = Kupyna384Hasher::new();
+    stream_source(source, |chunk| hasher.update(chunk))?;
+    Ok(hasher.finalize())
+}
+
+/// Runs `op` `iterations` times (at least once) and returns its last result and the time taken.
+fn timed<T>(iterations: u32, mut op: impl FnMut() -> T) -> (T, std::time::Duration) {
+    let start = Instant::now();
+    let mut result = op();
+    for _ in 1..iterations {
+        result = op();
+    }
+    (result, start.elapsed())
+}
+
+/// A signing key of any of the three curves; the key file's kind decides which (T-257, D-213). Like
 /// [`AnyVerifyingKey`], a `uacrypt`-only dispatch enum: the library types stay separate (D-186).
 #[allow(deprecated)] // uacrypt keeps legacy m=163 interop on purpose (T-332, T-334)
 enum AnySigningKey {
     M163(dstu_core::crypto_sign::SigningKey),
     M257(dstu_core::crypto_sign257::SigningKey),
+    M431(dstu_core::crypto_sign431::SigningKey),
 }
 
 impl AnySigningKey {
@@ -3500,12 +3541,27 @@ impl AnySigningKey {
         }
     }
 
-    /// `r || s`: 42 bytes for m=163, 66 for m=257.
-    fn sign_digest(&self, digest: &[u8; 32]) -> Vec<u8> {
-        match self {
-            AnySigningKey::M163(k) => k.sign_digest(digest).to_bytes().to_vec(),
-            AnySigningKey::M257(k) => k.sign_digest(digest).to_bytes().to_vec(),
-        }
+    /// Hashes `source` with the curve's digest (Kupyna-384 for m=431, Kupyna-256 otherwise) and
+    /// signs it `iterations` times. Returns `r || s` (42, 66 or 108 bytes) and the signing time.
+    fn sign_source(
+        &self,
+        source: &Source,
+        iterations: u32,
+    ) -> Result<(Vec<u8>, std::time::Duration), CliError> {
+        Ok(match self {
+            AnySigningKey::M163(k) => {
+                let digest = hash_file_streamed(source)?;
+                timed(iterations, || k.sign_digest(&digest).to_bytes().to_vec())
+            }
+            AnySigningKey::M257(k) => {
+                let digest = hash_file_streamed(source)?;
+                timed(iterations, || k.sign_digest(&digest).to_bytes().to_vec())
+            }
+            AnySigningKey::M431(k) => {
+                let digest = hash_file_streamed384(source)?;
+                timed(iterations, || k.sign_digest(&digest).to_bytes().to_vec())
+            }
+        })
     }
 
     /// The matching verifying key as a typed key line of the same curve.
@@ -3519,11 +3575,15 @@ impl AnySigningKey {
                 KeyKind::Sign257Public,
                 &k.verifying_key().to_uncompressed_bytes(),
             ),
+            AnySigningKey::M431(k) => keyfile::encode(
+                KeyKind::Sign431Public,
+                &k.verifying_key().to_uncompressed_bytes(),
+            ),
         }
     }
 }
 
-/// Reads a signing key of either curve and validates it with that curve's
+/// Reads a signing key of any curve and validates it with that curve's
 /// `SigningKey::from_bytes`.
 #[allow(deprecated)] // uacrypt keeps legacy m=163 interop on purpose (T-332, T-334)
 fn read_signing_key(
@@ -3533,14 +3593,27 @@ fn read_signing_key(
     let (kind, bytes) = keyfile::read_key(
         path,
         command,
-        &[KeyKind::Sign257Secret, KeyKind::Sign163Secret],
+        &[
+            KeyKind::Sign257Secret,
+            KeyKind::Sign431Secret,
+            KeyKind::Sign163Secret,
+        ],
     )?;
-    let key = if kind == KeyKind::Sign163Secret {
-        dstu_core::crypto_sign::SigningKey::from_bytes(&key_array::<21>(&bytes))
-            .map(AnySigningKey::M163)
-    } else {
-        dstu_core::crypto_sign257::SigningKey::from_bytes(&key_array::<33>(&bytes))
-            .map(AnySigningKey::M257)
+    let key = match kind {
+        KeyKind::Sign163Secret => {
+            dstu_core::crypto_sign::SigningKey::from_bytes(&key_array::<21>(&bytes))
+                .map(AnySigningKey::M163)
+        }
+        KeyKind::Sign431Secret => {
+            dstu_core::crypto_sign431::SigningKey::from_bytes(&key_array::<54>(&bytes))
+                .map(AnySigningKey::M431)
+        }
+        KeyKind::Sign257Secret => {
+            dstu_core::crypto_sign257::SigningKey::from_bytes(&key_array::<33>(&bytes))
+                .map(AnySigningKey::M257)
+        }
+        // read_key admits only the three kinds above; anything else fails closed.
+        _ => None,
     };
     key.ok_or(CliError::SignKeyInvalid)
 }
@@ -3613,6 +3686,23 @@ pub fn run_sign_keygen257_command(args: &SignKeygenArgs) -> Result<(), CliError>
     )
 }
 
+/// Runs `sign-keygen431`: an m=431 signing key (about 192-bit with its Kupyna-384 digest, T-338,
+/// D-280), the raw 54-byte private scalar in a typed key file. An option beside `sign-keygen`,
+/// which stays m=257 because that is the curve Ukrainian qualified signatures use.
+///
+/// # Errors
+///
+/// Returns [`CliError::Random`] if the OS CSPRNG fails, or [`CliError::Io`] if `--out` can't be
+/// written.
+pub fn run_sign_keygen431_command(args: &SignKeygenArgs) -> Result<(), CliError> {
+    let mut d = dstu_core::crypto_sign431::SigningKey::generate()
+        .map_err(|e| CliError::Random(e.to_string()))?
+        .to_bytes();
+    let written = write_new_key_file(&args.out_path, &keyfile::encode(KeyKind::Sign431Secret, &d));
+    zeroize::Zeroize::zeroize(&mut d);
+    written
+}
+
 #[derive(Debug, PartialEq, Eq)]
 pub struct SignPubkeyArgs {
     pub key_path: PathBuf,
@@ -3633,7 +3723,7 @@ pub fn parse_sign_pubkey_args(args: &[String]) -> Result<SignPubkeyArgs, CliErro
     })
 }
 
-/// Runs `sign-pubkey`: reads a signing key of either curve from `--key`, derives `Q = -d*G`
+/// Runs `sign-pubkey`: reads a signing key of any curve from `--key`, derives `Q = -d*G`
 /// (`SigningKey::verifying_key`), and writes it to `--out` as a verifying-key line of the same
 /// curve (D-212), the format `verify --key` expects.
 ///
@@ -3680,10 +3770,10 @@ pub fn parse_sign_args(args: &[String]) -> Result<SignArgs, CliError> {
     })
 }
 
-/// Runs `sign`: hashes `--in` with Kupyna-256 in bounded-memory chunks
-/// ([`hash_file_streamed`], D-42), signs the digest with `--key` of either curve
+/// Runs `sign`: hashes `--in` in bounded-memory chunks with the key's digest (Kupyna-384 for m=431,
+/// Kupyna-256 otherwise; D-42), signs the digest with `--key` of any curve
 /// (`SigningKey::sign_digest`, deterministic nonce - D-46), and writes the `r || s` signature to
-/// `--out` (42 bytes for m=163, 66 for m=257; the key's kind picks the curve, T-257). `iterations > 1` is the D-34 benchmark path: the
+/// `--out` (42 bytes for m=163, 66 for m=257, 108 for m=431; the key's kind picks the curve, T-257). `iterations > 1` is the D-34 benchmark path: the
 /// message is hashed once (matching `openssl speed`'s own methodology of signing one fixed digest
 /// repeatedly, not re-hashing per call, `docs/DECISIONS.md` D-106's extension note), then only the
 /// `sign_digest` call itself is timed in a loop, key parsed once outside it (D-80's cached-schedule
@@ -3698,16 +3788,8 @@ pub fn run_sign_command(args: &SignArgs) -> Result<(), CliError> {
     let signing_key = read_signing_key(&args.key_path, "sign")?;
     args.out_path.check_against(&[("--key", &args.key_path)])?;
     let mut out = Output::create(&args.out_path, &args.in_path, args.force)?;
-    let digest = hash_file_streamed(&args.in_path)?;
+    let (sig, elapsed) = signing_key.sign_source(&args.in_path, args.iterations.max(1))?;
     signing_key.warn_if_m163();
-    let iterations = args.iterations.max(1);
-
-    let start = Instant::now();
-    let mut sig = signing_key.sign_digest(&digest);
-    for _ in 1..iterations {
-        sig = signing_key.sign_digest(&digest);
-    }
-    let elapsed = start.elapsed();
 
     let written = out.write_all(&sig);
     out.finish(written)?;
@@ -3761,10 +3843,11 @@ pub fn parse_verify_args(args: &[String]) -> Result<VerifyArgs, CliError> {
 enum AnyVerifyingKey {
     M163(dstu_core::crypto_sign::VerifyingKey),
     M257(dstu_core::crypto_sign257::VerifyingKey),
+    M431(dstu_core::crypto_sign431::VerifyingKey),
 }
 
-/// The longest signature `verify` accepts: `m=257`'s `r || s`.
-const MAX_SIGNATURE_BYTES: usize = 66;
+/// The longest signature `verify` accepts: `m=431`'s `r || s`.
+const MAX_SIGNATURE_BYTES: usize = dstu_core::crypto_sign431::SIGNATURE_BYTES;
 
 #[allow(deprecated)] // uacrypt keeps legacy m=163 interop on purpose (T-332, T-334)
 impl AnyVerifyingKey {
@@ -3777,7 +3860,8 @@ impl AnyVerifyingKey {
     fn signature_len(&self) -> usize {
         match self {
             AnyVerifyingKey::M163(_) => 42,
-            AnyVerifyingKey::M257(_) => MAX_SIGNATURE_BYTES,
+            AnyVerifyingKey::M257(_) => 66,
+            AnyVerifyingKey::M431(_) => MAX_SIGNATURE_BYTES,
         }
     }
 
@@ -3785,67 +3869,80 @@ impl AnyVerifyingKey {
         match self {
             AnyVerifyingKey::M163(_) => "m=163",
             AnyVerifyingKey::M257(_) => "m=257",
+            AnyVerifyingKey::M431(_) => "m=431",
         }
     }
 
-    fn verify_digest(&self, digest: &[u8; 32], sig_bytes: &[u8]) -> Result<bool, CliError> {
-        match self {
+    /// Hashes `source` with the curve's digest and verifies `sig_bytes` `iterations` times.
+    /// Returns the verdict and the verifying time.
+    fn verify_source(
+        &self,
+        source: &Source,
+        sig_bytes: &[u8],
+        iterations: u32,
+    ) -> Result<(bool, std::time::Duration), CliError> {
+        let wrong_length = || CliError::WrongLength {
+            what: LengthOf::Signature,
+            expected: self.signature_len(),
+            actual: sig_bytes.len(),
+        };
+        Ok(match self {
             AnyVerifyingKey::M163(k) => {
-                if sig_bytes.len() != 42 {
-                    return Err(CliError::WrongLength {
-                        what: LengthOf::Signature,
-                        expected: 42,
-                        actual: sig_bytes.len(),
-                    });
-                }
-                let mut arr = [0u8; 42];
-                arr.copy_from_slice(sig_bytes);
+                let arr: [u8; 42] = sig_bytes.try_into().map_err(|_| wrong_length())?;
                 let sig = dstu_core::crypto_sign::Signature::from_bytes(&arr);
-                Ok(k.verify_digest(digest, &sig))
+                let digest = hash_file_streamed(source)?;
+                timed(iterations, || k.verify_digest(&digest, &sig))
             }
             AnyVerifyingKey::M257(k) => {
-                if sig_bytes.len() != 66 {
-                    return Err(CliError::WrongLength {
-                        what: LengthOf::Signature,
-                        expected: 66,
-                        actual: sig_bytes.len(),
-                    });
-                }
-                let mut arr = [0u8; 66];
-                arr.copy_from_slice(sig_bytes);
+                let arr: [u8; 66] = sig_bytes.try_into().map_err(|_| wrong_length())?;
                 let sig = dstu_core::crypto_sign257::Signature::from_bytes(&arr);
-                Ok(k.verify_digest(digest, &sig))
+                let digest = hash_file_streamed(source)?;
+                timed(iterations, || k.verify_digest(&digest, &sig))
             }
-        }
+            AnyVerifyingKey::M431(k) => {
+                let arr: [u8; 108] = sig_bytes.try_into().map_err(|_| wrong_length())?;
+                let sig = dstu_core::crypto_sign431::Signature::from_bytes(&arr);
+                let digest = hash_file_streamed384(source)?;
+                timed(iterations, || k.verify_digest(&digest, &sig))
+            }
+        })
     }
 }
 
-/// Reads `verify --key`: a verifying key of either curve (D-212 - the key line's prefix names
+/// Reads `verify --key`: a verifying key of any curve (D-212 - the key line's prefix names
 /// the curve, replacing D-186's leading tag byte).
 #[allow(deprecated)] // uacrypt keeps legacy m=163 interop on purpose (T-332, T-334)
 fn read_verifying_key(path: &std::path::Path) -> Result<AnyVerifyingKey, CliError> {
     let (kind, bytes) = keyfile::read_key(
         path,
         "verify",
-        &[KeyKind::Sign257Public, KeyKind::Sign163Public],
+        &[
+            KeyKind::Sign257Public,
+            KeyKind::Sign431Public,
+            KeyKind::Sign163Public,
+        ],
     )?;
-    if kind == KeyKind::Sign163Public {
-        let mut q = [0u8; 42];
-        q.copy_from_slice(&bytes);
-        Ok(AnyVerifyingKey::M163(
-            dstu_core::crypto_sign::VerifyingKey::from_uncompressed_bytes(&q),
-        ))
-    } else {
-        let mut q = [0u8; 66];
-        q.copy_from_slice(&bytes);
-        Ok(AnyVerifyingKey::M257(
-            dstu_core::crypto_sign257::VerifyingKey::from_uncompressed_bytes(&q),
-        ))
-    }
+    Ok(match kind {
+        KeyKind::Sign163Public => AnyVerifyingKey::M163(
+            dstu_core::crypto_sign::VerifyingKey::from_uncompressed_bytes(&key_array::<42>(&bytes)),
+        ),
+        KeyKind::Sign431Public => AnyVerifyingKey::M431(
+            dstu_core::crypto_sign431::VerifyingKey::from_uncompressed_bytes(&key_array::<108>(
+                &bytes,
+            )),
+        ),
+        KeyKind::Sign257Public => AnyVerifyingKey::M257(
+            dstu_core::crypto_sign257::VerifyingKey::from_uncompressed_bytes(&key_array::<66>(
+                &bytes,
+            )),
+        ),
+        // read_key admits only the three kinds above; anything else fails closed.
+        _ => return Err(CliError::SignVerifyFailed),
+    })
 }
 
-/// Runs `verify`: hashes `--in` with Kupyna-256 in bounded-memory chunks
-/// ([`hash_file_streamed`], D-42), reads `--key` as a verifying key of either curve (the key
+/// Runs `verify`: hashes `--in` in bounded-memory chunks with the key's digest (Kupyna-384 for
+/// m=431, Kupyna-256 otherwise; D-42), reads `--key` as a verifying key of any curve (the key
 /// line names it, D-212), then checks `--sig` against it. On a valid signature prints `Signature OK (DSTU 4145, m=...)` to
 /// stderr and returns `Ok(())` (T-255); stdout stays empty. `iterations > 1` is the D-34
 /// benchmark path, same shape as [`run_sign_command`]: hash/key/signature parsed once, only
@@ -3859,7 +3956,8 @@ fn read_verifying_key(path: &std::path::Path) -> Result<AnyVerifyingKey, CliErro
 #[allow(clippy::cast_precision_loss)] // human-readable ops/s diagnostic, not exact at any realistic count
 pub fn run_verify_command(args: &VerifyArgs) -> Result<(), CliError> {
     let verifying_key = read_verifying_key(&args.key_path)?;
-    // T-304: a signature is 42 or 66 bytes, so at most 67 are read - never a whole large file.
+    // T-304: a signature is 42, 66 or 108 bytes, so at most 109 are read - never a whole large
+    // file.
     // A longer file reports its own size.
     let mut sig_bytes = Vec::with_capacity(MAX_SIGNATURE_BYTES + 1);
     std::fs::File::open(&args.sig_path)
@@ -3893,16 +3991,9 @@ pub fn run_verify_command(args: &VerifyArgs) -> Result<(), CliError> {
             actual: sig_bytes.len(),
         });
     }
-    let digest = hash_file_streamed(&args.in_path)?;
+    let (ok, elapsed) =
+        verifying_key.verify_source(&args.in_path, &sig_bytes, args.iterations.max(1))?;
     verifying_key.warn_if_m163();
-    let iterations = args.iterations.max(1);
-
-    let start = Instant::now();
-    let mut ok = verifying_key.verify_digest(&digest, &sig_bytes)?;
-    for _ in 1..iterations {
-        ok = verifying_key.verify_digest(&digest, &sig_bytes)?;
-    }
-    let elapsed = start.elapsed();
 
     if args.iterations > 1 {
         let per_op_ns = elapsed.as_nanos() / u128::from(args.iterations);
@@ -4672,6 +4763,8 @@ EVERYDAY COMMANDS:
     decrypt         Decrypt a file produced by `encrypt` (asks for the passphrase if it needs one).
     hash            Print a file's Kupyna-256 digest, or --check a list of them.
     sign-keygen     Generate a fresh signing key (DSTU 4145, m=257, what Diia signatures use).
+    sign-keygen431  Generate a signing key on the larger m=431 curve (about 192-bit; Diia tools
+                    do not verify it).
     sign-keygen163  Generate a legacy m=163 signing key (about 80-bit security, not recommended).
     sign-pubkey     Derive the matching verifying key from a signing key, for `verify`.
     sign            Sign a file of any size with a signing key.
@@ -4903,7 +4996,7 @@ Notes:
 const SIGN_PUBKEY_HELP: &str = "\
 uacrypt sign-pubkey - derive the matching verifying key from a signing key.
 
-Reads --key (a `sign-keygen` or `sign-keygen163` output) and writes the matching verifying key,
+Reads --key (a `sign-keygen`, `sign-keygen431` or `sign-keygen163` output) and writes the matching verifying key,
 of the same curve, to --out as a typed key file - safe to share, unlike the signing key. An m=163
 key works, with a warning on stderr.
 Never replaces an existing --out, which could be the secret key itself.
@@ -4912,7 +5005,7 @@ USAGE:
     uacrypt sign-pubkey --key <path> --out <path>
 
 FLAGS:
-    --key <path>    a signing key (from `uacrypt sign-keygen` or `sign-keygen163`)
+    --key <path>    a signing key (from `uacrypt sign-keygen`, `sign-keygen431` or `sign-keygen163`)
     --out <path>    where to write the verifying key, or - to print it
 
 EXAMPLE:
@@ -4922,16 +5015,17 @@ EXAMPLE:
 const SIGN_HELP: &str = "\
 uacrypt sign - sign a file of any size with a signing key (DSTU 4145).
 
-Hashes --in with Kupyna-256 in bounded memory chunks, then signs the digest (deterministic nonce -
-no RNG involved in signing itself, only in `sign-keygen`). The curve is the key's: writes a
-66-byte signature to --out for an m=257 key, 42 bytes for an m=163 key (with a warning: m=163
-is not recommended).
+Hashes --in in bounded memory chunks (Kupyna-256; Kupyna-384 for an m=431 key), then signs the
+digest (deterministic nonce - no RNG involved in signing itself, only in `sign-keygen`). The curve
+is the key's: writes a 66-byte signature to --out for an m=257 key, 108 bytes for an m=431 key,
+42 bytes for an m=163 key (with a warning: m=163 is not recommended).
 
 USAGE:
     uacrypt sign --key <path> --in <path> --out <path> [--force]
 
 FLAGS:
-    --key <path>        a signing key (from `uacrypt sign-keygen` or `sign-keygen163`)
+    --key <path>        a signing key (from `uacrypt sign-keygen`, `sign-keygen431` or
+                        `sign-keygen163`)
     --in <path>         file to sign, or - for stdin
     --out <path>        where to write the signature, or - for stdout (not a terminal)
     --force             replace --out if it already exists (without it: refused; never a key file)
@@ -4944,7 +5038,7 @@ const VERIFY_HELP: &str = "\
 uacrypt verify - check a `sign` signature against a verifying key (DSTU 4145).
 
 Hashes --in the same way `sign` did, then checks --sig against --key (a `sign-pubkey` output, of
-either curve). The key file names its curve, so you never need to tell `verify` which one; a key of any other kind is refused by name. Prints `Signature OK (DSTU 4145, m=...)` to stderr and exits 0 on a
+any curve). The key file names its curve, so you never need to tell `verify` which one; a key of any other kind is refused by name. Prints `Signature OK (DSTU 4145, m=...)` to stderr and exits 0 on a
 valid signature; exits with an error
 (nothing written) if the message, signature, or key do not match - a tampered file or a wrong key
 is detected, not silently accepted. An m=163 key works, with a warning on stderr.
@@ -4975,6 +5069,29 @@ FLAGS:
 
 EXAMPLE:
     uacrypt sign-keygen257 --out signing.key
+
+Notes:
+    - Keep this file secret - anyone who has it can sign as you.
+    - Derive the matching public verifying key with `uacrypt sign-pubkey`.
+";
+
+const SIGN_KEYGEN431_HELP: &str = "\
+uacrypt sign-keygen431 - generate a signing key on the larger m=431 curve (DSTU 4145).
+
+Same shape as `sign-keygen`, over DSTU 4145's m=431 curve instead of m=257. With its Kupyna-384
+digest a signature is about 192-bit (the level of P-384 with SHA-384), against about 128-bit for
+m=257. Use it for your own systems: Diia and other tools built for Ukrainian qualified signatures
+use m=257 and will not verify an m=431 signature. `sign-pubkey`, `sign` and `verify` read the
+curve from the key; a signature is 108 bytes.
+
+USAGE:
+    uacrypt sign-keygen431 --out <path>
+
+FLAGS:
+    --out <path>    where to write the signing key
+
+EXAMPLE:
+    uacrypt sign-keygen431 --out signing431.key
 
 Notes:
     - Keep this file secret - anyone who has it can sign as you.
@@ -5115,7 +5232,7 @@ USAGE:
 FLAGS:
     --kind <kind>   symmetric (a `keygen` key), sign163-secret, sign163-public, sign257-secret,
                     sign257-public, box256-secret, box256-public, box384-secret, box384-public,
-                    box512-secret, box512-public
+                    box512-secret, box512-public (m=431 keys never had a raw format)
     --in <path>     the raw key file
     --out <path>    where to write the typed key file; - prints a public key (never a secret one)
 
@@ -5467,7 +5584,7 @@ impl Flags {
 const KALYNA_VARIANTS: &[&str] = &["128-128", "128-256", "256-256", "256-512", "512-512"];
 /// [`HashBits::parse`]'s names (`kupyna-digest` and `strumok-crypt`).
 const BIT_VARIANTS: &[&str] = &["256", "512"];
-/// `KeyKind`'s `key-import --kind` names; a unit test checks them against `KeyKind::names`.
+/// The `key-import --kind` names: every `KeyKind` with a raw layout, which a unit test checks.
 const KEY_KINDS: &[&str] = &[
     "symmetric",
     "sign163-secret",
@@ -5629,6 +5746,7 @@ pub(crate) const COMMANDS: &[Command] = &[
     command("verify", VERIFY_HELP, &VERIFY_FLAGS),
     command("sign-keygen257", SIGN_KEYGEN257_HELP, &OUT_ONLY_FLAGS),
     command("sign-keygen163", SIGN_KEYGEN163_HELP, &OUT_ONLY_FLAGS),
+    command("sign-keygen431", SIGN_KEYGEN431_HELP, &OUT_ONLY_FLAGS),
     command("box-keygen", BOX_KEYGEN_HELP, &OUT_ONLY_FLAGS),
     command("box-pubkey", BOX_PUBKEY_HELP, &PUBKEY_FLAGS),
     command("box-seal", BOX_SEAL_HELP, &SIGN_FLAGS),
@@ -5908,6 +6026,7 @@ fn dispatch_sign_command(cmd: &str, rest: &[String]) -> Result<(), CliError> {
             run_sign_keygen257_command(&parse_sign_keygen_args(rest)?)
         }
         "sign-keygen163" => run_sign_keygen163_command(&parse_sign_keygen_args(rest)?),
+        "sign-keygen431" => run_sign_keygen431_command(&parse_sign_keygen_args(rest)?),
         "sign-pubkey" => run_sign_pubkey_command(&parse_sign_pubkey_args(rest)?),
         "sign" => run_sign_command(&parse_sign_args(rest)?),
         _ => run_verify_command(&parse_verify_args(rest)?),
@@ -6023,7 +6142,7 @@ pub fn run(args: &[String]) -> Result<(), CliError> {
         Some("decrypt") => dispatch_simple("decrypt", &args[1..], parse_decrypt_args, |a| {
             run_secretstream_command(true, a)
         }),
-        Some(cmd @ "sign-keygen163") => dispatch_sign_command(cmd, &args[1..]),
+        Some(cmd @ ("sign-keygen163" | "sign-keygen431")) => dispatch_sign_command(cmd, &args[1..]),
         Some(cmd @ ("sign-keygen" | "sign-keygen257" | "sign-pubkey" | "sign" | "verify")) => {
             dispatch_sign_command(cmd, &args[1..])
         }
@@ -8996,7 +9115,11 @@ mod tests {
                 path: dir.file("verifying.key"),
                 command: "verify",
                 found: KeyKind::Sign163Secret,
-                expected: &[KeyKind::Sign257Public, KeyKind::Sign163Public],
+                expected: &[
+                    KeyKind::Sign257Public,
+                    KeyKind::Sign431Public,
+                    KeyKind::Sign163Public,
+                ],
             })
         );
     }
@@ -10220,6 +10343,7 @@ mod tests {
             VERIFY_HELP,
             SIGN_KEYGEN257_HELP,
             SIGN_KEYGEN163_HELP,
+            SIGN_KEYGEN431_HELP,
             BOX_KEYGEN_HELP,
             BOX_PUBKEY_HELP,
             BOX_SEAL_HELP,
@@ -10350,7 +10474,7 @@ mod tests {
             "encrypt" => |a| parse_encrypt_args(a).err(),
             "decrypt" => |a| parse_decrypt_args(a).err(),
             "hash" => |a| parse_hash_args(a).err(),
-            "sign-keygen" | "sign-keygen163" | "sign-keygen257" => {
+            "sign-keygen" | "sign-keygen163" | "sign-keygen257" | "sign-keygen431" => {
                 |a| parse_sign_keygen_args(a).err()
             }
             "sign-pubkey" => |a| parse_sign_pubkey_args(a).err(),
@@ -10472,7 +10596,12 @@ mod tests {
             .iter()
             .all(|v| KalynaVariant::parse(v).is_some()));
         assert!(BIT_VARIANTS.iter().all(|v| HashBits::parse(v).is_some()));
-        assert_eq!(KEY_KINDS.to_vec(), KeyKind::names().collect::<Vec<_>>());
+        assert_eq!(
+            KEY_KINDS.to_vec(),
+            KeyKind::names()
+                .filter(|n| KeyKind::parse_name(n).and_then(raw_key_layout).is_some())
+                .collect::<Vec<_>>()
+        );
         for c in COMMANDS.iter().chain(HAZMAT_COMMANDS) {
             for (flag, values) in c.flags.choices {
                 assert!(c.flags.values.contains(flag), "{} {flag}", c.name);

@@ -11,7 +11,7 @@ use dstu_core::{
     crypto_auth, crypto_box, crypto_box384, crypto_box512,
     crypto_generichash::{self, Kupyna256, Kupyna512},
     crypto_kdf, crypto_pwhash, crypto_secretbox, crypto_secretstream, crypto_sign, crypto_sign257,
-    crypto_stream, randombytes, selftest,
+    crypto_sign431, crypto_stream, randombytes, selftest,
 };
 use std::collections::HashMap;
 
@@ -261,7 +261,7 @@ macro_rules! box_ops {
 }
 
 macro_rules! sign_ops {
-    ($m:ident, $sk:literal, $vk:literal, $op:expr, $a:expr) => {{
+    ($m:ident, $sk:literal, $vk:literal, $digest:literal, $op:expr, $a:expr) => {{
         let signing = |a: &Arg| some($m::SigningKey::from_bytes(&arr::<$sk>(a)?));
         let verifying =
             |a: &Arg| Ok::<_, Category>($m::VerifyingKey::from_uncompressed_bytes(&arr::<$vk>(a)?));
@@ -281,7 +281,7 @@ macro_rules! sign_ops {
             )),
             "sign_digest" => Ok(Out::Bytes(
                 signing(&$a[0])?
-                    .sign_digest(&arr::<32>(&$a[1])?)
+                    .sign_digest(&arr::<$digest>(&$a[1])?)
                     .to_bytes()
                     .to_vec(),
             )),
@@ -291,7 +291,7 @@ macro_rules! sign_ops {
             }
             "verify_digest" => {
                 let (vk, s) = (verifying(&$a[0])?, sig(&$a[2])?);
-                Ok(Out::Bool(vk.verify_digest(&arr::<32>(&$a[1])?, &s)))
+                Ok(Out::Bool(vk.verify_digest(&arr::<$digest>(&$a[1])?, &s)))
             }
             other => panic!("unknown op {other}"),
         }
@@ -380,8 +380,9 @@ fn call(op: &str, a: &[Arg]) -> Outcome {
             randombytes::randombytes_buf(&mut buf).expect("rng");
             Ok(Out::Bytes(buf))
         }
-        "sign" => sign_ops!(crypto_sign, 21, 42, rest, a),
-        "sign257" => sign_ops!(crypto_sign257, 33, 66, rest, a),
+        "sign" => sign_ops!(crypto_sign, 21, 42, 32, rest, a),
+        "sign257" => sign_ops!(crypto_sign257, 33, 66, 32, rest, a),
+        "sign431" => sign_ops!(crypto_sign431, 54, 108, 48, rest, a),
         "stream" => match rest {
             "keygen" => Ok(Out::Bytes(
                 crypto_stream::Key::generate()
@@ -584,7 +585,7 @@ fn every_case_uses_known_operations_and_every_operation_is_named_in_every_bindin
 
 #[test]
 fn every_spec_constant_equals_the_core_constant() {
-    let core: [(&str, u64); 51] = [
+    let core: [(&str, u64); 56] = [
         ("AUTH_KEY_BYTES", crypto_auth::KEY_BYTES as u64),
         ("AUTH_TAG_BYTES", crypto_auth::TAG_BYTES as u64),
         ("BOX_SECRET_KEY_BYTES", crypto_box::SECRET_KEY_BYTES as u64),
@@ -735,6 +736,23 @@ fn every_spec_constant_equals_the_core_constant() {
         (
             "SIGN257_CLASSICAL_SECURITY_BITS",
             crypto_sign257::CLASSICAL_SECURITY_BITS as u64,
+        ),
+        (
+            "SIGN431_PRIVATE_KEY_BYTES",
+            crypto_sign431::PRIVATE_KEY_BYTES as u64,
+        ),
+        (
+            "SIGN431_PUBLIC_KEY_BYTES",
+            crypto_sign431::PUBLIC_KEY_BYTES as u64,
+        ),
+        (
+            "SIGN431_SIGNATURE_BYTES",
+            crypto_sign431::SIGNATURE_BYTES as u64,
+        ),
+        ("SIGN431_DIGEST_BYTES", crypto_sign431::DIGEST_BYTES as u64),
+        (
+            "SIGN431_CLASSICAL_SECURITY_BITS",
+            crypto_sign431::CLASSICAL_SECURITY_BITS as u64,
         ),
         ("STREAM_KEY_BYTES", crypto_stream::KEY_BYTES as u64),
         ("STREAM_OVERHEAD", crypto_stream::OVERHEAD as u64),

@@ -57,6 +57,11 @@ __all__ = [
     "SIGN257_PRIVATE_KEY_BYTES",
     "SIGN257_PUBLIC_KEY_BYTES",
     "SIGN257_SIGNATURE_BYTES",
+    "SIGN431_CLASSICAL_SECURITY_BITS",
+    "SIGN431_DIGEST_BYTES",
+    "SIGN431_PRIVATE_KEY_BYTES",
+    "SIGN431_PUBLIC_KEY_BYTES",
+    "SIGN431_SIGNATURE_BYTES",
     "SIGN_CLASSICAL_SECURITY_BITS",
     "SIGN_DIGEST_BYTES",
     "SIGN_PRIVATE_KEY_BYTES",
@@ -105,6 +110,12 @@ __all__ = [
     "sign257_verify",
     "sign257_verify_digest",
     "sign257_verifying_key",
+    "sign431_digest",
+    "sign431_keygen",
+    "sign431_message",
+    "sign431_verify",
+    "sign431_verify_digest",
+    "sign431_verifying_key",
     "sign_digest",
     "sign_keygen",
     "sign_message",
@@ -167,6 +178,11 @@ SIGN257_DIGEST_BYTES: int
 SIGN257_PRIVATE_KEY_BYTES: int
 SIGN257_PUBLIC_KEY_BYTES: int
 SIGN257_SIGNATURE_BYTES: int
+SIGN431_CLASSICAL_SECURITY_BITS: int
+SIGN431_DIGEST_BYTES: int
+SIGN431_PRIVATE_KEY_BYTES: int
+SIGN431_PUBLIC_KEY_BYTES: int
+SIGN431_SIGNATURE_BYTES: int
 SIGN_CLASSICAL_SECURITY_BITS: int
 SIGN_DIGEST_BYTES: int
 SIGN_PRIVATE_KEY_BYTES: int
@@ -274,6 +290,14 @@ def sign257_verify_digest(
     verifying_key: bytes, digest: bytes, signature: bytes
 ) -> bool: ...
 def sign257_verifying_key(signing_key: bytes) -> bytes: ...
+def sign431_digest(signing_key: bytes, digest: bytes) -> bytes: ...
+def sign431_keygen() -> bytes: ...
+def sign431_message(signing_key: bytes, message: bytes) -> bytes: ...
+def sign431_verify(verifying_key: bytes, message: bytes, signature: bytes) -> bool: ...
+def sign431_verify_digest(
+    verifying_key: bytes, digest: bytes, signature: bytes
+) -> bool: ...
+def sign431_verifying_key(signing_key: bytes) -> bytes: ...
 def sign_digest(signing_key: bytes, digest: bytes) -> bytes: ...
 def sign_keygen() -> bytes: ...
 def sign_message(signing_key: bytes, message: bytes) -> bytes: ...

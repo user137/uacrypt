@@ -31,6 +31,7 @@ mod secretbox;
 mod secretstream;
 mod sign;
 mod sign257;
+mod sign431;
 mod stream;
 mod util;
 
@@ -258,6 +259,26 @@ const SPEC_CONSTANTS: &[(&str, i64)] = &[
         dstu_core::crypto_sign257::CLASSICAL_SECURITY_BITS as i64,
     ),
     (
+        "DSTU_CORE_SIGN431_PRIVATE_KEY_BYTES",
+        dstu_core::crypto_sign431::PRIVATE_KEY_BYTES as i64,
+    ),
+    (
+        "DSTU_CORE_SIGN431_PUBLIC_KEY_BYTES",
+        dstu_core::crypto_sign431::PUBLIC_KEY_BYTES as i64,
+    ),
+    (
+        "DSTU_CORE_SIGN431_SIGNATURE_BYTES",
+        dstu_core::crypto_sign431::SIGNATURE_BYTES as i64,
+    ),
+    (
+        "DSTU_CORE_SIGN431_DIGEST_BYTES",
+        dstu_core::crypto_sign431::DIGEST_BYTES as i64,
+    ),
+    (
+        "DSTU_CORE_SIGN431_CLASSICAL_SECURITY_BITS",
+        dstu_core::crypto_sign431::CLASSICAL_SECURITY_BITS as i64,
+    ),
+    (
         "DSTU_CORE_STREAM_KEY_BYTES",
         dstu_core::crypto_stream::KEY_BYTES as i64,
     ),
@@ -301,6 +322,7 @@ pub fn module(module: ModuleBuilder) -> ModuleBuilder {
     let module = secretbox::register(module);
     let module = sign::register(module);
     let module = sign257::register(module);
+    let module = sign431::register(module);
     let module = auth::register(module);
     let module = kdf::register(module);
     let module = generichash::register(module);

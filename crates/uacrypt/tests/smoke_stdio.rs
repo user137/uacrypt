@@ -130,7 +130,7 @@ fn sign_hash_and_verify_read_stdin_like_a_file() {
     let dir = TempDir::new("stdio_sign");
     let message = pattern(3 * CHUNK + 11);
     write_bytes(&dir.file("m"), &message);
-    for keygen_cmd in ["sign-keygen163", "sign-keygen"] {
+    for keygen_cmd in ["sign-keygen163", "sign-keygen", "sign-keygen431"] {
         let _ = std::fs::remove_file(dir.file("s.key"));
         let _ = std::fs::remove_file(dir.file("v.key"));
         keygen(&dir, keygen_cmd, "s.key");
@@ -483,6 +483,7 @@ fn dash_is_refused_everywhere_it_is_not_stdio() {
         &["keygen", "--out", "-"],
         &["sign-keygen", "--out", "-"],
         &["sign-keygen257", "--out", "-"],
+        &["sign-keygen431", "--out", "-"],
         &["sign-keygen163", "--out", "-"],
         &["box-keygen", "--out", "-"],
         &["box-keygen256", "--out", "-"],

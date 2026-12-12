@@ -1,5 +1,5 @@
 // Run: go run . <example>
-// where <example> is one of: secretbox, box, box384, box512, secretstream-file, sign, sign257,
+// where <example> is one of: secretbox, box, box384, box512, secretstream-file, sign, sign257, sign431,
 // password-hashing, misc
 package main
 
@@ -10,7 +10,7 @@ import (
 
 func main() {
 	if len(os.Args) != 2 {
-		fmt.Fprintln(os.Stderr, "usage: go run . <secretbox|box|box384|box512|secretstream-file|sign|sign257|password-hashing|misc>")
+		fmt.Fprintln(os.Stderr, "usage: go run . <secretbox|box|box384|box512|secretstream-file|sign|sign257|sign431|password-hashing|misc>")
 		os.Exit(1)
 	}
 
@@ -30,6 +30,8 @@ func main() {
 		err = runSign()
 	case "sign257":
 		err = runSign257()
+	case "sign431":
+		err = runSign431()
 	case "password-hashing":
 		err = runPasswordHashing()
 	case "misc":

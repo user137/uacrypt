@@ -24,6 +24,7 @@ _VECTOR = json.loads(
 def test_constants_match_the_shared_vector() -> None:
     assert d.SIGN_CLASSICAL_SECURITY_BITS == _VECTOR["sign"]
     assert d.SIGN257_CLASSICAL_SECURITY_BITS == _VECTOR["sign257"]
+    assert d.SIGN431_CLASSICAL_SECURITY_BITS == _VECTOR["sign431"]
     assert d.BOX_CLASSICAL_SECURITY_BITS == _VECTOR["box"]
     assert d.BOX384_CLASSICAL_SECURITY_BITS == _VECTOR["box384"]
     assert d.BOX512_CLASSICAL_SECURITY_BITS == _VECTOR["box512"]
@@ -32,6 +33,7 @@ def test_constants_match_the_shared_vector() -> None:
 def test_an_application_can_enforce_a_minimum() -> None:
     assert d.SIGN_CLASSICAL_SECURITY_BITS < 128
     assert d.SIGN257_CLASSICAL_SECURITY_BITS >= 128
+    assert d.SIGN431_CLASSICAL_SECURITY_BITS >= 192
 
 
 def test_every_m163_function_warns_and_still_works() -> None:

@@ -60,6 +60,10 @@ const (
 	Sign257PublicKeyBytes               = int(C.DSTU_SIGN257_PUBLIC_KEY_BYTES)
 	Sign257SignatureBytes               = int(C.DSTU_SIGN257_SIGNATURE_BYTES)
 	Sign257DigestBytes                  = int(C.DSTU_SIGN257_DIGEST_BYTES)
+	Sign431PrivateKeyBytes              = int(C.DSTU_SIGN431_PRIVATE_KEY_BYTES)
+	Sign431PublicKeyBytes               = int(C.DSTU_SIGN431_PUBLIC_KEY_BYTES)
+	Sign431SignatureBytes               = int(C.DSTU_SIGN431_SIGNATURE_BYTES)
+	Sign431DigestBytes                  = int(C.DSTU_SIGN431_DIGEST_BYTES)
 	StreamKeyBytes                      = int(C.DSTU_STREAM_KEY_BYTES)
 	// StreamOverhead is the 32-byte IV added by StreamCipherKey.Encrypt - no tag, unauthenticated.
 	StreamOverhead = int(C.DSTU_STREAM_OVERHEAD)
@@ -90,6 +94,7 @@ const (
 const (
 	SignClassicalSecurityBits    = int(C.DSTU_SIGN_CLASSICAL_SECURITY_BITS)
 	Sign257ClassicalSecurityBits = int(C.DSTU_SIGN257_CLASSICAL_SECURITY_BITS)
+	Sign431ClassicalSecurityBits = int(C.DSTU_SIGN431_CLASSICAL_SECURITY_BITS)
 	BoxClassicalSecurityBits     = int(C.DSTU_BOX_CLASSICAL_SECURITY_BITS)
 	Box384ClassicalSecurityBits  = int(C.DSTU_BOX384_CLASSICAL_SECURITY_BITS)
 	Box512ClassicalSecurityBits  = int(C.DSTU_BOX512_CLASSICAL_SECURITY_BITS)

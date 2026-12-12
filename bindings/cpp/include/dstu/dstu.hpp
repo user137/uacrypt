@@ -24,6 +24,7 @@
 #include "selftest.hpp"
 #include "sign.hpp"
 #include "sign257.hpp"
+#include "sign431.hpp"
 #include "status.hpp"
 #include "stream.hpp"
 

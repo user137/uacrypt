@@ -16,6 +16,7 @@ final class ClassicalSecurityBitsTest extends TestCase
     private const NAMES = [
         'sign' => 'DSTU_CORE_SIGN_CLASSICAL_SECURITY_BITS',
         'sign257' => 'DSTU_CORE_SIGN257_CLASSICAL_SECURITY_BITS',
+        'sign431' => 'DSTU_CORE_SIGN431_CLASSICAL_SECURITY_BITS',
         'box' => 'DSTU_CORE_BOX_CLASSICAL_SECURITY_BITS',
         'box384' => 'DSTU_CORE_BOX384_CLASSICAL_SECURITY_BITS',
         'box512' => 'DSTU_CORE_BOX512_CLASSICAL_SECURITY_BITS',
@@ -59,6 +60,7 @@ final class ClassicalSecurityBitsTest extends TestCase
     {
         $this->assertLessThan(128, DSTU_CORE_SIGN_CLASSICAL_SECURITY_BITS);
         $this->assertGreaterThanOrEqual(128, DSTU_CORE_SIGN257_CLASSICAL_SECURITY_BITS);
+        $this->assertGreaterThanOrEqual(192, DSTU_CORE_SIGN431_CLASSICAL_SECURITY_BITS);
     }
 
     public function testEveryM163FunctionIsDeprecatedAndStillWorks(): void

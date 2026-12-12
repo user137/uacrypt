@@ -83,7 +83,7 @@ canonical source (`docs/TASKS.md`/`docs/DECISIONS.md`) — this section states c
   - Kalyna/Kupyna share S-box/MDS tables (`hazmat::tables`); Strumok's `T` substitution reuses them
     too (D-13).
   - `cargo fuzz` run locally on Windows (MSVC toolchain), zero crashes, for the 3 targets that
-    existed at the time (D-32); the list has since grown to 28 (`xtask/src/main.rs`
+    existed at the time (D-32); the list has since grown to 29 (`xtask/src/main.rs`
     `FUZZ_TARGETS`, T-98 onward; the `open`/`verify` ones check the negative property, T-223), all in `rust.yml`'s `fuzz-smoke` matrix on
     every push - the unconditional per-push check, not just a one-time local Windows run.
 - `crypto_*` (high-level, misuse-resistant, zero-config — D-09's second layer, D-47's "delete the
@@ -93,9 +93,9 @@ canonical source (`docs/TASKS.md`/`docs/DECISIONS.md`) — this section states c
     binding, T-334/D-275) — wraps `hazmat::dstu4145` (`m=163`),
     deterministic Kupyna-KMAC-derived nonce, no RNG dependency for signing (T-48/D-46).
     `crypto_sign257` (T-199, D-185/D-186) is its `m=257` sibling — what real Diia-issued
-    qualified signatures use — a separate module with the same shape, not a curve flag (a
-    curve-tagged enum would have broken the C ABI, D-186). In `uacrypt` only
-    the keygen is split by curve: `sign-keygen` is m=257, `sign-keygen163` the legacy m=163 that warns
+    qualified signatures use — and `crypto_sign431` (T-338, D-280) the ~192-bit `m=431` one
+    (Kupyna-384 digest); separate modules, not a curve flag (D-186). In `uacrypt` only the keygen
+    is split by curve: `sign-keygen` m=257, `sign-keygen431`, legacy `sign-keygen163` warns
     (T-332/D-274); `sign-pubkey`/`sign`/`verify` read the curve from the typed key (D-212/D-213). **Wired into all
     eight language bindings plus `dstu-core-capi` as of T-204 (2026-08-09/10)** - untagged
     everywhere, the curve-tag dispatch stays a `uacrypt`-layer-only concern, never duplicated into

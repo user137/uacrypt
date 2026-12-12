@@ -877,6 +877,43 @@ void TestSign257() {
         "VerifyDigest should reject a wrong-length digest");
 }
 
+void TestSign431() {
+  auto key = dstu::SigningKey431::Generate();
+  auto verifying = key.VerifyingKey();
+
+  const std::string message = "a message whose origin and integrity matter";
+  auto sig = key.Sign(ToBytes(message));
+  CHECK(verifying.Verify(ToBytes(message), sig), "Verify should accept its own signature");
+
+  const std::string other = "a different message";
+  CHECK(!verifying.Verify(ToBytes(other), sig), "Verify should reject a different message");
+
+  auto otherKey = dstu::SigningKey431::Generate();
+  auto otherVerifying = otherKey.VerifyingKey();
+  CHECK(!otherVerifying.Verify(ToBytes(message), sig), "Verify should reject a signature from a different key");
+
+  std::vector<std::uint8_t> zero(dstu::kSign431PrivateKeyBytes, 0);
+  CHECK(Throws<dstu::ArgumentError>([&] { dstu::SigningKey431::FromBytes(zero); }),
+        "FromBytes should reject an all-zero scalar");
+
+  auto pubBytes = verifying.Bytes();
+  auto roundTripped = dstu::VerifyingKey431::FromBytes(pubBytes);
+  CHECK(roundTripped.Bytes() == pubBytes, "VerifyingKey431::Bytes should round-trip FromBytes");
+
+  std::vector<std::uint8_t> digest(dstu::kSign431DigestBytes, 0x11);
+  auto digestSig = key.SignDigest(digest);
+  CHECK(verifying.VerifyDigest(digest, digestSig), "VerifyDigest should accept its own digest signature");
+
+  auto tamperedDigest = digest;
+  tamperedDigest.back() ^= 1;
+  CHECK(!verifying.VerifyDigest(tamperedDigest, digestSig), "VerifyDigest should reject a tampered digest");
+
+  CHECK(Throws<dstu::ArgumentError>([&] { key.SignDigest(std::vector<std::uint8_t>{1, 2, 3}); }),
+        "SignDigest should reject a wrong-length digest");
+  CHECK(Throws<dstu::ArgumentError>([&] { verifying.VerifyDigest(std::vector<std::uint8_t>{1, 2, 3}, sig); }),
+        "VerifyDigest should reject a wrong-length digest");
+}
+
 void TestStream() {
   auto key = dstu::StreamCipherKey::Generate();
   const std::string plaintext = "message";
@@ -1319,11 +1356,13 @@ void TestClassicalSecurityBits() {
   const std::string text = ReadText(DSTU_CLASSICAL_SECURITY_BITS_VECTOR);
   CHECK(JsonNumber(text, "sign") == dstu::kSignClassicalSecurityBits, "sign bits should match the shared vector");
   CHECK(JsonNumber(text, "sign257") == dstu::kSign257ClassicalSecurityBits, "sign257 bits should match the shared vector");
+  CHECK(JsonNumber(text, "sign431") == dstu::kSign431ClassicalSecurityBits, "sign431 bits should match the shared vector");
   CHECK(JsonNumber(text, "box") == dstu::kBoxClassicalSecurityBits, "box bits should match the shared vector");
   CHECK(JsonNumber(text, "box384") == dstu::kBox384ClassicalSecurityBits, "box384 bits should match the shared vector");
   CHECK(JsonNumber(text, "box512") == dstu::kBox512ClassicalSecurityBits, "box512 bits should match the shared vector");
   CHECK(dstu::kSignClassicalSecurityBits < 128 && dstu::kSign257ClassicalSecurityBits >= 128,
         "an application's >= 128 minimum should reject m=163 and accept m=257");
+  CHECK(dstu::kSign431ClassicalSecurityBits >= 192, "m=431 should meet a 192-bit minimum");
 }
 
 void TestDeriveKey() {
@@ -1423,6 +1462,7 @@ int main() {
 #endif
     TestSign();
     TestSign257();
+    TestSign431();
     TestStream();
     TestThreadSafety();
     TestPwhash();

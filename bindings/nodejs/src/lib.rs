@@ -22,6 +22,7 @@ mod secretbox;
 mod secretstream;
 mod sign;
 mod sign257;
+mod sign431;
 mod stream;
 mod util;
 
@@ -37,6 +38,7 @@ pub use secretbox::*;
 pub use secretstream::*;
 pub use sign::*;
 pub use sign257::*;
+pub use sign431::*;
 pub use stream::*;
 
 use napi_derive::napi;
@@ -72,6 +74,9 @@ pub const SIGN_CLASSICAL_SECURITY_BITS: u32 = dstu_core::crypto_sign::CLASSICAL_
 /// Classical (pre-quantum, generic-attack) security level of `crypto_sign257`, in bits (T-334).
 #[napi]
 pub const SIGN257_CLASSICAL_SECURITY_BITS: u32 = dstu_core::crypto_sign257::CLASSICAL_SECURITY_BITS;
+/// Classical (pre-quantum, generic-attack) security level of `crypto_sign431`, in bits (T-334).
+#[napi]
+pub const SIGN431_CLASSICAL_SECURITY_BITS: u32 = dstu_core::crypto_sign431::CLASSICAL_SECURITY_BITS;
 /// Classical (pre-quantum, generic-attack) security level of `crypto_box`, in bits (T-334).
 #[napi]
 pub const BOX_CLASSICAL_SECURITY_BITS: u32 = dstu_core::crypto_box::CLASSICAL_SECURITY_BITS;
@@ -182,6 +187,14 @@ pub const SIGN257_PUBLIC_KEY_BYTES: u32 = dstu_core::crypto_sign257::PUBLIC_KEY_
 pub const SIGN257_SIGNATURE_BYTES: u32 = dstu_core::crypto_sign257::SIGNATURE_BYTES as u32;
 #[napi]
 pub const SIGN257_DIGEST_BYTES: u32 = dstu_core::crypto_sign257::DIGEST_BYTES as u32;
+#[napi]
+pub const SIGN431_PRIVATE_KEY_BYTES: u32 = dstu_core::crypto_sign431::PRIVATE_KEY_BYTES as u32;
+#[napi]
+pub const SIGN431_PUBLIC_KEY_BYTES: u32 = dstu_core::crypto_sign431::PUBLIC_KEY_BYTES as u32;
+#[napi]
+pub const SIGN431_SIGNATURE_BYTES: u32 = dstu_core::crypto_sign431::SIGNATURE_BYTES as u32;
+#[napi]
+pub const SIGN431_DIGEST_BYTES: u32 = dstu_core::crypto_sign431::DIGEST_BYTES as u32;
 #[napi]
 pub const STREAM_KEY_BYTES: u32 = dstu_core::crypto_stream::KEY_BYTES as u32;
 #[napi]

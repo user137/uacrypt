@@ -47,6 +47,7 @@ correctness/rejection/misuse suite each surface is verified against (D-64/D-65).
 | `SecretStreamPushState`, `SecretStreamPullState`, `SecretStreamFileEncryptor`, `SecretStreamFileDecryptor` | `Header`, `IsFinalized`, `Push`, `Pull`; `BoxSeal`/`Box384Seal`/`Box512Seal`/`PassphraseSeal`, `Prefix`, `SealChunk`, `SealFinal`; `BoxOpen`/.../`PassphraseOpen`, `NextLen`, `Feed`, `Finish` | The chunk-level session and the stream-file codec under the two `Stream` classes, for your own framing or I/O (public since T-335). |
 | `SigningKey`, `VerifyingKey` | `Generate`, `FromBytes`, `ToBytes`, `Sign`, `SignDigest`, `Verify`, `VerifyDigest` | DSTU 4145 `m=163` digital signatures (deprecated: about 80-bit security, use the `m=257` row below for new keys), deterministic nonce (no RNG dependency). `examples sign`. |
 | `SigningKey257`, `VerifyingKey257` | Same members as `SigningKey`/`VerifyingKey` | `m=257` sibling of `crypto_sign` (T-199/T-204) — the curve real Diia-issued qualified signatures use. Distinct type, untagged (curve dispatch stays a `uacrypt`-layer concern, D-118). `examples sign257`. |
+| `SigningKey431`, `VerifyingKey431` | Same members as `SigningKey`/`VerifyingKey` | `m=431` sibling of `crypto_sign257` (T-338) — about 192-bit security, Kupyna-384 digest; tools built for Diia's `m=257` signatures do not verify it. Distinct type, untagged (curve dispatch stays a `uacrypt`-layer concern, D-118). `examples sign431`. |
 | `Pwhash` | `HashPassword`, `VerifyPassword`, `DeriveKey`, `PwhashStrength.{Interactive,Moderate,Sensitive}` | Argon2id (the one deliberately non-DSTU component, D-49/D-50). `DeriveKey` equals libsodium's `crypto_pwhash`. `SecretStreamEncryptStream.ForPassphrase`/`SecretStreamDecryptStream.ForPassphrase` write and read the files `uacrypt encrypt --passphrase` makes (D-219/D-240); each runs Argon2id at 256 MiB once, on the calling thread. `examples password-hashing`. |
 | `AuthKey` | `Generate`, `FromBytes`, `ToBytes`, `Compute`, `Verify` | Keyed message authentication (Kupyna-KMAC). `examples misc`. |
 | `KdfMasterKey` | `Generate`, `FromBytes`, `ToBytes`, `DeriveSubkey` | Deterministic subkey derivation. `examples misc`. |
@@ -65,7 +66,7 @@ languages (CA1708). A use after `Dispose` or after a `Final` chunk throws
 **Elliptic curves.** Every public-key encryption and signature entry above rests on the
 elliptic-curve discrete logarithm problem. The `m=163` signature entry gives only about 80-bit
 security and is deprecated, kept for interoperability only: `SigningKey`/`VerifyingKey` are `[Obsolete]` (warning CS0618). Use the `m=257` one for new keys. Each curve-based module also exposes its classical
-(pre-quantum) security level in bits - `DstuConstants.SignClassicalSecurityBits`, `Sign257…`, `Box…`, `Box384…` and `Box512ClassicalSecurityBits` - so an application can enforce its own minimum. What a break
+(pre-quantum) security level in bits - `DstuConstants.SignClassicalSecurityBits`, `Sign257…`, `Sign431…`, `Box…`, `Box384…` and `Box512ClassicalSecurityBits` - so an application can enforce its own minimum. What a break
 of that problem would cost each entry, and what does not depend on it:
 [Elliptic-curve exposure](https://github.com/user137/uacrypt/blob/master/docs/SECURITY.md#elliptic-curve-exposure).
 

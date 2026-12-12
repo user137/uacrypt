@@ -83,7 +83,7 @@ is a `state` error. The core checks in this order, so the bindings that link
 it directly follow it; .NET, Go and C++ check lengths and the passphrase before calling the C ABI.
 
 Verification keeps the core's two shapes, the same in every binding: `auth` verify throws a
-`crypto` error on a mismatch, `sign`/`sign257` verify return `false`.
+`crypto` error on a mismatch, `sign`/`sign257`/`sign431` verify return `false`.
 
 ## Renames and old names
 

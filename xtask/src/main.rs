@@ -384,7 +384,7 @@ fn fuzz() -> bool {
 /// `.github/workflows/rust.yml`'s `fuzz-smoke` matrix (T-98) - no single source of truth cargo
 /// exposes for "every fuzz target name" short of parsing that file. Used on both platforms
 /// (`fuzz_targets` below and `fuzz_windows_msvc` further down).
-const FUZZ_TARGETS: [&str; 28] = [
+const FUZZ_TARGETS: [&str; 29] = [
     "kupyna",
     "kalyna",
     "kalyna_ccm",
@@ -404,6 +404,7 @@ const FUZZ_TARGETS: [&str; 28] = [
     "crypto_box512_open",
     "crypto_sign_verify",
     "crypto_sign257_verify",
+    "crypto_sign431_verify",
     "kalyna_cbc",
     "kalyna_ctr",
     "kalyna_ecb",
@@ -977,7 +978,7 @@ fn capi() -> bool {
 /// Kept in sync by hand with `crates/dstu-core-capi/examples/*.c` - no single source of truth for
 /// "every example name" short of listing the directory, same manual-sync tradeoff `FUZZ_TARGETS`
 /// already accepts.
-const CAPI_EXAMPLES: [&str; 8] = [
+const CAPI_EXAMPLES: [&str; 9] = [
     "secretbox",
     "box",
     "box384",
@@ -985,6 +986,7 @@ const CAPI_EXAMPLES: [&str; 8] = [
     "secretstream_file",
     "sign",
     "sign257",
+    "sign431",
     "misc",
 ];
 

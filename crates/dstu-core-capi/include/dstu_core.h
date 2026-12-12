@@ -215,6 +215,22 @@
  */
 #define DSTU_SIGN257_CLASSICAL_SECURITY_BITS 128
 
+#define DSTU_SIGN431_PRIVATE_KEY_BYTES 54
+
+#define DSTU_SIGN431_PUBLIC_KEY_BYTES 108
+
+#define DSTU_SIGN431_SIGNATURE_BYTES 108
+
+#define DSTU_SIGN431_DIGEST_BYTES 48
+
+/**
+ * Classical (pre-quantum, generic-attack) security level in bits, bounded by the Kupyna-384 digest
+ * (the curve alone gives about 215) - not a guarantee;
+ * see `docs/SECURITY.md` "Elliptic-curve exposure" (T-334). Equals the library's
+ * `crypto_sign431::CLASSICAL_SECURITY_BITS`.
+ */
+#define DSTU_SIGN431_CLASSICAL_SECURITY_BITS 192
+
 #define DSTU_STREAM_KEY_BYTES 32
 
 /**
@@ -436,6 +452,12 @@ typedef struct DstuSigningKey DstuSigningKey;
 typedef struct DstuSigningKey257 DstuSigningKey257;
 
 /**
+ * Opaque signing-key handle. `dstu_sign431_key_free`'s `Box::from_raw` fires the wrapped
+ * `SigningKey`'s own `Zeroize`-on-`Drop` impl.
+ */
+typedef struct DstuSigningKey431 DstuSigningKey431;
+
+/**
  * Opaque `crypto_stream` key handle. `dstu_stream_key_free`'s `Box::from_raw` fires the wrapped
  * `Key`'s own `Zeroize`-on-`Drop` impl.
  */
@@ -450,6 +472,11 @@ typedef struct DstuVerifyingKey DstuVerifyingKey;
  * Opaque verifying-key (public key) handle.
  */
 typedef struct DstuVerifyingKey257 DstuVerifyingKey257;
+
+/**
+ * Opaque verifying-key (public key) handle.
+ */
+typedef struct DstuVerifyingKey431 DstuVerifyingKey431;
 
 #ifdef __cplusplus
 extern "C" {
@@ -2021,6 +2048,151 @@ bool dstu_verify257(const DstuVerifyingKey257 *key,
  */
 
 bool dstu_verify257_digest(const DstuVerifyingKey257 *key,
+                           const uint8_t *digest,
+                           const uint8_t *sig);
+
+/**
+ * Generates a fresh signing key from the OS CSPRNG. Returns `DSTU_OK` (writing `*out`) or
+ * `DSTU_ERR_RANDOM`/`DSTU_ERR_NULL_POINTER`.
+ *
+ * # Safety
+ *
+ * `out` must be a valid, non-null pointer to a `*mut DstuSigningKey431`.
+ */
+ DstuStatus dstu_sign431_key_generate(DstuSigningKey431 **out);
+
+/**
+ * Builds a signing key from a big-endian `DSTU_SIGN431_PRIVATE_KEY_BYTES`-byte scalar `d`.
+ * Returns `DSTU_ERR_INVALID_KEY` if `d` is zero or >= the curve order, `DSTU_ERR_NULL_POINTER` if
+ * `d`/`out` is NULL.
+ *
+ * # Safety
+ *
+ * `d` must be valid for reads of `DSTU_SIGN431_PRIVATE_KEY_BYTES` bytes when non-null; `out` must
+ * be a valid, non-null pointer to a `*mut DstuSigningKey431`.
+ */
+ DstuStatus dstu_sign431_key_from_bytes(const uint8_t *d, DstuSigningKey431 **out);
+
+/**
+ * Copies `d`'s big-endian `DSTU_SIGN431_PRIVATE_KEY_BYTES`-byte encoding into `out`. **The caller
+ * must `dstu_memzero()` this once done** - same gap `dstu_sign_key_bytes` has. A NULL `key`/`out`
+ * is a no-op.
+ *
+ * # Safety
+ *
+ * `out` must be valid for writes of `DSTU_SIGN431_PRIVATE_KEY_BYTES` bytes when non-null.
+ */
+ void dstu_sign431_key_bytes(const DstuSigningKey431 *key, uint8_t *out);
+
+/**
+ * Frees a signing key. NULL is a no-op.
+ *
+ * # Safety
+ *
+ * `key` must be either NULL or a pointer previously returned by `dstu_sign431_key_generate`/
+ * `dstu_sign431_key_from_bytes`, not already freed - freeing an already-freed pointer is undefined behavior, not merely unsupported; this fn cannot detect or reject it.
+ */
+
+void dstu_sign431_key_free(DstuSigningKey431 *key);
+
+/**
+ * Derives the public verifying key for `key` - infallible. Returns NULL if `key` is NULL.
+ *
+ * # Safety
+ *
+ * `key` must be either NULL or a valid pointer from `dstu_sign431_key_generate`/
+ * `dstu_sign431_key_from_bytes`.
+ */
+ DstuVerifyingKey431 *dstu_sign431_verifying_key(const DstuSigningKey431 *key);
+
+/**
+ * Copies the key's plain `x || y` `DSTU_SIGN431_PUBLIC_KEY_BYTES`-byte encoding into `out` (not
+ * the DSTU 4145 standard's own compressed point encoding - see `crypto_sign`'s own module doc). A
+ * NULL `key`/`out` is a no-op.
+ *
+ * # Safety
+ *
+ * `out` must be valid for writes of `DSTU_SIGN431_PUBLIC_KEY_BYTES` bytes when non-null.
+ */
+ void dstu_verifying_key431_to_bytes(const DstuVerifyingKey431 *key, uint8_t *out);
+
+/**
+ * Builds a verifying key from `DSTU_SIGN431_PUBLIC_KEY_BYTES` bytes of plain `x || y` encoding -
+ * infallible, see this module's own top doc comment for why no on-curve check happens here.
+ * Returns NULL if `bytes` is NULL.
+ *
+ * # Safety
+ *
+ * `bytes` must be valid for reads of `DSTU_SIGN431_PUBLIC_KEY_BYTES` bytes when non-null.
+ */
+ DstuVerifyingKey431 *dstu_verifying_key431_from_bytes(const uint8_t *bytes);
+
+/**
+ * Frees a verifying key. NULL is a no-op.
+ *
+ * # Safety
+ *
+ * `key` must be either NULL or a pointer previously returned by `dstu_sign431_verifying_key`/
+ * `dstu_verifying_key431_from_bytes`, not already freed - freeing an already-freed pointer is undefined behavior, not merely unsupported; this fn cannot detect or reject it.
+ */
+
+void dstu_verifying_key431_free(DstuVerifyingKey431 *key);
+
+/**
+ * Signs `message`, hashing it with Kupyna-384 internally and deriving the ephemeral nonce
+ * deterministically - infallible, no RNG dependency. A NULL `key`/`sig_out`, or a NULL `message`
+ * with `message_len > 0`, is a no-op.
+ *
+ * # Safety
+ *
+ * `message` must be valid for reads of `message_len` bytes when non-null and `message_len > 0`;
+ * `sig_out` must be valid for writes of `DSTU_SIGN431_SIGNATURE_BYTES` bytes when non-null.
+ */
+
+void dstu_sign431(const DstuSigningKey431 *key,
+                  const uint8_t *message,
+                  size_t message_len,
+                  uint8_t *sig_out);
+
+/**
+ * Signs an already-computed `DSTU_SIGN431_DIGEST_BYTES`-byte Kupyna-384 digest directly - for a
+ * message hashed incrementally rather than held whole in memory. Same null-handling convention as
+ * [`dstu_sign431`].
+ *
+ * # Safety
+ *
+ * `digest` must be valid for reads of `DSTU_SIGN431_DIGEST_BYTES` bytes when non-null; `sig_out`
+ * must be valid for writes of `DSTU_SIGN431_SIGNATURE_BYTES` bytes when non-null.
+ */
+ void dstu_sign431_digest(const DstuSigningKey431 *key, const uint8_t *digest, uint8_t *sig_out);
+
+/**
+ * Verifies `sig` over `message` under `key`. Returns `false` for a NULL `key`/`sig` (a misuse
+ * case with no distinct code to report through a plain `bool`), a NULL `message` with
+ * `message_len > 0`, or an actual verification failure.
+ *
+ * # Safety
+ *
+ * `message` must be valid for reads of `message_len` bytes when non-null and `message_len > 0`;
+ * `sig` must be valid for reads of `DSTU_SIGN431_SIGNATURE_BYTES` bytes when non-null.
+ */
+
+bool dstu_verify431(const DstuVerifyingKey431 *key,
+                    const uint8_t *message,
+                    size_t message_len,
+                    const uint8_t *sig);
+
+/**
+ * Verifies `sig` over an already-computed `DSTU_SIGN431_DIGEST_BYTES`-byte digest directly. Same
+ * null-handling convention as [`dstu_verify431`].
+ *
+ * # Safety
+ *
+ * `digest` must be valid for reads of `DSTU_SIGN431_DIGEST_BYTES` bytes when non-null; `sig` must
+ * be valid for reads of `DSTU_SIGN431_SIGNATURE_BYTES` bytes when non-null.
+ */
+
+bool dstu_verify431_digest(const DstuVerifyingKey431 *key,
                            const uint8_t *digest,
                            const uint8_t *sig);
 

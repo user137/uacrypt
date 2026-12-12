@@ -601,6 +601,56 @@ fn sign_m257_full_flow_keygen_pubkey_sign_verify() {
     miri,
     ignore = "spawns the real uacrypt binary - Miri cannot run a subprocess"
 )]
+fn sign_m431_full_flow_keygen_pubkey_sign_verify() {
+    let dir = TempDir::new("golden_sign431");
+    let sk = dir.file("sk.bin");
+    let vk = dir.file("vk.bin");
+    let msg = dir.file("msg.bin");
+    let sig = dir.file("sig.bin");
+    write_bytes(&msg, b"sign m=431 smoke test message");
+
+    ok(&uacrypt(["sign-keygen431", "--out", sk.to_str().unwrap()]));
+    support::assert_key_line(&sk, "UACRYPT-SECRET-SIGN431", 54);
+
+    ok(&uacrypt([
+        "sign-pubkey",
+        "--key",
+        sk.to_str().unwrap(),
+        "--out",
+        vk.to_str().unwrap(),
+    ]));
+    support::assert_key_line(&vk, "uacrypt-sign431-public", 108);
+
+    ok(&uacrypt([
+        "sign",
+        "--key",
+        sk.to_str().unwrap(),
+        "--in",
+        msg.to_str().unwrap(),
+        "--out",
+        sig.to_str().unwrap(),
+    ]));
+    assert_eq!(support::read_bytes(&sig).len(), 108);
+
+    // Only the keygen names a curve (T-257): `sign-pubkey`, `sign` and `verify` read it from the
+    // key line.
+    let r = uacrypt([
+        "verify",
+        "--key",
+        vk.to_str().unwrap(),
+        "--in",
+        msg.to_str().unwrap(),
+        "--sig",
+        sig.to_str().unwrap(),
+    ]);
+    ok(&r);
+}
+
+#[test]
+#[cfg_attr(
+    miri,
+    ignore = "spawns the real uacrypt binary - Miri cannot run a subprocess"
+)]
 fn box_full_flow_keygen_pubkey_seal_open() {
     let dir = TempDir::new("golden_box");
     let sk = dir.file("sk.bin");

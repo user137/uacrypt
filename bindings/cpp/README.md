@@ -51,6 +51,7 @@ bidirectional `uacrypt` CLI interop.
 | `SecretStreamPushState`, `SecretStreamPullState`, `SecretStreamFileEncryptor`, `SecretStreamFileDecryptor` | `Header`, `IsFinalized`, `Push`, `Pull`; `BoxSeal`/`Box384Seal`/`Box512Seal`/`PassphraseSeal`, `Prefix`, `SealChunk`, `SealFinal`; `BoxOpen`/.../`PassphraseOpen`, `NextLen`, `Feed`, `Finish` | The chunk-level session and the stream-file codec under the two stream classes, for your own framing or I/O (public since T-335). Move-only. |
 | `SigningKey`, `VerifyingKey` | `Generate`, `FromBytes`, `Bytes`, `Sign`, `SignDigest`, `VerifyingKey`, `Verify`, `VerifyDigest` | DSTU 4145 `m=163` digital signatures (deprecated: about 80-bit security, use the `m=257` row below for new keys), deterministic nonce (no RNG dependency). `examples/sign.cpp`. |
 | `SigningKey257`, `VerifyingKey257` | Same members as `SigningKey`/`VerifyingKey` | `m=257` sibling of `crypto_sign` (T-199/T-204) — the curve real Diia-issued qualified signatures use. Distinct type, untagged (curve dispatch stays a `uacrypt`-layer concern, D-118). `examples/sign257.cpp`. |
+| `SigningKey431`, `VerifyingKey431` | Same members as `SigningKey`/`VerifyingKey` | `m=431` sibling of `crypto_sign257` (T-338) — about 192-bit security, Kupyna-384 digest; tools built for Diia's `m=257` signatures do not verify it. Distinct type, untagged (curve dispatch stays a `uacrypt`-layer concern, D-118). `examples/sign431.cpp`. |
 | `HashPassword`, `VerifyPassword`, `DeriveKey`, `SecretStreamEncryptor::ForPassphrase`, `SecretStreamDecryptor::ForPassphrase` | `PwhashStrength::{kInteractive,kModerate,kSensitive}` | Argon2id (the one deliberately non-DSTU component, D-49/D-50). `DeriveKey` equals libsodium's `crypto_pwhash`. The `ForPassphrase` streams write and read the files `uacrypt encrypt --passphrase` makes (D-219/D-240); each runs Argon2id at 256 MiB once, on the calling thread. `examples/password_hashing.cpp`. |
 | `AuthKey` | `Generate`, `FromBytes`, `Bytes`, `Compute`, `Verify` | Keyed message authentication (Kupyna-KMAC). `examples/misc.cpp`. |
 | `KdfMasterKey` | `Generate`, `FromBytes`, `Bytes`, `DeriveSubkey` | Deterministic subkey derivation. `examples/misc.cpp`. |
@@ -69,7 +70,7 @@ state used after its `Final` chunk throws `ArgumentError`.
 **Elliptic curves.** Every public-key encryption and signature entry above rests on the
 elliptic-curve discrete logarithm problem. The `m=163` signature entry gives only about 80-bit
 security and is deprecated, kept for interoperability only: `SigningKey::Generate`/`FromBytes` and `VerifyingKey::FromBytes` are `[[deprecated]]`. Use the `m=257` one for new keys. Each curve-based module also exposes its classical
-(pre-quantum) security level in bits - `dstu::kSignClassicalSecurityBits`, `kSign257…`, `kBox…`, `kBox384…` and `kBox512ClassicalSecurityBits` - so an application can enforce its own minimum. What a break
+(pre-quantum) security level in bits - `dstu::kSignClassicalSecurityBits`, `kSign257…`, `kSign431…`, `kBox…`, `kBox384…` and `kBox512ClassicalSecurityBits` - so an application can enforce its own minimum. What a break
 of that problem would cost each entry, and what does not depend on it:
 [Elliptic-curve exposure](https://github.com/user137/uacrypt/blob/master/docs/SECURITY.md#elliptic-curve-exposure).
 

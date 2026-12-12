@@ -149,6 +149,13 @@ doc = false
 bench = false
 
 [[bin]]
+name = "crypto_sign431_verify"
+path = "fuzz_targets/crypto_sign431_verify.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
 name = "kalyna_cbc"
 path = "fuzz_targets/kalyna_cbc.rs"
 test = false

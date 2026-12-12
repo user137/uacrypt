@@ -95,7 +95,7 @@ uacrypt verify --key verifying.key --in message.bin --sig message.bin.sig
 `sign-keygen`'s output (`signing.key`) is secret — keep it like any other private key.
 `sign-pubkey` derives the matching `verifying.key` from it, safe to share or publish. Both are typed
 key files ([Key files](#key-files)); `verify` reads the curve from the verifying key's own line.
-`verify` prints `Signature OK (DSTU 4145, m=257)` (or `m=163`) to stderr, nothing to stdout, and
+`verify` prints `Signature OK (DSTU 4145, m=257)` (or `m=431`, `m=163`) to stderr, nothing to stdout, and
 exits `0` on a valid signature; on a tampered file, a tampered signature,
 or the wrong verifying key, it exits `1` with an error and writes nothing — it does not, and cannot,
 silently accept a mismatch:
@@ -118,6 +118,11 @@ signatures use in production (confirmed from an actual issued certificate); `sig
 signature with it. `sign-keygen257` is an older name for the same command. The curve is chosen
 once, at key generation, and recorded in the key: `sign-pubkey`, `sign` and `verify` read it from
 there.
+
+`sign-keygen431` makes a key on DSTU 4145's `m=431` curve, about 192-bit security (the level NSA's
+CNSA suite set with P-384); `sign` hashes the file with Kupyna-384 and writes a 108-byte signature
+with it. Tools built for Diia's qualified signatures expect `m=257` and do not verify `m=431`
+signatures, so use it where both sides run `uacrypt` or `dstu-core`.
 
 The `m=163` curve gives only about 80-bit security and is not recommended (see
 `docs/SECURITY.md` "Elliptic-curve exposure"). Use it only to interoperate with a system that
@@ -437,9 +442,9 @@ the containers bind it a second time, as defence in depth.
 | `encrypt --passphrase` / `--passphrase-file` | encrypted file | `0x50 \|\| 0x01 \|\| 0x01 \|\| m_cost KiB (4) \|\| t_cost (4) \|\| p_cost (1) \|\| salt (16)`, then the `encrypt` layout above |
 | `box-keygen` / `box-keygen256` / `box-keygen384` / `box-keygen512` / `box-pubkey` | secret / public key | a key line each (the public key is the curve point's `x`-coordinate) |
 | `box-seal` | sealed file | `version (1, = 3) \|\| KEM ciphertext (128, or 176/256 for an l(p)=384/512 key) \|\| <the encrypt stream format>`: 183, 231 or 311 bytes for an input under 8 KiB, plus 21 per further started 8 KiB (older versions: see [Upgrading](#upgrading-from-older-versions)) |
-| `sign-keygen` / `sign-keygen257` / `sign-keygen163` | signing key | a key line (the scalar `d`, big-endian) |
+| `sign-keygen` / `sign-keygen257` / `sign-keygen431` / `sign-keygen163` | signing key | a key line (the scalar `d`, big-endian) |
 | `sign-pubkey` | verifying key | a key line (`x \|\| y`) of the signing key's curve |
-| `sign` | signature | 66 raw bytes for an m=257 key, 42 for m=163; `verify` picks the curve from the verifying key's kind |
+| `sign` | signature | 66 raw bytes for an m=257 key, 108 for m=431, 42 for m=163; `verify` picks the curve from the verifying key's kind |
 | `hash` | digest line (stdout) | `<64 lower-case hex digits>  <path>` and a newline (Kupyna-256); `kupyna-digest --out` writes the raw 32 or 64 bytes |
 
 The `encrypt` record rules:
@@ -484,6 +489,7 @@ spaces, no second line, no byte-order mark, no upper-case hex. The prefix names 
 | `symmetric` | `UACRYPT-SECRET-SYMMETRIC` | 32 | `keygen` |
 | `sign163-secret` / `sign163-public` | `UACRYPT-SECRET-SIGN163` / `uacrypt-sign163-public` | 21 / 42 | `sign-keygen163` / `sign-pubkey` |
 | `sign257-secret` / `sign257-public` | `UACRYPT-SECRET-SIGN257` / `uacrypt-sign257-public` | 33 / 66 | `sign-keygen` / `sign-pubkey` |
+| `sign431-secret` / `sign431-public` | `UACRYPT-SECRET-SIGN431` / `uacrypt-sign431-public` | 54 / 108 | `sign-keygen431` / `sign-pubkey` |
 | `box256-secret` / `box256-public` | `UACRYPT-SECRET-BOX256` / `uacrypt-box256-public` | 32 / 32 | `box-keygen256` / `box-pubkey` |
 | `box384-secret` / `box384-public` | `UACRYPT-SECRET-BOX384` / `uacrypt-box384-public` | 48 / 48 | `box-keygen` (or `box-keygen384`) / `box-pubkey` |
 | `box512-secret` / `box512-public` | `UACRYPT-SECRET-BOX512` / `uacrypt-box512-public` | 64 / 64 | `box-keygen512` / `box-pubkey` |
@@ -514,7 +520,8 @@ uacrypt key-import --kind box256-secret --in old-box.key --out box.key
 as the commands that use them check them (a verifying key must still start with the curve byte
 0.4 wrote: `01` for m=163, `02` for m=257). `key-import` prints the new file's check value and, for
 a secret key, the check value of its public key - compare it with the last field of the public key
-file you already shared. Like every keygen, it never overwrites an existing file.
+file you already shared. Like every keygen, it never overwrites an existing file. The `sign431-*` kinds
+are not accepted: 0.4 and older never wrote m=431 keys, so there is nothing to convert.
 
 **Raw, uncontained outputs.** `kalyna-gcm` writes the ciphertext, nonce and tag as separate raw
 files, and `kalyna-gmac` writes a bare tag. They carry no format version and no nonce binding

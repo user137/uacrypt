@@ -615,11 +615,12 @@ fn key_writing_commands_never_replace_a_file_and_reject_force() {
         .map(|i| u8::from_str_radix(&hex[i..i + 2], 16).expect("hex"))
         .collect();
     write_bytes(&dir.file("raw.pub"), &raw);
-    let key_cases: [&[&str]; 10] = [
+    let key_cases: [&[&str]; 11] = [
         &["keygen"],
         &["sign-keygen"],
         &["sign-keygen163"],
         &["sign-keygen257"],
+        &["sign-keygen431"],
         &["box-keygen"],
         &["box-keygen256"],
         &["box-keygen512"],
@@ -810,6 +811,7 @@ fn help_offers_force_exactly_where_it_is_accepted() {
         "sign-keygen",
         "sign-keygen163",
         "sign-keygen257",
+        "sign-keygen431",
         "box-keygen",
         "box-keygen256",
         "box-keygen512",

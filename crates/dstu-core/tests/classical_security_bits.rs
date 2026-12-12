@@ -25,6 +25,10 @@ fn every_curve_module_reports_the_shared_classical_security_level() {
         dstu_core::crypto_sign257::CLASSICAL_SECURITY_BITS,
         value("sign257")
     );
+    assert_eq!(
+        dstu_core::crypto_sign431::CLASSICAL_SECURITY_BITS,
+        value("sign431")
+    );
     assert_eq!(dstu_core::crypto_box::CLASSICAL_SECURITY_BITS, value("box"));
     assert_eq!(
         dstu_core::crypto_box384::CLASSICAL_SECURITY_BITS,
@@ -39,7 +43,7 @@ fn every_curve_module_reports_the_shared_classical_security_level() {
 #[test]
 fn the_legacy_curve_is_the_only_one_below_128_bits() {
     assert!(value("sign") < 128);
-    for name in ["sign257", "box", "box384", "box512"] {
+    for name in ["sign257", "sign431", "box", "box384", "box512"] {
         assert!(value(name) >= 128, "{name}");
     }
 }

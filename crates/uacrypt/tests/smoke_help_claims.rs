@@ -340,7 +340,11 @@ fn sign_help_claims_signature_length_follows_the_key_curve() {
     let dir = TempDir::new("help_sign_curve_len");
     let msg = dir.file("msg");
     write_bytes(&msg, b"help claim");
-    for (keygen, len) in [("sign-keygen163", 42), ("sign-keygen", 66)] {
+    for (keygen, len) in [
+        ("sign-keygen163", 42),
+        ("sign-keygen", 66),
+        ("sign-keygen431", 108),
+    ] {
         let key = dir.file(&format!("{keygen}.key"));
         let sig = dir.file(&format!("{keygen}.sig"));
         ok(&uacrypt([keygen, "--out", p(&key)]));

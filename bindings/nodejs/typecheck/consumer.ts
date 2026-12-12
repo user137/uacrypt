@@ -32,6 +32,12 @@ const signature: Buffer = dstu.sign257Message(signingKey, message);
 const verified: boolean = dstu.sign257Verify(dstu.sign257VerifyingKey(signingKey), message, signature);
 const digestSigned: Buffer = dstu.sign257Digest(signingKey, digest);
 const digestVerified: boolean = dstu.sign257VerifyDigest(dstu.sign257VerifyingKey(signingKey), digest, digestSigned);
+const signingKey431: Buffer = dstu.sign431Keygen();
+const digest431 = Buffer.alloc(dstu.SIGN431_DIGEST_BYTES);
+const signature431: Buffer = dstu.sign431Message(signingKey431, message);
+const verified431: boolean = dstu.sign431Verify(dstu.sign431VerifyingKey(signingKey431), message, signature431);
+const digestVerified431: boolean = dstu.sign431VerifyDigest(
+  dstu.sign431VerifyingKey(signingKey431), digest431, dstu.sign431Digest(signingKey431, digest431));
 
 const passwordHash: string = dstu.pwhashHashPassword(message, dstu.PWHASH_INTERACTIVE);
 const passwordOk: boolean = dstu.pwhashVerifyPassword(message, passwordHash);
@@ -64,5 +70,5 @@ async function streams(sink: Writable): Promise<void> {
 
 export const used: unknown[] = [
   opened, boxOpened, box384, box512, subkey, digest512, decrypted, random, verified,
-  digestVerified, passwordOk, derived, pulledTag, finalized, fed, tail, streams,
+  digestVerified, verified431, digestVerified431, passwordOk, derived, pulledTag, finalized, fed, tail, streams,
 ];

@@ -27,7 +27,7 @@ tamper, and misuse tests instead.
 - **`dstu_core::crypto_*`** — libsodium-style ergonomic wrappers over `hazmat`: auto-generated
   nonces where the construction needs one, misuse-resistant defaults, a single safe variant per
   primitive instead of every knob `hazmat` exposes. Covers `crypto_secretbox`, `crypto_secretstream`,
-  `crypto_box`/`crypto_box384`/`crypto_box512`, `crypto_sign`/`crypto_sign257`, `crypto_stream`, `crypto_auth`,
+  `crypto_box`/`crypto_box384`/`crypto_box512`, `crypto_sign`/`crypto_sign257`/`crypto_sign431`, `crypto_stream`, `crypto_auth`,
   `crypto_kdf`, `crypto_generichash`, and `crypto_pwhash` (Argon2id, not DSTU).
 
 ## Feature flags

@@ -26,6 +26,7 @@ mod secretbox;
 mod secretstream;
 mod sign;
 mod sign257;
+mod sign431;
 mod stream;
 mod util;
 
@@ -103,6 +104,12 @@ fn _dstu_core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(sign257::sign257_verify, m)?)?;
     m.add_function(wrap_pyfunction!(sign257::sign257_digest, m)?)?;
     m.add_function(wrap_pyfunction!(sign257::sign257_verify_digest, m)?)?;
+    m.add_function(wrap_pyfunction!(sign431::sign431_keygen, m)?)?;
+    m.add_function(wrap_pyfunction!(sign431::sign431_verifying_key, m)?)?;
+    m.add_function(wrap_pyfunction!(sign431::sign431_message, m)?)?;
+    m.add_function(wrap_pyfunction!(sign431::sign431_verify, m)?)?;
+    m.add_function(wrap_pyfunction!(sign431::sign431_digest, m)?)?;
+    m.add_function(wrap_pyfunction!(sign431::sign431_verify_digest, m)?)?;
 
     m.add_function(wrap_pyfunction!(pwhash::pwhash_hash_password, m)?)?;
     m.add_function(wrap_pyfunction!(pwhash::pwhash_verify_password, m)?)?;
@@ -279,6 +286,26 @@ fn _dstu_core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add(
         "SIGN257_CLASSICAL_SECURITY_BITS",
         dstu_core::crypto_sign257::CLASSICAL_SECURITY_BITS,
+    )?;
+    m.add(
+        "SIGN431_PRIVATE_KEY_BYTES",
+        dstu_core::crypto_sign431::PRIVATE_KEY_BYTES,
+    )?;
+    m.add(
+        "SIGN431_PUBLIC_KEY_BYTES",
+        dstu_core::crypto_sign431::PUBLIC_KEY_BYTES,
+    )?;
+    m.add(
+        "SIGN431_SIGNATURE_BYTES",
+        dstu_core::crypto_sign431::SIGNATURE_BYTES,
+    )?;
+    m.add(
+        "SIGN431_DIGEST_BYTES",
+        dstu_core::crypto_sign431::DIGEST_BYTES,
+    )?;
+    m.add(
+        "SIGN431_CLASSICAL_SECURITY_BITS",
+        dstu_core::crypto_sign431::CLASSICAL_SECURITY_BITS,
     )?;
     m.add("STREAM_KEY_BYTES", dstu_core::crypto_stream::KEY_BYTES)?;
     m.add("STREAM_OVERHEAD", dstu_core::crypto_stream::OVERHEAD)?;

@@ -89,10 +89,16 @@ public static class DstuConstants
     public const int Sign257SignatureBytes = 66;
     public const int Sign257DigestBytes = 32;
 
+    public const int Sign431PrivateKeyBytes = 54;
+    public const int Sign431PublicKeyBytes = 108;
+    public const int Sign431SignatureBytes = 108;
+    public const int Sign431DigestBytes = 48;
+
     // Classical (pre-quantum, generic-attack) security level of each curve-based module, in bits
     // (T-334) - compare against an application's own minimum.
     public const int SignClassicalSecurityBits = 80;
     public const int Sign257ClassicalSecurityBits = 128;
+    public const int Sign431ClassicalSecurityBits = 192;
     public const int BoxClassicalSecurityBits = 128;
     public const int Box384ClassicalSecurityBits = 192;
     public const int Box512ClassicalSecurityBits = 256;

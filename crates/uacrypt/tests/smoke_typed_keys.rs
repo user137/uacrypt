@@ -9,12 +9,14 @@ use support::{assert_key_line, typed_key_line, uacrypt, write_bytes, write_key, 
 
 /// Same key bytes (`00 01 02 ...`) and lines as `keyfile`'s unit tests: the support encoder is an
 /// independent second implementation, so both must produce these.
-const GOLDEN: [(&str, usize, &str); 11] = [
+const GOLDEN: [(&str, usize, &str); 13] = [
     ("UACRYPT-SECRET-SYMMETRIC", 32, "02348388"),
     ("UACRYPT-SECRET-SIGN163", 21, "d78b26f3"),
     ("uacrypt-sign163-public", 42, "59ff77a2"),
     ("UACRYPT-SECRET-SIGN257", 33, "4aef7638"),
     ("uacrypt-sign257-public", 66, "1ef4eb6f"),
+    ("UACRYPT-SECRET-SIGN431", 54, "6032b959"),
+    ("uacrypt-sign431-public", 108, "fc85203b"),
     ("UACRYPT-SECRET-BOX256", 32, "789b33a5"),
     ("uacrypt-box256-public", 32, "4614d28c"),
     ("UACRYPT-SECRET-BOX384", 48, "f68a0bc1"),
@@ -31,7 +33,7 @@ struct Kind {
     key_len: usize,
 }
 
-const KINDS: [Kind; 11] = [
+const KINDS: [Kind; 13] = [
     Kind {
         prefix: "UACRYPT-SECRET-SYMMETRIC",
         file: "sym.key",
@@ -61,6 +63,18 @@ const KINDS: [Kind; 11] = [
         file: "sign257.pub",
         kind_name: "sign257-public",
         key_len: 66,
+    },
+    Kind {
+        prefix: "UACRYPT-SECRET-SIGN431",
+        file: "sign431.key",
+        kind_name: "sign431-secret",
+        key_len: 54,
+    },
+    Kind {
+        prefix: "uacrypt-sign431-public",
+        file: "sign431.pub",
+        kind_name: "sign431-public",
+        key_len: 108,
     },
     Kind {
         prefix: "UACRYPT-SECRET-BOX256",
@@ -114,6 +128,7 @@ fn make_all_keys(dir: &TempDir) {
         ("keygen", "sym.key"),
         ("sign-keygen163", "sign163.key"),
         ("sign-keygen257", "sign257.key"),
+        ("sign-keygen431", "sign431.key"),
         ("box-keygen256", "box256.key"),
         ("box-keygen384", "box384.key"),
         ("box-keygen512", "box512.key"),
@@ -123,6 +138,7 @@ fn make_all_keys(dir: &TempDir) {
     for (cmd, key, out) in [
         ("sign-pubkey", "sign163.key", "sign163.pub"),
         ("sign-pubkey", "sign257.key", "sign257.pub"),
+        ("sign-pubkey", "sign431.key", "sign431.pub"),
         ("box-pubkey", "box256.key", "box256.pub"),
         ("box-pubkey", "box384.key", "box384.pub"),
         ("box-pubkey", "box512.key", "box512.pub"),
@@ -153,9 +169,12 @@ fn run_with_key(dir: &TempDir, cmd: &str, key: &str) -> support::Run {
 const CONSUMERS: [(&str, &[&str]); 8] = [
     ("encrypt", &["sym.key"]),
     ("decrypt", &["sym.key"]),
-    ("sign", &["sign163.key", "sign257.key"]),
-    ("sign-pubkey", &["sign163.key", "sign257.key"]),
-    ("verify", &["sign163.pub", "sign257.pub"]),
+    ("sign", &["sign163.key", "sign257.key", "sign431.key"]),
+    (
+        "sign-pubkey",
+        &["sign163.key", "sign257.key", "sign431.key"],
+    ),
+    ("verify", &["sign163.pub", "sign257.pub", "sign431.pub"]),
     ("box-pubkey", &["box256.key", "box384.key", "box512.key"]),
     ("box-seal", &["box256.pub", "box384.pub", "box512.pub"]),
     ("box-open", &["box256.key", "box384.key", "box512.key"]),
@@ -339,7 +358,7 @@ fn malformed_key_files_are_refused_with_a_specific_message() {
 }
 
 /// `key-import` of each kind's raw 0.4 layout gives back exactly the typed line the generating
-/// command wrote, and reports the check values.
+/// command wrote, and reports the check values. m=431 kinds postdate the raw format (T-338).
 #[test]
 #[cfg_attr(
     miri,
@@ -348,7 +367,7 @@ fn malformed_key_files_are_refused_with_a_specific_message() {
 fn key_import_round_trips_every_kind_from_its_raw_layout() {
     let dir = TempDir::new("typed_import");
     make_all_keys(&dir);
-    for kind in &KINDS {
+    for kind in KINDS.iter().filter(|k| !k.kind_name.starts_with("sign431")) {
         let typed = dir.file(kind.file);
         let key = assert_key_line(&typed, kind.prefix, kind.key_len);
         let raw = match kind.kind_name {
@@ -442,7 +461,7 @@ fn key_import_refuses_bad_input_without_writing() {
             &path(&dir, "typed"),
         ])
     };
-    let cases: [(&str, &[u8], i32, &str); 6] = [
+    let cases: [(&str, &[u8], i32, &str); 8] = [
         (
             "symmetric",
             &[0x11; 31],
@@ -467,6 +486,18 @@ fn key_import_refuses_bad_input_without_writing() {
             &[0x02; 43],
             3,
             "starts with curve byte 0x02",
+        ),
+        (
+            "sign431-secret",
+            &[0x11; 54],
+            2,
+            "never wrote sign431-secret keys",
+        ),
+        (
+            "sign431-public",
+            &[0x11; 108],
+            2,
+            "never wrote sign431-public keys",
         ),
         (
             "box256-secert",

@@ -3888,6 +3888,631 @@
       ]
     },
     {
+      "name": "sign431: verify accepts the signature",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "sign431.keygen",
+          "args": [],
+          "save": "sk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign431.verifying_key",
+          "args": [
+            {
+              "ref": "sk"
+            }
+          ],
+          "save": "vk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign431.sign",
+          "args": [
+            {
+              "ref": "sk"
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "save": "sig",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign431.verify",
+          "args": [
+            {
+              "ref": "vk"
+            },
+            {
+              "hex": "68656c6c6f"
+            },
+            {
+              "ref": "sig"
+            }
+          ],
+          "expect": {
+            "returns": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "sign431: signing is deterministic",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "sign431.keygen",
+          "args": [],
+          "save": "sk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign431.sign",
+          "args": [
+            {
+              "ref": "sk"
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "save": "sig",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign431.sign",
+          "args": [
+            {
+              "ref": "sk"
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "expect": {
+            "equals": {
+              "ref": "sig"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "sign431: lengths are as declared",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "sign431.keygen",
+          "args": [],
+          "save": "sk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign431.verifying_key",
+          "args": [
+            {
+              "ref": "sk"
+            }
+          ],
+          "expect": {
+            "length": 108
+          }
+        },
+        {
+          "op": "sign431.sign",
+          "args": [
+            {
+              "ref": "sk"
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "expect": {
+            "length": 108
+          }
+        }
+      ]
+    },
+    {
+      "name": "sign431: another message verifies false",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "sign431.keygen",
+          "args": [],
+          "save": "sk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign431.verifying_key",
+          "args": [
+            {
+              "ref": "sk"
+            }
+          ],
+          "save": "vk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign431.sign",
+          "args": [
+            {
+              "ref": "sk"
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "save": "sig",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign431.verify",
+          "args": [
+            {
+              "ref": "vk"
+            },
+            {
+              "hex": "00"
+            },
+            {
+              "ref": "sig"
+            }
+          ],
+          "expect": {
+            "returns": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "sign431: a flipped signature verifies false",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "sign431.keygen",
+          "args": [],
+          "save": "sk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign431.verifying_key",
+          "args": [
+            {
+              "ref": "sk"
+            }
+          ],
+          "save": "vk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign431.sign",
+          "args": [
+            {
+              "ref": "sk"
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "save": "sig",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign431.verify",
+          "args": [
+            {
+              "ref": "vk"
+            },
+            {
+              "hex": "68656c6c6f"
+            },
+            {
+              "flip": "sig",
+              "at": 0
+            }
+          ],
+          "expect": {
+            "returns": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "sign431: another key verifies false",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "sign431.keygen",
+          "args": [],
+          "save": "sk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign431.sign",
+          "args": [
+            {
+              "ref": "sk"
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "save": "sig",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign431.keygen",
+          "args": [],
+          "save": "sk2",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign431.verifying_key",
+          "args": [
+            {
+              "ref": "sk2"
+            }
+          ],
+          "save": "vk2",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign431.verify",
+          "args": [
+            {
+              "ref": "vk2"
+            },
+            {
+              "hex": "68656c6c6f"
+            },
+            {
+              "ref": "sig"
+            }
+          ],
+          "expect": {
+            "returns": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "sign431: digest signature verifies",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "sign431.keygen",
+          "args": [],
+          "save": "sk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign431.verifying_key",
+          "args": [
+            {
+              "ref": "sk"
+            }
+          ],
+          "save": "vk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign431.sign_digest",
+          "args": [
+            {
+              "ref": "sk"
+            },
+            {
+              "hex": "111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
+            }
+          ],
+          "save": "dsig",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign431.verify_digest",
+          "args": [
+            {
+              "ref": "vk"
+            },
+            {
+              "hex": "111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
+            },
+            {
+              "ref": "dsig"
+            }
+          ],
+          "expect": {
+            "returns": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "sign431: digest signature does not verify another digest",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "sign431.keygen",
+          "args": [],
+          "save": "sk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign431.verifying_key",
+          "args": [
+            {
+              "ref": "sk"
+            }
+          ],
+          "save": "vk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign431.sign_digest",
+          "args": [
+            {
+              "ref": "sk"
+            },
+            {
+              "hex": "111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
+            }
+          ],
+          "save": "dsig",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign431.verify_digest",
+          "args": [
+            {
+              "ref": "vk"
+            },
+            {
+              "hex": "222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222"
+            },
+            {
+              "ref": "dsig"
+            }
+          ],
+          "expect": {
+            "returns": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "sign431: all-zero signing key is an argument error",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "sign431.verifying_key",
+          "args": [
+            {
+              "fill": [
+                0,
+                54
+              ]
+            }
+          ],
+          "expect": {
+            "error": "argument"
+          }
+        }
+      ]
+    },
+    {
+      "name": "sign431: short signing key is an argument error",
+      "layer": "binding",
+      "steps": [
+        {
+          "op": "sign431.sign",
+          "args": [
+            {
+              "fill": [
+                1,
+                53
+              ]
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "expect": {
+            "error": "argument"
+          }
+        }
+      ]
+    },
+    {
+      "name": "sign431: short signature is an argument error",
+      "layer": "binding",
+      "steps": [
+        {
+          "op": "sign431.keygen",
+          "args": [],
+          "save": "sk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign431.verifying_key",
+          "args": [
+            {
+              "ref": "sk"
+            }
+          ],
+          "save": "vk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign431.sign",
+          "args": [
+            {
+              "ref": "sk"
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "save": "sig",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign431.verify",
+          "args": [
+            {
+              "ref": "vk"
+            },
+            {
+              "hex": "68656c6c6f"
+            },
+            {
+              "fill": [
+                0,
+                107
+              ]
+            }
+          ],
+          "expect": {
+            "error": "argument"
+          }
+        }
+      ]
+    },
+    {
+      "name": "sign431: long verifying key is an argument error",
+      "layer": "binding",
+      "steps": [
+        {
+          "op": "sign431.keygen",
+          "args": [],
+          "save": "sk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign431.sign",
+          "args": [
+            {
+              "ref": "sk"
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "save": "sig",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign431.verify",
+          "args": [
+            {
+              "fill": [
+                0,
+                109
+              ]
+            },
+            {
+              "hex": "68656c6c6f"
+            },
+            {
+              "ref": "sig"
+            }
+          ],
+          "expect": {
+            "error": "argument"
+          }
+        }
+      ]
+    },
+    {
+      "name": "sign431: 47-byte digest is an argument error",
+      "layer": "binding",
+      "steps": [
+        {
+          "op": "sign431.keygen",
+          "args": [],
+          "save": "sk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign431.sign_digest",
+          "args": [
+            {
+              "ref": "sk"
+            },
+            {
+              "fill": [
+                1,
+                47
+              ]
+            }
+          ],
+          "expect": {
+            "error": "argument"
+          }
+        }
+      ]
+    },
+    {
       "name": "stream: decrypt returns what encrypt encrypted",
       "layer": "core",
       "steps": [

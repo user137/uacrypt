@@ -508,6 +508,46 @@ internal static partial class NativeMethods
     [return: MarshalAs(UnmanagedType.U1)]
     internal static partial bool dstu_verify257_digest(VerifyingKey257Handle key, byte[] digest, byte[] sig);
 
+    // ---- crypto_sign431 ----
+
+    [LibraryImport(LibName)]
+    internal static partial DstuStatus dstu_sign431_key_generate(out SigningKey431Handle handle);
+
+    [LibraryImport(LibName)]
+    internal static partial DstuStatus dstu_sign431_key_from_bytes(byte[] d, out SigningKey431Handle handle);
+
+    [LibraryImport(LibName)]
+    internal static partial void dstu_sign431_key_bytes(SigningKey431Handle key, byte[] outBytes);
+
+    [LibraryImport(LibName)]
+    internal static partial void dstu_sign431_key_free(IntPtr key);
+
+    [LibraryImport(LibName)]
+    internal static partial VerifyingKey431Handle dstu_sign431_verifying_key(SigningKey431Handle key);
+
+    [LibraryImport(LibName)]
+    internal static partial void dstu_verifying_key431_to_bytes(VerifyingKey431Handle key, byte[] outBytes);
+
+    [LibraryImport(LibName)]
+    internal static partial VerifyingKey431Handle dstu_verifying_key431_from_bytes(byte[] bytes);
+
+    [LibraryImport(LibName)]
+    internal static partial void dstu_verifying_key431_free(IntPtr key);
+
+    [LibraryImport(LibName)]
+    internal static partial void dstu_sign431(SigningKey431Handle key, byte[]? message, nuint messageLen, byte[] sigOut);
+
+    [LibraryImport(LibName)]
+    internal static partial void dstu_sign431_digest(SigningKey431Handle key, byte[] digest, byte[] sigOut);
+
+    [LibraryImport(LibName)]
+    [return: MarshalAs(UnmanagedType.U1)]
+    internal static partial bool dstu_verify431(VerifyingKey431Handle key, byte[]? message, nuint messageLen, byte[] sig);
+
+    [LibraryImport(LibName)]
+    [return: MarshalAs(UnmanagedType.U1)]
+    internal static partial bool dstu_verify431_digest(VerifyingKey431Handle key, byte[] digest, byte[] sig);
+
     // ---- crypto_stream ----
 
     [LibraryImport(LibName)]

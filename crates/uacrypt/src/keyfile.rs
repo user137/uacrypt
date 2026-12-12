@@ -30,6 +30,8 @@ pub enum KeyKind {
     Sign163Public,
     Sign257Secret,
     Sign257Public,
+    Sign431Secret,
+    Sign431Public,
     Box256Secret,
     Box256Public,
     Box384Secret,
@@ -38,12 +40,14 @@ pub enum KeyKind {
     Box512Public,
 }
 
-const ALL_KINDS: [KeyKind; 11] = [
+const ALL_KINDS: [KeyKind; 13] = [
     KeyKind::Symmetric,
     KeyKind::Sign163Secret,
     KeyKind::Sign163Public,
     KeyKind::Sign257Secret,
     KeyKind::Sign257Public,
+    KeyKind::Sign431Secret,
+    KeyKind::Sign431Public,
     KeyKind::Box256Secret,
     KeyKind::Box256Public,
     KeyKind::Box384Secret,
@@ -63,6 +67,8 @@ impl KeyKind {
             KeyKind::Sign163Public => "uacrypt-sign163-public",
             KeyKind::Sign257Secret => "UACRYPT-SECRET-SIGN257",
             KeyKind::Sign257Public => "uacrypt-sign257-public",
+            KeyKind::Sign431Secret => "UACRYPT-SECRET-SIGN431",
+            KeyKind::Sign431Public => "uacrypt-sign431-public",
             KeyKind::Box256Secret => "UACRYPT-SECRET-BOX256",
             KeyKind::Box256Public => "uacrypt-box256-public",
             KeyKind::Box384Secret => "UACRYPT-SECRET-BOX384",
@@ -81,6 +87,8 @@ impl KeyKind {
             KeyKind::Sign163Public => 42,
             KeyKind::Box384Secret | KeyKind::Box384Public => 48,
             KeyKind::Sign257Public => 66,
+            KeyKind::Sign431Secret => 54,
+            KeyKind::Sign431Public => 108,
             KeyKind::Box512Secret | KeyKind::Box512Public => 64,
         }
     }
@@ -92,6 +100,7 @@ impl KeyKind {
             KeyKind::Symmetric
                 | KeyKind::Sign163Secret
                 | KeyKind::Sign257Secret
+                | KeyKind::Sign431Secret
                 | KeyKind::Box256Secret
                 | KeyKind::Box384Secret
                 | KeyKind::Box512Secret
@@ -107,6 +116,8 @@ impl KeyKind {
             KeyKind::Sign163Public => "sign163-public",
             KeyKind::Sign257Secret => "sign257-secret",
             KeyKind::Sign257Public => "sign257-public",
+            KeyKind::Sign431Secret => "sign431-secret",
+            KeyKind::Sign431Public => "sign431-public",
             KeyKind::Box256Secret => "box256-secret",
             KeyKind::Box256Public => "box256-public",
             KeyKind::Box384Secret => "box384-secret",
@@ -125,6 +136,8 @@ impl KeyKind {
             KeyKind::Sign163Public => "verifying key (DSTU 4145, m=163)",
             KeyKind::Sign257Secret => "signing key (DSTU 4145, m=257)",
             KeyKind::Sign257Public => "verifying key (DSTU 4145, m=257)",
+            KeyKind::Sign431Secret => "signing key (DSTU 4145, m=431)",
+            KeyKind::Sign431Public => "verifying key (DSTU 4145, m=431)",
             KeyKind::Box256Secret => "box secret key (DSTU 9041, l(p)=256)",
             KeyKind::Box256Public => "box public key (DSTU 9041, l(p)=256)",
             KeyKind::Box384Secret => "box secret key (DSTU 9041, l(p)=384)",
@@ -141,9 +154,12 @@ impl KeyKind {
             KeyKind::Symmetric => "uacrypt keygen",
             KeyKind::Sign163Secret => "uacrypt sign-keygen163",
             KeyKind::Sign257Secret => "uacrypt sign-keygen",
-            KeyKind::Sign163Public | KeyKind::Sign257Public => "uacrypt sign-pubkey",
-            KeyKind::Box256Secret => "uacrypt box-keygen",
-            KeyKind::Box384Secret => "uacrypt box-keygen384",
+            KeyKind::Sign431Secret => "uacrypt sign-keygen431",
+            KeyKind::Sign163Public | KeyKind::Sign257Public | KeyKind::Sign431Public => {
+                "uacrypt sign-pubkey"
+            }
+            KeyKind::Box256Secret => "uacrypt box-keygen256",
+            KeyKind::Box384Secret => "uacrypt box-keygen",
             KeyKind::Box512Secret => "uacrypt box-keygen512",
             KeyKind::Box256Public | KeyKind::Box384Public | KeyKind::Box512Public => {
                 "uacrypt box-pubkey"
@@ -155,6 +171,7 @@ impl KeyKind {
         ALL_KINDS.into_iter().find(|k| k.name() == value)
     }
 
+    #[cfg(test)]
     pub(crate) fn names() -> impl Iterator<Item = &'static str> {
         ALL_KINDS.into_iter().map(KeyKind::name)
     }
@@ -365,7 +382,7 @@ mod tests {
 
     /// Computed outside this module (Python builds the check preimage, `uacrypt hazmat kupyna-digest`
     /// hashes it), key bytes `00 01 02 ...`, 2026-09-24. Pins the format.
-    const GOLDEN: [(KeyKind, &str); 11] = [
+    const GOLDEN: [(KeyKind, &str); 13] = [
         (KeyKind::Symmetric, "UACRYPT-SECRET-SYMMETRIC:000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f:02348388"),
         (KeyKind::Sign163Secret, "UACRYPT-SECRET-SIGN163:000102030405060708090a0b0c0d0e0f1011121314:d78b26f3"),
         (KeyKind::Sign163Public, "uacrypt-sign163-public:000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20212223242526272829:59ff77a2"),
@@ -373,6 +390,9 @@ mod tests {
         (KeyKind::Sign257Public, "uacrypt-sign257-public:000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f4041:1ef4eb6f"),
         (KeyKind::Box256Secret, "UACRYPT-SECRET-BOX256:000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f:789b33a5"),
         (KeyKind::Box256Public, "uacrypt-box256-public:000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f:4614d28c"),
+        // T-338, 2026-12-12, the same way (Python preimage, `uacrypt hazmat kupyna-digest`).
+        (KeyKind::Sign431Secret, "UACRYPT-SECRET-SIGN431:000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435:6032b959"),
+        (KeyKind::Sign431Public, "uacrypt-sign431-public:000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b:fc85203b"),
         // T-297, 2026-10-19, the same way (Python preimage, `uacrypt hazmat kupyna-digest` digest).
         (KeyKind::Box384Secret, "UACRYPT-SECRET-BOX384:000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f:f68a0bc1"),
         (KeyKind::Box384Public, "uacrypt-box384-public:000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f:c0e3f38c"),
@@ -429,7 +449,7 @@ mod tests {
             }
         }
         let lens: Vec<usize> = ALL_KINDS.iter().map(|k| k.key_len()).collect();
-        assert_eq!(lens, [32, 21, 42, 33, 66, 32, 32, 48, 48, 64, 64]);
+        assert_eq!(lens, [32, 21, 42, 33, 66, 54, 108, 32, 32, 48, 48, 64, 64]);
     }
 
     #[test]
@@ -614,6 +634,15 @@ mod tests {
         assert_eq!(
             wrong_kind_hint(&[KeyKind::Symmetric]),
             "make the right key with `uacrypt keygen`"
+        );
+        // D-279: the unsuffixed box-keygen makes an l(p)=384 key since 0.10.0.
+        assert_eq!(
+            wrong_kind_hint(&[
+                KeyKind::Box256Secret,
+                KeyKind::Box384Secret,
+                KeyKind::Box512Secret
+            ]),
+            "make the right key with `uacrypt box-keygen256` or `uacrypt box-keygen` or `uacrypt box-keygen512`"
         );
     }
 }

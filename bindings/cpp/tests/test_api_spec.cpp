@@ -284,7 +284,9 @@ const std::set<std::string> &CompiledNames() {
       DSTU_FN(SigningKey::VerifyingKey), DSTU_FN(SigningKey::Sign), DSTU_FN(SigningKey::SignDigest),
       DSTU_FN(VerifyingKey::Verify), DSTU_FN(VerifyingKey::VerifyDigest), DSTU_FN(SigningKey257::Generate),
       DSTU_FN(SigningKey257::VerifyingKey), DSTU_FN(SigningKey257::Sign), DSTU_FN(SigningKey257::SignDigest),
-      DSTU_FN(VerifyingKey257::Verify), DSTU_FN(VerifyingKey257::VerifyDigest), DSTU_FN(StreamCipherKey::Generate),
+      DSTU_FN(VerifyingKey257::Verify), DSTU_FN(VerifyingKey257::VerifyDigest), DSTU_FN(SigningKey431::Generate),
+      DSTU_FN(SigningKey431::VerifyingKey), DSTU_FN(SigningKey431::Sign), DSTU_FN(SigningKey431::SignDigest),
+      DSTU_FN(VerifyingKey431::Verify), DSTU_FN(VerifyingKey431::VerifyDigest), DSTU_FN(StreamCipherKey::Generate),
       DSTU_FN(StreamCipherKey::Encrypt), DSTU_FN(StreamCipherKey::Decrypt), DSTU_FN(SecretstreamKey::Generate),
       DSTU_FN(SecretStreamEncryptor::ForBox), DSTU_FN(SecretStreamEncryptor::ForBox384),
       DSTU_FN(SecretStreamEncryptor::ForBox512), DSTU_FN(SecretStreamEncryptor::ForPassphrase),
@@ -352,7 +354,9 @@ void TestEveryConstantHasTheSpecValue(const Json &operations) {
       DSTU_CONST(kSecretstreamMaxRecordBytes), DSTU_CONST(kSignPrivateKeyBytes), DSTU_CONST(kSignPublicKeyBytes),
       DSTU_CONST(kSignSignatureBytes), DSTU_CONST(kSignDigestBytes), DSTU_CONST(kSignClassicalSecurityBits),
       DSTU_CONST(kSign257PrivateKeyBytes), DSTU_CONST(kSign257PublicKeyBytes), DSTU_CONST(kSign257SignatureBytes),
-      DSTU_CONST(kSign257DigestBytes), DSTU_CONST(kSign257ClassicalSecurityBits), DSTU_CONST(kStreamKeyBytes),
+      DSTU_CONST(kSign257DigestBytes), DSTU_CONST(kSign257ClassicalSecurityBits),
+      DSTU_CONST(kSign431PrivateKeyBytes), DSTU_CONST(kSign431PublicKeyBytes), DSTU_CONST(kSign431SignatureBytes),
+      DSTU_CONST(kSign431DigestBytes), DSTU_CONST(kSign431ClassicalSecurityBits), DSTU_CONST(kStreamKeyBytes),
       DSTU_CONST(kStreamOverhead),
   };
 #undef DSTU_CONST
@@ -637,6 +641,28 @@ std::map<std::string, Op> Ops() {
       {"sign257.verify_digest",
        [b](const Value &, const std::vector<Value> &a) {
          return Value(dstu::VerifyingKey257::FromBytes(b(a[0])).VerifyDigest(b(a[1]), b(a[2])));
+       }},
+      {"sign431.keygen",
+       [](const Value &, const std::vector<Value> &) { return Value(Generated<dstu::SigningKey431>()); }},
+      {"sign431.verifying_key",
+       [b](const Value &, const std::vector<Value> &a) {
+         return Value(dstu::SigningKey431::FromBytes(b(a[0])).VerifyingKey().Bytes());
+       }},
+      {"sign431.sign",
+       [b](const Value &, const std::vector<Value> &a) {
+         return Value(dstu::SigningKey431::FromBytes(b(a[0])).Sign(b(a[1])));
+       }},
+      {"sign431.sign_digest",
+       [b](const Value &, const std::vector<Value> &a) {
+         return Value(dstu::SigningKey431::FromBytes(b(a[0])).SignDigest(b(a[1])));
+       }},
+      {"sign431.verify",
+       [b](const Value &, const std::vector<Value> &a) {
+         return Value(dstu::VerifyingKey431::FromBytes(b(a[0])).Verify(b(a[1]), b(a[2])));
+       }},
+      {"sign431.verify_digest",
+       [b](const Value &, const std::vector<Value> &a) {
+         return Value(dstu::VerifyingKey431::FromBytes(b(a[0])).VerifyDigest(b(a[1]), b(a[2])));
        }},
 
       {"stream.keygen",
