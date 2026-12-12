@@ -165,20 +165,23 @@ class SecretStreamTest {
         }
     }
 
+    // T-224: 0x80000000 and 0xFFFFFFFF are negative as a Java int; every value must still be
+    // refused as too large, never wrap past the bound.
     @Test
     void oversizedDeclaredChunkLengthIsRejected() throws Exception {
         byte[] key = SecretStream.keygen();
-        ByteArrayOutputStream malicious = new ByteArrayOutputStream();
-        malicious.write(2); // format version (D-208)
-        malicious.write(new byte[32]); // header (unread past this - the chunk-length check fires first)
-        malicious.write(0x03); // tag byte (Final)
-        malicious.write(0xFF);
-        malicious.write(0xFF);
-        malicious.write(0xFF);
-        malicious.write(0xFF); // chunk length 0xFFFFFFFF, little-endian
-        try (SecretStreamDecryptor dec = new SecretStreamDecryptor(key, new ByteArrayInputStream(malicious.toByteArray()))) {
-            DstuException e = assertThrows(DstuException.class, dec::readAll);
-            assertTrue(e.getMessage().contains("too large"));
+        for (long declared : new long[] {8193L, 0x7FFFFFFFL, 0x80000000L, 0xFFFFFFFFL}) {
+            ByteArrayOutputStream malicious = new ByteArrayOutputStream();
+            malicious.write(2); // format version (D-208)
+            malicious.write(new byte[32]); // header (unread past this - the chunk-length check fires first)
+            malicious.write(0x03); // tag byte (Final)
+            for (int shift = 0; shift < 32; shift += 8) {
+                malicious.write((int) (declared >>> shift) & 0xFF); // chunk length, little-endian
+            }
+            try (SecretStreamDecryptor dec = new SecretStreamDecryptor(key, new ByteArrayInputStream(malicious.toByteArray()))) {
+                DstuException e = assertThrows(DstuException.class, dec::readAll);
+                assertTrue(e.getMessage().contains("too large"), "declared " + declared);
+            }
         }
     }
 

@@ -180,11 +180,18 @@ final class SecretstreamTest extends TestCase
         });
     }
 
-    public function testRejectsAnOversizedDeclaredChunkLength(): void
+    /** T-224: the values a signed 32-bit reader would see as negative are refused too. */
+    public static function oversizedDeclaredLengths(): array
+    {
+        return [[8193], [0x7FFFFFFF], [0x80000000], [0xFFFFFFFF]];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('oversizedDeclaredLengths')]
+    public function testRejectsAnOversizedDeclaredChunkLength(int $declared): void
     {
         $key = dstu_core_secretstream_keygen();
         $push = new DstuCoreSecretStreamPushState($key);
-        $malicious = chr(2) . $push->header() . pack('C', DSTU_CORE_SECRETSTREAM_TAG_FINAL) . pack('V', 0xFFFFFFFF);
+        $malicious = chr(2) . $push->header() . pack('C', DSTU_CORE_SECRETSTREAM_TAG_FINAL) . pack('V', $declared);
 
         $in = self::memoryStream($malicious);
         $this->expectException(DstuCoreException::class);

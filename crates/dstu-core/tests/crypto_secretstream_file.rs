@@ -404,3 +404,31 @@ fn t335_feed_after_a_failure_is_finished_whatever_the_length() {
     ));
     assert!(matches!(dec.feed(&[], &mut out), Err(FileError::Finished)));
 }
+
+/// T-224: a declared record length is a `u32` read whole, never through a signed or narrower
+/// type, so every value past `CHUNK_BYTES` is refused as itself - including the ones a signed
+/// 32-bit reader would see as negative - and `CHUNK_BYTES` itself is accepted.
+#[test]
+fn t224_declared_lengths_at_the_32_bit_boundaries() {
+    let key = Key::generate().unwrap();
+    let mut out = [0u8; CHUNK_BYTES];
+    let chunk = u32::try_from(CHUNK_BYTES).unwrap();
+    for declared in [chunk + 1, 0x7fff_ffff, 0x8000_0000, u32::MAX] {
+        let mut dec = FileDecryptor::new(&key);
+        dec.feed(&[FORMAT_VERSION], &mut out).unwrap();
+        dec.feed(&[0u8; 32], &mut out).unwrap();
+        let mut head = vec![Tag::Final.to_byte()];
+        head.extend_from_slice(&declared.to_le_bytes());
+        assert!(
+            matches!(dec.feed(&head, &mut out), Err(FileError::ChunkTooLarge(d)) if d == declared),
+            "declared {declared:#x}"
+        );
+    }
+    let mut dec = FileDecryptor::new(&key);
+    dec.feed(&[FORMAT_VERSION], &mut out).unwrap();
+    dec.feed(&[0u8; 32], &mut out).unwrap();
+    let mut head = vec![Tag::Final.to_byte()];
+    head.extend_from_slice(&chunk.to_le_bytes());
+    dec.feed(&head, &mut out).unwrap();
+    assert_eq!(dec.next_len(), CHUNK_BYTES + 16);
+}

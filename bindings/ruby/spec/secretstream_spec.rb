@@ -123,13 +123,16 @@ RSpec.describe "DstuCore secretstream" do
     expect { dec.read_all }.to raise_error(StandardError) { |e| expect(e).not_to be_a(NoMethodError) }
   end
 
-  it "rejects an oversized declared chunk length" do
-    key = DstuCore.secretstream_keygen
-    push = DstuCore::SecretStreamPushState.new(key)
-    malicious = [2].pack("C") + push.header + [DstuCore::SECRETSTREAM_TAG_FINAL].pack("C") + [0xFFFFFFFF].pack("V")
-    expect do
-      DstuCore::SecretStreamDecryptor.open(key, StringIO.new(malicious), &:read_all)
-    end.to raise_error(DstuCore::Error, /too large/)
+  # T-224: the values a signed 32-bit reader would see as negative are refused too.
+  [8193, 0x7FFFFFFF, 0x80000000, 0xFFFFFFFF].each do |declared|
+    it "rejects an oversized declared chunk length of #{declared}" do
+      key = DstuCore.secretstream_keygen
+      push = DstuCore::SecretStreamPushState.new(key)
+      malicious = [2].pack("C") + push.header + [DstuCore::SECRETSTREAM_TAG_FINAL].pack("C") + [declared].pack("V")
+      expect do
+        DstuCore::SecretStreamDecryptor.open(key, StringIO.new(malicious), &:read_all)
+      end.to raise_error(DstuCore::Error, /too large/)
+    end
   end
 
   it "rejects trailing data after Final" do

@@ -422,19 +422,23 @@ void TestSecretstreamCodecFeedAfterFinish() {
   CHECK(message.find("Final") != std::string::npos, "Feed after Finish should be the state error");
 }
 
+// T-224: values an int32_t would see as negative must be refused too.
 void TestSecretstreamOversizedDeclaredChunkLength() {
   auto key = dstu::SecretstreamKey::Generate();
 
-  std::string malicious(1, static_cast<char>(dstu::kSecretstreamFormatVersion));
-  malicious.append(dstu::kSecretstreamHeaderBytes, '\0');  // header - unread past this
-  malicious.push_back(static_cast<char>(dstu::SecretstreamTag::kFinal));
-  malicious.append({static_cast<char>(0xFF), static_cast<char>(0xFF), static_cast<char>(0xFF),
-                     static_cast<char>(0xFF)});  // declared chunk length 0xFFFFFFFF, little-endian
+  for (const std::uint32_t declared : {8193U, 0x7FFFFFFFU, 0x80000000U, 0xFFFFFFFFU}) {
+    std::string malicious(1, static_cast<char>(dstu::kSecretstreamFormatVersion));
+    malicious.append(dstu::kSecretstreamHeaderBytes, '\0');  // header - unread past this
+    malicious.push_back(static_cast<char>(dstu::SecretstreamTag::kFinal));
+    for (int shift = 0; shift < 32; shift += 8) {
+      malicious.push_back(static_cast<char>((declared >> shift) & 0xFFU));  // little-endian
+    }
 
-  std::istringstream source(malicious);
-  dstu::SecretStreamDecryptor dec(source, key);
-  CHECK(Throws<dstu::CryptoError>([&] { dec.ReadAll(); }),
-        "decryption should reject a declared chunk length exceeding kSecretstreamChunkBytes");
+    std::istringstream source(malicious);
+    dstu::SecretStreamDecryptor dec(source, key);
+    CHECK(Throws<dstu::CryptoError>([&] { dec.ReadAll(); }),
+          "decryption should reject a declared chunk length exceeding kSecretstreamChunkBytes");
+  }
 }
 
 // D-208: the shared stream-file vectors every reader (uacrypt and all 8 bindings) is tested

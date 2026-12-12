@@ -221,19 +221,22 @@ func TestSecretstreamTruncatedStreamIsRejected(t *testing.T) {
 	}
 }
 
+// T-224: values an int32 would see as negative must be refused as too large too.
 func TestSecretstreamOversizedDeclaredChunkLengthIsRejected(t *testing.T) {
 	key, _ := GenerateSecretstreamKey()
 	defer key.Close()
-	malicious := make([]byte, 1+32+1+4)
-	malicious[0] = SecretstreamFormatVersion
-	malicious[33] = byte(TagFinal)
-	binary.LittleEndian.PutUint32(malicious[34:], 0xFFFFFFFF)
-	r, err := NewSecretStreamDecryptReader(bytes.NewReader(malicious), key, true)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := io.ReadAll(r); err == nil {
-		t.Fatal("expected an error")
+	for _, declared := range []uint32{8193, 0x7FFFFFFF, 0x80000000, 0xFFFFFFFF} {
+		malicious := make([]byte, 1+32+1+4)
+		malicious[0] = SecretstreamFormatVersion
+		malicious[33] = byte(TagFinal)
+		binary.LittleEndian.PutUint32(malicious[34:], declared)
+		r, err := NewSecretStreamDecryptReader(bytes.NewReader(malicious), key, true)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := io.ReadAll(r); err == nil || !strings.Contains(err.Error(), "too large") {
+			t.Fatalf("declared %#x: got %v, want a chunk-too-large error", declared, err)
+		}
 	}
 }
 

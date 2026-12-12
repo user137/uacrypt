@@ -150,14 +150,19 @@ public sealed class SecretStreamTests
         Assert.ThrowsAny<Exception>(() => dec.CopyTo(new MemoryStream()));
     }
 
-    [Fact]
-    public void OversizedDeclaredChunkLengthIsRejected()
+    // T-224: 0x80000000 and 0xFFFFFFFF are negative as an int; both must still be too large.
+    [Theory]
+    [InlineData(8193u)]
+    [InlineData(0x7FFFFFFFu)]
+    [InlineData(0x80000000u)]
+    [InlineData(0xFFFFFFFFu)]
+    public void OversizedDeclaredChunkLengthIsRejected(uint declared)
     {
         using var key = SecretstreamKey.Generate();
         var malicious = new byte[1 + 32 + 1 + 4];
         malicious[0] = 2; // format version (D-208)
         malicious[33] = 0x03; // Final tag
-        BitConverter.GetBytes(0xFFFFFFFFu).CopyTo(malicious, 34);
+        System.Buffers.Binary.BinaryPrimitives.WriteUInt32LittleEndian(malicious.AsSpan(34), declared);
         using var dec = new SecretStreamDecryptStream(new MemoryStream(malicious), key);
         var ex = Assert.Throws<DstuException>(() => dec.CopyTo(new MemoryStream()));
         Assert.Contains("chunk too large", ex.Message);

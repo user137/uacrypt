@@ -8181,7 +8181,9 @@ codes, and memory lifecycle) stays intact and doesn't need its own task.
   `xtask/src/main.rs`'s `FUZZ_TARGETS` array. Scope narrowed from the original entry 2026-09-02
   (owner decision) - the tier-2/tier-3 primitives it also listed are now T-225.
   **2026-09-22 scope addition**: negative-property fuzz check - see "Security audit remediation" ("Attached to existing tasks").
-- [ ] **T-224** Bindings: an oversized/near-32-bit-boundary length-prefix test per binding (not a
+- [x] **T-224** (**done 2026-12-12**: core `t224_*` plus every binding's "oversized declared chunk
+  length" test now covers 8193, 0x7FFFFFFF, 0x80000000 and 0xFFFFFFFF; all refused as too large)
+  Bindings: an oversized/near-32-bit-boundary length-prefix test per binding (not a
   literal 2GB allocation - a crafted declared-length field just past a 32-bit boundary, same shape
   as the existing "oversized declared chunk length" secretstream tests). Java int-indexed arrays and
   historically-32-bit `Buffer` lengths in Node.js are the two languages where this class of bug is
@@ -11124,7 +11126,7 @@ T-318 is held, so T-319 and T-322, which depend on it, wait as well. T-237 and T
 2. **T-335 remainder** (S-M; check order done 2026-12-12, D-278; aliases left for 0.10.0): one check order for the "two checks fail at once" inputs, spec cases
    for it, and the `DSTU_ERR_FINALIZED` wording in .NET/Go/C++. Then remove the deprecated aliases,
    as the alias rule says: in the release after 0.9.0.
-3. **T-224** (S-M, test-only): a declared length just past a 32-bit boundary, per binding; Java and
+3. **T-224** (S-M, test-only; done 2026-12-12): a declared length just past a 32-bit boundary, per binding; Java and
    Node.js first.
 4. **Release 0.10.0** (bindings 0.7.0) with steps 2-3. Same flow as 0.9.0: green CI on all three
    OSes, tag, three environment approvals, live registry pages, `registry-smoke`.

@@ -123,12 +123,15 @@ test('truncated stream is rejected', async () => {
   await assert.rejects(() => decryptAll(key, truncated));
 });
 
+// T-224: values a signed 32-bit read would see as negative must be refused too.
 test('oversized declared chunk length is rejected', async () => {
   const key = dstu.secretstreamKeygen();
-  const lenBuf = Buffer.alloc(4);
-  lenBuf.writeUInt32LE(0xffffffff, 0);
-  const malicious = Buffer.concat([Buffer.from([2]), Buffer.alloc(32), Buffer.from([0x00]), lenBuf]);
-  await assert.rejects(() => decryptAll(key, malicious), /too large/);
+  for (const declared of [8193, 0x7fffffff, 0x80000000, 0xffffffff]) {
+    const lenBuf = Buffer.alloc(4);
+    lenBuf.writeUInt32LE(declared, 0);
+    const malicious = Buffer.concat([Buffer.from([2]), Buffer.alloc(32), Buffer.from([0x00]), lenBuf]);
+    await assert.rejects(() => decryptAll(key, malicious), /too large/, `declared ${declared}`);
+  }
 });
 
 test('trailing data after Final is rejected', async () => {

@@ -162,11 +162,11 @@ def test_reading_again_after_a_truncation_error_still_fails() -> None:
         dec.read_all()
 
 
-def test_oversized_declared_chunk_length_is_rejected() -> None:
+# T-224: the values a signed 32-bit reader would see as negative are refused too.
+@pytest.mark.parametrize("declared", [8193, 0x7FFFFFFF, 0x80000000, 0xFFFFFFFF])
+def test_oversized_declared_chunk_length_is_rejected(declared: int) -> None:
     key = d.secretstream_keygen()
-    malicious = (
-        bytes([2]) + bytes(32) + bytes([0x03]) + (0xFFFFFFFF).to_bytes(4, "little")
-    )
+    malicious = bytes([2]) + bytes(32) + bytes([0x03]) + declared.to_bytes(4, "little")
     with (
         pytest.raises(d.DstuError, match="too large"),
         d.SecretStreamDecryptor(key, io.BytesIO(malicious)) as dec,
