@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-45940870.js";
+            window.path_to_searchindex_js = "searchindex-a28ab8b9.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-beb5549c.js"></script>
@@ -12604,8 +12604,11 @@ alone and Windows on ARM runs it under x64 emulation. Add an <code>aarch64-pc-wi
 the signed <code>SHA256SUMS</code>, and check that <code>cargo auditable</code>, <code>cargo xtask asm-check</code>’s coverage and
 <code>docs/CLI.md</code>/getting-started asset names still hold.</p>
 <ul>
-<li>Order: after microsoft/winget-pkgs#487847 merges; then a winget version update with a second
-<code>Architecture: arm64</code> installer, not a change to that PR.</li>
+<li>Order (owner, 2026-12-12: plan tasks first, then one release): before release 0.10.0;
+microsoft/winget-pkgs#487847 is then updated in place with both installers.</li>
+<li><strong>2026-12-12:</strong> <code>windows-11-arm</code> entry in <code>build-binary</code>, plus a Windows smoke step (version,
+keygen/encrypt/decrypt round trip on the runner’s own CPU) for both Windows builds. Open: a
+<code>workflow_dispatch</code> dry run to see it build and pass; the docs’ asset tables at the release.</li>
 <li>Done when: the zip runs natively on Windows ARM64 (<code>uacrypt --version</code>, encrypt/decrypt round
 trip) and <code>winget install User137.uacrypt</code> on ARM64 picks the arm64 installer.</li>
 </ul>
@@ -12638,29 +12641,55 @@ CHANGELOG with an upgrade note; a D-entry with the sources.</li>
 <p>T-318 is held, so T-319 and T-322, which depend on it, wait as well. T-237 and T-263 stay after
 1.0 (owner 2026-10-09). Order:</p>
 <ol>
-<li><strong>Done 2026-12-12.</strong> <strong>Bookkeeping, no code.</strong> Close what is done in fact, each after re-reading
+<li>
+<p><strong>Done 2026-12-12.</strong> <strong>Bookkeeping, no code.</strong> Close what is done in fact, each after re-reading
 its entry:
 T-330 (gems 0.6.0 live, old ones yanked or in a RubyGems support request); T-328 (<code>registry-smoke</code>
 for <code>v0.9.0</code>, run 48808177109, green on all three OSes, Ruby on Linux after retries; the Windows
 npm native-addon gap stays recorded); T-272 (the remaining per-binding test over
-<code>tests/vectors/pwhash/verify.json</code> exists in all eight bindings: check each runs it).</li>
-<li><strong>T-335 remainder</strong> (S-M; done 2026-12-12: check order D-278, aliases removed for 0.10.0): one check order for the “two checks fail at once” inputs, spec cases
+<code>tests/vectors/pwhash/verify.json</code> exists in all eight bindings: check each runs it).</p>
+</li>
+<li>
+<p><strong>T-335 remainder</strong> (S-M; done 2026-12-12: check order D-278, aliases removed for 0.10.0): one check order for the “two checks fail at once” inputs, spec cases
 for it, and the <code>DSTU_ERR_FINALIZED</code> wording in .NET/Go/C++. Then remove the deprecated aliases,
-as the alias rule says: in the release after 0.9.0.</li>
-<li><strong>T-224</strong> (S-M, test-only; done 2026-12-12): a declared length just past a 32-bit boundary, per binding; Java and
-Node.js first.</li>
-<li><strong>Release 0.10.0</strong> (bindings 0.7.0) with steps 2-3. Same flow as 0.9.0: green CI on all three
-OSes, tag, three environment approvals, live registry pages, <code>registry-smoke</code>.</li>
-<li><strong>T-295</strong> (owner/moderator wait): after microsoft/winget-pkgs#487847 merges, check
-<code>winget install User137.uacrypt</code> on a clean Windows, then add the install line to README,
-<code>docs/CLI.md</code> and both getting-started guides.</li>
-<li><strong>T-337</strong> (S): Windows ARM64 binary in the release after step 5; then a winget version update
-with the arm64 installer.</li>
-<li><strong>T-334 (b)</strong> (L, owner decision first): hybrid post-quantum <code>crypto_box</code>, from its draft.
-<strong>T-338</strong> (box part S, signature part L) sits beside it: the box default can ship in any
-release; the <code>m=431</code> signature curve comes as an option, the default stays <code>m=257</code> (owner).</li>
-<li><strong>Owner, in parallel, any time:</strong> T-320 (decisions) and T-321 (lawyer on CMU 1298 item 6,
-user discovery). Neither needs T-318, and both gate T-322.</li>
+as the alias rule says: in the release after 0.9.0.</p>
+</li>
+<li>
+<p><strong>T-224</strong> (S-M, test-only; done 2026-12-12): a declared length just past a 32-bit boundary, per binding; Java and
+Node.js first.
+Owner, 2026-12-12: the plan’s tasks first, then one release, not a release per step (each
+release costs a round of CI waits). The version bump was prepared and dropped; it goes in at
+step 7.</p>
+</li>
+<li>
+<p><strong>T-337</strong> (S): Windows ARM64 binary in <code>release.yml</code>, checked on a tag-less dry run before
+the release.</p>
+</li>
+<li>
+<p><strong>T-338</strong> (box part S, signature part L): the box default goes to E384/1; the <code>m=431</code>
+signature curve comes as an option, the default stays <code>m=257</code> (owner).</p>
+</li>
+<li>
+<p><strong>T-334 (b)</strong> (L, owner decision first): hybrid post-quantum <code>crypto_box</code>, from its draft.
+If the owner’s decision is not ready, the release goes ahead without it.</p>
+</li>
+<li>
+<p><strong>Release 0.10.0</strong> (bindings 0.7.0) with everything above. Same flow as 0.9.0: green CI on
+all three OSes, tag, three environment approvals, live registry pages, <code>registry-smoke</code>.
+Bump the files the 0.9.0 release commit touched plus <code>bindings/ruby/Gemfile.lock</code>, and the
+gh-pages version marker. With it, name <code>uacrypt-windows-aarch64.zip</code> in <code>docs/CLI.md</code> and both
+getting-started tables (T-337): not before, while no release carries it.</p>
+</li>
+<li>
+<p><strong>T-295</strong> (owner/moderator wait): update microsoft/winget-pkgs#487847 in place to 0.10.0 with
+both the x64 and the arm64 installer; after it merges, check <code>winget install User137.uacrypt</code>
+on a clean Windows, then add the install line to README, <code>docs/CLI.md</code> and both
+getting-started guides.</p>
+</li>
+<li>
+<p><strong>Owner, in parallel, any time:</strong> T-320 (decisions) and T-321 (lawyer on CMU 1298 item 6,
+user discovery). Neither needs T-318, and both gate T-322.</p>
+</li>
 </ol>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="open-crypto-library-for-ukrainian-dstu-standards"><a class="header" href="#open-crypto-library-for-ukrainian-dstu-standards">Open crypto library for Ukrainian DSTU standards</a></h1>
