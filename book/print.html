@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-04deb106.js";
+            window.path_to_searchindex_js = "searchindex-d4ec9ddc.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-beb5549c.js"></script>
@@ -10720,7 +10720,8 @@ installer needs <code>ArchiveBinariesDependOnPath</code>.</li>
 <li><strong>2026-12-04 (owner):</strong> the install line goes into README “Quick start”, <code>docs/CLI.md</code>
 “Installing” and both <code>docs/getting-started{,-uk}.md</code> only after microsoft/winget-pkgs#487847
 merges (open: CLA signed, validation passed, waits for a moderator), and after
-<code>winget install User137.uacrypt</code> is checked to work. That PR carries 0.8.0, not 0.8.2.</li>
+<code>winget install User137.uacrypt</code> is checked to work. That PR carries 0.9.0 since 2026-12-11 (updated in place, not a new PR,
+so it keeps its place in the moderator queue).</li>
 </ul>
 </li>
 <li><input disabled="" type="checkbox" checked=""> <strong>T-296</strong> (Low, qa; owner 2026-10-09, 0.6.0) <strong>Done 2026-10-12:</strong> Miri run <code>38228156411</code>
@@ -12514,7 +12515,7 @@ sweep for the codec fix. Fixed 2026-12-09 (owner delegated, D-277): the argument
 in all eight, two <code>layer: "binding"</code> spec cases.</li>
 </ul>
 </li>
-<li><input disabled="" type="checkbox"> <strong>T-336</strong> (M, owner decision) <strong>Even out the bindings’ static analysis.</strong> Each binding has
+<li><input disabled="" type="checkbox" checked=""> <strong>T-336</strong> (M, owner decision) <strong>Even out the bindings’ static analysis.</strong> Each binding has
 a linter, but the depth differs (inventory 2026-12-09, asked by the owner during T-335): no type
 checker for Python (mypy/pyright) or for Node.js’s <code>index.d.ts</code> (<code>tsc</code>); no <code>javac -Xlint</code> or
 checkstyle for Java; .NET fails the build only on nullable warnings, other analyzer findings
@@ -12535,6 +12536,20 @@ fix what it finds, then gate it in the tool’s config, <code>cargo xtask &lt;bi
 <li><input disabled="" type="checkbox" checked=""> C++: <code>-Werror</code>/<code>/WX</code> behind a CMake option that only xtask and CI turn on; the five
 <code>-Warray-bounds</code> false positives fixed in place.</li>
 <li><input disabled="" type="checkbox" checked=""> PHP: <code>php-cs-fixer</code> (pinned phar, no Composer, D-144), check mode in CI.</li>
+</ul>
+</li>
+<li><input disabled="" type="checkbox"> <strong>T-337</strong> (S, owner request 2026-12-11) <strong>Native Windows ARM64 <code>uacrypt</code> binary.</strong> The
+release builds only <code>uacrypt-windows-x86_64.zip</code>, so winget (T-295) lists <code>Architecture: x64</code>
+alone and Windows on ARM runs it under x64 emulation. Add an <code>aarch64-pc-windows-msvc</code> entry to
+<code>release.yml</code>’s <code>build-binary</code> matrix (<code>windows-11-arm</code> runner, or a cross build from
+<code>windows-latest</code>; same static CRT as D-238), ship <code>uacrypt-windows-aarch64.zip</code> with its line in
+the signed <code>SHA256SUMS</code>, and check that <code>cargo auditable</code>, <code>cargo xtask asm-check</code>’s coverage and
+<code>docs/CLI.md</code>/getting-started asset names still hold.
+<ul>
+<li>Order: after microsoft/winget-pkgs#487847 merges; then a winget version update with a second
+<code>Architecture: arm64</code> installer, not a change to that PR.</li>
+<li>Done when: the zip runs natively on Windows ARM64 (<code>uacrypt --version</code>, encrypt/decrypt round
+trip) and <code>winget install User137.uacrypt</code> on ARM64 picks the arm64 installer.</li>
 </ul>
 </li>
 </ul>
