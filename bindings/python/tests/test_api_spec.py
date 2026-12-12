@@ -49,14 +49,14 @@ def test_every_constant_has_the_spec_value(const: dict[str, Any]) -> None:
     assert const["names"]["python"] in d.__all__
 
 
-@pytest.mark.parametrize(
-    "alias", _OPS["deprecated_aliases"]["python"], ids=lambda a: a["old"]
-)
-def test_every_old_name_still_resolves_and_warns(alias: dict[str, str]) -> None:
-    with pytest.warns(DeprecationWarning, match=alias["new"].split(".")[-1]):
-        old = getattr(d, alias["old"])
-    assert old is not None
-    assert alias["old"] not in d.__all__
+# A loop, not parametrize: between renames the list is empty, and an empty parameter set is
+# reported as a skip, which CI treats as a failure.
+def test_every_old_name_still_resolves_and_warns() -> None:
+    for alias in _OPS["deprecated_aliases"]["python"]:
+        with pytest.warns(DeprecationWarning, match=alias["new"].split(".")[-1]):
+            old = getattr(d, alias["old"])
+        assert old is not None, alias["old"]
+        assert alias["old"] not in d.__all__, alias["old"]
 
 
 def test_the_spec_names_never_warn() -> None:
