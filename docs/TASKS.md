@@ -9464,7 +9464,8 @@ Release:
   - **2026-12-04 (owner):** the install line goes into README "Quick start", `docs/CLI.md`
     "Installing" and both `docs/getting-started{,-uk}.md` only after microsoft/winget-pkgs#487847
     merges (open: CLA signed, validation passed, waits for a moderator), and after
-    `winget install User137.uacrypt` is checked to work. That PR carries 0.8.0, not 0.8.2.
+    `winget install User137.uacrypt` is checked to work. That PR carries 0.9.0 since 2026-12-11 (updated in place, not a new PR,
+    so it keeps its place in the moderator queue).
 - [x] **T-296** (Low, qa; owner 2026-10-09, 0.6.0) **Done 2026-10-12:** Miri run `38228156411`
   on `995198e`: 54/54 green, longest job `uacrypt` 49.8 min, the 6 `dstu9041_encryption_512`
   shards 31-41 min (was ~3 h in one job). Excluded under Miri (bulk Kalyna-GCM, no unsafe in the
@@ -11049,7 +11050,7 @@ bounds"; picked items 1-2 now, item 3 as a draft (D-274). Facts and module map:
     passed through), while `docs/api-spec.md` names it an argument error. Found by the sibling
     sweep for the codec fix. Fixed 2026-12-09 (owner delegated, D-277): the argument category
     in all eight, two `layer: "binding"` spec cases.
-- [ ] **T-336** (M, owner decision) **Even out the bindings' static analysis.** Each binding has
+- [x] **T-336** (M, owner decision) **Even out the bindings' static analysis.** Each binding has
   a linter, but the depth differs (inventory 2026-12-09, asked by the owner during T-335): no type
   checker for Python (mypy/pyright) or for Node.js's `index.d.ts` (`tsc`); no `javac -Xlint` or
   checkstyle for Java; .NET fails the build only on nullable warnings, other analyzer findings
@@ -11069,3 +11070,14 @@ bounds"; picked items 1-2 now, item 3 as a draft (D-274). Facts and module map:
   - [x] C++: `-Werror`/`/WX` behind a CMake option that only xtask and CI turn on; the five
     `-Warray-bounds` false positives fixed in place.
   - [x] PHP: `php-cs-fixer` (pinned phar, no Composer, D-144), check mode in CI.
+- [ ] **T-337** (S, owner request 2026-12-11) **Native Windows ARM64 `uacrypt` binary.** The
+  release builds only `uacrypt-windows-x86_64.zip`, so winget (T-295) lists `Architecture: x64`
+  alone and Windows on ARM runs it under x64 emulation. Add an `aarch64-pc-windows-msvc` entry to
+  `release.yml`'s `build-binary` matrix (`windows-11-arm` runner, or a cross build from
+  `windows-latest`; same static CRT as D-238), ship `uacrypt-windows-aarch64.zip` with its line in
+  the signed `SHA256SUMS`, and check that `cargo auditable`, `cargo xtask asm-check`'s coverage and
+  `docs/CLI.md`/getting-started asset names still hold.
+  - Order: after microsoft/winget-pkgs#487847 merges; then a winget version update with a second
+    `Architecture: arm64` installer, not a change to that PR.
+  - Done when: the zip runs natively on Windows ARM64 (`uacrypt --version`, encrypt/decrypt round
+    trip) and `winget install User137.uacrypt` on ARM64 picks the arm64 installer.
