@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-cbfd9c50.js";
+            window.path_to_searchindex_js = "searchindex-45940870.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-beb5549c.js"></script>
@@ -270,7 +270,8 @@ it directly follow it; .NET, Go and C++ check lengths and the passphrase before 
 <p>A renamed operation keeps its old name for one release, marked the language’s own way (Python
 <code>DeprecationWarning</code>, Node.js <code>@deprecated</code> typings, Ruby <code>:deprecated</code> warnings, PHP
 <code>E_USER_DEPRECATED</code>/<code>E_DEPRECATED</code>, Go <code>Deprecated:</code>, C++ <code>[[deprecated]]</code>), and is listed under
-<code>deprecated_aliases</code> in <code>operations.json</code>. The next release removes it. In Java and .NET, where the old
+<code>deprecated_aliases</code> in <code>operations.json</code>. The next release removes it and empties its list: the
+names T-335 replaced were removed in bindings 0.7.0. In Java and .NET, where the old
 and new names differ only by letter case, no alias is possible (<code>Selftest</code>/<code>SelfTest</code>:
 one file on a case-insensitive file system, and a CA1708 clash for case-insensitive .NET
 languages), so the old name is gone at once.</p>

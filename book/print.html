@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-cbfd9c50.js";
+            window.path_to_searchindex_js = "searchindex-45940870.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-beb5549c.js"></script>
@@ -12532,7 +12532,7 @@ no warning. Part (b) stays open.</li>
 <h2 id="one-api-across-the-bindings-2026-12-09-owner-requested-one-api-with-the-same-behavior"><a class="header" href="#one-api-across-the-bindings-2026-12-09-owner-requested-one-api-with-the-same-behavior">One API across the bindings (2026-12-09, owner-requested: “one API with the same behavior”)</a></h2>
 <ul>
 <li>
-<p><input disabled="" type="checkbox"> <strong>T-335</strong> (L, D-276, <code>docs/api-spec.md</code>) <strong>Shared API spec and behavior cases for all eight
+<p><input disabled="" type="checkbox" checked=""> <strong>T-335</strong> (L, D-276, <code>docs/api-spec.md</code>) <strong>Shared API spec and behavior cases for all eight
 bindings.</strong> Owner chose option 1 (spec + shared tests, each language keeps its idiom), renames
 with deprecated aliases for one release, gap fill in this task, verify semantics unchanged,
 stream factories canonical, size constants aligned everywhere.</p>
@@ -12550,7 +12550,8 @@ in <code>cargo xtask cpp-tidy</code>/<code>cpp-cppcheck</code>’s source list.<
 binding reporting some of those calls in the wrong category, fixed in each (D-276).</li>
 <li><input disabled="" type="checkbox" checked=""> The owner’s check (2026-12-09): each binding’s self-test one-liner and every README
 example, run as documented from the source tree, pass in all eight bindings (80 commands).</li>
-<li><input disabled="" type="checkbox"> Remove the deprecated aliases in the release after the one that ships them.</li>
+<li><input disabled="" type="checkbox" checked=""> Remove the deprecated aliases in the release after the one that ships them. (<strong>done
+2026-12-12</strong> for bindings 0.7.0: <code>deprecated_aliases</code> lists emptied, the key kept for future renames)</li>
 <li><input disabled="" type="checkbox" checked=""> Fresh review (2026-12-09, owner delegated, D-277). Fixed from it: three runner gaps
 (Java counted reflection’s own
 <code>IllegalArgumentException</code>, Ruby a wrong-arity <code>ArgumentError</code>, .NET a caught panic’s
@@ -12643,7 +12644,7 @@ T-330 (gems 0.6.0 live, old ones yanked or in a RubyGems support request); T-328
 for <code>v0.9.0</code>, run 48808177109, green on all three OSes, Ruby on Linux after retries; the Windows
 npm native-addon gap stays recorded); T-272 (the remaining per-binding test over
 <code>tests/vectors/pwhash/verify.json</code> exists in all eight bindings: check each runs it).</li>
-<li><strong>T-335 remainder</strong> (S-M; check order done 2026-12-12, D-278; aliases left for 0.10.0): one check order for the “two checks fail at once” inputs, spec cases
+<li><strong>T-335 remainder</strong> (S-M; done 2026-12-12: check order D-278, aliases removed for 0.10.0): one check order for the “two checks fail at once” inputs, spec cases
 for it, and the <code>DSTU_ERR_FINALIZED</code> wording in .NET/Go/C++. Then remove the deprecated aliases,
 as the alias rule says: in the release after 0.9.0.</li>
 <li><strong>T-224</strong> (S-M, test-only; done 2026-12-12): a declared length just past a 32-bit boundary, per binding; Java and
@@ -15004,7 +15005,8 @@ it directly follow it; .NET, Go and C++ check lengths and the passphrase before 
 <p>A renamed operation keeps its old name for one release, marked the language’s own way (Python
 <code>DeprecationWarning</code>, Node.js <code>@deprecated</code> typings, Ruby <code>:deprecated</code> warnings, PHP
 <code>E_USER_DEPRECATED</code>/<code>E_DEPRECATED</code>, Go <code>Deprecated:</code>, C++ <code>[[deprecated]]</code>), and is listed under
-<code>deprecated_aliases</code> in <code>operations.json</code>. The next release removes it. In Java and .NET, where the old
+<code>deprecated_aliases</code> in <code>operations.json</code>. The next release removes it and empties its list: the
+names T-335 replaced were removed in bindings 0.7.0. In Java and .NET, where the old
 and new names differ only by letter case, no alias is possible (<code>Selftest</code>/<code>SelfTest</code>:
 one file on a case-insensitive file system, and a CA1708 clash for case-insensitive .NET
 languages), so the old name is gone at once.</p>
@@ -36409,6 +36411,25 @@ pass one step’s <code>push</code> output to a later <code>pull</code>.</p>
 <li><code>dstu_core::crypto_pwhash::passphrase_file::open_stream(header, passphrase)</code>: opens a
 passphrase file in one call, checking the passphrase before the header.</li>
 </ul>
+<h3 id="removed"><a class="header" href="#removed">Removed</a></h3>
+<ul>
+<li>The binding names the shared API spec replaced in 0.9.0 (bindings 0.6.0), deprecated for one
+release (<code>docs/api-spec.md</code>). Use the new names:
+<ul>
+<li>Python: <code>selftest</code>, <code>kupyna256</code>/<code>kupyna512</code>, <code>PWHASH_SALTBYTES</code>, and the <code>Box*</code>/<code>Passphrase*</code>
+<code>Encryptor</code>/<code>Decryptor</code> classes (use <code>self_test</code>, <code>generichash_hash256</code>/<code>512</code>,
+<code>PWHASH_SALT_BYTES</code>, <code>SecretStreamEncryptor.for_box</code> and the other factories).</li>
+<li>Node.js: <code>kupyna256</code>/<code>kupyna512</code>, <code>PWHASH_SALTBYTES</code>, and the <code>Box*</code>/<code>Passphrase*</code>
+<code>Encryptor</code>/<code>Decryptor</code> classes (use <code>generichashHash256</code>/<code>512</code>, <code>PWHASH_SALT_BYTES</code>,
+<code>SecretStreamEncryptor.forBox</code> and the other factories).</li>
+<li>Ruby: <code>kupyna256</code>/<code>kupyna512</code>, <code>PWHASH_SALTBYTES</code>, <code>SECRETSTREAM_AUTH_TAG_BYTES</code>,
+<code>SecretStreamWriter</code>/<code>Reader</code>, and the <code>Box*</code>/<code>Passphrase*</code> <code>Writer</code>/<code>Reader</code> classes.</li>
+<li>PHP: <code>dstu_core_generichash_kupyna256</code>/<code>512</code>, <code>DSTU_CORE_PWHASH_SALTBYTES</code>,
+<code>DstuCoreSecretStreamWriter</code>/<code>Reader</code>.</li>
+<li>Go: <code>Selftest</code>. C++: <code>Selftest()</code>, <code>Box*SecretKey::Public()</code>, <code>SigningKey*::Verifying()</code>.</li>
+</ul>
+</li>
+</ul>
 <h3 id="changed"><a class="header" href="#changed">Changed</a></h3>
 <ul>
 <li>When one call breaks more than one rule, the error is picked in the order argument, then state,
@@ -36538,7 +36559,7 @@ error (exit 2) that names the new form; scripts need the <code>hazmat</code> wor
 <li>The Python, Node.js and Ruby packages are 0.5.1: the same API, built on <code>dstu-core</code> 0.8.0, so
 they carry the fixes below.</li>
 </ul>
-<h3 id="removed"><a class="header" href="#removed">Removed</a></h3>
+<h3 id="removed-1"><a class="header" href="#removed-1">Removed</a></h3>
 <ul>
 <li><strong>Breaking - reading the 0.4-0.6 <code>crypto_box</code> format</strong> (T-310, <code>docs/DECISIONS.md</code> D-239
 addendum): <code>dstu-core</code>’s <code>crypto_box::open_v2_legacy</code>, <code>crypto_box512::open_v2_legacy</code> and

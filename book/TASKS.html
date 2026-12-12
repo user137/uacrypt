@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-cbfd9c50.js";
+            window.path_to_searchindex_js = "searchindex-45940870.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-beb5549c.js"></script>
@@ -11591,7 +11591,7 @@ no warning. Part (b) stays open.</li>
 <h2 id="one-api-across-the-bindings-2026-12-09-owner-requested-one-api-with-the-same-behavior"><a class="header" href="#one-api-across-the-bindings-2026-12-09-owner-requested-one-api-with-the-same-behavior">One API across the bindings (2026-12-09, owner-requested: “one API with the same behavior”)</a></h2>
 <ul>
 <li>
-<p><input disabled="" type="checkbox"> <strong>T-335</strong> (L, D-276, <code>docs/api-spec.md</code>) <strong>Shared API spec and behavior cases for all eight
+<p><input disabled="" type="checkbox" checked=""> <strong>T-335</strong> (L, D-276, <code>docs/api-spec.md</code>) <strong>Shared API spec and behavior cases for all eight
 bindings.</strong> Owner chose option 1 (spec + shared tests, each language keeps its idiom), renames
 with deprecated aliases for one release, gap fill in this task, verify semantics unchanged,
 stream factories canonical, size constants aligned everywhere.</p>
@@ -11609,7 +11609,8 @@ in <code>cargo xtask cpp-tidy</code>/<code>cpp-cppcheck</code>’s source list.<
 binding reporting some of those calls in the wrong category, fixed in each (D-276).</li>
 <li><input disabled="" type="checkbox" checked=""> The owner’s check (2026-12-09): each binding’s self-test one-liner and every README
 example, run as documented from the source tree, pass in all eight bindings (80 commands).</li>
-<li><input disabled="" type="checkbox"> Remove the deprecated aliases in the release after the one that ships them.</li>
+<li><input disabled="" type="checkbox" checked=""> Remove the deprecated aliases in the release after the one that ships them. (<strong>done
+2026-12-12</strong> for bindings 0.7.0: <code>deprecated_aliases</code> lists emptied, the key kept for future renames)</li>
 <li><input disabled="" type="checkbox" checked=""> Fresh review (2026-12-09, owner delegated, D-277). Fixed from it: three runner gaps
 (Java counted reflection’s own
 <code>IllegalArgumentException</code>, Ruby a wrong-arity <code>ArgumentError</code>, .NET a caught panic’s
@@ -11702,7 +11703,7 @@ T-330 (gems 0.6.0 live, old ones yanked or in a RubyGems support request); T-328
 for <code>v0.9.0</code>, run 48808177109, green on all three OSes, Ruby on Linux after retries; the Windows
 npm native-addon gap stays recorded); T-272 (the remaining per-binding test over
 <code>tests/vectors/pwhash/verify.json</code> exists in all eight bindings: check each runs it).</li>
-<li><strong>T-335 remainder</strong> (S-M; check order done 2026-12-12, D-278; aliases left for 0.10.0): one check order for the “two checks fail at once” inputs, spec cases
+<li><strong>T-335 remainder</strong> (S-M; done 2026-12-12: check order D-278, aliases removed for 0.10.0): one check order for the “two checks fail at once” inputs, spec cases
 for it, and the <code>DSTU_ERR_FINALIZED</code> wording in .NET/Go/C++. Then remove the deprecated aliases,
 as the alias rule says: in the release after 0.9.0.</li>
 <li><strong>T-224</strong> (S-M, test-only; done 2026-12-12): a declared length just past a 32-bit boundary, per binding; Java and
