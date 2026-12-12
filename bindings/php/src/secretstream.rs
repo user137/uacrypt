@@ -20,7 +20,7 @@ use crate::{
     error::{value_error, DstuCoreException, IntoDstuException},
     util::to_array,
 };
-use dstu_core::crypto_pwhash::passphrase_file::{self, Header, PassphraseFileError, HEADER_BYTES};
+use dstu_core::crypto_pwhash::passphrase_file::{self, PassphraseFileError, HEADER_BYTES};
 use dstu_core::crypto_secretstream::{
     FileDecryptor, FileEncryptor, FileError, Key, PullState, PushState, SecretstreamError, Tag,
     CHUNK_BYTES, MAX_RECORD_BYTES,
@@ -299,9 +299,7 @@ impl SecretStreamFileDecryptor {
         passphrase: Binary<u8>,
     ) -> Result<Self, PhpException> {
         let header = to_array::<HEADER_BYTES>(&header, "header")?;
-        let inner = Header::parse(&header)
-            .and_then(|h| h.open_stream(&passphrase))
-            .map_err(passphrase_err)?;
+        let inner = passphrase_file::open_stream(&header, &passphrase).map_err(passphrase_err)?;
         Ok(Self(RefCell::new(inner)))
     }
 

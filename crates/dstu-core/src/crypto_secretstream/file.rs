@@ -164,12 +164,13 @@ impl FileEncryptor {
     }
 
     fn seal(&mut self, tag: Tag, plaintext: &[u8], out: &mut [u8]) -> Result<usize, FileError> {
-        if self.push.is_finalized() {
-            return Err(FileError::Finished);
-        }
+        // The caller's own length error first, then the state (T-335, `docs/api-spec.md`).
         let record_len = plaintext.len() + RECORD_OVERHEAD_BYTES;
         if plaintext.len() > CHUNK_BYTES || out.len() < record_len {
             return Err(FileError::InvalidLength);
+        }
+        if self.push.is_finalized() {
+            return Err(FileError::Finished);
         }
         let Ok(len) = u32::try_from(plaintext.len()) else {
             return Err(FileError::InvalidLength);
@@ -242,6 +243,8 @@ impl FileDecryptor {
     /// [`FileDecryptor::finish`] or an earlier error; otherwise the format or authentication
     /// error, after which the decryptor is failed.
     pub fn feed(&mut self, input: &[u8], plaintext_out: &mut [u8]) -> Result<usize, FileError> {
+        // State first: the length `input` must have is `next_len()`, which the state decides, so
+        // a wrong length on a finished codec is the state's error (T-335, `docs/api-spec.md`).
         if matches!(self.state, State::Done) {
             return Err(FileError::Finished);
         }
@@ -264,9 +267,11 @@ impl FileDecryptor {
     /// if `plaintext_out` is shorter than [`CHUNK_BYTES`]; [`FileError::Finished`] after an
     /// earlier `finish` or error.
     pub fn finish(&mut self, plaintext_out: &mut [u8]) -> Result<usize, FileError> {
+        if plaintext_out.len() < CHUNK_BYTES {
+            return Err(FileError::InvalidLength);
+        }
         match self.state {
             State::Done => Err(FileError::Finished),
-            _ if plaintext_out.len() < CHUNK_BYTES => Err(FileError::InvalidLength),
             State::AfterFinal => {
                 let len = self.final_len;
                 plaintext_out[..len].copy_from_slice(&self.final_plaintext[..len]);

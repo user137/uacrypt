@@ -57,7 +57,7 @@ inline void CheckStatus(DstuStatus status) {
     case DSTU_ERR_FINALIZED:
       // A misuse of the state, not bad data: the spec's state category, which C++ reports as an
       // ArgumentError (docs/api-spec.md, T-335).
-      throw ArgumentError("this secretstream state has already emitted/consumed a Final chunk");
+      throw ArgumentError("this secretstream state or stream-file codec is finished: it already emitted or consumed its Final chunk, or failed earlier");
     case DSTU_ERR_SELFTEST_FAILED:
       throw CryptoError("dstu_selftest: a known-answer self-check failed against the compiled build");
     case DSTU_ERR_HASH_ERROR:

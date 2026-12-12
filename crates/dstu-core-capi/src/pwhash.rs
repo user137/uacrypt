@@ -6,7 +6,7 @@ use crate::error::DstuStatus;
 use crate::secretstream::{DstuFileDecryptor, DstuFileEncryptor};
 use crate::util::{guard_bool, guard_status, overlaps, slice_from_raw};
 use dstu_core::crypto_pwhash::passphrase_file::{
-    seal_stream, Header, PassphraseFileError, HEADER_BYTES,
+    open_stream, seal_stream, Header, PassphraseFileError, HEADER_BYTES,
 };
 use dstu_core::crypto_pwhash::{
     derive_key, hash_password, verify_password, PwHashError, Strength, KEY_BYTES, SALT_BYTES,
@@ -289,8 +289,9 @@ pub unsafe extern "C" fn dstu_passphrase_file_seal_stream(
 /// `*out` is a stream-file decryptor for everything after the header - drive it with
 /// `dstu_secretstream_file_decryptor_*` and free it with `dstu_secretstream_file_decryptor_free`.
 /// A wrong passphrase is reported by the decryptor (`DSTU_ERR_TAG_MISMATCH` at the first record).
-/// Returns the header statuses, `DSTU_ERR_INVALID_LENGTH` for an empty passphrase,
-/// `DSTU_ERR_OUT_OF_MEMORY`, or `DSTU_ERR_NULL_POINTER`; `*out` is not written on failure.
+/// Returns `DSTU_ERR_INVALID_LENGTH` for an empty passphrase (checked before the header), the
+/// header statuses, `DSTU_ERR_OUT_OF_MEMORY`, or `DSTU_ERR_NULL_POINTER`; `*out` is not written
+/// on failure.
 ///
 /// # Safety
 ///
@@ -311,8 +312,7 @@ pub unsafe extern "C" fn dstu_passphrase_file_open_stream(
         let Some(passphrase) = (unsafe { slice_from_raw(passphrase, passphrase_len) }) else {
             return DstuStatus::DSTU_ERR_NULL_POINTER;
         };
-        let result = Header::parse(&unsafe { read_header(header) })
-            .and_then(|parsed| parsed.open_stream(passphrase));
+        let result = open_stream(&unsafe { read_header(header) }, passphrase);
         match result {
             Ok(dec) => {
                 unsafe { *out = Box::into_raw(Box::new(DstuFileDecryptor::from_core(dec))) };

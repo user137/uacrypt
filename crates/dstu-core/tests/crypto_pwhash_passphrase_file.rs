@@ -7,7 +7,7 @@
 #![cfg(feature = "pwhash")]
 
 use dstu_core::crypto_pwhash::passphrase_file::{
-    seal_stream, Header, PassphraseFileError, CONTAINER_TYPE, HEADER_BYTES,
+    open_stream, seal_stream, Header, PassphraseFileError, CONTAINER_TYPE, HEADER_BYTES,
     SEAL_STREAM_PREFIX_BYTES,
 };
 use dstu_core::crypto_secretstream::{
@@ -190,6 +190,22 @@ fn an_empty_passphrase_is_refused_on_both_sides() {
     assert!(matches!(
         header.open_stream(b""),
         Err(PassphraseFileError::EmptyPassphrase)
+    ));
+}
+
+/// T-335: an empty passphrase is the caller's error, so it is reported before the header is
+/// looked at (argument, then state, then crypto - `docs/api-spec.md`). No Argon2 runs.
+#[test]
+fn t335_open_stream_reports_an_empty_passphrase_before_a_bad_header() {
+    let mut header = [0u8; HEADER_BYTES];
+    header[0] = 0xff;
+    assert!(matches!(
+        open_stream(&header, b""),
+        Err(PassphraseFileError::EmptyPassphrase)
+    ));
+    assert!(!matches!(
+        open_stream(&header, b"pw"),
+        Err(PassphraseFileError::EmptyPassphrase) | Ok(_)
     ));
 }
 

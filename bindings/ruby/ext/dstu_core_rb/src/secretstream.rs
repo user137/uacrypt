@@ -12,7 +12,7 @@
 use std::cell::RefCell;
 
 use crate::util::{to_array, IntoDstuError};
-use dstu_core::crypto_pwhash::passphrase_file::{self, Header, PassphraseFileError, HEADER_BYTES};
+use dstu_core::crypto_pwhash::passphrase_file::{self, PassphraseFileError, HEADER_BYTES};
 use dstu_core::crypto_secretstream::{
     FileDecryptor, FileEncryptor, FileError, Key, PullState, PushState, SecretstreamError, Tag,
     CHUNK_BYTES, MAX_RECORD_BYTES,
@@ -279,8 +279,7 @@ impl SecretStreamFileDecryptor {
     /// checked before Argon2 runs. A wrong passphrase fails at the first record.
     fn passphrase_open(ruby: &Ruby, header: RString, passphrase: RString) -> Result<Self, Error> {
         let header = to_array::<HEADER_BYTES>(ruby, &header.to_bytes(), "header")?;
-        let inner = Header::parse(&header)
-            .and_then(|h| h.open_stream(&passphrase.to_bytes()))
+        let inner = passphrase_file::open_stream(&header, &passphrase.to_bytes())
             .map_err(|e| passphrase_err(ruby, e))?;
         Ok(Self(RefCell::new(inner)))
     }

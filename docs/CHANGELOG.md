@@ -5,6 +5,23 @@ All notable changes to this project are documented in this file. Format follows
 
 ## [Unreleased]
 
+### Added
+
+- `dstu_core::crypto_pwhash::passphrase_file::open_stream(header, passphrase)`: opens a
+  passphrase file in one call, checking the passphrase before the header.
+
+### Changed
+
+- When one call breaks more than one rule, the error is picked in the order argument, then state,
+  then crypto, in the core and all eight bindings (`docs/api-spec.md`). In the core,
+  `PushState::push`, `PullState::pull` and the stream-file codec's `seal_final` and `finish`
+  now report a wrong length as `InvalidLength` even after the stream finished, where they used
+  to report `StreamFinalized`/`Finished` (`feed` is unchanged: its length is `next_len()`, which
+  the state sets); an empty passphrase is reported before a
+  malformed passphrase-file header.
+- .NET, Go and C++: a finished secretstream state or stream-file codec, or one that failed
+  earlier, says so; the message used to name only a consumed `Final` chunk.
+
 ## [0.9.0] - 2026-12-09
 
 - The Python, Node.js and Ruby packages are 0.6.0, built on `dstu-core` 0.9.0.

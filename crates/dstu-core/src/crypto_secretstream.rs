@@ -368,11 +368,12 @@ impl PushState {
         plaintext: &[u8],
         ciphertext_out: &mut [u8],
     ) -> Result<[u8; TAG_LEN], SecretstreamError> {
-        if self.finalized {
-            return Err(SecretstreamError::StreamFinalized);
-        }
+        // The caller's own length error first, then the state (T-335, `docs/api-spec.md`).
         if ciphertext_out.len() != plaintext.len() {
             return Err(SecretstreamError::InvalidLength);
+        }
+        if self.finalized {
+            return Err(SecretstreamError::StreamFinalized);
         }
         let Some(next_counter) = self.counter.checked_add(1) else {
             return Err(SecretstreamError::CounterExhausted);
@@ -451,17 +452,18 @@ impl PullState {
         auth_tag: &[u8],
         plaintext_out: &mut [u8],
     ) -> Result<Tag, SecretstreamError> {
+        // Argument, then state, then the data's own errors (T-335, `docs/api-spec.md`).
+        // Pinned to exactly what `push` emits: `kalyna_gcm::decrypt` alone accepts the
+        // DSTU-permitted 8..=32, which would let an 8-byte tag prefix verify (T-238).
+        if plaintext_out.len() != ciphertext.len() || auth_tag.len() != TAG_LEN {
+            return Err(SecretstreamError::InvalidLength);
+        }
         if self.finalized {
             return Err(SecretstreamError::StreamFinalized);
         }
         let Some(tag) = Tag::from_byte(tag_byte) else {
             return Err(SecretstreamError::UnknownTag);
         };
-        // Pinned to exactly what `push` emits: `kalyna_gcm::decrypt` alone accepts the
-        // DSTU-permitted 8..=32, which would let an 8-byte tag prefix verify (T-238).
-        if plaintext_out.len() != ciphertext.len() || auth_tag.len() != TAG_LEN {
-            return Err(SecretstreamError::InvalidLength);
-        }
         let Some(next_counter) = self.counter.checked_add(1) else {
             return Err(SecretstreamError::CounterExhausted);
         };

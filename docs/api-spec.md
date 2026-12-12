@@ -74,6 +74,14 @@ What each binding throws:
 `state` is reported as the binding's argument error unless the language has its own exception for
 it (Java, .NET) or the binding tags errors with codes (Node.js).
 
+When one call breaks more than one rule, the category is picked in this order: `argument`, then
+`state`, then `crypto`. The caller's own mistake comes first, whatever the object's state or the
+data: a 15-byte auth tag after `Final` is an `argument` error, and so is an empty passphrase
+with a malformed passphrase-file header. A rule that the state itself sets is part of the state:
+a stream-file decryptor's `feed` must get `next_len` bytes, so on a finished decryptor any `feed`
+is a `state` error. The core checks in this order, so the bindings that link
+it directly follow it; .NET, Go and C++ check lengths and the passphrase before calling the C ABI.
+
 Verification keeps the core's two shapes, the same in every binding: `auth` verify throws a
 `crypto` error on a mismatch, `sign`/`sign257` verify return `false`.
 

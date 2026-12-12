@@ -12,7 +12,7 @@
 //! file format itself.
 
 use crate::util::{guard, to_array, Failure, IntoCrypto};
-use dstu_core::crypto_pwhash::passphrase_file::{self, Header, PassphraseFileError, HEADER_BYTES};
+use dstu_core::crypto_pwhash::passphrase_file::{self, PassphraseFileError, HEADER_BYTES};
 use dstu_core::crypto_secretstream::{
     FileDecryptor, FileEncryptor, FileError, Key, PullState, PushState, SecretstreamError, Tag,
     CHUNK_BYTES, FILE_PREFIX_BYTES, MAX_RECORD_BYTES,
@@ -638,9 +638,7 @@ pub extern "system" fn Java_ua_dstucrypto_dstucore_SecretStreamFileDecryptor_nat
         let passphrase = env
             .convert_byte_array(&passphrase)
             .expect("convert passphrase");
-        let dec = Header::parse(&header)
-            .and_then(|h| h.open_stream(&passphrase))
-            .map_err(passphrase_err)?;
+        let dec = passphrase_file::open_stream(&header, &passphrase).map_err(passphrase_err)?;
         Ok(Box::into_raw(Box::new(dec)) as jlong)
     })
 }

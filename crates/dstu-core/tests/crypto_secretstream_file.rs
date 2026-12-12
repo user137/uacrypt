@@ -376,3 +376,31 @@ proptest! {
         prop_assert!(matches!(decrypt_all(&key, &file[..cut]), Err(FileError::Truncated)));
     }
 }
+
+// T-335: argument errors come before the finished state (`docs/api-spec.md`).
+#[test]
+fn t335_seal_final_after_final_reports_an_oversized_chunk_as_invalid_length() {
+    let key = Key::generate().unwrap();
+    let (mut enc, _prefix) = FileEncryptor::init(&key).unwrap();
+    let mut out = [0u8; MAX_RECORD_BYTES];
+    enc.seal_final(b"", &mut out).unwrap();
+    assert!(matches!(
+        enc.seal_final(&[0u8; CHUNK_BYTES + 1], &mut out),
+        Err(FileError::InvalidLength)
+    ));
+}
+
+/// `feed`'s length is `next_len()`, which the state decides, so on a finished codec any length
+/// is the state's error, unlike the state-independent checks above.
+#[test]
+fn t335_feed_after_a_failure_is_finished_whatever_the_length() {
+    let key = Key::generate().unwrap();
+    let mut dec = FileDecryptor::new(&key);
+    let mut out = [0u8; CHUNK_BYTES];
+    assert!(matches!(dec.finish(&mut out), Err(FileError::Truncated)));
+    assert!(matches!(
+        dec.feed(&[1, 1], &mut out),
+        Err(FileError::Finished)
+    ));
+    assert!(matches!(dec.feed(&[], &mut out), Err(FileError::Finished)));
+}

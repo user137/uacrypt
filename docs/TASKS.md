@@ -11045,7 +11045,8 @@ bounds"; picked items 1-2 now, item 3 as a draft (D-274). Facts and module map:
     (Java counted reflection's own
     `IllegalArgumentException`, Ruby a wrong-arity `ArgumentError`, .NET a caught panic's
     `InvalidOperationException` as the binding's error); two `docs/api-spec.md` errors.
-  - [ ] Same input, different category across bindings, where two checks fail at once: .NET, Go
+  - [x] (**done 2026-12-12, D-278**: argument, then state, then crypto, decided in the core)
+    Same input, different category across bindings, where two checks fail at once: .NET, Go
     and C++ check lengths and an empty passphrase before the core, the five Rust-linked bindings
     follow the core's order (`passphrase_open` with a malformed header and an empty passphrase;
     an 8191-byte `seal_chunk` or a 15-byte-tag `pull` after `Final`). Both answers are errors; pick
@@ -11120,7 +11121,7 @@ T-318 is held, so T-319 and T-322, which depend on it, wait as well. T-237 and T
    for `v0.9.0`, run 48808177109, green on all three OSes, Ruby on Linux after retries; the Windows
    npm native-addon gap stays recorded); T-272 (the remaining per-binding test over
    `tests/vectors/pwhash/verify.json` exists in all eight bindings: check each runs it).
-2. **T-335 remainder** (S-M): one check order for the "two checks fail at once" inputs, spec cases
+2. **T-335 remainder** (S-M; check order done 2026-12-12, D-278; aliases left for 0.10.0): one check order for the "two checks fail at once" inputs, spec cases
    for it, and the `DSTU_ERR_FINALIZED` wording in .NET/Go/C++. Then remove the deprecated aliases,
    as the alias rule says: in the release after 0.9.0.
 3. **T-224** (S-M, test-only): a declared length just past a 32-bit boundary, per binding; Java and

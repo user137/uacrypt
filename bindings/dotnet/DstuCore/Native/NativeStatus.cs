@@ -30,7 +30,7 @@ internal static class NativeStatus
             case DstuStatus.ErrUnknownTag:
                 throw new DstuException("secretstream chunk has an invalid tag byte - the stream is corrupted or truncated");
             case DstuStatus.ErrFinalized:
-                throw new InvalidOperationException("this secretstream state has already emitted/consumed a Final chunk");
+                throw new InvalidOperationException("this secretstream state or stream-file codec is finished: it already emitted or consumed its Final chunk, or failed earlier");
             case DstuStatus.ErrSelftestFailed:
                 throw new DstuException("dstu_selftest: a known-answer self-check failed against the compiled build");
             case DstuStatus.ErrHashError:

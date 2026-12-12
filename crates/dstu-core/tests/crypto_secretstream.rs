@@ -645,3 +645,36 @@ proptest! {
         prop_assert!(pull_first(&key, &header, tag, &extended, &auth_tag).is_err());
     }
 }
+
+// T-335: when the caller's arguments are wrong and the state is finished too, the argument error
+// comes first (argument, then state, then crypto - `docs/api-spec.md`).
+#[test]
+fn t335_pull_after_final_reports_a_15_byte_auth_tag_as_invalid_length() {
+    let key = Key::generate().expect("OS CSPRNG available in test environment");
+    let (header, ciphertext, tag) = push_one(&key, Tag::Final, b"final");
+    let mut pull = PullState::init(&key, &header);
+    let mut out = vec![0u8; 5];
+    pull.pull(Tag::Final.to_byte(), &ciphertext, &tag, &mut out)
+        .expect("first pull finalizes the state");
+
+    let err = pull
+        .pull(Tag::Final.to_byte(), &ciphertext, &tag[..15], &mut out)
+        .expect_err("a 15-byte tag is never accepted");
+    assert!(matches!(err, SecretstreamError::InvalidLength));
+}
+
+#[test]
+fn t335_push_after_final_reports_a_wrong_output_length_as_invalid_length() {
+    let key = Key::generate().expect("OS CSPRNG available in test environment");
+    let (mut push, _header) =
+        PushState::init(&key).expect("OS CSPRNG available in test environment");
+    let mut ciphertext = vec![0u8; 5];
+    push.push(Tag::Final, b"final", &mut ciphertext)
+        .expect("first push finalizes the state");
+
+    let mut short = vec![0u8; 2];
+    let err = push
+        .push(Tag::Message, b"any", &mut short)
+        .expect_err("an output shorter than the plaintext is never accepted");
+    assert!(matches!(err, SecretstreamError::InvalidLength));
+}

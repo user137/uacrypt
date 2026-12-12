@@ -183,3 +183,22 @@ impl Header {
         Ok(FileDecryptor::new(&key))
     }
 }
+
+/// Opens a passphrase file from its first [`HEADER_BYTES`] bytes: checks the passphrase, then
+/// the header, then runs Argon2. The caller's own error (an empty passphrase) comes before the
+/// file's (T-335, `docs/api-spec.md`); a wrong passphrase is reported by the decryptor, at the
+/// first record.
+///
+/// # Errors
+///
+/// [`PassphraseFileError::EmptyPassphrase`], any error of [`Header::parse`], or
+/// [`PassphraseFileError::PwHash`] if Argon2's memory cannot be allocated.
+pub fn open_stream(
+    header: &[u8; HEADER_BYTES],
+    passphrase: &[u8],
+) -> Result<FileDecryptor, PassphraseFileError> {
+    if passphrase.is_empty() {
+        return Err(PassphraseFileError::EmptyPassphrase);
+    }
+    Header::parse(header)?.open_stream(passphrase)
+}

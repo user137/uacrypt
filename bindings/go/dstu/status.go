@@ -44,7 +44,7 @@ func statusError(status C.DstuStatus) error {
 	case C.DSTU_ERR_FINALIZED:
 		// A misuse of the state, not bad data: the spec's state category, which Go reports as an
 		// ArgumentError (docs/api-spec.md, T-335).
-		return &ArgumentError{"this secretstream state has already emitted/consumed a Final chunk"}
+		return &ArgumentError{"this secretstream state or stream-file codec is finished: it already emitted or consumed its Final chunk, or failed earlier"}
 	case C.DSTU_ERR_SELFTEST_FAILED:
 		return &CryptoError{"dstu_selftest: a known-answer self-check failed against the compiled build"}
 	case C.DSTU_ERR_HASH_ERROR:

@@ -4570,6 +4570,166 @@
           }
         }
       ]
+    },
+    {
+      "name": "secretstream: seal_chunk of 8191 bytes after the final record is an argument error",
+      "layer": "binding",
+      "steps": [
+        {
+          "op": "secretstream.file_encryptor.new",
+          "args": [
+            {
+              "fill": [
+                7,
+                32
+              ]
+            }
+          ],
+          "save": "e",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "secretstream.file_encryptor.seal_final",
+          "args": [
+            {
+              "hex": ""
+            }
+          ],
+          "on": "e",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "secretstream.file_encryptor.seal_chunk",
+          "args": [
+            {
+              "fill": [
+                0,
+                8191
+              ]
+            }
+          ],
+          "on": "e",
+          "expect": {
+            "error": "argument"
+          }
+        }
+      ]
+    },
+    {
+      "name": "secretstream: seal_final of 8193 bytes after the final record is an argument error",
+      "layer": "binding",
+      "steps": [
+        {
+          "op": "secretstream.file_encryptor.new",
+          "args": [
+            {
+              "fill": [
+                7,
+                32
+              ]
+            }
+          ],
+          "save": "e",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "secretstream.file_encryptor.seal_final",
+          "args": [
+            {
+              "hex": ""
+            }
+          ],
+          "on": "e",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "secretstream.file_encryptor.seal_final",
+          "args": [
+            {
+              "fill": [
+                0,
+                8193
+              ]
+            }
+          ],
+          "on": "e",
+          "expect": {
+            "error": "argument"
+          }
+        }
+      ]
+    },
+    {
+      "name": "secretstream: feed of any length after a failed finish is a state error",
+      "layer": "binding",
+      "steps": [
+        {
+          "op": "secretstream.file_decryptor.new",
+          "args": [
+            {
+              "fill": [
+                7,
+                32
+              ]
+            }
+          ],
+          "save": "d",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "secretstream.file_decryptor.finish",
+          "args": [],
+          "on": "d",
+          "expect": {
+            "error": "crypto"
+          }
+        },
+        {
+          "op": "secretstream.file_decryptor.feed",
+          "args": [
+            {
+              "fill": [
+                1,
+                2
+              ]
+            }
+          ],
+          "on": "d",
+          "expect": {
+            "error": "state"
+          }
+        }
+      ]
+    },
+    {
+      "name": "secretstream: passphrase_open with a malformed header and an empty passphrase is an argument error",
+      "layer": "binding",
+      "steps": [
+        {
+          "op": "secretstream.file_decryptor.passphrase_open",
+          "args": [
+            {
+              "hex": "ff010100000400030000000179345587f5427def23158052189f5680"
+            },
+            {
+              "utf8": ""
+            }
+          ],
+          "expect": {
+            "error": "argument"
+          }
+        }
+      ]
     }
   ]
 }

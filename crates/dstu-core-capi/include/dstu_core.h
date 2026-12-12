@@ -1324,8 +1324,9 @@ DstuStatus dstu_passphrase_file_seal_stream(const uint8_t *passphrase,
  * `*out` is a stream-file decryptor for everything after the header - drive it with
  * `dstu_secretstream_file_decryptor_*` and free it with `dstu_secretstream_file_decryptor_free`.
  * A wrong passphrase is reported by the decryptor (`DSTU_ERR_TAG_MISMATCH` at the first record).
- * Returns the header statuses, `DSTU_ERR_INVALID_LENGTH` for an empty passphrase,
- * `DSTU_ERR_OUT_OF_MEMORY`, or `DSTU_ERR_NULL_POINTER`; `*out` is not written on failure.
+ * Returns `DSTU_ERR_INVALID_LENGTH` for an empty passphrase (checked before the header), the
+ * header statuses, `DSTU_ERR_OUT_OF_MEMORY`, or `DSTU_ERR_NULL_POINTER`; `*out` is not written
+ * on failure.
  *
  * # Safety
  *

@@ -16921,3 +16921,46 @@ safety, then what the language's users expect.
     default and ON in `cargo xtask cpp`, so it never reaches a consumer's build.
   - PHP: PHP CS Fixer v3.95.31 with `@PER-CS`, a phar like PHPUnit and PHPStan (no Composer,
     D-144); CI checks the download's sha256. v3.95.33 was under seven days old.
+
+## D-278: When two checks fail at once, argument comes before state before crypto (T-335, 2026-12-12)
+
+**Context.** T-335's review left inputs that break two rules at once and got a different category
+per binding: .NET, Go and C++ checked lengths and an empty passphrase before calling the C ABI,
+while the core, and the five bindings that link it directly, checked the finished state first
+(`push`, `pull`, the stream-file codec) and parsed a passphrase-file header before looking at the
+passphrase. Both answers were errors; the spec named neither.
+
+**Decision (Claude, on the owner's delegation, D-277; "carry on with the tasks", 2026-12-12).**
+One order everywhere: `argument`, then `state`, then `crypto` (`docs/api-spec.md`). The caller's
+own mistake is reported whatever the object's state or the data, so the answer does not depend on
+untrusted input or on how far a stream got.
+- The C ABI forces it for one case: `dstu_secretstream_pull` takes `auth_tag` as a pointer to
+  exactly 16 bytes, so .NET, Go and C++ must check the tag length before the call. Following the
+  core's old order instead would have needed a length parameter added to the C ABI.
+- The order is decided in the core, its one owner: `PushState::push`, `PullState::pull`, and the
+  stream-file codec's `seal`/`seal_final` and `finish` check lengths before the state.
+- A rule the state sets is part of the state. `feed` must get `next_len()` bytes, and a finished
+  codec has `next_len() == 0`, so `feed` keeps its state check first: any `feed` on a finished
+  codec is `Finished`. Reordering it (tried first) made every non-empty `feed` after `finish` an
+  argument error and broke the .NET, Go and C++ tests that call that a state error.
+- The passphrase case gets one core entry point, `passphrase_file::open_stream(header,
+  passphrase)`, which checks the passphrase before `Header::parse`. The capi and the five
+  directly linked bindings call it instead of each parsing first; `Header::open_stream` stays.
+- `DSTU_ERR_FINALIZED`'s message in .NET, Go and C++ now names every source the capi returns it
+  for: a state or codec after `Final`, or a codec after an earlier error (the core's
+  `FileError::Finished` says "already finished or failed"). Hashers in those bindings keep their
+  own message; they never reach it.
+
+**Rejected.** The core's old order as the spec (state first): .NET, Go and C++ cannot follow it
+for `pull` without a C ABI change, and it makes a caller's bug look like a stream event.
+Patching each of the five bindings with its own empty-passphrase check: five copies of one
+decision.
+
+**Tests.** Core: `t335_*` in `tests/crypto_secretstream.rs`, `tests/crypto_secretstream_file.rs`
+and `tests/crypto_pwhash_passphrase_file.rs` (each failed before the reorder). Spec: four
+`layer: "binding"` cases in `behavior.json` (`seal_chunk` of 8191 bytes and `seal_final` of 8193
+after `Final`, `feed` of any length after a failed `finish` (state), `passphrase_open` with a
+malformed header and an empty passphrase). Python, Ruby, PHP, Go and C++ report state as their
+argument error, so only Java, .NET and Node.js can tell the two apart there; the core tests cover
+the order itself. A `pull` after `Final` is tested in the core only: the spec runners cannot yet
+pass one step's `push` output to a later `pull`.
