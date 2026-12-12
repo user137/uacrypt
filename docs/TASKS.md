@@ -11081,3 +11081,29 @@ bounds"; picked items 1-2 now, item 3 as a draft (D-274). Facts and module map:
     `Architecture: arm64` installer, not a change to that PR.
   - Done when: the zip runs natively on Windows ARM64 (`uacrypt --version`, encrypt/decrypt round
     trip) and `winget install User137.uacrypt` on ARM64 picks the arm64 installer.
+
+## Plan after 0.9.0 (2026-12-12, owner: "plan them all, except T-318 for now")
+
+T-318 is held, so T-319 and T-322, which depend on it, wait as well. T-237 and T-263 stay after
+1.0 (owner 2026-10-09). Order:
+
+1. **Bookkeeping, no code.** Close what is done in fact, each after re-reading its entry:
+   T-330 (gems 0.6.0 live, old ones yanked or in a RubyGems support request); T-328 (`registry-smoke`
+   for `v0.9.0`, run 48808177109, green on all three OSes, Ruby on Linux after retries; the Windows
+   npm native-addon gap stays recorded); T-272 (the remaining per-binding test over
+   `tests/vectors/pwhash/verify.json` exists in all eight bindings: check each runs it).
+2. **T-335 remainder** (S-M): one check order for the "two checks fail at once" inputs, spec cases
+   for it, and the `DSTU_ERR_FINALIZED` wording in .NET/Go/C++. Then remove the deprecated aliases,
+   as the alias rule says: in the release after 0.9.0.
+3. **T-224** (S-M, test-only): a declared length just past a 32-bit boundary, per binding; Java and
+   Node.js first.
+4. **Release 0.10.0** (bindings 0.7.0) with steps 2-3. Same flow as 0.9.0: green CI on all three
+   OSes, tag, three environment approvals, live registry pages, `registry-smoke`.
+5. **T-295** (owner/moderator wait): after microsoft/winget-pkgs#487847 merges, check
+   `winget install User137.uacrypt` on a clean Windows, then add the install line to README,
+   `docs/CLI.md` and both getting-started guides.
+6. **T-337** (S): Windows ARM64 binary in the release after step 5; then a winget version update
+   with the arm64 installer.
+7. **T-334 (b)** (L, owner decision first): hybrid post-quantum `crypto_box`, from its draft.
+8. **Owner, in parallel, any time:** T-320 (decisions) and T-321 (lawyer on CMU 1298 item 6,
+   user discovery). Neither needs T-318, and both gate T-322.

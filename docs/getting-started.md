@@ -108,6 +108,41 @@ and only the owner of `my.key` can open it:
 .\uacrypt.exe box-open --key my.key --in report.pdf.box --out report-from-box.pdf
 ```
 
+## 6. Sign a file
+
+A signature does not hide a file. It proves two things: the file comes from you, and not a single
+byte of it has changed since you signed it. Once, make yourself a signing key pair:
+
+```
+.\uacrypt.exe sign-keygen --out my-signing.key
+.\uacrypt.exe sign-pubkey --key my-signing.key --out my-signing.pub
+```
+
+`my-signing.key` is **secret**: only you sign with it, so never send it, and keep a backup.
+`my-signing.pub` is **public**: give it to whoever will check your files.
+
+Sign a file:
+
+```
+.\uacrypt.exe sign --key my-signing.key --in report.pdf --out report.pdf.sig
+```
+
+Send `report.pdf` together with `report.pdf.sig`. The recipient checks the signature with your
+public key:
+
+```
+.\uacrypt.exe verify --key my-signing.pub --in report.pdf --sig report.pdf.sig
+```
+
+`Signature OK` means the file comes from the owner of `my-signing.key` and is unchanged. If the
+file was changed by even one letter, or the signature or key is the wrong one, you get the error
+`signature does not verify`.
+
+The recipient should get your public key from you by a trusted route, for example in person, not
+in the same email as the file: otherwise a forger could send their own key along with a forged
+file. This is not a qualified electronic signature (such as one from Diia or a qualified trust
+service provider), and it does not replace one for documents sent to government bodies.
+
 ## When something goes wrong
 
 | Message (beginning) | What it means | What to do |
@@ -118,13 +153,14 @@ and only the owner of `my.key` can open it:
 | `... already exists - pass --force to replace it` | A file with the `--out` name is already there | Pick another name, or delete the old file first |
 | `... cannot find the file specified` / `No such file or directory` | There is no file with that name in this folder | Check the spelling; the file must be in the folder the terminal is in |
 | `... is a box secret key ... but box-seal needs a box public key` | You gave the secret key where the public one goes | Use the `.pub` file for `box-seal` |
+| `signature does not verify` | The file was changed after signing, or the signature or key is the wrong one | Ask the sender for a fresh copy of the file and signature; check the key is their `.pub` |
+| `... is a signing key ... but verify needs a verifying key` | You gave the secret signing key where the public one goes | Use the `.pub` file for `verify` |
 | `no terminal to ask for the passphrase on` | The program cannot show the passphrase prompt here (for example in Git Bash) | Use Windows Terminal, PowerShell or cmd |
 | `'uacrypt' is not recognized` / `command not found` | The terminal is not in the program's folder, or `.\` / `./` is missing | Go back to step 2 |
 
 ## Next steps
 
-- Signing a file (proving it came from you and was not changed), checksums, and every other
-  command: [the full command reference](CLI.md).
+- Checksums and every other command: [the full command reference](CLI.md).
 - Making sure your download is genuine: [Verifying a downloaded release](CLI.md#verifying-a-downloaded-release).
 - Found a security problem? Report it privately:
   [report a vulnerability](https://github.com/user137/uacrypt/security/advisories/new).
