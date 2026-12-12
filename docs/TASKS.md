@@ -11089,6 +11089,26 @@ bounds"; picked items 1-2 now, item 3 as a draft (D-274). Facts and module map:
   - Done when: the zip runs natively on Windows ARM64 (`uacrypt --version`, encrypt/decrypt round
     trip) and `winget install User137.uacrypt` on ARM64 picks the arm64 installer.
 
+- [ ] **T-338** (M-L, owner request 2026-12-12; not started) **Raise the default curves to the
+  level NSA and NIST set for their own curves** (box: new default; signature: a new option).
+  Today `sign-keygen` makes a DSTU 4145 `m=257` key and `box-keygen` an E256/1 key, about 128 bits
+  each (`docs/SECURITY.md`). Target: about 192 bits,
+  the CNSA 1.0 bar (P-384 for ECDH/ECDSA), above NIST SP 800-57's 128-bit floor. Re-check both
+  sources at the start; CNSA 2.0 replaces elliptic curves with ML-KEM/ML-DSA, which is T-334(b)'s
+  ground, not this task's.
+  - **Box (S):** make `box-keygen` produce an E384/1 key (`crypto_box384`, already in core, capi
+    and all eight bindings) and keep a named command for E256/1. Open/seal already read the curve
+    from the key file, so existing keys keep working. Decide whether the library's unsuffixed
+    `crypto_box` name follows the CLI or stays E256/1 (a binding-wide rename otherwise, D-276).
+  - **Signature (L):** no about-192-bit DSTU 4145 curve is implemented. The candidate is `m=431`
+    (about 215 bits) from the standard's recommended curve table (Annex Г; BC's
+    `DSTU4145NamedCurves` as a second source). Needs the field and curve code, vectors from the
+    primary text where it gives any, a BC oracle run, Miri, fuzz, capi and the eight bindings, as
+    `m=257` had (T-199). Real Diia-issued signatures use `m=257` (D-185); `m=431` ones will not
+    verify in their tools. **Owner (2026-12-12): add `m=431` as an option; the default stays `m=257`.**
+  - Docs: `docs/CLI.md`, `docs/SECURITY.md`'s table, both getting-started guides (step 5, box),
+    CHANGELOG with an upgrade note; a D-entry with the sources.
+
 ## Plan after 0.9.0 (2026-12-12, owner: "plan them all, except T-318 for now")
 
 T-318 is held, so T-319 and T-322, which depend on it, wait as well. T-237 and T-263 stay after
@@ -11113,5 +11133,7 @@ T-318 is held, so T-319 and T-322, which depend on it, wait as well. T-237 and T
 6. **T-337** (S): Windows ARM64 binary in the release after step 5; then a winget version update
    with the arm64 installer.
 7. **T-334 (b)** (L, owner decision first): hybrid post-quantum `crypto_box`, from its draft.
+   **T-338** (box part S, signature part L) sits beside it: the box default can ship in any
+   release; the `m=431` signature curve comes as an option, the default stays `m=257` (owner).
 8. **Owner, in parallel, any time:** T-320 (decisions) and T-321 (lawyer on CMU 1298 item 6,
    user discovery). Neither needs T-318, and both gate T-322.
