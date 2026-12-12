@@ -2243,7 +2243,7 @@ openssl cms -decrypt -binary -inkey ec256.key -recip ec256.crt -in payload256.p7
 openssl cms -encrypt -binary -recip ec512.crt -aes-256-cbc -in payload.bin -out payload512.p7 -outform DER
 openssl cms -decrypt -binary -inkey ec512.key -recip ec512.crt -in payload512.p7 -inform DER -out payload512.dec
 # uacrypt side, same payload, one process, N iterations built in:
-target/release/uacrypt box-keygen --out box256.key && target/release/uacrypt box-pubkey --key box256.key --out box256.pub
+target/release/uacrypt box-keygen256 --out box256.key && target/release/uacrypt box-pubkey --key box256.key --out box256.pub
 target/release/uacrypt box-keygen512 --out box512.key && target/release/uacrypt box-pubkey --key box512.key --out box512.pub
 target/release/uacrypt box-seal --key box256.pub --in payload.bin --out payload256.box --iterations 3
 target/release/uacrypt box-open --key box256.key --in payload256.box --out payload256.unbox --iterations 3

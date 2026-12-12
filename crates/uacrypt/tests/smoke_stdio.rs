@@ -198,7 +198,8 @@ fn sign_hash_and_verify_read_stdin_like_a_file() {
 fn box_seal_and_open_and_public_keys_use_stdio() {
     let dir = TempDir::new("stdio_box");
     for (keygen_cmd, prefix) in [
-        ("box-keygen", "uacrypt-box256-public:"),
+        ("box-keygen", "uacrypt-box384-public:"),
+        ("box-keygen256", "uacrypt-box256-public:"),
         ("box-keygen512", "uacrypt-box512-public:"),
     ] {
         for name in ["b.key", "b.pub"] {
@@ -484,6 +485,7 @@ fn dash_is_refused_everywhere_it_is_not_stdio() {
         &["sign-keygen257", "--out", "-"],
         &["sign-keygen163", "--out", "-"],
         &["box-keygen", "--out", "-"],
+        &["box-keygen256", "--out", "-"],
         &["box-keygen512", "--out", "-"],
         &[
             "key-import",

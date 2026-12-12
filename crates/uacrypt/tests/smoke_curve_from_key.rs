@@ -113,8 +113,16 @@ fn box_commands_follow_the_key_curve_and_match_the_library() {
     write_bytes(&msg, message);
 
     for (keygen, secret_prefix, public_prefix, key_len, overhead) in [
+        // T-338: the unsuffixed command makes the about-192-bit E384/1 key.
         (
             "box-keygen",
+            "UACRYPT-SECRET-BOX384",
+            "uacrypt-box384-public",
+            48,
+            231,
+        ),
+        (
+            "box-keygen256",
             "UACRYPT-SECRET-BOX256",
             "uacrypt-box256-public",
             32,
@@ -226,7 +234,7 @@ fn a_file_sealed_to_one_curve_is_rejected_by_the_other_curves_key() {
     let p384 = dir.file("k384.pub");
     let k512 = dir.file("k512.key");
     let p512 = dir.file("k512.pub");
-    ok(&uacrypt(["box-keygen", "--out", p(&k256)]));
+    ok(&uacrypt(["box-keygen256", "--out", p(&k256)]));
     ok(&uacrypt([
         "box-pubkey",
         "--key",

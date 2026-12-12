@@ -73,7 +73,7 @@ fn box_open_rejects_r_equals_p_minus_one_order_two_point() {
     let sealed = dir.file("msg.box");
     let opened = dir.file("opened.txt");
 
-    assert!(uacrypt(["box-keygen", "--out", secret.to_str().unwrap()]).success());
+    assert!(uacrypt(["box-keygen256", "--out", secret.to_str().unwrap()]).success());
     assert!(uacrypt([
         "box-pubkey",
         "--key",

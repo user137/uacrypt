@@ -110,7 +110,10 @@ level; `crypto_sign` (`m=163`) sits below anything Suite B ever allowed.
 **What this project did.** `uacrypt` makes `m=257` signing keys by default and warns on every use
 of an `m=163` key (T-332). The library, the C ABI and all eight bindings deprecate `crypto_sign`
 (`m=163`) and expose each curve-based module's classical security level as a constant
-(`CLASSICAL_SECURITY_BITS`, T-334(a), D-275), so an application can enforce its own minimum. A hybrid `crypto_box` that adds a post-quantum KEM is proposed as T-334 and awaits the
+(`CLASSICAL_SECURITY_BITS`, T-334(a), D-275), so an application can enforce its own minimum.
+From 0.10.0 `uacrypt box-keygen` makes E384/1 keys, at the CNSA P-384 level; E256/1 is
+`box-keygen256` (T-338, D-279). In the library the unsuffixed `crypto_box` stays E256/1, and new
+code should pick `crypto_box384`. A hybrid `crypto_box` that adds a post-quantum KEM is proposed as T-334 and awaits the
 owner's decision. Revisit this section when details of the attack are published.
 
 ## Known cryptanalysis (third-party literature)

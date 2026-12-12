@@ -611,7 +611,7 @@ fn box_full_flow_keygen_pubkey_seal_open() {
     write_bytes(&msg, b"crypto_box smoke test message");
 
     ok(&uacrypt(["box-keygen", "--out", sk.to_str().unwrap()]));
-    support::assert_key_line(&sk, "UACRYPT-SECRET-BOX256", 32);
+    support::assert_key_line(&sk, "UACRYPT-SECRET-BOX384", 48);
 
     ok(&uacrypt([
         "box-pubkey",
@@ -620,7 +620,7 @@ fn box_full_flow_keygen_pubkey_seal_open() {
         "--out",
         pk.to_str().unwrap(),
     ]));
-    support::assert_key_line(&pk, "uacrypt-box256-public", 32);
+    support::assert_key_line(&pk, "uacrypt-box384-public", 48);
 
     ok(&uacrypt([
         "box-seal",

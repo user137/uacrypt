@@ -141,16 +141,19 @@ uacrypt box-seal --key box.pub --in message.bin --out message.bin.box
 uacrypt box-open --key box.key --in message.bin.box --out opened.bin
 ```
 
-`box-keygen`'s output (`box.key`) is secret. `box-pubkey` derives the matching `box.pub` (the
+`box-keygen` makes a key on DSTU 9041's `l(p)=384` curve (E384/1, about 192-bit security,
+docs/SECURITY.md). Its output (`box.key`) is secret. `box-pubkey` derives the matching `box.pub` (the
 curve point's `x`-coordinate only) from it, safe to share or publish. Both are typed key files
 ([Key files](#key-files)), so `box-seal` refuses a secret key by name instead of sealing to it.
 `box-seal`/`box-open` stream `--in` in bounded memory like `encrypt`/`decrypt`. A file sealed by
 uacrypt 0.4-0.6 is refused: see [Upgrading from older versions](#upgrading-from-older-versions).
 
-For DSTU 9041's `l(p)=384` or `l(p)=512` curve (E384/1, E512/1), generate the key with `box-keygen384` or `box-keygen512` instead; `box-pubkey`,
-`box-seal` and `box-open` read the curve from the key. Keys are 48 or 64 bytes
-instead of 32, and a sealed file under 8 KiB has 231 or 311 bytes of overhead instead of 183. A
-file sealed to one curve's key is refused by another curve's key like any other wrong key.
+For the smaller `l(p)=256` curve (E256/1, about 128 bits) or the larger `l(p)=512` one
+(E512/1), generate the key with `box-keygen256` or `box-keygen512` instead (`box-keygen384` is the
+same as `box-keygen`); `box-pubkey`, `box-seal` and `box-open` read the curve from the key. Keys
+are 32 or 64 bytes instead of 48, and a sealed file under 8 KiB has 183 or 311 bytes of overhead
+instead of 231. A file sealed to one curve's key is refused by another curve's key like any other
+wrong key.
 
 ```
 uacrypt box-keygen512 --out box512.key
@@ -432,7 +435,7 @@ the containers bind it a second time, as defence in depth.
 | `keygen` | symmetric key | a key line, see [Key files](#key-files) |
 | `encrypt` | encrypted file | `version (1) \|\| header (32)`, then one or more records, each `chunk tag (1) \|\| ciphertext length (4) \|\| ciphertext \|\| auth tag (16)` |
 | `encrypt --passphrase` / `--passphrase-file` | encrypted file | `0x50 \|\| 0x01 \|\| 0x01 \|\| m_cost KiB (4) \|\| t_cost (4) \|\| p_cost (1) \|\| salt (16)`, then the `encrypt` layout above |
-| `box-keygen` / `box-keygen384` / `box-keygen512` / `box-pubkey` | secret / public key | a key line each (the public key is the curve point's `x`-coordinate) |
+| `box-keygen` / `box-keygen256` / `box-keygen384` / `box-keygen512` / `box-pubkey` | secret / public key | a key line each (the public key is the curve point's `x`-coordinate) |
 | `box-seal` | sealed file | `version (1, = 3) \|\| KEM ciphertext (128, or 176/256 for an l(p)=384/512 key) \|\| <the encrypt stream format>`: 183, 231 or 311 bytes for an input under 8 KiB, plus 21 per further started 8 KiB (older versions: see [Upgrading](#upgrading-from-older-versions)) |
 | `sign-keygen` / `sign-keygen257` / `sign-keygen163` | signing key | a key line (the scalar `d`, big-endian) |
 | `sign-pubkey` | verifying key | a key line (`x \|\| y`) of the signing key's curve |
@@ -481,8 +484,8 @@ spaces, no second line, no byte-order mark, no upper-case hex. The prefix names 
 | `symmetric` | `UACRYPT-SECRET-SYMMETRIC` | 32 | `keygen` |
 | `sign163-secret` / `sign163-public` | `UACRYPT-SECRET-SIGN163` / `uacrypt-sign163-public` | 21 / 42 | `sign-keygen163` / `sign-pubkey` |
 | `sign257-secret` / `sign257-public` | `UACRYPT-SECRET-SIGN257` / `uacrypt-sign257-public` | 33 / 66 | `sign-keygen` / `sign-pubkey` |
-| `box256-secret` / `box256-public` | `UACRYPT-SECRET-BOX256` / `uacrypt-box256-public` | 32 / 32 | `box-keygen` / `box-pubkey` |
-| `box384-secret` / `box384-public` | `UACRYPT-SECRET-BOX384` / `uacrypt-box384-public` | 48 / 48 | `box-keygen384` / `box-pubkey` |
+| `box256-secret` / `box256-public` | `UACRYPT-SECRET-BOX256` / `uacrypt-box256-public` | 32 / 32 | `box-keygen256` / `box-pubkey` |
+| `box384-secret` / `box384-public` | `UACRYPT-SECRET-BOX384` / `uacrypt-box384-public` | 48 / 48 | `box-keygen` (or `box-keygen384`) / `box-pubkey` |
 | `box512-secret` / `box512-public` | `UACRYPT-SECRET-BOX512` / `uacrypt-box512-public` | 64 / 64 | `box-keygen512` / `box-pubkey` |
 
 Secret keys have an upper-case prefix so they are hard to mistake for something to share; public
@@ -537,6 +540,11 @@ as an unsupported version: open it with uacrypt 0.7.x, and re-seal it if you sti
 that is now `sign-keygen163`, which warns on stderr, as do `sign-pubkey`, `sign` and `verify`
 given an `m=163` key. Existing `m=163` keys and signatures keep working. A script that needs
 `m=163` must call `sign-keygen163`; `sign-keygen257` still works and makes an `m=257` key.
+
+**`box-keygen` makes an `l(p)=384` key from 0.10.0.** Up to 0.9.0 it made an `l(p)=256` key;
+that is now `box-keygen256`. Existing keys of any curve keep working, since `box-pubkey`,
+`box-seal` and `box-open` read the curve from the key. A script that needs an `l(p)=256` key must
+call `box-keygen256`.
 
 **Removed command names.** Up to 0.4, the non-keygen commands had curve twins (`sign-pubkey257`, `sign257`, `box-pubkey512`,
 `box-seal512`, `box-open512`). They are gone in 0.5.0; each name now fails as a usage error

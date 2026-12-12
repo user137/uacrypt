@@ -11107,6 +11107,8 @@ bounds"; picked items 1-2 now, item 3 as a draft (D-274). Facts and module map:
     and all eight bindings) and keep a named command for E256/1. Open/seal already read the curve
     from the key file, so existing keys keep working. Decide whether the library's unsuffixed
     `crypto_box` name follows the CLI or stays E256/1 (a binding-wide rename otherwise, D-276).
+    **Done 2026-12-12 (D-279):** owner chose to leave the library alone; `box-keygen` makes E384/1,
+    `box-keygen256` is new, `box-keygen384` stays as a synonym.
   - **Signature (L):** no about-192-bit DSTU 4145 curve is implemented. The candidate is `m=431`
     (about 215 bits) from the standard's recommended curve table (Annex Г; BC's
     `DSTU4145NamedCurves` as a second source). Needs the field and curve code, vectors from the

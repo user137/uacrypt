@@ -379,7 +379,8 @@ fn box_seal_help_claims_overhead_follows_the_key_curve() {
     let message = b"help claim, box-seal overhead";
     write_bytes(&msg, message);
     for (keygen, overhead) in [
-        ("box-keygen", 183),
+        ("box-keygen", 231),
+        ("box-keygen256", 183),
         ("box-keygen384", 231),
         ("box-keygen512", 311),
     ] {

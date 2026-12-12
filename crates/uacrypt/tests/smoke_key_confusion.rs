@@ -133,7 +133,11 @@ fn same_length_keys_of_another_kind_are_rejected_by_name() {
     let box_sk = dir.file("box.key");
     let sym = dir.file("sym.key");
     let msg = dir.file("msg.bin");
-    ok(&uacrypt(["box-keygen", "--out", box_sk.to_str().unwrap()]));
+    ok(&uacrypt([
+        "box-keygen256",
+        "--out",
+        box_sk.to_str().unwrap(),
+    ]));
     ok(&uacrypt(["keygen", "--out", sym.to_str().unwrap()]));
     write_bytes(&msg, b"sealed to nobody");
 

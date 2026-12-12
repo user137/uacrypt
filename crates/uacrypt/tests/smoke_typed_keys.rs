@@ -114,7 +114,7 @@ fn make_all_keys(dir: &TempDir) {
         ("keygen", "sym.key"),
         ("sign-keygen163", "sign163.key"),
         ("sign-keygen257", "sign257.key"),
-        ("box-keygen", "box256.key"),
+        ("box-keygen256", "box256.key"),
         ("box-keygen384", "box384.key"),
         ("box-keygen512", "box512.key"),
     ] {

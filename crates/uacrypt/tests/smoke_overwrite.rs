@@ -21,7 +21,7 @@ fn fixtures(dir: &TempDir) {
     for (cmd, out) in [
         ("keygen", "sym.key"),
         ("sign-keygen", "sign.key"),
-        ("box-keygen", "box.key"),
+        ("box-keygen256", "box.key"),
     ] {
         assert!(uacrypt([cmd, "--out", &p(out)]).success(), "{cmd}");
     }
@@ -615,12 +615,13 @@ fn key_writing_commands_never_replace_a_file_and_reject_force() {
         .map(|i| u8::from_str_radix(&hex[i..i + 2], 16).expect("hex"))
         .collect();
     write_bytes(&dir.file("raw.pub"), &raw);
-    let key_cases: [&[&str]; 9] = [
+    let key_cases: [&[&str]; 10] = [
         &["keygen"],
         &["sign-keygen"],
         &["sign-keygen163"],
         &["sign-keygen257"],
         &["box-keygen"],
+        &["box-keygen256"],
         &["box-keygen512"],
         &["sign-pubkey", "--key", &p("sign.key")],
         &["box-pubkey", "--key", &p("box.key")],
@@ -810,6 +811,7 @@ fn help_offers_force_exactly_where_it_is_accepted() {
         "sign-keygen163",
         "sign-keygen257",
         "box-keygen",
+        "box-keygen256",
         "box-keygen512",
         "sign-pubkey",
         "box-pubkey",

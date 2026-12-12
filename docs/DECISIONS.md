@@ -16964,3 +16964,31 @@ malformed header and an empty passphrase). Python, Ruby, PHP, Go and C++ report 
 argument error, so only Java, .NET and Node.js can tell the two apart there; the core tests cover
 the order itself. A `pull` after `Final` is tested in the core only: the spec runners cannot yet
 pass one step's `push` output to a later `pull`.
+
+## D-279: `uacrypt box-keygen` makes E384/1 keys; the library's `crypto_box` stays E256/1 (T-338, 2026-12-12)
+
+**Context.** The owner asked to raise the default curves to the level NSA and NIST set for their
+own (T-338). NSA's 2015 CNSA suite told national security systems to stop using ECDH/ECDSA on
+P-256 and use P-384 only (`docs/SECURITY.md`, "Earlier signal"); NIST SP 800-57 Part 1 keeps 128
+bits as the floor. E256/1 and `m=257` give about 128 bits, E384/1 about 192 (Pollard rho, half the
+group order's bit size). CNSA 2.0 replaces elliptic curves with ML-KEM/ML-DSA; that is T-334(b).
+
+**Decision.**
+- CLI: `box-keygen` makes an E384/1 key (`crypto_box384`, already in the core, the C ABI and all
+  eight bindings). The E256/1 key gets its own command, `box-keygen256`; `box-keygen384` stays as
+  a synonym of `box-keygen`. `box-pubkey`, `box-seal` and `box-open` already read the curve from
+  the typed key (D-212), so every existing key and sealed file keeps working.
+- Library: the owner chose (2026-12-12, option A of two) to leave `crypto_box` as E256/1 in the
+  core, the C ABI and the eight bindings, and to point new code at `crypto_box384` in
+  `docs/SECURITY.md`. The CLI and the library now differ on what the unsuffixed name means.
+- Signature: `m=431` is added later as an option; `sign-keygen` keeps `m=257` (owner), since real
+  Diia signatures use `m=257` (D-185).
+
+**Rejected.** Renaming the library's `crypto_box` to E384/1 with a new `crypto_box256` (option
+B): a breaking change in every binding and the C ABI for a name, when `crypto_box384` already
+exists; old 32-byte keys would fail by length rather than silently, but every caller's code would
+break.
+
+**Tests.** `smoke_curve_from_key` (the unsuffixed command writes `UACRYPT-SECRET-BOX384`, the new
+one `UACRYPT-SECRET-BOX256`), `smoke_golden_path`, `smoke_help_claims` (overheads per command),
+plus `box-keygen256` in the overwrite, stdout and typed-key matrices; failed before the change.

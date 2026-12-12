@@ -4141,7 +4141,7 @@ pub fn parse_box_keygen_args(args: &[String]) -> Result<BoxKeygenArgs, CliError>
     })
 }
 
-/// Runs `box-keygen`: draws a fresh `crypto_box` secret key via rejection sampling
+/// Runs `box-keygen256`: draws a fresh `crypto_box` (E256/1) secret key via rejection sampling
 /// ([`dstu_core::crypto_box::SecretKey::generate`], `docs/TASKS.md` T-178) and writes its raw
 /// 32-byte encoding to `--out`. A separate command from `keygen`/`sign-keygen` - a `crypto_box`
 /// secret key is a third, incompatible key shape (D-47's "delete the knob": no `--type` flag
@@ -4151,7 +4151,7 @@ pub fn parse_box_keygen_args(args: &[String]) -> Result<BoxKeygenArgs, CliError>
 ///
 /// Returns [`CliError::Random`] if the OS CSPRNG fails, or [`CliError::Io`] if `--out` can't be
 /// written.
-pub fn run_box_keygen_command(args: &BoxKeygenArgs) -> Result<(), CliError> {
+pub fn run_box256_keygen_command(args: &BoxKeygenArgs) -> Result<(), CliError> {
     let key = dstu_core::crypto_box::SecretKey::generate()
         .map_err(|e| CliError::Random(e.to_string()))?;
     write_new_key_file(
@@ -4676,8 +4676,9 @@ EVERYDAY COMMANDS:
     sign-pubkey     Derive the matching verifying key from a signing key, for `verify`.
     sign            Sign a file of any size with a signing key.
     verify          Check a `sign` signature against a verifying key.
-    box-keygen      Generate a fresh crypto_box secret key (DSTU 9041, l(p)=256).
-    box-keygen384   Generate a fresh crypto_box secret key (DSTU 9041, l(p)=384).
+    box-keygen      Generate a fresh crypto_box secret key (DSTU 9041, l(p)=384).
+    box-keygen256   Generate a crypto_box secret key on the smaller l(p)=256 curve (about 128-bit).
+    box-keygen384   The same as box-keygen (DSTU 9041, l(p)=384).
     box-keygen512   Generate a fresh crypto_box secret key (DSTU 9041, l(p)=512).
     box-pubkey      Derive the matching public key from a secret key, for `box-seal`.
     box-seal        Encrypt a file to a recipient's public key (DSTU 9041, hybrid via KDF).
@@ -5007,8 +5008,10 @@ uacrypt box-keygen - generate a fresh crypto_box secret key for `box-open`.
 
 Draws from the OS CSPRNG via rejection sampling against the DSTU 9041 curve order and
 writes it to --out as a typed key file (docs/CLI.md 'Key files'). A separate command from `keygen`/
-`sign-keygen` - a crypto_box key is a third, incompatible key shape. This is the l(p)=256 curve;
-`box-keygen512` makes an l(p)=512 key, and every other box command reads the curve from the key.
+`sign-keygen` - a crypto_box key is a third, incompatible key shape. This is the l(p)=384 curve
+(E384/1, about 192-bit security, the level NSA's CNSA suite asks of P-384); `box-keygen256` makes
+the smaller l(p)=256 key, `box-keygen512` an l(p)=512 one, and every other box command reads the
+curve from the key.
 
 USAGE:
     uacrypt box-keygen --out <path>
@@ -5120,13 +5123,33 @@ EXAMPLE:
     uacrypt key-import --kind box256-secret --in box.key --out box.key.txt
 ";
 
+const BOX_KEYGEN256_HELP: &str = "\
+uacrypt box-keygen256 - generate a fresh crypto_box secret key over DSTU 9041's l(p)=256 curve.
+
+Same shape as `box-keygen`, over the smaller l(p)=256 curve (E256/1, about 128-bit security)
+instead of l(p)=384. What `box-keygen` made before 0.10.0. The curve is chosen here, once, and
+recorded in the key: `box-pubkey`, `box-seal` and `box-open` read it from there.
+
+USAGE:
+    uacrypt box-keygen256 --out <path>
+
+FLAGS:
+    --out <path>    where to write the secret key
+
+EXAMPLE:
+    uacrypt box-keygen256 --out box256.key
+
+Notes:
+    - Keep this file secret - anyone who has it can decrypt messages sealed to it.
+    - Derive the matching public key with `uacrypt box-pubkey`.
+";
+
 const BOX_KEYGEN384_HELP: &str = "\
 uacrypt box-keygen384 - generate a fresh crypto_box secret key over DSTU 9041's l(p)=384 curve.
 
-Same shape as `box-keygen`, over DSTU 9041's l(p)=384 curve (E384/1) instead of l(p)=256. The
-curve is chosen here, once, and recorded in the key: `box-pubkey`, `box-seal` and `box-open` read
-it from there. Draws from the OS CSPRNG via rejection sampling and writes it to --out as a typed
-key file.
+The same as `box-keygen`, which makes this l(p)=384 (E384/1) key since 0.10.0. The curve is
+chosen here, once, and recorded in the key: `box-pubkey`, `box-seal` and `box-open` read it from
+there. Draws from the OS CSPRNG via rejection sampling and writes it to --out as a typed key file.
 
 USAGE:
     uacrypt box-keygen384 --out <path>
@@ -5610,6 +5633,7 @@ pub(crate) const COMMANDS: &[Command] = &[
     command("box-pubkey", BOX_PUBKEY_HELP, &PUBKEY_FLAGS),
     command("box-seal", BOX_SEAL_HELP, &SIGN_FLAGS),
     command("box-open", BOX_OPEN_HELP, &SIGN_FLAGS),
+    command("box-keygen256", BOX_KEYGEN256_HELP, &OUT_ONLY_FLAGS),
     command("box-keygen384", BOX_KEYGEN384_HELP, &OUT_ONLY_FLAGS),
     command("box-keygen512", BOX_KEYGEN512_HELP, &OUT_ONLY_FLAGS),
     command("key-import", KEY_IMPORT_HELP, &KEY_IMPORT_FLAGS),
@@ -5890,7 +5914,8 @@ fn dispatch_sign_command(cmd: &str, rest: &[String]) -> Result<(), CliError> {
     }
 }
 
-/// Dispatches `box-keygen`/`box-keygen512`/`box-pubkey`/`box-seal`/`box-open` - same D-71
+/// Dispatches `box-keygen`/`box-keygen256`/`box-keygen384`/`box-keygen512`/`box-pubkey`/`box-seal`/
+/// `box-open` - same D-71
 /// line-count-lint reason as [`dispatch_sign_command`]; `cmd` is always one of the five literals [`run`]'s own match arm
 /// already narrowed it to. `rest` excludes both the program name and `cmd` itself.
 fn dispatch_box_command(cmd: &str, rest: &[String]) -> Result<(), CliError> {
@@ -5899,8 +5924,9 @@ fn dispatch_box_command(cmd: &str, rest: &[String]) -> Result<(), CliError> {
         return Ok(());
     }
     match cmd {
-        "box-keygen" => run_box_keygen_command(&parse_box_keygen_args(rest)?),
-        "box-keygen384" => run_box384_keygen_command(&parse_box_keygen_args(rest)?),
+        // T-338: the unsuffixed command makes the about-192-bit key.
+        "box-keygen" | "box-keygen384" => run_box384_keygen_command(&parse_box_keygen_args(rest)?),
+        "box-keygen256" => run_box256_keygen_command(&parse_box_keygen_args(rest)?),
         "box-keygen512" => run_box512_keygen_command(&parse_box_keygen_args(rest)?),
         "box-pubkey" => run_box_pubkey_command(&parse_box_pubkey_args(rest)?),
         "box-seal" => run_box_seal_command(&parse_box_seal_args(rest)?),
@@ -6001,7 +6027,7 @@ pub fn run(args: &[String]) -> Result<(), CliError> {
         Some(cmd @ ("sign-keygen" | "sign-keygen257" | "sign-pubkey" | "sign" | "verify")) => {
             dispatch_sign_command(cmd, &args[1..])
         }
-        Some(cmd @ "box-keygen384") => dispatch_box_command(cmd, &args[1..]),
+        Some(cmd @ ("box-keygen256" | "box-keygen384")) => dispatch_box_command(cmd, &args[1..]),
         Some(cmd @ ("box-keygen" | "box-keygen512" | "box-pubkey" | "box-seal" | "box-open")) => {
             dispatch_box_command(cmd, &args[1..])
         }
@@ -9188,7 +9214,7 @@ mod tests {
     #[test]
     fn box_seal_open_golden_path_round_trips() {
         let dir = TempDir::new("box_golden_path");
-        run_box_keygen_command(&BoxKeygenArgs {
+        run_box256_keygen_command(&BoxKeygenArgs {
             out_path: dir.file("box.key"),
         })
         .expect("box-keygen should succeed");
@@ -9241,7 +9267,7 @@ mod tests {
     #[test]
     fn box_seal_open_with_iterations_still_round_trips() {
         let dir = TempDir::new("box_iterations");
-        run_box_keygen_command(&BoxKeygenArgs {
+        run_box256_keygen_command(&BoxKeygenArgs {
             out_path: dir.file("box.key"),
         })
         .expect("box-keygen should succeed");
@@ -9281,11 +9307,11 @@ mod tests {
     #[test]
     fn run_box_open_command_rejects_wrong_secret_key() {
         let dir = TempDir::new("box_wrong_key");
-        run_box_keygen_command(&BoxKeygenArgs {
+        run_box256_keygen_command(&BoxKeygenArgs {
             out_path: dir.file("box.key"),
         })
         .expect("box-keygen should succeed");
-        run_box_keygen_command(&BoxKeygenArgs {
+        run_box256_keygen_command(&BoxKeygenArgs {
             out_path: dir.file("other.key"),
         })
         .expect("box-keygen should succeed");
@@ -9326,7 +9352,7 @@ mod tests {
     #[test]
     fn run_box_open_command_rejects_tampered_sealed_file() {
         let dir = TempDir::new("box_tampered");
-        run_box_keygen_command(&BoxKeygenArgs {
+        run_box256_keygen_command(&BoxKeygenArgs {
             out_path: dir.file("box.key"),
         })
         .expect("box-keygen should succeed");
@@ -9369,7 +9395,7 @@ mod tests {
     )]
     fn run_box_open_command_truncated_input_is_rejected() {
         let dir = TempDir::new("box_truncated");
-        run_box_keygen_command(&BoxKeygenArgs {
+        run_box256_keygen_command(&BoxKeygenArgs {
             out_path: dir.file("box.key"),
         })
         .expect("box-keygen should succeed");
@@ -9538,13 +9564,13 @@ mod tests {
         miri,
         ignore = "box-keygen and each key load cost a full scalar multiplication since T-287"
     )]
-    fn run_box_keygen_command_produces_distinct_keys_each_call() {
+    fn run_box256_keygen_command_produces_distinct_keys_each_call() {
         let dir = TempDir::new("box_keygen_distinct");
-        run_box_keygen_command(&BoxKeygenArgs {
+        run_box256_keygen_command(&BoxKeygenArgs {
             out_path: dir.file("key1.bin"),
         })
         .expect("first box-keygen should succeed");
-        run_box_keygen_command(&BoxKeygenArgs {
+        run_box256_keygen_command(&BoxKeygenArgs {
             out_path: dir.file("key2.bin"),
         })
         .expect("second box-keygen should succeed");
@@ -9750,7 +9776,7 @@ mod tests {
         file.extend_from_slice(&[0xAA; 400]);
         std::fs::write(dir.file("msg.box"), &file).expect("write");
         for keygen in [
-            run_box_keygen_command,
+            run_box256_keygen_command,
             run_box384_keygen_command,
             run_box512_keygen_command,
         ] {
@@ -9924,7 +9950,7 @@ mod tests {
             ),
             (
                 "box-keygen",
-                Box::new(|out_path| run_box_keygen_command(&BoxKeygenArgs { out_path })),
+                Box::new(|out_path| run_box256_keygen_command(&BoxKeygenArgs { out_path })),
             ),
             (
                 "box-keygen512",
@@ -10198,6 +10224,7 @@ mod tests {
             BOX_PUBKEY_HELP,
             BOX_SEAL_HELP,
             BOX_OPEN_HELP,
+            BOX_KEYGEN256_HELP,
             BOX_KEYGEN512_HELP,
             HAZMAT_HELP,
         ] {
@@ -10329,7 +10356,9 @@ mod tests {
             "sign-pubkey" => |a| parse_sign_pubkey_args(a).err(),
             "sign" => |a| parse_sign_args(a).err(),
             "verify" => |a| parse_verify_args(a).err(),
-            "box-keygen" | "box-keygen384" | "box-keygen512" => |a| parse_box_keygen_args(a).err(),
+            "box-keygen" | "box-keygen256" | "box-keygen384" | "box-keygen512" => {
+                |a| parse_box_keygen_args(a).err()
+            }
             "box-pubkey" => |a| parse_box_pubkey_args(a).err(),
             "box-seal" => |a| parse_box_seal_args(a).err(),
             "box-open" => |a| parse_box_open_args(a).err(),

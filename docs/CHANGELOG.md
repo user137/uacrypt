@@ -28,6 +28,11 @@ All notable changes to this project are documented in this file. Format follows
 
 ### Changed
 
+- `uacrypt box-keygen` makes an E384/1 (`l(p)=384`, about 192-bit) key, at the level NSA's CNSA
+  suite set with P-384; up to 0.9.0 it made an E256/1 key. **Upgrade note:** a script that needs
+  an E256/1 key calls the new `box-keygen256`. Existing keys of every curve keep working:
+  `box-pubkey`, `box-seal` and `box-open` read the curve from the key. The library is unchanged:
+  `crypto_box` is still E256/1, and new code should use `crypto_box384`.
 - When one call breaks more than one rule, the error is picked in the order argument, then state,
   then crypto, in the core and all eight bindings (`docs/api-spec.md`). In the core,
   `PushState::push`, `PullState::pull` and the stream-file codec's `seal_final` and `finish`
