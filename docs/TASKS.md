@@ -11088,8 +11088,11 @@ bounds"; picked items 1-2 now, item 3 as a draft (D-274). Facts and module map:
   `windows-latest`; same static CRT as D-238), ship `uacrypt-windows-aarch64.zip` with its line in
   the signed `SHA256SUMS`, and check that `cargo auditable`, `cargo xtask asm-check`'s coverage and
   `docs/CLI.md`/getting-started asset names still hold.
-  - Order: after microsoft/winget-pkgs#487847 merges; then a winget version update with a second
-    `Architecture: arm64` installer, not a change to that PR.
+  - Order (owner, 2026-12-12: plan tasks first, then one release): before release 0.10.0;
+    microsoft/winget-pkgs#487847 is then updated in place with both installers.
+  - **2026-12-12:** `windows-11-arm` entry in `build-binary`, plus a Windows smoke step (version,
+    keygen/encrypt/decrypt round trip on the runner's own CPU) for both Windows builds. Open: a
+    `workflow_dispatch` dry run to see it build and pass; the docs' asset tables at the release.
   - Done when: the zip runs natively on Windows ARM64 (`uacrypt --version`, encrypt/decrypt round
     trip) and `winget install User137.uacrypt` on ARM64 picks the arm64 installer.
 
@@ -11129,15 +11132,24 @@ T-318 is held, so T-319 and T-322, which depend on it, wait as well. T-237 and T
    as the alias rule says: in the release after 0.9.0.
 3. **T-224** (S-M, test-only; done 2026-12-12): a declared length just past a 32-bit boundary, per binding; Java and
    Node.js first.
-4. **Release 0.10.0** (bindings 0.7.0) with steps 2-3. Same flow as 0.9.0: green CI on all three
-   OSes, tag, three environment approvals, live registry pages, `registry-smoke`.
-5. **T-295** (owner/moderator wait): after microsoft/winget-pkgs#487847 merges, check
-   `winget install User137.uacrypt` on a clean Windows, then add the install line to README,
-   `docs/CLI.md` and both getting-started guides.
-6. **T-337** (S): Windows ARM64 binary in the release after step 5; then a winget version update
-   with the arm64 installer.
-7. **T-334 (b)** (L, owner decision first): hybrid post-quantum `crypto_box`, from its draft.
-   **T-338** (box part S, signature part L) sits beside it: the box default can ship in any
-   release; the `m=431` signature curve comes as an option, the default stays `m=257` (owner).
-8. **Owner, in parallel, any time:** T-320 (decisions) and T-321 (lawyer on CMU 1298 item 6,
+Owner, 2026-12-12: the plan's tasks first, then one release, not a release per step (each
+release costs a round of CI waits). The version bump was prepared and dropped; it goes in at
+step 7.
+
+4. **T-337** (S): Windows ARM64 binary in `release.yml`, checked on a tag-less dry run before
+   the release.
+5. **T-338** (box part S, signature part L): the box default goes to E384/1; the `m=431`
+   signature curve comes as an option, the default stays `m=257` (owner).
+6. **T-334 (b)** (L, owner decision first): hybrid post-quantum `crypto_box`, from its draft.
+   If the owner's decision is not ready, the release goes ahead without it.
+7. **Release 0.10.0** (bindings 0.7.0) with everything above. Same flow as 0.9.0: green CI on
+   all three OSes, tag, three environment approvals, live registry pages, `registry-smoke`.
+   Bump the files the 0.9.0 release commit touched plus `bindings/ruby/Gemfile.lock`, and the
+   gh-pages version marker. With it, name `uacrypt-windows-aarch64.zip` in `docs/CLI.md` and both
+   getting-started tables (T-337): not before, while no release carries it.
+8. **T-295** (owner/moderator wait): update microsoft/winget-pkgs#487847 in place to 0.10.0 with
+   both the x64 and the arm64 installer; after it merges, check `winget install User137.uacrypt`
+   on a clean Windows, then add the install line to README, `docs/CLI.md` and both
+   getting-started guides.
+9. **Owner, in parallel, any time:** T-320 (decisions) and T-321 (lawyer on CMU 1298 item 6,
    user discovery). Neither needs T-318, and both gate T-322.

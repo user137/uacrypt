@@ -68,6 +68,11 @@ jobs:
             # Static CRT: no VCRUNTIME140.dll, so the zip runs on a Windows without the VC++
             # redistributable and winget needs no VCRedist dependency (T-295, D-238).
             rustflags: -C target-feature=+crt-static
+          # T-337: native Windows on ARM, so winget can offer an arm64 installer instead of x64
+          # emulation. Same static CRT as x64.
+          - os: windows-11-arm
+            asset_name: uacrypt-windows-aarch64.zip
+            rustflags: -C target-feature=+crt-static
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -86,6 +91,21 @@ jobs:
         run: |
           $exe = [IO.File]::ReadAllBytes("target/release/uacrypt.exe")
           if ([Text.Encoding]::ASCII.GetString($exe).Contains('VCRUNTIME140')) { throw "uacrypt.exe imports VCRUNTIME140.dll" }
+      # The binary runs on the runner's own CPU (native on windows-11-arm): version, then a round
+      # trip through a fresh key.
+      - name: Smoke-run the binary (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $u = "target/release/uacrypt.exe"
+          & $u --version
+          Set-Content -NoNewline -Path smoke.txt -Value "uacrypt release smoke"
+          & $u keygen --out smoke.key
+          & $u encrypt --key smoke.key --in smoke.txt --out smoke.enc
+          & $u decrypt --key smoke.key --in smoke.enc --out smoke.dec
+          if ((Get-FileHash smoke.txt).Hash -ne (Get-FileHash smoke.dec).Hash) { throw "round trip changed the bytes" }
       - name: Package (Unix)
         if: runner.os != 'Windows'
         run: |
