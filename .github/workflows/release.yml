@@ -68,11 +68,15 @@ jobs:
             # Static CRT: no VCRUNTIME140.dll, so the zip runs on a Windows without the VC++
             # redistributable and winget needs no VCRedist dependency (T-295, D-238).
             rustflags: -C target-feature=+crt-static
+            pe_machine: "0x8664"
           # T-337: native Windows on ARM, so winget can offer an arm64 installer instead of x64
           # emulation. Same static CRT as x64.
           - os: windows-11-arm
             asset_name: uacrypt-windows-aarch64.zip
             rustflags: -C target-feature=+crt-static
+            # Windows on ARM also runs x64 binaries under emulation, so a passing smoke run alone
+            # does not prove the build is native: the PE header's Machine field does.
+            pe_machine: "0xAA64"
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -100,6 +104,9 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
           $u = "target/release/uacrypt.exe"
+          $exe = [IO.File]::ReadAllBytes($u)
+          $machine = [BitConverter]::ToUInt16($exe, [BitConverter]::ToInt32($exe, 0x3C) + 4)
+          if ($machine -ne [Convert]::ToUInt16("${{ matrix.pe_machine }}", 16)) { throw ("uacrypt.exe is built for PE machine 0x{0:X4}, expected ${{ matrix.pe_machine }}" -f $machine) }
           & $u --version
           Set-Content -NoNewline -Path smoke.txt -Value "uacrypt release smoke"
           & $u keygen --out smoke.key

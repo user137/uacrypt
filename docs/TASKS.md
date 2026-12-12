@@ -11091,8 +11091,10 @@ bounds"; picked items 1-2 now, item 3 as a draft (D-274). Facts and module map:
   - Order (owner, 2026-12-12: plan tasks first, then one release): before release 0.10.0;
     microsoft/winget-pkgs#487847 is then updated in place with both installers.
   - **2026-12-12:** `windows-11-arm` entry in `build-binary`, plus a Windows smoke step (version,
-    keygen/encrypt/decrypt round trip on the runner's own CPU) for both Windows builds. Open: a
-    `workflow_dispatch` dry run to see it build and pass; the docs' asset tables at the release.
+    keygen/encrypt/decrypt round trip on the runner's own CPU) for both Windows builds. Dry run
+    48981270220 green; its ARM64 zip holds a PE Machine `0xAA64` binary. The smoke step now asserts
+    that field per build, since Windows on ARM would also run an x64 binary under emulation. Open:
+    the docs' asset tables at the release.
   - Done when: the zip runs natively on Windows ARM64 (`uacrypt --version`, encrypt/decrypt round
     trip) and `winget install User137.uacrypt` on ARM64 picks the arm64 installer.
 
