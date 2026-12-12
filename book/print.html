@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-cc2afc82.js";
+            window.path_to_searchindex_js = "searchindex-952985ab.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-beb5549c.js"></script>
@@ -10894,7 +10894,9 @@ entry points (all still T-249 territory).</li>
 </ul>
 <h3 id="security-relevant-findings---owner-question-before-any-work-see-o-a-o-b"><a class="header" href="#security-relevant-findings---owner-question-before-any-work-see-o-a-o-b">Security-relevant findings - owner question before any work (see O-A, O-B)</a></h3>
 <ul>
-<li><input disabled="" type="checkbox"> <strong>T-272</strong> (Medium, arch, <strong>security-flagged</strong>, <strong>Confirmed</strong>; depends: O-B)
+<li><input disabled="" type="checkbox" checked=""> <strong>T-272</strong> (Medium, arch, <strong>security-flagged</strong>, <strong>Confirmed</strong>; depends: O-B) <strong>Done
+2026-12-12:</strong> the last item, a per-binding test over <code>tests/vectors/pwhash/verify.json</code>, exists
+and runs in all eight bindings (C++ asserts all 22 cases).
 <code>crypto_pwhash::verify_password</code> (<code>crates/dstu-core/src/crypto_pwhash.rs:171</code>,
 <code>Argon2::default().verify_password(password, &amp;parsed)</code>)
 takes the algorithm, version and <code>m</code>/<code>t</code>/<code>p</code> from the PHC string it is given.
@@ -12420,13 +12422,18 @@ Node addons get rustc elsewhere; recorded as a known gap in D-267, not claimed.<
 hard check: the list includes libraries the linker supplies anyway (windows-gnu <code>kernel32</code>,
 <code>msvcrt</code>, <code>mingwex</code>…; Linux <code>gcc_s</code>, <code>util</code>, <code>rt</code>, <code>c</code> - folded into glibc 2.34+), so an exact
 compare false-fails; the weekly run (T-324) catches a real link break.</li>
-<li><input disabled="" type="checkbox"> <strong>T-328</strong> (M) <strong>Post-publish registry smoke.</strong> <code>registry-smoke.yml</code> (<code>workflow_run</code> on a
+<li><input disabled="" type="checkbox" checked=""> <strong>T-328</strong> (M; <strong>done 2026-12-12:</strong> run 48808177109 for <code>v0.9.0</code> installed crates.io, PyPI,
+npm and RubyGems and passed every selftest on all three OSes, Ruby on Linux after retries until
+the last gem platform was live; the Windows npm addon gap stays recorded)
+<strong>Post-publish registry smoke.</strong> <code>registry-smoke.yml</code> (<code>workflow_run</code> on a
 completed <code>release.yml</code> + <code>workflow_dispatch</code> with a version input): ubuntu/macos/windows install
 the published version from crates.io (<code>cargo install uacrypt</code>), PyPI, npm and RubyGems into a
 clean environment, with a retry loop (npm served 404 for minutes after publishing on 0.8.0 day),
 and run each one’s selftest. Windows npm lacks the native addon (D-189): recorded as a known
 gap, not a pass.</li>
-<li><input disabled="" type="checkbox"> <strong>T-330</strong> (owner decision, S) <strong>Ruby gem 0.5.2 with the D-268 loader fix.</strong> Every precompiled
+<li><input disabled="" type="checkbox" checked=""> <strong>T-330</strong> (owner decision, S; <strong>done 2026-12-12:</strong> gems 0.6.0 live on all four platforms;
+older gems yanked or in a RubyGems support request, npm older versions deprecated)
+<strong>Ruby gem 0.5.2 with the D-268 loader fix.</strong> Every precompiled
 <code>dstu_core</code> gem so far (0.1.0..0.5.1, four platforms) fails <code>require</code> (D-268). Fix landed in
 <code>lib/dstu_core.rb</code>; <code>release.yml</code>’s <code>load-ruby-gems</code> now gates the push. Needs: a bindings-only
 0.5.2 bump (Ruby, and Python/Node.js only if the owner wants versions kept in step), a
@@ -12522,10 +12529,11 @@ no warning. Part (b) stays open.</li>
 </ul>
 <h2 id="one-api-across-the-bindings-2026-12-09-owner-requested-one-api-with-the-same-behavior"><a class="header" href="#one-api-across-the-bindings-2026-12-09-owner-requested-one-api-with-the-same-behavior">One API across the bindings (2026-12-09, owner-requested: “one API with the same behavior”)</a></h2>
 <ul>
-<li><input disabled="" type="checkbox"> <strong>T-335</strong> (L, D-276, <code>docs/api-spec.md</code>) <strong>Shared API spec and behavior cases for all eight
+<li>
+<p><input disabled="" type="checkbox"> <strong>T-335</strong> (L, D-276, <code>docs/api-spec.md</code>) <strong>Shared API spec and behavior cases for all eight
 bindings.</strong> Owner chose option 1 (spec + shared tests, each language keeps its idiom), renames
 with deprecated aliases for one release, gap fill in this task, verify semantics unchanged,
-stream factories canonical, size constants aligned everywhere.
+stream factories canonical, size constants aligned everywhere.</p>
 <ul>
 <li><input disabled="" type="checkbox" checked=""> Spec: <code>crates/dstu-core/tests/vectors/api/operations.json</code> (80 operations, 51 constants,
 aliases) and <code>behavior.json</code> (101 cases, <code>layer</code> core/binding); <code>tests/api_behavior.rs</code> runs
@@ -12559,7 +12567,8 @@ sweep for the codec fix. Fixed 2026-12-09 (owner delegated, D-277): the argument
 in all eight, two <code>layer: "binding"</code> spec cases.</li>
 </ul>
 </li>
-<li><input disabled="" type="checkbox" checked=""> <strong>T-336</strong> (M, owner decision) <strong>Even out the bindings’ static analysis.</strong> Each binding has
+<li>
+<p><input disabled="" type="checkbox" checked=""> <strong>T-336</strong> (M, owner decision) <strong>Even out the bindings’ static analysis.</strong> Each binding has
 a linter, but the depth differs (inventory 2026-12-09, asked by the owner during T-335): no type
 checker for Python (mypy/pyright) or for Node.js’s <code>index.d.ts</code> (<code>tsc</code>); no <code>javac -Xlint</code> or
 checkstyle for Java; .NET fails the build only on nullable warnings, other analyzer findings
@@ -12568,7 +12577,7 @@ checkstyle for Java; .NET fails the build only on nullable warnings, other analy
 check for PHP. Turning any on may fail on existing code first; order and scope are the owner’s.
 Owner (2026-12-09): “do it now”, choices delegated (D-277). Per language: run in report mode,
 fix what it finds, then gate it in the tool’s config, <code>cargo xtask &lt;binding&gt;</code> and
-<code>bindings-&lt;lang&gt;.yml</code>, and name the command in the binding’s README.
+<code>bindings-&lt;lang&gt;.yml</code>, and name the command in the binding’s README.</p>
 <ul>
 <li><input disabled="" type="checkbox" checked=""> Python: a <code>.pyi</code> stub for <code>_dstu_core</code> + <code>py.typed</code>, <code>mypy --strict</code>, and
 <code>mypy.stubtest</code> against the built module (names and signatures; types kept by hand).</li>
@@ -12582,13 +12591,14 @@ fix what it finds, then gate it in the tool’s config, <code>cargo xtask &lt;bi
 <li><input disabled="" type="checkbox" checked=""> PHP: <code>php-cs-fixer</code> (pinned phar, no Composer, D-144), check mode in CI.</li>
 </ul>
 </li>
-<li><input disabled="" type="checkbox"> <strong>T-337</strong> (S, owner request 2026-12-11) <strong>Native Windows ARM64 <code>uacrypt</code> binary.</strong> The
+<li>
+<p><input disabled="" type="checkbox"> <strong>T-337</strong> (S, owner request 2026-12-11) <strong>Native Windows ARM64 <code>uacrypt</code> binary.</strong> The
 release builds only <code>uacrypt-windows-x86_64.zip</code>, so winget (T-295) lists <code>Architecture: x64</code>
 alone and Windows on ARM runs it under x64 emulation. Add an <code>aarch64-pc-windows-msvc</code> entry to
 <code>release.yml</code>’s <code>build-binary</code> matrix (<code>windows-11-arm</code> runner, or a cross build from
 <code>windows-latest</code>; same static CRT as D-238), ship <code>uacrypt-windows-aarch64.zip</code> with its line in
 the signed <code>SHA256SUMS</code>, and check that <code>cargo auditable</code>, <code>cargo xtask asm-check</code>’s coverage and
-<code>docs/CLI.md</code>/getting-started asset names still hold.
+<code>docs/CLI.md</code>/getting-started asset names still hold.</p>
 <ul>
 <li>Order: after microsoft/winget-pkgs#487847 merges; then a winget version update with a second
 <code>Architecture: arm64</code> installer, not a change to that PR.</li>
@@ -12596,12 +12606,36 @@ the signed <code>SHA256SUMS</code>, and check that <code>cargo auditable</code>,
 trip) and <code>winget install User137.uacrypt</code> on ARM64 picks the arm64 installer.</li>
 </ul>
 </li>
+<li>
+<p><input disabled="" type="checkbox"> <strong>T-338</strong> (M-L, owner request 2026-12-12; not started) <strong>Raise the default curves to the
+level NSA and NIST set for their own curves</strong> (box: new default; signature: a new option).
+Today <code>sign-keygen</code> makes a DSTU 4145 <code>m=257</code> key and <code>box-keygen</code> an E256/1 key, about 128 bits
+each (<code>docs/SECURITY.md</code>). Target: about 192 bits,
+the CNSA 1.0 bar (P-384 for ECDH/ECDSA), above NIST SP 800-57’s 128-bit floor. Re-check both
+sources at the start; CNSA 2.0 replaces elliptic curves with ML-KEM/ML-DSA, which is T-334(b)’s
+ground, not this task’s.</p>
+<ul>
+<li><strong>Box (S):</strong> make <code>box-keygen</code> produce an E384/1 key (<code>crypto_box384</code>, already in core, capi
+and all eight bindings) and keep a named command for E256/1. Open/seal already read the curve
+from the key file, so existing keys keep working. Decide whether the library’s unsuffixed
+<code>crypto_box</code> name follows the CLI or stays E256/1 (a binding-wide rename otherwise, D-276).</li>
+<li><strong>Signature (L):</strong> no about-192-bit DSTU 4145 curve is implemented. The candidate is <code>m=431</code>
+(about 215 bits) from the standard’s recommended curve table (Annex Г; BC’s
+<code>DSTU4145NamedCurves</code> as a second source). Needs the field and curve code, vectors from the
+primary text where it gives any, a BC oracle run, Miri, fuzz, capi and the eight bindings, as
+<code>m=257</code> had (T-199). Real Diia-issued signatures use <code>m=257</code> (D-185); <code>m=431</code> ones will not
+verify in their tools. <strong>Owner (2026-12-12): add <code>m=431</code> as an option; the default stays <code>m=257</code>.</strong></li>
+<li>Docs: <code>docs/CLI.md</code>, <code>docs/SECURITY.md</code>’s table, both getting-started guides (step 5, box),
+CHANGELOG with an upgrade note; a D-entry with the sources.</li>
+</ul>
+</li>
 </ul>
 <h2 id="plan-after-090-2026-12-12-owner-plan-them-all-except-t-318-for-now"><a class="header" href="#plan-after-090-2026-12-12-owner-plan-them-all-except-t-318-for-now">Plan after 0.9.0 (2026-12-12, owner: “plan them all, except T-318 for now”)</a></h2>
 <p>T-318 is held, so T-319 and T-322, which depend on it, wait as well. T-237 and T-263 stay after
 1.0 (owner 2026-10-09). Order:</p>
 <ol>
-<li><strong>Bookkeeping, no code.</strong> Close what is done in fact, each after re-reading its entry:
+<li><strong>Done 2026-12-12.</strong> <strong>Bookkeeping, no code.</strong> Close what is done in fact, each after re-reading
+its entry:
 T-330 (gems 0.6.0 live, old ones yanked or in a RubyGems support request); T-328 (<code>registry-smoke</code>
 for <code>v0.9.0</code>, run 48808177109, green on all three OSes, Ruby on Linux after retries; the Windows
 npm native-addon gap stays recorded); T-272 (the remaining per-binding test over
@@ -12618,7 +12652,9 @@ OSes, tag, three environment approvals, live registry pages, <code>registry-smok
 <code>docs/CLI.md</code> and both getting-started guides.</li>
 <li><strong>T-337</strong> (S): Windows ARM64 binary in the release after step 5; then a winget version update
 with the arm64 installer.</li>
-<li><strong>T-334 (b)</strong> (L, owner decision first): hybrid post-quantum <code>crypto_box</code>, from its draft.</li>
+<li><strong>T-334 (b)</strong> (L, owner decision first): hybrid post-quantum <code>crypto_box</code>, from its draft.
+<strong>T-338</strong> (box part S, signature part L) sits beside it: the box default can ship in any
+release; the <code>m=431</code> signature curve comes as an option, the default stays <code>m=257</code> (owner).</li>
 <li><strong>Owner, in parallel, any time:</strong> T-320 (decisions) and T-321 (lawyer on CMU 1298 item 6,
 user discovery). Neither needs T-318, and both gate T-322.</li>
 </ol>
