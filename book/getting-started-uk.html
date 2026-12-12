@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-d4ec9ddc.js";
+            window.path_to_searchindex_js = "searchindex-cc2afc82.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-beb5549c.js"></script>
@@ -274,6 +274,26 @@
 <p>і відкрити його може лише власниця <code>мій.key</code>:</p>
 <pre><code>.\uacrypt.exe box-open --key мій.key --in звіт.pdf.box --out звіт-з-box.pdf
 </code></pre>
+<h2 id="6-підпишіть-файл"><a class="header" href="#6-підпишіть-файл">6. Підпишіть файл</a></h2>
+<p>Підпис не ховає вміст файлу. Він доводить дві речі: файл від вас, і після підпису в ньому не
+змінили жодного байта. Один раз зробіть собі пару ключів для підпису:</p>
+<pre><code>.\uacrypt.exe sign-keygen --out мій-підпис.key
+.\uacrypt.exe sign-pubkey --key мій-підпис.key --out мій-підпис.pub
+</code></pre>
+<p><code>мій-підпис.key</code> — <strong>таємний</strong>: ним підписуєте лише ви, тож нікому його не надсилайте й зробіть
+резервну копію. <code>мій-підпис.pub</code> — <strong>відкритий</strong>: дайте його тим, хто перевірятиме ваші файли.</p>
+<p>Підпишіть файл:</p>
+<pre><code>.\uacrypt.exe sign --key мій-підпис.key --in звіт.pdf --out звіт.pdf.sig
+</code></pre>
+<p>Надішліть <code>звіт.pdf</code> разом із <code>звіт.pdf.sig</code>. Отримувач перевіряє підпис вашим відкритим ключем:</p>
+<pre><code>.\uacrypt.exe verify --key мій-підпис.pub --in звіт.pdf --sig звіт.pdf.sig
+</code></pre>
+<p><code>Signature OK</code> означає, що файл від власника <code>мій-підпис.key</code> і не змінений. Якщо файл змінили хоч
+на літеру, або підпис чи ключ не той, буде помилка <code>signature does not verify</code>.</p>
+<p>Відкритий ключ отримувач має взяти у вас надійним шляхом, наприклад особисто, а не з того самого
+листа, що й файл: інакше підробник надіслав би разом із підробленим файлом і свій ключ. Це не
+кваліфікований електронний підпис (КЕП) з Дії чи від АЦСК, і для документів у держустанови він
+його не замінює.</p>
 <h2 id="якщо-щось-пішло-не-так"><a class="header" href="#якщо-щось-пішло-не-так">Якщо щось пішло не так</a></h2>
 <p>Програма відповідає англійською. Ось що означають найчастіші повідомлення:</p>
 <div class="table-wrapper">
@@ -288,6 +308,8 @@
 <tr><td><code>... already exists - pass --force to replace it</code></td><td>Файл з ім’ям із <code>--out</code> уже існує</td><td>Виберіть інше ім’я або спершу видаліть старий файл</td></tr>
 <tr><td><code>... cannot find the file specified</code> / <code>No such file or directory</code></td><td>У цій теці немає файлу з такою назвою</td><td>Перевірте назву; файл має лежати в теці, де відкрито термінал</td></tr>
 <tr><td><code>... is a box secret key ... but box-seal needs a box public key</code></td><td>Ви дали таємний ключ там, де потрібен відкритий</td><td>Для <code>box-seal</code> використовуйте файл <code>.pub</code></td></tr>
+<tr><td><code>signature does not verify</code></td><td>Файл змінено після підпису, або підпис чи ключ не той</td><td>Попросіть у відправника свіжу копію файлу й підпису; перевірте, що ключ — його <code>.pub</code></td></tr>
+<tr><td><code>... is a signing key ... but verify needs a verifying key</code></td><td>Ви дали таємний ключ підпису там, де потрібен відкритий</td><td>Для <code>verify</code> використовуйте файл <code>.pub</code></td></tr>
 <tr><td><code>no terminal to ask for the passphrase on</code></td><td>Програма не може тут спитати пароль (наприклад, у Git Bash)</td><td>Відкрийте Windows Terminal, PowerShell або cmd</td></tr>
 <tr><td><code>'uacrypt' is not recognized</code> / <code>command not found</code></td><td>Термінал відкрито не в теці з програмою, або бракує <code>.\</code> / <code>./</code></td><td>Поверніться до кроку 2</td></tr>
 </tbody>
@@ -295,8 +317,7 @@
 </div>
 <h2 id="що-далі"><a class="header" href="#що-далі">Що далі</a></h2>
 <ul>
-<li>Підпис файлу (доказ, що він від вас і не змінений), контрольні суми та всі інші команди:
-<a href="CLI.html">повний довідник команд</a> (англійською).</li>
+<li>Контрольні суми та всі інші команди: <a href="CLI.html">повний довідник команд</a> (англійською).</li>
 <li>Як переконатися, що завантажили справжню програму:
 <a href="CLI.html#verifying-a-downloaded-release">Verifying a downloaded release</a> (англійською).</li>
 <li>Знайшли проблему з безпекою? Повідомте приватно:

@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-d4ec9ddc.js";
+            window.path_to_searchindex_js = "searchindex-cc2afc82.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-beb5549c.js"></script>
@@ -385,6 +385,28 @@ can send to anyone, even publicly.</p>
 <p>and only the owner of <code>my.key</code> can open it:</p>
 <pre><code>.\uacrypt.exe box-open --key my.key --in report.pdf.box --out report-from-box.pdf
 </code></pre>
+<h2 id="6-sign-a-file"><a class="header" href="#6-sign-a-file">6. Sign a file</a></h2>
+<p>A signature does not hide a file. It proves two things: the file comes from you, and not a single
+byte of it has changed since you signed it. Once, make yourself a signing key pair:</p>
+<pre><code>.\uacrypt.exe sign-keygen --out my-signing.key
+.\uacrypt.exe sign-pubkey --key my-signing.key --out my-signing.pub
+</code></pre>
+<p><code>my-signing.key</code> is <strong>secret</strong>: only you sign with it, so never send it, and keep a backup.
+<code>my-signing.pub</code> is <strong>public</strong>: give it to whoever will check your files.</p>
+<p>Sign a file:</p>
+<pre><code>.\uacrypt.exe sign --key my-signing.key --in report.pdf --out report.pdf.sig
+</code></pre>
+<p>Send <code>report.pdf</code> together with <code>report.pdf.sig</code>. The recipient checks the signature with your
+public key:</p>
+<pre><code>.\uacrypt.exe verify --key my-signing.pub --in report.pdf --sig report.pdf.sig
+</code></pre>
+<p><code>Signature OK</code> means the file comes from the owner of <code>my-signing.key</code> and is unchanged. If the
+file was changed by even one letter, or the signature or key is the wrong one, you get the error
+<code>signature does not verify</code>.</p>
+<p>The recipient should get your public key from you by a trusted route, for example in person, not
+in the same email as the file: otherwise a forger could send their own key along with a forged
+file. This is not a qualified electronic signature (such as one from Diia or a qualified trust
+service provider), and it does not replace one for documents sent to government bodies.</p>
 <h2 id="when-something-goes-wrong"><a class="header" href="#when-something-goes-wrong">When something goes wrong</a></h2>
 <div class="table-wrapper">
 <table>
@@ -398,6 +420,8 @@ can send to anyone, even publicly.</p>
 <tr><td><code>... already exists - pass --force to replace it</code></td><td>A file with the <code>--out</code> name is already there</td><td>Pick another name, or delete the old file first</td></tr>
 <tr><td><code>... cannot find the file specified</code> / <code>No such file or directory</code></td><td>There is no file with that name in this folder</td><td>Check the spelling; the file must be in the folder the terminal is in</td></tr>
 <tr><td><code>... is a box secret key ... but box-seal needs a box public key</code></td><td>You gave the secret key where the public one goes</td><td>Use the <code>.pub</code> file for <code>box-seal</code></td></tr>
+<tr><td><code>signature does not verify</code></td><td>The file was changed after signing, or the signature or key is the wrong one</td><td>Ask the sender for a fresh copy of the file and signature; check the key is their <code>.pub</code></td></tr>
+<tr><td><code>... is a signing key ... but verify needs a verifying key</code></td><td>You gave the secret signing key where the public one goes</td><td>Use the <code>.pub</code> file for <code>verify</code></td></tr>
 <tr><td><code>no terminal to ask for the passphrase on</code></td><td>The program cannot show the passphrase prompt here (for example in Git Bash)</td><td>Use Windows Terminal, PowerShell or cmd</td></tr>
 <tr><td><code>'uacrypt' is not recognized</code> / <code>command not found</code></td><td>The terminal is not in the program’s folder, or <code>.\</code> / <code>./</code> is missing</td><td>Go back to step 2</td></tr>
 </tbody>
@@ -405,8 +429,7 @@ can send to anyone, even publicly.</p>
 </div>
 <h2 id="next-steps"><a class="header" href="#next-steps">Next steps</a></h2>
 <ul>
-<li>Signing a file (proving it came from you and was not changed), checksums, and every other
-command: <a href="#using-uacrypt">the full command reference</a>.</li>
+<li>Checksums and every other command: <a href="#using-uacrypt">the full command reference</a>.</li>
 <li>Making sure your download is genuine: <a href="#verifying-a-downloaded-release">Verifying a downloaded release</a>.</li>
 <li>Found a security problem? Report it privately:
 <a href="https://github.com/user137/uacrypt/security/advisories/new">report a vulnerability</a>.</li>
@@ -506,6 +529,26 @@ command: <a href="#using-uacrypt">the full command reference</a>.</li>
 <p>і відкрити його може лише власниця <code>мій.key</code>:</p>
 <pre><code>.\uacrypt.exe box-open --key мій.key --in звіт.pdf.box --out звіт-з-box.pdf
 </code></pre>
+<h2 id="6-підпишіть-файл"><a class="header" href="#6-підпишіть-файл">6. Підпишіть файл</a></h2>
+<p>Підпис не ховає вміст файлу. Він доводить дві речі: файл від вас, і після підпису в ньому не
+змінили жодного байта. Один раз зробіть собі пару ключів для підпису:</p>
+<pre><code>.\uacrypt.exe sign-keygen --out мій-підпис.key
+.\uacrypt.exe sign-pubkey --key мій-підпис.key --out мій-підпис.pub
+</code></pre>
+<p><code>мій-підпис.key</code> — <strong>таємний</strong>: ним підписуєте лише ви, тож нікому його не надсилайте й зробіть
+резервну копію. <code>мій-підпис.pub</code> — <strong>відкритий</strong>: дайте його тим, хто перевірятиме ваші файли.</p>
+<p>Підпишіть файл:</p>
+<pre><code>.\uacrypt.exe sign --key мій-підпис.key --in звіт.pdf --out звіт.pdf.sig
+</code></pre>
+<p>Надішліть <code>звіт.pdf</code> разом із <code>звіт.pdf.sig</code>. Отримувач перевіряє підпис вашим відкритим ключем:</p>
+<pre><code>.\uacrypt.exe verify --key мій-підпис.pub --in звіт.pdf --sig звіт.pdf.sig
+</code></pre>
+<p><code>Signature OK</code> означає, що файл від власника <code>мій-підпис.key</code> і не змінений. Якщо файл змінили хоч
+на літеру, або підпис чи ключ не той, буде помилка <code>signature does not verify</code>.</p>
+<p>Відкритий ключ отримувач має взяти у вас надійним шляхом, наприклад особисто, а не з того самого
+листа, що й файл: інакше підробник надіслав би разом із підробленим файлом і свій ключ. Це не
+кваліфікований електронний підпис (КЕП) з Дії чи від АЦСК, і для документів у держустанови він
+його не замінює.</p>
 <h2 id="якщо-щось-пішло-не-так"><a class="header" href="#якщо-щось-пішло-не-так">Якщо щось пішло не так</a></h2>
 <p>Програма відповідає англійською. Ось що означають найчастіші повідомлення:</p>
 <div class="table-wrapper">
@@ -520,6 +563,8 @@ command: <a href="#using-uacrypt">the full command reference</a>.</li>
 <tr><td><code>... already exists - pass --force to replace it</code></td><td>Файл з ім’ям із <code>--out</code> уже існує</td><td>Виберіть інше ім’я або спершу видаліть старий файл</td></tr>
 <tr><td><code>... cannot find the file specified</code> / <code>No such file or directory</code></td><td>У цій теці немає файлу з такою назвою</td><td>Перевірте назву; файл має лежати в теці, де відкрито термінал</td></tr>
 <tr><td><code>... is a box secret key ... but box-seal needs a box public key</code></td><td>Ви дали таємний ключ там, де потрібен відкритий</td><td>Для <code>box-seal</code> використовуйте файл <code>.pub</code></td></tr>
+<tr><td><code>signature does not verify</code></td><td>Файл змінено після підпису, або підпис чи ключ не той</td><td>Попросіть у відправника свіжу копію файлу й підпису; перевірте, що ключ — його <code>.pub</code></td></tr>
+<tr><td><code>... is a signing key ... but verify needs a verifying key</code></td><td>Ви дали таємний ключ підпису там, де потрібен відкритий</td><td>Для <code>verify</code> використовуйте файл <code>.pub</code></td></tr>
 <tr><td><code>no terminal to ask for the passphrase on</code></td><td>Програма не може тут спитати пароль (наприклад, у Git Bash)</td><td>Відкрийте Windows Terminal, PowerShell або cmd</td></tr>
 <tr><td><code>'uacrypt' is not recognized</code> / <code>command not found</code></td><td>Термінал відкрито не в теці з програмою, або бракує <code>.\</code> / <code>./</code></td><td>Поверніться до кроку 2</td></tr>
 </tbody>
@@ -527,8 +572,7 @@ command: <a href="#using-uacrypt">the full command reference</a>.</li>
 </div>
 <h2 id="що-далі"><a class="header" href="#що-далі">Що далі</a></h2>
 <ul>
-<li>Підпис файлу (доказ, що він від вас і не змінений), контрольні суми та всі інші команди:
-<a href="#using-uacrypt">повний довідник команд</a> (англійською).</li>
+<li>Контрольні суми та всі інші команди: <a href="#using-uacrypt">повний довідник команд</a> (англійською).</li>
 <li>Як переконатися, що завантажили справжню програму:
 <a href="#verifying-a-downloaded-release">Verifying a downloaded release</a> (англійською).</li>
 <li>Знайшли проблему з безпекою? Повідомте приватно:
@@ -12553,6 +12597,31 @@ trip) and <code>winget install User137.uacrypt</code> on ARM64 picks the arm64 i
 </ul>
 </li>
 </ul>
+<h2 id="plan-after-090-2026-12-12-owner-plan-them-all-except-t-318-for-now"><a class="header" href="#plan-after-090-2026-12-12-owner-plan-them-all-except-t-318-for-now">Plan after 0.9.0 (2026-12-12, owner: “plan them all, except T-318 for now”)</a></h2>
+<p>T-318 is held, so T-319 and T-322, which depend on it, wait as well. T-237 and T-263 stay after
+1.0 (owner 2026-10-09). Order:</p>
+<ol>
+<li><strong>Bookkeeping, no code.</strong> Close what is done in fact, each after re-reading its entry:
+T-330 (gems 0.6.0 live, old ones yanked or in a RubyGems support request); T-328 (<code>registry-smoke</code>
+for <code>v0.9.0</code>, run 48808177109, green on all three OSes, Ruby on Linux after retries; the Windows
+npm native-addon gap stays recorded); T-272 (the remaining per-binding test over
+<code>tests/vectors/pwhash/verify.json</code> exists in all eight bindings: check each runs it).</li>
+<li><strong>T-335 remainder</strong> (S-M): one check order for the “two checks fail at once” inputs, spec cases
+for it, and the <code>DSTU_ERR_FINALIZED</code> wording in .NET/Go/C++. Then remove the deprecated aliases,
+as the alias rule says: in the release after 0.9.0.</li>
+<li><strong>T-224</strong> (S-M, test-only): a declared length just past a 32-bit boundary, per binding; Java and
+Node.js first.</li>
+<li><strong>Release 0.10.0</strong> (bindings 0.7.0) with steps 2-3. Same flow as 0.9.0: green CI on all three
+OSes, tag, three environment approvals, live registry pages, <code>registry-smoke</code>.</li>
+<li><strong>T-295</strong> (owner/moderator wait): after microsoft/winget-pkgs#487847 merges, check
+<code>winget install User137.uacrypt</code> on a clean Windows, then add the install line to README,
+<code>docs/CLI.md</code> and both getting-started guides.</li>
+<li><strong>T-337</strong> (S): Windows ARM64 binary in the release after step 5; then a winget version update
+with the arm64 installer.</li>
+<li><strong>T-334 (b)</strong> (L, owner decision first): hybrid post-quantum <code>crypto_box</code>, from its draft.</li>
+<li><strong>Owner, in parallel, any time:</strong> T-320 (decisions) and T-321 (lawyer on CMU 1298 item 6,
+user discovery). Neither needs T-318, and both gate T-322.</li>
+</ol>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="open-crypto-library-for-ukrainian-dstu-standards"><a class="header" href="#open-crypto-library-for-ukrainian-dstu-standards">Open crypto library for Ukrainian DSTU standards</a></h1>
 <h2 id="idea"><a class="header" href="#idea">Idea</a></h2>

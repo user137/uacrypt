@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-d4ec9ddc.js";
+            window.path_to_searchindex_js = "searchindex-cc2afc82.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-beb5549c.js"></script>
@@ -270,6 +270,28 @@ can send to anyone, even publicly.</p>
 <p>and only the owner of <code>my.key</code> can open it:</p>
 <pre><code>.\uacrypt.exe box-open --key my.key --in report.pdf.box --out report-from-box.pdf
 </code></pre>
+<h2 id="6-sign-a-file"><a class="header" href="#6-sign-a-file">6. Sign a file</a></h2>
+<p>A signature does not hide a file. It proves two things: the file comes from you, and not a single
+byte of it has changed since you signed it. Once, make yourself a signing key pair:</p>
+<pre><code>.\uacrypt.exe sign-keygen --out my-signing.key
+.\uacrypt.exe sign-pubkey --key my-signing.key --out my-signing.pub
+</code></pre>
+<p><code>my-signing.key</code> is <strong>secret</strong>: only you sign with it, so never send it, and keep a backup.
+<code>my-signing.pub</code> is <strong>public</strong>: give it to whoever will check your files.</p>
+<p>Sign a file:</p>
+<pre><code>.\uacrypt.exe sign --key my-signing.key --in report.pdf --out report.pdf.sig
+</code></pre>
+<p>Send <code>report.pdf</code> together with <code>report.pdf.sig</code>. The recipient checks the signature with your
+public key:</p>
+<pre><code>.\uacrypt.exe verify --key my-signing.pub --in report.pdf --sig report.pdf.sig
+</code></pre>
+<p><code>Signature OK</code> means the file comes from the owner of <code>my-signing.key</code> and is unchanged. If the
+file was changed by even one letter, or the signature or key is the wrong one, you get the error
+<code>signature does not verify</code>.</p>
+<p>The recipient should get your public key from you by a trusted route, for example in person, not
+in the same email as the file: otherwise a forger could send their own key along with a forged
+file. This is not a qualified electronic signature (such as one from Diia or a qualified trust
+service provider), and it does not replace one for documents sent to government bodies.</p>
 <h2 id="when-something-goes-wrong"><a class="header" href="#when-something-goes-wrong">When something goes wrong</a></h2>
 <div class="table-wrapper">
 <table>
@@ -283,6 +305,8 @@ can send to anyone, even publicly.</p>
 <tr><td><code>... already exists - pass --force to replace it</code></td><td>A file with the <code>--out</code> name is already there</td><td>Pick another name, or delete the old file first</td></tr>
 <tr><td><code>... cannot find the file specified</code> / <code>No such file or directory</code></td><td>There is no file with that name in this folder</td><td>Check the spelling; the file must be in the folder the terminal is in</td></tr>
 <tr><td><code>... is a box secret key ... but box-seal needs a box public key</code></td><td>You gave the secret key where the public one goes</td><td>Use the <code>.pub</code> file for <code>box-seal</code></td></tr>
+<tr><td><code>signature does not verify</code></td><td>The file was changed after signing, or the signature or key is the wrong one</td><td>Ask the sender for a fresh copy of the file and signature; check the key is their <code>.pub</code></td></tr>
+<tr><td><code>... is a signing key ... but verify needs a verifying key</code></td><td>You gave the secret signing key where the public one goes</td><td>Use the <code>.pub</code> file for <code>verify</code></td></tr>
 <tr><td><code>no terminal to ask for the passphrase on</code></td><td>The program cannot show the passphrase prompt here (for example in Git Bash)</td><td>Use Windows Terminal, PowerShell or cmd</td></tr>
 <tr><td><code>'uacrypt' is not recognized</code> / <code>command not found</code></td><td>The terminal is not in the program’s folder, or <code>.\</code> / <code>./</code> is missing</td><td>Go back to step 2</td></tr>
 </tbody>
@@ -290,8 +314,7 @@ can send to anyone, even publicly.</p>
 </div>
 <h2 id="next-steps"><a class="header" href="#next-steps">Next steps</a></h2>
 <ul>
-<li>Signing a file (proving it came from you and was not changed), checksums, and every other
-command: <a href="CLI.html">the full command reference</a>.</li>
+<li>Checksums and every other command: <a href="CLI.html">the full command reference</a>.</li>
 <li>Making sure your download is genuine: <a href="CLI.html#verifying-a-downloaded-release">Verifying a downloaded release</a>.</li>
 <li>Found a security problem? Report it privately:
 <a href="https://github.com/user137/uacrypt/security/advisories/new">report a vulnerability</a>.</li>

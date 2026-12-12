@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-d4ec9ddc.js";
+            window.path_to_searchindex_js = "searchindex-cc2afc82.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-beb5549c.js"></script>
@@ -11656,6 +11656,31 @@ trip) and <code>winget install User137.uacrypt</code> on ARM64 picks the arm64 i
 </ul>
 </li>
 </ul>
+<h2 id="plan-after-090-2026-12-12-owner-plan-them-all-except-t-318-for-now"><a class="header" href="#plan-after-090-2026-12-12-owner-plan-them-all-except-t-318-for-now">Plan after 0.9.0 (2026-12-12, owner: “plan them all, except T-318 for now”)</a></h2>
+<p>T-318 is held, so T-319 and T-322, which depend on it, wait as well. T-237 and T-263 stay after
+1.0 (owner 2026-10-09). Order:</p>
+<ol>
+<li><strong>Bookkeeping, no code.</strong> Close what is done in fact, each after re-reading its entry:
+T-330 (gems 0.6.0 live, old ones yanked or in a RubyGems support request); T-328 (<code>registry-smoke</code>
+for <code>v0.9.0</code>, run 48808177109, green on all three OSes, Ruby on Linux after retries; the Windows
+npm native-addon gap stays recorded); T-272 (the remaining per-binding test over
+<code>tests/vectors/pwhash/verify.json</code> exists in all eight bindings: check each runs it).</li>
+<li><strong>T-335 remainder</strong> (S-M): one check order for the “two checks fail at once” inputs, spec cases
+for it, and the <code>DSTU_ERR_FINALIZED</code> wording in .NET/Go/C++. Then remove the deprecated aliases,
+as the alias rule says: in the release after 0.9.0.</li>
+<li><strong>T-224</strong> (S-M, test-only): a declared length just past a 32-bit boundary, per binding; Java and
+Node.js first.</li>
+<li><strong>Release 0.10.0</strong> (bindings 0.7.0) with steps 2-3. Same flow as 0.9.0: green CI on all three
+OSes, tag, three environment approvals, live registry pages, <code>registry-smoke</code>.</li>
+<li><strong>T-295</strong> (owner/moderator wait): after microsoft/winget-pkgs#487847 merges, check
+<code>winget install User137.uacrypt</code> on a clean Windows, then add the install line to README,
+<code>docs/CLI.md</code> and both getting-started guides.</li>
+<li><strong>T-337</strong> (S): Windows ARM64 binary in the release after step 5; then a winget version update
+with the arm64 installer.</li>
+<li><strong>T-334 (b)</strong> (L, owner decision first): hybrid post-quantum <code>crypto_box</code>, from its draft.</li>
+<li><strong>Owner, in parallel, any time:</strong> T-320 (decisions) and T-321 (lawyer on CMU 1298 item 6,
+user discovery). Neither needs T-318, and both gate T-322.</li>
+</ol>
 
                     </main>
 
