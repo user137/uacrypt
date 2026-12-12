@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-952985ab.js";
+            window.path_to_searchindex_js = "searchindex-ab18aa5e.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-beb5549c.js"></script>
@@ -15646,6 +15646,45 @@ D-144); CI checks the download’s sha256. v3.95.33 was under seven days old.</l
 </ul>
 </li>
 </ul>
+<h2 id="d-278-when-two-checks-fail-at-once-argument-comes-before-state-before-crypto-t-335-2026-12-12"><a class="header" href="#d-278-when-two-checks-fail-at-once-argument-comes-before-state-before-crypto-t-335-2026-12-12">D-278: When two checks fail at once, argument comes before state before crypto (T-335, 2026-12-12)</a></h2>
+<p><strong>Context.</strong> T-335’s review left inputs that break two rules at once and got a different category
+per binding: .NET, Go and C++ checked lengths and an empty passphrase before calling the C ABI,
+while the core, and the five bindings that link it directly, checked the finished state first
+(<code>push</code>, <code>pull</code>, the stream-file codec) and parsed a passphrase-file header before looking at the
+passphrase. Both answers were errors; the spec named neither.</p>
+<p><strong>Decision (Claude, on the owner’s delegation, D-277; “carry on with the tasks”, 2026-12-12).</strong>
+One order everywhere: <code>argument</code>, then <code>state</code>, then <code>crypto</code> (<code>docs/api-spec.md</code>). The caller’s
+own mistake is reported whatever the object’s state or the data, so the answer does not depend on
+untrusted input or on how far a stream got.</p>
+<ul>
+<li>The C ABI forces it for one case: <code>dstu_secretstream_pull</code> takes <code>auth_tag</code> as a pointer to
+exactly 16 bytes, so .NET, Go and C++ must check the tag length before the call. Following the
+core’s old order instead would have needed a length parameter added to the C ABI.</li>
+<li>The order is decided in the core, its one owner: <code>PushState::push</code>, <code>PullState::pull</code>, and the
+stream-file codec’s <code>seal</code>/<code>seal_final</code> and <code>finish</code> check lengths before the state.</li>
+<li>A rule the state sets is part of the state. <code>feed</code> must get <code>next_len()</code> bytes, and a finished
+codec has <code>next_len() == 0</code>, so <code>feed</code> keeps its state check first: any <code>feed</code> on a finished
+codec is <code>Finished</code>. Reordering it (tried first) made every non-empty <code>feed</code> after <code>finish</code> an
+argument error and broke the .NET, Go and C++ tests that call that a state error.</li>
+<li>The passphrase case gets one core entry point, <code>passphrase_file::open_stream(header, passphrase)</code>, which checks the passphrase before <code>Header::parse</code>. The capi and the five
+directly linked bindings call it instead of each parsing first; <code>Header::open_stream</code> stays.</li>
+<li><code>DSTU_ERR_FINALIZED</code>’s message in .NET, Go and C++ now names every source the capi returns it
+for: a state or codec after <code>Final</code>, or a codec after an earlier error (the core’s
+<code>FileError::Finished</code> says “already finished or failed”). Hashers in those bindings keep their
+own message; they never reach it.</li>
+</ul>
+<p><strong>Rejected.</strong> The core’s old order as the spec (state first): .NET, Go and C++ cannot follow it
+for <code>pull</code> without a C ABI change, and it makes a caller’s bug look like a stream event.
+Patching each of the five bindings with its own empty-passphrase check: five copies of one
+decision.</p>
+<p><strong>Tests.</strong> Core: <code>t335_*</code> in <code>tests/crypto_secretstream.rs</code>, <code>tests/crypto_secretstream_file.rs</code>
+and <code>tests/crypto_pwhash_passphrase_file.rs</code> (each failed before the reorder). Spec: four
+<code>layer: "binding"</code> cases in <code>behavior.json</code> (<code>seal_chunk</code> of 8191 bytes and <code>seal_final</code> of 8193
+after <code>Final</code>, <code>feed</code> of any length after a failed <code>finish</code> (state), <code>passphrase_open</code> with a
+malformed header and an empty passphrase). Python, Ruby, PHP, Go and C++ report state as their
+argument error, so only Java, .NET and Node.js can tell the two apart there; the core tests cover
+the order itself. A <code>pull</code> after <code>Final</code> is tested in the core only: the spec runners cannot yet
+pass one step’s <code>push</code> output to a later <code>pull</code>.</p>
 
                     </main>
 

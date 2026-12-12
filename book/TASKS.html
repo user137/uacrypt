@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-952985ab.js";
+            window.path_to_searchindex_js = "searchindex-ab18aa5e.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-beb5549c.js"></script>
@@ -11612,7 +11612,8 @@ example, run as documented from the source tree, pass in all eight bindings (80 
 (Java counted reflection’s own
 <code>IllegalArgumentException</code>, Ruby a wrong-arity <code>ArgumentError</code>, .NET a caught panic’s
 <code>InvalidOperationException</code> as the binding’s error); two <code>docs/api-spec.md</code> errors.</li>
-<li><input disabled="" type="checkbox"> Same input, different category across bindings, where two checks fail at once: .NET, Go
+<li><input disabled="" type="checkbox" checked=""> (<strong>done 2026-12-12, D-278</strong>: argument, then state, then crypto, decided in the core)
+Same input, different category across bindings, where two checks fail at once: .NET, Go
 and C++ check lengths and an empty passphrase before the core, the five Rust-linked bindings
 follow the core’s order (<code>passphrase_open</code> with a malformed header and an empty passphrase;
 an 8191-byte <code>seal_chunk</code> or a 15-byte-tag <code>pull</code> after <code>Final</code>). Both answers are errors; pick
@@ -11699,7 +11700,7 @@ T-330 (gems 0.6.0 live, old ones yanked or in a RubyGems support request); T-328
 for <code>v0.9.0</code>, run 48808177109, green on all three OSes, Ruby on Linux after retries; the Windows
 npm native-addon gap stays recorded); T-272 (the remaining per-binding test over
 <code>tests/vectors/pwhash/verify.json</code> exists in all eight bindings: check each runs it).</li>
-<li><strong>T-335 remainder</strong> (S-M): one check order for the “two checks fail at once” inputs, spec cases
+<li><strong>T-335 remainder</strong> (S-M; check order done 2026-12-12, D-278; aliases left for 0.10.0): one check order for the “two checks fail at once” inputs, spec cases
 for it, and the <code>DSTU_ERR_FINALIZED</code> wording in .NET/Go/C++. Then remove the deprecated aliases,
 as the alias rule says: in the release after 0.9.0.</li>
 <li><strong>T-224</strong> (S-M, test-only): a declared length just past a 32-bit boundary, per binding; Java and

@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-952985ab.js";
+            window.path_to_searchindex_js = "searchindex-ab18aa5e.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-beb5549c.js"></script>
@@ -257,6 +257,13 @@ stream-file codec (<code>SecretStreamFileEncryptor</code>/<code>SecretStreamFile
 </div>
 <p><code>state</code> is reported as the binding’s argument error unless the language has its own exception for
 it (Java, .NET) or the binding tags errors with codes (Node.js).</p>
+<p>When one call breaks more than one rule, the category is picked in this order: <code>argument</code>, then
+<code>state</code>, then <code>crypto</code>. The caller’s own mistake comes first, whatever the object’s state or the
+data: a 15-byte auth tag after <code>Final</code> is an <code>argument</code> error, and so is an empty passphrase
+with a malformed passphrase-file header. A rule that the state itself sets is part of the state:
+a stream-file decryptor’s <code>feed</code> must get <code>next_len</code> bytes, so on a finished decryptor any <code>feed</code>
+is a <code>state</code> error. The core checks in this order, so the bindings that link
+it directly follow it; .NET, Go and C++ check lengths and the passphrase before calling the C ABI.</p>
 <p>Verification keeps the core’s two shapes, the same in every binding: <code>auth</code> verify throws a
 <code>crypto</code> error on a mismatch, <code>sign</code>/<code>sign257</code> verify return <code>false</code>.</p>
 <h2 id="renames-and-old-names"><a class="header" href="#renames-and-old-names">Renames and old names</a></h2>
