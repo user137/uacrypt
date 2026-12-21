@@ -4,12 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Communication language
 
-Respond to the project owner in Ukrainian by default in this repository — don't wait for them to
-switch language first (requested explicitly 2026-07-25; complements, doesn't replace, the global
-"use Ukrainian when the user writes in Ukrainian" rule in `~/.claude/CLAUDE.md`, and mirrors the
-same note already in `.claude.local.md`, recorded here too since that file isn't committed). This
-governs conversational replies only — code, identifiers, commit messages, and this repo's own docs
-stay in whatever language they already use.
+Reply to the project owner in Ukrainian by default in this repository, whatever language they write
+in. This covers conversational replies only — code, identifiers, commit messages, and this repo's own
+docs stay in whatever language they already use.
 
 ## Commands
 
@@ -31,14 +28,14 @@ point — same command on Linux/Windows/macOS, no new install beyond `cargo` its
 of writing a new one-off shell/PowerShell script for any build/QA task. Full detail: `docs/DECISIONS.md`
 D-12, `README.md` "Development commands".
 
-`bindings/python` (and every future language binding) is its own **separate** Cargo workspace
-(D-119) — not reachable via the root `cargo xtask`/`cargo build --workspace`. Build/test it from
-inside its own directory; see `docs/bindings-strategy.md`.
+Each language binding under `bindings/` is its own **separate** Cargo workspace (D-119), so root
+`cargo build --workspace` does not reach it. Build and test one with `cargo xtask <name>` (`python`,
+`nodejs`, `ruby`, `php`, `java`, `dotnet`, `go`, `cpp`); see `docs/bindings-strategy.md`.
 
 ## Project status
 
 Local toolchain (Rust, C compiler, Maven, Python) is fully installed — see `.claude.local.md` for
-machine-specific paths/gotchas. This is a working dev environment, not a "no toolchain" one.
+machine-specific paths/gotchas.
 
 **Repo layout**: root Cargo workspace with three crates (`crates/dstu-core`, `crates/uacrypt`,
 `crates/dstu-core-capi`), plus `bindings/` for language bindings — each its own separate Cargo
@@ -54,7 +51,7 @@ below are test-first and pass `cargo test`/`clippy -D warnings`/`fmt --check`/th
 canonical source (`docs/TASKS.md`/`docs/DECISIONS.md`) — this section states current state only.
 
 - `hazmat` (low-level, no defaults chosen for you — D-09's first layer):
-  - `kupyna::{Kupyna256, Kupyna512}` — one-shot `digest()` + streaming `Hasher` (D-10).
+  - `kupyna::{Kupyna256, Kupyna384, Kupyna512}` — one-shot `digest()` + streaming `Hasher` (D-10).
   - `kalyna::{Kalyna128_128, Kalyna128_256, Kalyna256_256, Kalyna256_512, Kalyna512_512}` —
     single-block `encrypt`/`decrypt` (D-13). Independently cross-checked against real Bouncy Castle
     (Java/.NET), T-10.
@@ -82,10 +79,8 @@ canonical source (`docs/TASKS.md`/`docs/DECISIONS.md`) — this section states c
   - `kalyna_kw_p` — DSTU 7624 KW with padding (T-253, D-243), strict constant-time unwrap.
   - Kalyna/Kupyna share S-box/MDS tables (`hazmat::tables`); Strumok's `T` substitution reuses them
     too (D-13).
-  - `cargo fuzz` run locally on Windows (MSVC toolchain), zero crashes, for the 3 targets that
-    existed at the time (D-32); the list has since grown to 29 (`xtask/src/main.rs`
-    `FUZZ_TARGETS`, T-98 onward; the `open`/`verify` ones check the negative property, T-223), all in `rust.yml`'s `fuzz-smoke` matrix on
-    every push - the unconditional per-push check, not just a one-time local Windows run.
+  - `cargo fuzz`: 29 targets (`xtask/src/main.rs` `FUZZ_TARGETS`; the `open`/`verify` ones check the
+    negative property, T-223), all in `rust.yml`'s `fuzz-smoke` matrix on every push.
 - `crypto_*` (high-level, misuse-resistant, zero-config — D-09's second layer, D-47's "delete the
   knob" applied throughout: one fixed construction/variant per module, no caller-facing nonce/IV/
   mode/AAD parameter unless noted):
@@ -184,8 +179,8 @@ Algorithms in scope:
 - Single CLI binary over the core (`uacrypt`, D-36) — mode, nonce/IV etc. are hardcoded so there's
   nothing for the user to misconfigure. **Built** (T-16/D-52) — see "Project status" above for the
   current `encrypt`/`decrypt`/`hash` shape.
-- Publish the core crate to crates.io — **done** (T-17): `dstu-core`/`uacrypt` v0.3.0 both live,
-  published 2026-08-09 via `release.yml`'s `publish-crates` job firing on the `v0.3.0` tag.
+- Publish the core crate to crates.io — **done** (T-17): `dstu-core` and `uacrypt` are published by
+  `release.yml`'s `publish-crates` job on a `v*` tag.
 - Prebuilt binaries for Windows/Linux/macOS via GitHub Releases, plus a `dstu-core` source
   distribution — **done** (T-18/T-119); `.github/workflows/release.yml` builds all three on a `v*`
   tag push.
@@ -381,13 +376,11 @@ Full incident narrative for any bulleted rule below lives under its cited `D-XX`
   `\`-continued lines** — a naive "grab every quoted string in file order" extractor desyncs the
   field count (D-53). Parse brace-delimited case blocks and concatenate adjacent string tokens per
   field.
-- **Bumping a workspace crate's version means updating it in (at least) two places**: the crate's
-  own `[package] version`, and any other workspace crate's path-dependency `version =` pointing at
-  it (T-75/D-11). Regenerate `Cargo.lock` via a real build afterward, don't hand-edit it (D-43).
-- **Porting a `crypto_secretbox`-style wrapper onto a new AEAD construction means re-deriving, not
-  assuming, whether that construction's tag covers a caller-transmitted nonce/IV** — see "Crypto
-  engineering hard constraints" above for the standing rule (D-63); re-check for every future
-  combined-AEAD wrapper.
+- **Bumping a workspace crate's version means updating it in every manifest that pins it**: the crate's
+  own `[package] version`, and every path-dependency `version =` pointing at it - in the other workspace
+  crates and in the direct-Rust bindings' own manifests (`bindings/{python,nodejs,php}/Cargo.toml`,
+  `bindings/java/native/Cargo.toml`, `bindings/ruby/ext/dstu_core_rb/Cargo.toml`)
+  (T-75/D-11). Regenerate `Cargo.lock` via a real build afterward, don't hand-edit it (D-43).
 - **Every language binding's `crypto_secretstream` wrapper has two known pitfalls** (D-118, found
   building the Python one, T-49) — re-check both for every later binding: the language's own
   "always runs, even on error" cleanup hook (`__exit__`/`Dispose`/try-with-resources/RAII destructor)
@@ -415,13 +408,9 @@ Full incident narrative for any bulleted rule below lives under its cited `D-XX`
   release is the sharpest version — check `gh release list` against `docs/CHANGELOG.md`'s own
   version headers, since `CHANGELOG.md` only covers what actually ships in a tagged
   release/publish, not every landed change.
-- **Adding a new `cargo fuzz` target means syncing three places**: `fuzz/Cargo.toml`'s `[[bin]]`,
+- **Adding a new `cargo fuzz` target means syncing three places**: `crates/dstu-core/fuzz/Cargo.toml`'s `[[bin]]`,
   `.github/workflows/rust.yml`'s `fuzz-smoke` matrix, `xtask/src/main.rs`'s `FUZZ_TARGETS` array —
   missing the third means the QA entry point silently skips the new target.
-- **`xtask/src/main.rs`'s `ci()` runs every optional layer from one `[fn() -> bool; N]` array,
-  requiring every element to share that exact signature.** Giving one of those functions a
-  parameter (D-164/T-175) doesn't fit directly — bind a same-shaped closure first
-  (`let optional_miri: fn() -> bool = || miri(None);`) and put that in the array instead.
 - **A `#[cfg(feature = "std")]`-gated variant on an otherwise-unconditional public error enum (not
   `#[non_exhaustive]`) changes that enum's variant count under Cargo's additive feature
   unification** — any dependency enabling this crate's `std` feature changes the enum for every
@@ -448,10 +437,6 @@ Full incident narrative for any bulleted rule below lives under its cited `D-XX`
   guarantee; invisible at bulk sizes, decisive at small ones (D-80). The opposite applies to an
   unkeyed/schedule-free primitive (hash digest) — its benchmark wrapper must call init *inside* the
   timed loop, matching `uacrypt`'s own `bench_in_memory!`.
-- **After a const-generic rewrite removes every production caller of an old runtime-parameterized
-  function, expect a BATCH of `never used` clippy errors, not just one** — every function down that
-  call chain becomes dead at once (T-134). Run clippy right after rewiring the call site, fix the
-  whole batch together.
 - **Before any `hazmat::{kalyna,kupyna,strumok}` perf rewrite, spike it and read the actual
   `--emit=asm` output — don't plan from source-level reasoning alone.** `cargo xtask asm-check`
   leaves it under `target/asm-check/` (T-139/T-129, both reversed once actually spiked).
