@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-4910c4cf.js";
+            window.path_to_searchindex_js = "searchindex-f552db52.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-29b37263.js"></script>
@@ -260,17 +260,16 @@ doesn’t matter for them: these are this library’s own formats, not a standar
 <tr><th>Point</th><th>Standard</th><th>dstu-core</th><th>Ukrainian signed documents (UAPKI, IIT)</th></tr>
 </thead>
 <tbody>
-<tr><td>Order in the signature</td><td>§5.10: <code>D = S || R</code>, each half padded with zeros on the senior side</td><td><code>BE(r) || BE(s)</code></td><td><code>LE(r) || LE(s)</code>, that is <code>D</code> with its bytes reversed</td></tr>
-<tr><td>Empty message</td><td>outside the domain (§12 step 5, §13 step 6: <code>L_T &gt; 0</code>)</td><td>signed and verified</td><td>not checked</td></tr>
+<tr><td>Order in the signature</td><td>§5.10: <code>D = S || R</code>, each half padded with zeros on the senior side</td><td>standard, big-endian: <code>BE(s) || BE(r)</code> (D-286)</td><td><code>LE(r) || LE(s)</code>, that is <code>D</code> with its bytes reversed</td></tr>
+<tr><td>Empty message</td><td>outside the domain (§12 step 5, §13 step 6: <code>L_T &gt; 0</code>)</td><td>refused: <code>sign</code> fails, <code>verify</code> is false (D-287)</td><td>not checked</td></tr>
 <tr><td>Per-signature secret <code>e</code></td><td>random (§6.1, §6.3)</td><td>derived from the key and the message (D-46)</td><td>not checked</td></tr>
 </tbody>
 </table>
 </div>
-<p>To convert a dstu-core signature, for <code>D</code> swap its halves; for a Ukrainian document reverse the bytes of
-each half and keep their order. For <code>m = 257</code> first drop the leading byte of each half, which is always
-zero: ours are 33 bytes, theirs 32, so 66 bytes become 64. This was derived from the formats and not yet
-tried on a real document (T-318). The first two rows are open decisions of the project owner
-(<a href="DECISIONS.html">DECISIONS.md</a> D-284).</p>
+<p>To convert a dstu-core signature for a Ukrainian document, reverse all its bytes. For <code>m = 257</code> first drop
+the leading byte of each half, which is always zero: ours are 33 bytes, theirs 32, so 66 bytes become 64.
+A signature made by dstu-core 0.9.0 or earlier has its halves the other way round. This was derived from the formats and not yet
+tried on a real document (T-318).</p>
 <h2 id="dstu-90412020"><a class="header" href="#dstu-90412020">DSTU 9041:2020</a></h2>
 <p>No other implementation is available to compare with, so this compares the standard’s text with its own
 worked examples (annex Г).</p>

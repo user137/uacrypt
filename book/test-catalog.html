@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-4910c4cf.js";
+            window.path_to_searchindex_js = "searchindex-f552db52.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-29b37263.js"></script>
@@ -211,6 +211,7 @@ A hole in the map that could be a vulnerability is not listed here; it is handle
 <tr><td>A forged signature is accepted</td><td>347; ModifiedSignature, WrongMessage</td><td><code>core/crypto_sign257.rs::tampered_signature_is_rejected</code>, <code>core/crypto_sign431.rs::wrong_verifying_key_is_rejected</code>, <code>api::sign257: a flipped signature verifies false</code></td></tr>
 <tr><td>Forgery through a weak public key (small order, infinity, off the curve)</td><td>184, 347, 354; NotOnCurve, NotInSubgroup, SmallOrderPublicKey</td><td><code>core/dstu4145_m431.rs::verify_rejects_small_subgroup_and_off_curve_keys</code>, <code>core/dstu4145_signature.rs::order_two_public_key_forgery_is_rejected</code>, <code>core/dstu4145_signature257.rs::signature257_verify_rejects_order_2n_public_key</code>, <code>cli/smoke_off_curve_attack.rs::verify_rejects_order_two_public_key_m431</code></td></tr>
 <tr><td>Signature halves out of range, or a second valid form</td><td>347; RangeCheck, SignatureMalleability</td><td><code>core/crypto_sign257.rs::verify_rejects_s_plus_the_group_order</code>, <code>core/dstu4145_m431.rs::verify_rejects_out_of_range_signature_halves</code></td></tr>
+<tr><td>A message the standard excludes is signed or accepted (empty)</td><td>20, 573</td><td><code>cli/smoke_stdio.rs::an_empty_message_is_neither_signed_nor_verified</code>, <code>capi/ffi_tests.rs::signing_refuses_an_empty_message_null_and_overlap</code></td></tr>
 <tr><td>Two encodings of one key</td><td>347, 436; NonCanonicalPublic</td><td><code>core/crypto_sign257.rs::t299_non_canonical_verifying_key_is_rejected</code>, <code>core/dstu4145_curve.rs::t299_non_canonical_coordinate_is_not_on_curve</code></td></tr>
 <tr><td>Signing nonce reused or biased</td><td>323, 330, 338, 1023; SmallRandS</td><td><code>core/crypto_sign.rs::nonce_is_derived_from_the_key_and_the_message</code>, <code>core/crypto_sign431.rs::sign_is_deterministic</code></td></tr>
 <tr><td>A zero <code>r</code> or <code>s</code> leaves the signer</td><td>682; EdgeCaseSignature</td><td><code>core/dstu4145_signature.rs::sign_rejects_when_r_would_be_zero</code>, <code>core/dstu4145_signature.rs::sign_rejects_when_s_would_be_zero</code></td></tr>

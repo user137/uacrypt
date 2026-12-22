@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-4910c4cf.js";
+            window.path_to_searchindex_js = "searchindex-f552db52.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-29b37263.js"></script>
@@ -15894,6 +15894,9 @@ always seals whole bytes under Kupyna-256.</p>
 the key wrap, which appends one zero block itself (DSTU 7624 §15.2). Examples Г.1 and Г.3 have two. The
 hypothesis of D-165 that KW needs two blocks is refuted: §15.2 has no minimum. The code does not change:
 256 and 512 follow the examples, 384 the text (D-241).</p>
+<blockquote>
+<p><strong>Status (2026-12-22):</strong> resolved by D-286 (the order) and D-287 (the empty message).</p>
+</blockquote>
 <p><strong>Open, for the owner, before 0.10.0.</strong> Both are differences from the text of DSTU 4145 that nobody had
 decided on:</p>
 <ol>
@@ -15941,6 +15944,43 @@ T-338) and 30 edits of them with the reason each must be refused, read by the co
 13 lines and the main refusals are also cases of <code>behavior.json</code>, so every binding runs them. <code>smoke_typed_keys.rs</code> passes unchanged. A fuzz target checks that a key has one form.</p>
 <p><strong>Rejected.</strong> <code>uacrypt key-export</code> (writes raw secrets to a file and helps no program); PEM or PKCS#8
 (no registered identifiers for these keys, D-265).</p>
+<h2 id="d-286-a-dstu-4145-signature-is-s--r-as-the-standard-says-2026-12-22"><a class="header" href="#d-286-a-dstu-4145-signature-is-s--r-as-the-standard-says-2026-12-22">D-286: A DSTU 4145 signature is <code>S || R</code>, as the standard says (2026-12-22)</a></h2>
+<p><strong>Context.</strong> The first open point of D-284: §5.10 defines the signature string as <code>D = S || R</code>, and annex
+Б.1 prints it so. Ours was <code>BE(r) || BE(s)</code>, an order taken from nowhere.</p>
+<p><strong>Decision.</strong> <code>Signature::to_bytes</code>/<code>from_bytes</code> of <code>crypto_sign</code>, <code>crypto_sign257</code> and <code>crypto_sign431</code>
+write and read <code>BE(s) || BE(r)</code>. This was the recommended option, taken under the owner’s delegation. The
+C ABI, the bindings and <code>uacrypt</code> pass the bytes through and need no code of their own. The widths stay: 42, 66 and
+108 bytes, each a multiple of 16 bits, as §5.10 asks.</p>
+<p><strong>Rejected.</strong></p>
+<ul>
+<li><code>LE(r) || LE(s)</code>, the form in Ukrainian documents: it belongs to their CMS layer (T-318), and it is now
+<code>D</code> with its bytes reversed.</li>
+<li><code>verify</code> that tries both orders: two valid encodings of one signature, for a little-used old format.</li>
+</ul>
+<p><strong>Cost.</strong> A signature made by 0.9.0 or earlier fails as invalid until its halves are swapped, also for
+<code>m=163</code>, which D-274 keeps so that existing signatures verify.</p>
+<p><strong>Verified.</strong> Annex Б.1’s own <code>D</code> verifies through <code>crypto_sign</code>. A fixed key and message give one exact
+signature per curve in <code>behavior.json</code>, so the core and every binding check the order; the expected bytes
+come from the previous build with the halves swapped by hand.</p>
+<h2 id="d-287-dstu-4145-does-not-sign-an-empty-message-2026-12-22"><a class="header" href="#d-287-dstu-4145-does-not-sign-an-empty-message-2026-12-22">D-287: DSTU 4145 does not sign an empty message (2026-12-22)</a></h2>
+<p><strong>Context.</strong> The second open point of D-284: §12 step 5 and §13 step 6 require <code>L_T &gt; 0</code>. Ours signed and
+verified an empty message. CMAC and GMAC refuse one for the same reason (D-206, D-207).</p>
+<p><strong>Decision.</strong> The recommended option, taken under the owner’s delegation:</p>
+<ul>
+<li><code>sign</code> of the three curves returns <code>Result&lt;Signature, EmptyMessage&gt;</code>; the error is in the argument
+category everywhere. <code>verify</code> returns <code>false</code>: §13 calls such a signature invalid, and <code>verify</code> has no
+other error.</li>
+<li><code>dstu_sign*</code> returns a <code>DstuStatus</code> instead of nothing: <code>DSTU_ERR_INVALID_LENGTH</code> for an empty message, and
+a NULL or an overlap is now reported instead of leaving the buffer as it was. Go’s <code>Sign</code> gained an
+error, which also replaces its panic after <code>Close</code>.</li>
+<li><code>sign_digest</code>/<code>verify_digest</code> get only the hash and cannot see the case. Their documentation says so, and
+<code>uacrypt</code>, which hashes in chunks, counts the bytes itself.</li>
+</ul>
+<p><strong>Rejected.</strong> Comparing the digest with the hash of an empty message in <code>sign_digest</code>: a hidden rule for one
+value, and <code>sign_digest</code> does not promise which message, if any, the digest came from.</p>
+<p><strong>Verified.</strong> <code>behavior.json</code> has both cases for each curve, run by the core and every binding: <code>verify</code> of an
+empty message is false even for a signature that <code>verify_digest</code> accepts. <code>uacrypt sign</code> refuses an empty
+file and an empty stdin and leaves no output.</p>
 
                     </main>
 

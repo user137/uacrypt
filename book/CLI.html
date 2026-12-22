@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-4910c4cf.js";
+            window.path_to_searchindex_js = "searchindex-f552db52.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-29b37263.js"></script>
@@ -556,7 +556,7 @@ the containers bind it a second time, as defence in depth.</p>
 <tr><td><code>box-seal</code></td><td>sealed file</td><td><code>version (1, = 3) || KEM ciphertext (128, or 176/256 for an l(p)=384/512 key) || &lt;the encrypt stream format&gt;</code>: 183, 231 or 311 bytes for an input under 8 KiB, plus 21 per further started 8 KiB (older versions: see <a href="#upgrading-from-older-versions">Upgrading</a>)</td></tr>
 <tr><td><code>sign-keygen</code> / <code>sign-keygen257</code> / <code>sign-keygen431</code> / <code>sign-keygen163</code></td><td>signing key</td><td>a key line (the scalar <code>d</code>, big-endian)</td></tr>
 <tr><td><code>sign-pubkey</code></td><td>verifying key</td><td>a key line (<code>x || y</code>) of the signing key’s curve</td></tr>
-<tr><td><code>sign</code></td><td>signature</td><td>66 raw bytes for an m=257 key, 108 for m=431, 42 for m=163; <code>verify</code> picks the curve from the verifying key’s kind</td></tr>
+<tr><td><code>sign</code></td><td>signature</td><td><code>s || r</code>, big-endian (DSTU 4145 §5.10): 66 raw bytes for an m=257 key, 108 for m=431, 42 for m=163; <code>verify</code> picks the curve from the verifying key’s kind</td></tr>
 <tr><td><code>hash</code></td><td>digest line (stdout)</td><td><code>&lt;64 lower-case hex digits&gt;  &lt;path&gt;</code> and a newline (Kupyna-256); <code>kupyna-digest --out</code> writes the raw 32 or 64 bytes</td></tr>
 </tbody>
 </table>
@@ -650,8 +650,11 @@ as an unsupported version: open it with uacrypt 0.7.x, and re-seal it if you sti
 <p><strong>Key files from 0.4 or older:</strong> convert them with <code>key-import</code>, see <a href="#key-files">Key files</a>.</p>
 <p><strong><code>sign-keygen</code> makes an <code>m=257</code> key after 0.8.2.</strong> In 0.8.2 and earlier it made an <code>m=163</code> key;
 that is now <code>sign-keygen163</code>, which warns on stderr, as do <code>sign-pubkey</code>, <code>sign</code> and <code>verify</code>
-given an <code>m=163</code> key. Existing <code>m=163</code> keys and signatures keep working. A script that needs
+given an <code>m=163</code> key. Existing <code>m=163</code> keys keep working. A script that needs
 <code>m=163</code> must call <code>sign-keygen163</code>; <code>sign-keygen257</code> still works and makes an <code>m=257</code> key.</p>
+<p><strong>Signatures from 0.9.0 and earlier do not verify from 0.10.0.</strong> The two halves of a signature now stand
+in the order of the standard, <code>s || r</code>. Sign the file again, or swap the halves of the signature
+file: 33 + 33 bytes for <code>m=257</code>, 21 + 21 for <code>m=163</code>.</p>
 <p><strong><code>box-keygen</code> makes an <code>l(p)=384</code> key from 0.10.0.</strong> Up to 0.9.0 it made an <code>l(p)=256</code> key;
 that is now <code>box-keygen256</code>. Existing keys of any curve keep working, since <code>box-pubkey</code>,
 <code>box-seal</code> and <code>box-open</code> read the curve from the key. A script that needs an <code>l(p)=256</code> key must

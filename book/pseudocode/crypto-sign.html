@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-4910c4cf.js";
+            window.path_to_searchindex_js = "../searchindex-f552db52.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-29b37263.js"></script>
@@ -222,6 +222,8 @@ loop:
     counter += 1                                         # ~2^-163 probability, same class as
                                                            # hazmat sign()'s own degenerate rejections
 </code></pre>
+<p><code>sign</code> refuses an empty message before it hashes, and <code>verify</code> returns <code>false</code> for one (§12 step 5, §13 step 6;
+D-287). <code>sign_digest</code> gets only <code>H</code> and cannot see that case.</p>
 <p><code>d</code>’s 21-byte value is <strong>left-padded</strong> with zeros to reach Kupyna256Kmac’s fixed 32-byte key
 requirement - an embedding of the smaller integer into the wider field, not a truncation, so no
 bits of <code>d</code> are lost. <code>reduce_mod_n</code> here is <code>Scalar::reduce_wide_bytes</code> (new, <code>pub(crate)</code>,

@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-4910c4cf.js";
+            window.path_to_searchindex_js = "searchindex-f552db52.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-29b37263.js"></script>
@@ -263,7 +263,7 @@ rebuilds do not inherit it, and nothing this project builds would carry one eith
 little-endian compressed point.</li>
 <li>Real certificates carry explicit curve parameters; dstu-core has the m=257 curve built in.</li>
 <li><code>crypto_sign257</code> uses its own wire format: a 66-byte uncompressed big-endian key and a 66-byte
-(33+33) big-endian signature. The UA CMS signature is 64 bytes,
+(33+33) big-endian signature, <code>s || r</code> since D-286. The UA CMS signature is 64 bytes,
 little-endian (= reverse(s‖r)).</li>
 <li>So “we already implement what the 2026-09 rules mandate” holds at the primitive level only.
 It is unproven against real artefacts until T-318 passes.</li>

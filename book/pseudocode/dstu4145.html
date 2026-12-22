@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-4910c4cf.js";
+            window.path_to_searchindex_js = "../searchindex-f552db52.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-29b37263.js"></script>
@@ -252,16 +252,11 @@ fix, no reversal anywhere in the test.</p>
 <p><code>D</code> is <code>L_D</code> bits, <code>L_D ≥ 2·L(n)</code>, a multiple of 16. <code>R</code> and <code>S</code> are <code>r</code> and <code>s</code> padded with zeros on the
 senior side to <code>L_D / 2</code> bits, and <strong><code>D = S || R</code></strong>, with <code>S</code> the senior half. Annex Б.1 prints it so for
 our own test vector: a 512-bit <code>D</code>, <code>s</code> first, then <code>r</code>.</p>
-<p><strong>This library writes <code>BE(r) || BE(s)</code>, which is not that order.</strong> Converting, each half being
-<code>N / 2</code> bytes of an <code>N</code>-byte signature:</p>
-<ul>
-<li>to <code>D</code> as §5.10 writes it, <code>BE(s) || BE(r)</code>: swap the halves;</li>
-<li>to the form in Ukrainian signed documents, <code>LE(r) || LE(s)</code>, which is <code>D</code> with its bytes reversed:
-reverse the bytes of each half and keep the order of the halves. For <code>m = 257</code> those documents use
-32-byte halves; ours are 33 bytes whose first byte is always zero (<code>n</code> has 256 bits), so drop that byte
-first: 66 bytes become 64.</li>
-</ul>
-<p>Whether to change the library’s own order before 0.10.0 is an open owner decision (D-284).</p>
+<p>This library writes <code>D</code> in that order, big-endian: <code>BE(s) || BE(r)</code>, each half as wide as the encoding of
+<code>n</code> in the module (21, 33 or 54 bytes). Up to 0.9.0 the halves were the other way round (D-286). The form
+in Ukrainian signed documents, <code>LE(r) || LE(s)</code>, is <code>D</code> with its bytes reversed. For <code>m = 257</code> those
+documents use 32-byte halves; the first byte of each of our 33-byte halves is always zero (<code>n</code> has 256
+bits), so drop it first: 66 bytes become 64.</p>
 <h2 id="11--digital-pre-signature"><a class="header" href="#11--digital-pre-signature">§11 — Digital pre-signature</a></h2>
 <pre><code>compute_presignature(n, G):
     loop:
@@ -273,7 +268,7 @@ first: 66 bytes become 64.</li>
 </code></pre>
 <h2 id="12--digital-signature"><a class="header" href="#12--digital-signature">§12 — Digital signature</a></h2>
 <pre><code>generate_signature(T, d, n, G):
-    // Step 5 requires L_T &gt; 0, a non-empty T. This library signs an empty message too (D-284).
+    if L_T == 0: return error                             // step 5 (D-287)
     h ← hash_to_field(H(T))                               // §5.9
     if h == 0: h ← 1
 
@@ -292,7 +287,7 @@ first: 66 bytes become 64.</li>
 terms in the other order; no discrepancy, addition commutes.</p>
 <h2 id="13--signature-verification"><a class="header" href="#13--signature-verification">§13 — Signature verification</a></h2>
 <pre><code>verify_signature(T, r, s, Q, n, G):
-    // Step 6 requires L_T &gt; 0 as well; see above.
+    if L_T == 0: return "invalid"                         // step 6 (D-287)
     if not (0 &lt; r &lt; n and 0 &lt; s &lt; n): return "invalid"
 
     h ← hash_to_field(H(T))                               // §5.9

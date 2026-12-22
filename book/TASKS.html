@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-4910c4cf.js";
+            window.path_to_searchindex_js = "searchindex-f552db52.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-29b37263.js"></script>
@@ -11745,17 +11745,28 @@ Linux ARM64 and Alpine, and an sdist.</strong> <code>release.yml</code> builds f
 and ARM64) and the sdist; <code>bindings-python.yml</code> builds, installs and self-tests the same five on every
 push. No wheel for Intel Macs (owner): the sdist covers them, with a Rust toolchain.</p>
 <ul>
-<li><input disabled="" type="checkbox"> Read the first CI run of these jobs after the push; the containers were not run locally.</li>
+<li><input disabled="" type="checkbox" checked=""> First CI run read (2026-12-22, <code>7dd9d03d</code>): the four Linux wheels and the sdist built and passed their self-test.</li>
 </ul>
+</li>
+<li>
+<p><input disabled="" type="checkbox"> <strong>T-354</strong> (S; from the independent review of 2026-12-22) <strong><code>asm-check</code> builds only without <code>std</code></strong>, so it never
+sees the hardware multiplication (PCLMULQDQ, PMULL) that a hosted x86-64 or ARM64 build uses for DSTU 4145.
+The reviewer read that code on x86-64 at O3: no conditional jump except one fixed loop counter. Add a <code>std</code>
+build and rows for the <code>poly_mul_wide_hw</code> functions.</p>
+</li>
+<li>
+<p><input disabled="" type="checkbox"> <strong>T-355</strong> (S) <strong>The peak-memory test on macOS can miss a fast command.</strong> <code>peak_rss_of</code> starts a <code>ps</code> watcher
+there, as it did on Windows, where the command ended before the first sample on a hosted runner. Windows
+now reads the kernel’s own counter after the exit. Read the first macOS run, and do the same there if it
+fails (<code>wait4</code> gives <code>ru_maxrss</code>).</p>
 </li>
 <li>
 <p><input disabled="" type="checkbox" checked=""> <strong>T-352</strong> (M-L, done 2026-12-22; owner request after D-282, confirmed for before 0.10.0) <strong>Read the core against the text
 of the standards, clause by clause.</strong> Result: <code>docs/DECISIONS.md</code> D-284. DSTU 7624, 7564 and 8845 hold;
-two defects in <code>hazmat::dstu9041</code> fixed; two differences from DSTU 4145 wait for the owner:</p>
+two defects in <code>hazmat::dstu9041</code> fixed; two differences from DSTU 4145, both now as the text says:</p>
 <ul>
-<li><input disabled="" type="checkbox"> <strong>Owner decision before 0.10.0:</strong> the order in a signature (<code>r || s</code> today, <code>S || R</code> in §5.10,
-byte-reversed <code>D</code> in Ukrainian documents).</li>
-<li><input disabled="" type="checkbox"> <strong>Owner decision before 0.10.0:</strong> whether to refuse an empty message, as §12 and §13 do.</li>
+<li><input disabled="" type="checkbox" checked=""> The order in a signature: <code>S || R</code> as in §5.10 (D-286, 2026-12-22).</li>
+<li><input disabled="" type="checkbox" checked=""> An empty message is refused, as §12 and §13 say (D-287, 2026-12-22).</li>
 <li><code>docs/pseudocode/*.md</code> now gives the clause for each step; stale “provisional” labels are gone.</li>
 </ul>
 </li>

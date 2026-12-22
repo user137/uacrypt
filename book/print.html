@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-4910c4cf.js";
+            window.path_to_searchindex_js = "searchindex-f552db52.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-29b37263.js"></script>
@@ -987,7 +987,7 @@ the containers bind it a second time, as defence in depth.</p>
 <tr><td><code>box-seal</code></td><td>sealed file</td><td><code>version (1, = 3) || KEM ciphertext (128, or 176/256 for an l(p)=384/512 key) || &lt;the encrypt stream format&gt;</code>: 183, 231 or 311 bytes for an input under 8 KiB, plus 21 per further started 8 KiB (older versions: see <a href="#upgrading-from-older-versions">Upgrading</a>)</td></tr>
 <tr><td><code>sign-keygen</code> / <code>sign-keygen257</code> / <code>sign-keygen431</code> / <code>sign-keygen163</code></td><td>signing key</td><td>a key line (the scalar <code>d</code>, big-endian)</td></tr>
 <tr><td><code>sign-pubkey</code></td><td>verifying key</td><td>a key line (<code>x || y</code>) of the signing key’s curve</td></tr>
-<tr><td><code>sign</code></td><td>signature</td><td>66 raw bytes for an m=257 key, 108 for m=431, 42 for m=163; <code>verify</code> picks the curve from the verifying key’s kind</td></tr>
+<tr><td><code>sign</code></td><td>signature</td><td><code>s || r</code>, big-endian (DSTU 4145 §5.10): 66 raw bytes for an m=257 key, 108 for m=431, 42 for m=163; <code>verify</code> picks the curve from the verifying key’s kind</td></tr>
 <tr><td><code>hash</code></td><td>digest line (stdout)</td><td><code>&lt;64 lower-case hex digits&gt;  &lt;path&gt;</code> and a newline (Kupyna-256); <code>kupyna-digest --out</code> writes the raw 32 or 64 bytes</td></tr>
 </tbody>
 </table>
@@ -1081,8 +1081,11 @@ as an unsupported version: open it with uacrypt 0.7.x, and re-seal it if you sti
 <p><strong>Key files from 0.4 or older:</strong> convert them with <code>key-import</code>, see <a href="#key-files">Key files</a>.</p>
 <p><strong><code>sign-keygen</code> makes an <code>m=257</code> key after 0.8.2.</strong> In 0.8.2 and earlier it made an <code>m=163</code> key;
 that is now <code>sign-keygen163</code>, which warns on stderr, as do <code>sign-pubkey</code>, <code>sign</code> and <code>verify</code>
-given an <code>m=163</code> key. Existing <code>m=163</code> keys and signatures keep working. A script that needs
+given an <code>m=163</code> key. Existing <code>m=163</code> keys keep working. A script that needs
 <code>m=163</code> must call <code>sign-keygen163</code>; <code>sign-keygen257</code> still works and makes an <code>m=257</code> key.</p>
+<p><strong>Signatures from 0.9.0 and earlier do not verify from 0.10.0.</strong> The two halves of a signature now stand
+in the order of the standard, <code>s || r</code>. Sign the file again, or swap the halves of the signature
+file: 33 + 33 bytes for <code>m=257</code>, 21 + 21 for <code>m=163</code>.</p>
 <p><strong><code>box-keygen</code> makes an <code>l(p)=384</code> key from 0.10.0.</strong> Up to 0.9.0 it made an <code>l(p)=256</code> key;
 that is now <code>box-keygen256</code>. Existing keys of any curve keep working, since <code>box-pubkey</code>,
 <code>box-seal</code> and <code>box-open</code> read the curve from the key. A script that needs an <code>l(p)=256</code> key must
@@ -1178,17 +1181,16 @@ doesn’t matter for them: these are this library’s own formats, not a standar
 <tr><th>Point</th><th>Standard</th><th>dstu-core</th><th>Ukrainian signed documents (UAPKI, IIT)</th></tr>
 </thead>
 <tbody>
-<tr><td>Order in the signature</td><td>§5.10: <code>D = S || R</code>, each half padded with zeros on the senior side</td><td><code>BE(r) || BE(s)</code></td><td><code>LE(r) || LE(s)</code>, that is <code>D</code> with its bytes reversed</td></tr>
-<tr><td>Empty message</td><td>outside the domain (§12 step 5, §13 step 6: <code>L_T &gt; 0</code>)</td><td>signed and verified</td><td>not checked</td></tr>
+<tr><td>Order in the signature</td><td>§5.10: <code>D = S || R</code>, each half padded with zeros on the senior side</td><td>standard, big-endian: <code>BE(s) || BE(r)</code> (D-286)</td><td><code>LE(r) || LE(s)</code>, that is <code>D</code> with its bytes reversed</td></tr>
+<tr><td>Empty message</td><td>outside the domain (§12 step 5, §13 step 6: <code>L_T &gt; 0</code>)</td><td>refused: <code>sign</code> fails, <code>verify</code> is false (D-287)</td><td>not checked</td></tr>
 <tr><td>Per-signature secret <code>e</code></td><td>random (§6.1, §6.3)</td><td>derived from the key and the message (D-46)</td><td>not checked</td></tr>
 </tbody>
 </table>
 </div>
-<p>To convert a dstu-core signature, for <code>D</code> swap its halves; for a Ukrainian document reverse the bytes of
-each half and keep their order. For <code>m = 257</code> first drop the leading byte of each half, which is always
-zero: ours are 33 bytes, theirs 32, so 66 bytes become 64. This was derived from the formats and not yet
-tried on a real document (T-318). The first two rows are open decisions of the project owner
-(<a href="#docsdecisionsmd">DECISIONS.md</a> D-284).</p>
+<p>To convert a dstu-core signature for a Ukrainian document, reverse all its bytes. For <code>m = 257</code> first drop
+the leading byte of each half, which is always zero: ours are 33 bytes, theirs 32, so 66 bytes become 64.
+A signature made by dstu-core 0.9.0 or earlier has its halves the other way round. This was derived from the formats and not yet
+tried on a real document (T-318).</p>
 <h2 id="dstu-90412020"><a class="header" href="#dstu-90412020">DSTU 9041:2020</a></h2>
 <p>No other implementation is available to compare with, so this compares the standard’s text with its own
 worked examples (annex Г).</p>
@@ -12773,17 +12775,28 @@ Linux ARM64 and Alpine, and an sdist.</strong> <code>release.yml</code> builds f
 and ARM64) and the sdist; <code>bindings-python.yml</code> builds, installs and self-tests the same five on every
 push. No wheel for Intel Macs (owner): the sdist covers them, with a Rust toolchain.</p>
 <ul>
-<li><input disabled="" type="checkbox"> Read the first CI run of these jobs after the push; the containers were not run locally.</li>
+<li><input disabled="" type="checkbox" checked=""> First CI run read (2026-12-22, <code>7dd9d03d</code>): the four Linux wheels and the sdist built and passed their self-test.</li>
 </ul>
+</li>
+<li>
+<p><input disabled="" type="checkbox"> <strong>T-354</strong> (S; from the independent review of 2026-12-22) <strong><code>asm-check</code> builds only without <code>std</code></strong>, so it never
+sees the hardware multiplication (PCLMULQDQ, PMULL) that a hosted x86-64 or ARM64 build uses for DSTU 4145.
+The reviewer read that code on x86-64 at O3: no conditional jump except one fixed loop counter. Add a <code>std</code>
+build and rows for the <code>poly_mul_wide_hw</code> functions.</p>
+</li>
+<li>
+<p><input disabled="" type="checkbox"> <strong>T-355</strong> (S) <strong>The peak-memory test on macOS can miss a fast command.</strong> <code>peak_rss_of</code> starts a <code>ps</code> watcher
+there, as it did on Windows, where the command ended before the first sample on a hosted runner. Windows
+now reads the kernel’s own counter after the exit. Read the first macOS run, and do the same there if it
+fails (<code>wait4</code> gives <code>ru_maxrss</code>).</p>
 </li>
 <li>
 <p><input disabled="" type="checkbox" checked=""> <strong>T-352</strong> (M-L, done 2026-12-22; owner request after D-282, confirmed for before 0.10.0) <strong>Read the core against the text
 of the standards, clause by clause.</strong> Result: <code>docs/DECISIONS.md</code> D-284. DSTU 7624, 7564 and 8845 hold;
-two defects in <code>hazmat::dstu9041</code> fixed; two differences from DSTU 4145 wait for the owner:</p>
+two defects in <code>hazmat::dstu9041</code> fixed; two differences from DSTU 4145, both now as the text says:</p>
 <ul>
-<li><input disabled="" type="checkbox"> <strong>Owner decision before 0.10.0:</strong> the order in a signature (<code>r || s</code> today, <code>S || R</code> in §5.10,
-byte-reversed <code>D</code> in Ukrainian documents).</li>
-<li><input disabled="" type="checkbox"> <strong>Owner decision before 0.10.0:</strong> whether to refuse an empty message, as §12 and §13 do.</li>
+<li><input disabled="" type="checkbox" checked=""> The order in a signature: <code>S || R</code> as in §5.10 (D-286, 2026-12-22).</li>
+<li><input disabled="" type="checkbox" checked=""> An empty message is refused, as §12 and §13 say (D-287, 2026-12-22).</li>
 <li><code>docs/pseudocode/*.md</code> now gives the clause for each step; stale “provisional” labels are gone.</li>
 </ul>
 </li>
@@ -15509,7 +15522,7 @@ rebuilds do not inherit it, and nothing this project builds would carry one eith
 little-endian compressed point.</li>
 <li>Real certificates carry explicit curve parameters; dstu-core has the m=257 curve built in.</li>
 <li><code>crypto_sign257</code> uses its own wire format: a 66-byte uncompressed big-endian key and a 66-byte
-(33+33) big-endian signature. The UA CMS signature is 64 bytes,
+(33+33) big-endian signature, <code>s || r</code> since D-286. The UA CMS signature is 64 bytes,
 little-endian (= reverse(s‖r)).</li>
 <li>So “we already implement what the 2026-09 rules mandate” holds at the primitive level only.
 It is unproven against real artefacts until T-318 passes.</li>
@@ -16890,6 +16903,7 @@ A hole in the map that could be a vulnerability is not listed here; it is handle
 <tr><td>A forged signature is accepted</td><td>347; ModifiedSignature, WrongMessage</td><td><code>core/crypto_sign257.rs::tampered_signature_is_rejected</code>, <code>core/crypto_sign431.rs::wrong_verifying_key_is_rejected</code>, <code>api::sign257: a flipped signature verifies false</code></td></tr>
 <tr><td>Forgery through a weak public key (small order, infinity, off the curve)</td><td>184, 347, 354; NotOnCurve, NotInSubgroup, SmallOrderPublicKey</td><td><code>core/dstu4145_m431.rs::verify_rejects_small_subgroup_and_off_curve_keys</code>, <code>core/dstu4145_signature.rs::order_two_public_key_forgery_is_rejected</code>, <code>core/dstu4145_signature257.rs::signature257_verify_rejects_order_2n_public_key</code>, <code>cli/smoke_off_curve_attack.rs::verify_rejects_order_two_public_key_m431</code></td></tr>
 <tr><td>Signature halves out of range, or a second valid form</td><td>347; RangeCheck, SignatureMalleability</td><td><code>core/crypto_sign257.rs::verify_rejects_s_plus_the_group_order</code>, <code>core/dstu4145_m431.rs::verify_rejects_out_of_range_signature_halves</code></td></tr>
+<tr><td>A message the standard excludes is signed or accepted (empty)</td><td>20, 573</td><td><code>cli/smoke_stdio.rs::an_empty_message_is_neither_signed_nor_verified</code>, <code>capi/ffi_tests.rs::signing_refuses_an_empty_message_null_and_overlap</code></td></tr>
 <tr><td>Two encodings of one key</td><td>347, 436; NonCanonicalPublic</td><td><code>core/crypto_sign257.rs::t299_non_canonical_verifying_key_is_rejected</code>, <code>core/dstu4145_curve.rs::t299_non_canonical_coordinate_is_not_on_curve</code></td></tr>
 <tr><td>Signing nonce reused or biased</td><td>323, 330, 338, 1023; SmallRandS</td><td><code>core/crypto_sign.rs::nonce_is_derived_from_the_key_and_the_message</code>, <code>core/crypto_sign431.rs::sign_is_deterministic</code></td></tr>
 <tr><td>A zero <code>r</code> or <code>s</code> leaves the signer</td><td>682; EdgeCaseSignature</td><td><code>core/dstu4145_signature.rs::sign_rejects_when_r_would_be_zero</code>, <code>core/dstu4145_signature.rs::sign_rejects_when_s_would_be_zero</code></td></tr>
@@ -20757,6 +20771,8 @@ loop:
     counter += 1                                         # ~2^-163 probability, same class as
                                                            # hazmat sign()'s own degenerate rejections
 </code></pre>
+<p><code>sign</code> refuses an empty message before it hashes, and <code>verify</code> returns <code>false</code> for one (§12 step 5, §13 step 6;
+D-287). <code>sign_digest</code> gets only <code>H</code> and cannot see that case.</p>
 <p><code>d</code>’s 21-byte value is <strong>left-padded</strong> with zeros to reach Kupyna256Kmac’s fixed 32-byte key
 requirement - an embedding of the smaller integer into the wider field, not a truncation, so no
 bits of <code>d</code> are lost. <code>reduce_mod_n</code> here is <code>Scalar::reduce_wide_bytes</code> (new, <code>pub(crate)</code>,
@@ -20873,16 +20889,11 @@ fix, no reversal anywhere in the test.</p>
 <p><code>D</code> is <code>L_D</code> bits, <code>L_D ≥ 2·L(n)</code>, a multiple of 16. <code>R</code> and <code>S</code> are <code>r</code> and <code>s</code> padded with zeros on the
 senior side to <code>L_D / 2</code> bits, and <strong><code>D = S || R</code></strong>, with <code>S</code> the senior half. Annex Б.1 prints it so for
 our own test vector: a 512-bit <code>D</code>, <code>s</code> first, then <code>r</code>.</p>
-<p><strong>This library writes <code>BE(r) || BE(s)</code>, which is not that order.</strong> Converting, each half being
-<code>N / 2</code> bytes of an <code>N</code>-byte signature:</p>
-<ul>
-<li>to <code>D</code> as §5.10 writes it, <code>BE(s) || BE(r)</code>: swap the halves;</li>
-<li>to the form in Ukrainian signed documents, <code>LE(r) || LE(s)</code>, which is <code>D</code> with its bytes reversed:
-reverse the bytes of each half and keep the order of the halves. For <code>m = 257</code> those documents use
-32-byte halves; ours are 33 bytes whose first byte is always zero (<code>n</code> has 256 bits), so drop that byte
-first: 66 bytes become 64.</li>
-</ul>
-<p>Whether to change the library’s own order before 0.10.0 is an open owner decision (D-284).</p>
+<p>This library writes <code>D</code> in that order, big-endian: <code>BE(s) || BE(r)</code>, each half as wide as the encoding of
+<code>n</code> in the module (21, 33 or 54 bytes). Up to 0.9.0 the halves were the other way round (D-286). The form
+in Ukrainian signed documents, <code>LE(r) || LE(s)</code>, is <code>D</code> with its bytes reversed. For <code>m = 257</code> those
+documents use 32-byte halves; the first byte of each of our 33-byte halves is always zero (<code>n</code> has 256
+bits), so drop it first: 66 bytes become 64.</p>
 <h2 id="11--digital-pre-signature"><a class="header" href="#11--digital-pre-signature">§11 — Digital pre-signature</a></h2>
 <pre><code>compute_presignature(n, G):
     loop:
@@ -20894,7 +20905,7 @@ first: 66 bytes become 64.</li>
 </code></pre>
 <h2 id="12--digital-signature"><a class="header" href="#12--digital-signature">§12 — Digital signature</a></h2>
 <pre><code>generate_signature(T, d, n, G):
-    // Step 5 requires L_T &gt; 0, a non-empty T. This library signs an empty message too (D-284).
+    if L_T == 0: return error                             // step 5 (D-287)
     h ← hash_to_field(H(T))                               // §5.9
     if h == 0: h ← 1
 
@@ -20913,7 +20924,7 @@ first: 66 bytes become 64.</li>
 terms in the other order; no discrepancy, addition commutes.</p>
 <h2 id="13--signature-verification"><a class="header" href="#13--signature-verification">§13 — Signature verification</a></h2>
 <pre><code>verify_signature(T, r, s, Q, n, G):
-    // Step 6 requires L_T &gt; 0 as well; see above.
+    if L_T == 0: return "invalid"                         // step 6 (D-287)
     if not (0 &lt; r &lt; n and 0 &lt; s &lt; n): return "invalid"
 
     h ← hash_to_field(H(T))                               // §5.9
@@ -37007,6 +37018,9 @@ always seals whole bytes under Kupyna-256.</p>
 the key wrap, which appends one zero block itself (DSTU 7624 §15.2). Examples Г.1 and Г.3 have two. The
 hypothesis of D-165 that KW needs two blocks is refuted: §15.2 has no minimum. The code does not change:
 256 and 512 follow the examples, 384 the text (D-241).</p>
+<blockquote>
+<p><strong>Status (2026-12-22):</strong> resolved by D-286 (the order) and D-287 (the empty message).</p>
+</blockquote>
 <p><strong>Open, for the owner, before 0.10.0.</strong> Both are differences from the text of DSTU 4145 that nobody had
 decided on:</p>
 <ol>
@@ -37054,6 +37068,43 @@ T-338) and 30 edits of them with the reason each must be refused, read by the co
 13 lines and the main refusals are also cases of <code>behavior.json</code>, so every binding runs them. <code>smoke_typed_keys.rs</code> passes unchanged. A fuzz target checks that a key has one form.</p>
 <p><strong>Rejected.</strong> <code>uacrypt key-export</code> (writes raw secrets to a file and helps no program); PEM or PKCS#8
 (no registered identifiers for these keys, D-265).</p>
+<h2 id="d-286-a-dstu-4145-signature-is-s--r-as-the-standard-says-2026-12-22"><a class="header" href="#d-286-a-dstu-4145-signature-is-s--r-as-the-standard-says-2026-12-22">D-286: A DSTU 4145 signature is <code>S || R</code>, as the standard says (2026-12-22)</a></h2>
+<p><strong>Context.</strong> The first open point of D-284: §5.10 defines the signature string as <code>D = S || R</code>, and annex
+Б.1 prints it so. Ours was <code>BE(r) || BE(s)</code>, an order taken from nowhere.</p>
+<p><strong>Decision.</strong> <code>Signature::to_bytes</code>/<code>from_bytes</code> of <code>crypto_sign</code>, <code>crypto_sign257</code> and <code>crypto_sign431</code>
+write and read <code>BE(s) || BE(r)</code>. This was the recommended option, taken under the owner’s delegation. The
+C ABI, the bindings and <code>uacrypt</code> pass the bytes through and need no code of their own. The widths stay: 42, 66 and
+108 bytes, each a multiple of 16 bits, as §5.10 asks.</p>
+<p><strong>Rejected.</strong></p>
+<ul>
+<li><code>LE(r) || LE(s)</code>, the form in Ukrainian documents: it belongs to their CMS layer (T-318), and it is now
+<code>D</code> with its bytes reversed.</li>
+<li><code>verify</code> that tries both orders: two valid encodings of one signature, for a little-used old format.</li>
+</ul>
+<p><strong>Cost.</strong> A signature made by 0.9.0 or earlier fails as invalid until its halves are swapped, also for
+<code>m=163</code>, which D-274 keeps so that existing signatures verify.</p>
+<p><strong>Verified.</strong> Annex Б.1’s own <code>D</code> verifies through <code>crypto_sign</code>. A fixed key and message give one exact
+signature per curve in <code>behavior.json</code>, so the core and every binding check the order; the expected bytes
+come from the previous build with the halves swapped by hand.</p>
+<h2 id="d-287-dstu-4145-does-not-sign-an-empty-message-2026-12-22"><a class="header" href="#d-287-dstu-4145-does-not-sign-an-empty-message-2026-12-22">D-287: DSTU 4145 does not sign an empty message (2026-12-22)</a></h2>
+<p><strong>Context.</strong> The second open point of D-284: §12 step 5 and §13 step 6 require <code>L_T &gt; 0</code>. Ours signed and
+verified an empty message. CMAC and GMAC refuse one for the same reason (D-206, D-207).</p>
+<p><strong>Decision.</strong> The recommended option, taken under the owner’s delegation:</p>
+<ul>
+<li><code>sign</code> of the three curves returns <code>Result&lt;Signature, EmptyMessage&gt;</code>; the error is in the argument
+category everywhere. <code>verify</code> returns <code>false</code>: §13 calls such a signature invalid, and <code>verify</code> has no
+other error.</li>
+<li><code>dstu_sign*</code> returns a <code>DstuStatus</code> instead of nothing: <code>DSTU_ERR_INVALID_LENGTH</code> for an empty message, and
+a NULL or an overlap is now reported instead of leaving the buffer as it was. Go’s <code>Sign</code> gained an
+error, which also replaces its panic after <code>Close</code>.</li>
+<li><code>sign_digest</code>/<code>verify_digest</code> get only the hash and cannot see the case. Their documentation says so, and
+<code>uacrypt</code>, which hashes in chunks, counts the bytes itself.</li>
+</ul>
+<p><strong>Rejected.</strong> Comparing the digest with the hash of an empty message in <code>sign_digest</code>: a hidden rule for one
+value, and <code>sign_digest</code> does not promise which message, if any, the digest came from.</p>
+<p><strong>Verified.</strong> <code>behavior.json</code> has both cases for each curve, run by the core and every binding: <code>verify</code> of an
+empty message is false even for a signature that <code>verify_digest</code> accepts. <code>uacrypt sign</code> refuses an empty
+file and an empty stdin and leaves no output.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="changelog"><a class="header" href="#changelog">Changelog</a></h1>
 <p>All notable changes to this project are documented in this file. Format follows
@@ -37140,6 +37191,14 @@ release (<code>docs/api-spec.md</code>). Use the new names:
 </ul>
 <h3 id="changed"><a class="header" href="#changed">Changed</a></h3>
 <ul>
+<li><strong>Breaking:</strong> a DSTU 4145 signature is <code>s || r</code>, the order of the standard’s §5.10; it was <code>r || s</code>. This
+covers all three curves, <code>uacrypt sign</code>/<code>verify</code>, the C ABI and all eight bindings. The length is the
+same, so a signature made by an earlier version fails as invalid: swap its two halves, or sign again.</li>
+<li><strong>Breaking:</strong> DSTU 4145 signs only a non-empty message, as the standard’s §12 and §13 say. <code>sign</code> of an
+empty one fails with an argument error, and <code>verify</code> returns false. In Rust, <code>sign</code> of <code>crypto_sign*</code> returns
+<code>Result&lt;Signature, EmptyMessage&gt;</code>; in C, <code>dstu_sign</code>, <code>dstu_sign257</code> and <code>dstu_sign431</code> return a
+<code>DstuStatus</code>; in Go, <code>Sign</code> returns an error as well. <code>uacrypt sign</code> refuses an empty input.
+<code>sign_digest</code> gets only the hash and cannot see this: a caller that hashes the message itself checks it.</li>
 <li><code>uacrypt box-keygen</code> makes an E384/1 (<code>l(p)=384</code>, about 192-bit) key, at the level NSA’s CNSA
 suite set with P-384; up to 0.9.0 it made an E256/1 key. <strong>Upgrade note:</strong> a script that needs
 an E256/1 key calls the new <code>box-keygen256</code>. Existing keys of every curve keep working:

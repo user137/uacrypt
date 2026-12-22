@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-4910c4cf.js";
+            window.path_to_searchindex_js = "searchindex-f552db52.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-29b37263.js"></script>
@@ -265,6 +265,14 @@ release (<code>docs/api-spec.md</code>). Use the new names:
 </ul>
 <h3 id="changed"><a class="header" href="#changed">Changed</a></h3>
 <ul>
+<li><strong>Breaking:</strong> a DSTU 4145 signature is <code>s || r</code>, the order of the standard’s §5.10; it was <code>r || s</code>. This
+covers all three curves, <code>uacrypt sign</code>/<code>verify</code>, the C ABI and all eight bindings. The length is the
+same, so a signature made by an earlier version fails as invalid: swap its two halves, or sign again.</li>
+<li><strong>Breaking:</strong> DSTU 4145 signs only a non-empty message, as the standard’s §12 and §13 say. <code>sign</code> of an
+empty one fails with an argument error, and <code>verify</code> returns false. In Rust, <code>sign</code> of <code>crypto_sign*</code> returns
+<code>Result&lt;Signature, EmptyMessage&gt;</code>; in C, <code>dstu_sign</code>, <code>dstu_sign257</code> and <code>dstu_sign431</code> return a
+<code>DstuStatus</code>; in Go, <code>Sign</code> returns an error as well. <code>uacrypt sign</code> refuses an empty input.
+<code>sign_digest</code> gets only the hash and cannot see this: a caller that hashes the message itself checks it.</li>
 <li><code>uacrypt box-keygen</code> makes an E384/1 (<code>l(p)=384</code>, about 192-bit) key, at the level NSA’s CNSA
 suite set with P-384; up to 0.9.0 it made an E256/1 key. <strong>Upgrade note:</strong> a script that needs
 an E256/1 key calls the new <code>box-keygen256</code>. Existing keys of every curve keep working:
