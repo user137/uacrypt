@@ -2,18 +2,19 @@ import ua.dstucrypto.dstucore.SecretStream;
 import ua.dstucrypto.dstucore.SecretStreamDecryptor;
 import ua.dstucrypto.dstucore.SecretStreamEncryptor;
 
-import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.stream.Stream;
 
 /**
  * {@code crypto_secretstream}: encrypt/decrypt a file incrementally, chunk by chunk, via
  * {@link SecretStreamEncryptor}/{@link SecretStreamDecryptor} (D-118). The wire format matches
  * {@code uacrypt encrypt}/{@code decrypt} exactly - a file this writes is decryptable by the
- * {@code uacrypt} CLI and vice versa.
+ * {@code uacrypt} CLI and vice versa. Neither the plaintext nor the encrypted file is ever whole in
+ * memory.
  */
 final class SecretStreamFileExample {
     private SecretStreamFileExample() {
@@ -21,46 +22,43 @@ final class SecretStreamFileExample {
 
     static void run() throws Exception {
         byte[] key = SecretStream.keygen();
-        byte[] line = "a message spread across more than one 8 KiB chunk\n".getBytes("UTF-8");
-        byte[] plaintext = new byte[line.length * 1000];
-        for (int i = 0; i < 1000; i++) {
-            System.arraycopy(line, 0, plaintext, i * line.length, line.length);
-        }
 
         Path tempDir = Files.createTempDirectory("dstu-core-example");
         try {
+            Path plainPath = tempDir.resolve("message.txt");
             Path encryptedPath = tempDir.resolve("message.enc");
             Path decryptedPath = tempDir.resolve("message.dec");
+            byte[] line = "a message spread across more than one 8 KiB chunk\n".getBytes("UTF-8");
+            try (OutputStream out = Files.newOutputStream(plainPath)) {
+                for (int i = 0; i < 1000; i++) {
+                    out.write(line);
+                }
+            }
 
             try (OutputStream fileOut = Files.newOutputStream(encryptedPath);
                     SecretStreamEncryptor enc = new SecretStreamEncryptor(key, fileOut)) {
-                enc.write(plaintext);
+                Files.copy(plainPath, enc);
                 enc.complete();
             }
 
-            byte[] recovered;
+            // A cut or damaged file shows only when its bad chunk is reached: use the plaintext only
+            // after copy returns.
             try (InputStream fileIn = Files.newInputStream(encryptedPath);
                     SecretStreamDecryptor dec = new SecretStreamDecryptor(key, fileIn)) {
-                ByteArrayOutputStream recoveredStream = new ByteArrayOutputStream();
-                byte[] buf = new byte[8192];
-                int n;
-                while ((n = dec.read(buf)) != -1) {
-                    recoveredStream.write(buf, 0, n);
-                }
-                recovered = recoveredStream.toByteArray();
+                Files.copy(dec, decryptedPath);
             }
 
-            if (!Arrays.equals(recovered, plaintext)) {
+            // The example's own check; it does load both files.
+            if (!Arrays.equals(Files.readAllBytes(decryptedPath), Files.readAllBytes(plainPath))) {
                 throw new IllegalStateException("round trip failed");
             }
 
-            long encryptedSize = Files.size(encryptedPath);
-            System.out.println(plaintext.length + " bytes -> " + encryptedSize + " bytes on disk, round-tripped OK");
-            Files.write(decryptedPath, recovered);
+            System.out.println(Files.size(plainPath) + " bytes -> " + Files.size(encryptedPath)
+                    + " bytes on disk, round-tripped OK");
         } finally {
-            Files.walk(tempDir)
-                    .sorted(java.util.Comparator.reverseOrder())
-                    .forEach(p -> p.toFile().delete());
+            try (Stream<Path> files = Files.walk(tempDir)) {
+                files.sorted(java.util.Comparator.reverseOrder()).forEach(p -> p.toFile().delete());
+            }
         }
     }
 }

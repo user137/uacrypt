@@ -1,12 +1,12 @@
-// Run: dotnet run -- <example>
-// where <example> is one of: secretbox, box, box384, box512, secretstream-file, sign, sign257, sign431,
+// Run: dotnet run -- <example> [a directory for keys-and-files to leave its files in]
+// where <example> is one of: secretbox, box, box384, box512, secretstream-file, keys-and-files, sign, sign257, sign431,
 // password-hashing, misc
 
 using DstuCore.Examples;
 
-if (args.Length != 1)
+if (args.Length != 1 && (args.Length != 2 || args[0] != "keys-and-files"))
 {
-    Console.Error.WriteLine("usage: dotnet run -- <secretbox|box|box384|box512|secretstream-file|sign|sign257|sign431|password-hashing|misc>");
+    Console.Error.WriteLine("usage: dotnet run -- <secretbox|box|box384|box512|secretstream-file|keys-and-files|sign|sign257|sign431|password-hashing|misc> [directory]");
     return 1;
 }
 
@@ -26,6 +26,9 @@ switch (args[0])
         break;
     case "secretstream-file":
         SecretStreamFileExample.Run();
+        break;
+    case "keys-and-files":
+        KeysAndFilesExample.Run(args.ElementAtOrDefault(1));
         break;
     case "sign":
         SignExample.Run();

@@ -136,10 +136,22 @@ if(DSTU_CORE_CPP_BUILD_TESTS)
 endif()
 
 if(DSTU_CORE_CPP_BUILD_EXAMPLES)
-  foreach(example_name secretbox box box384 box512 secretstream_file sign sign257 sign431 password_hashing misc)
+  foreach(example_name secretbox box box384 box512 secretstream_file keys_and_files sign sign257 sign431
+      password_hashing misc)
     add_executable(dstu_core_cpp_example_${example_name} examples/${example_name}.cpp)
     target_link_libraries(dstu_core_cpp_example_${example_name} PRIVATE dstu_core_cpp dstu_core_capi_shared)
     dstu_core_cpp_warnings(dstu_core_cpp_example_${example_name})
     dstu_core_cpp_copy_shared_lib(dstu_core_cpp_example_${example_name})
+    list(APPEND example_exes "$<TARGET_FILE:dstu_core_cpp_example_${example_name}>")
   endforeach()
+
+  if(DSTU_CORE_CPP_BUILD_TESTS)
+    list(JOIN example_exes "|" example_exes)
+    add_test(NAME dstu_core_cpp_examples COMMAND ${CMAKE_COMMAND}
+      "-DEXAMPLES=${example_exes}"
+      "-DKEYS_AND_FILES=$<TARGET_FILE:dstu_core_cpp_example_keys_and_files>"
+      "-DUACRYPT=${DSTU_UACRYPT_EXE}"
+      "-DDIR=${CMAKE_CURRENT_BINARY_DIR}/examples-test"
+      -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/examples.cmake")
+  endif()
 endif()

@@ -387,6 +387,8 @@ retroactively the same day it was added, see that entry.)
          convention: `complete()` flushes, `close()` closes the sink without finalizing (T-275).
        - **The `uacrypt` interop test writes its key file with the binding's own key-line encoder**
          (T-348): `uacrypt encrypt`/`decrypt --key` read typed key files only.
+       - **The suite runs every example** (T-349), and `uacrypt` must accept the files `keys_and_files`
+         makes: its own round trip would not notice a wrong hash or a wrong key file.
 4. [ ] Prebuilt-artifact packaging for the target platform(s) (D-116) — build/local-install only,
        no registry publish.
 5. [ ] `cargo xtask` subcommand + CI wiring (D-12).

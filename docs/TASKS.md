@@ -11142,14 +11142,17 @@ bounds"; picked items 1-2 now, item 3 as a draft (D-274). Facts and module map:
   library.** The key line of D-212 is now `dstu_core::key_line`, with the C ABI and all eight bindings;
   `docs/DECISIONS.md` D-285. `uacrypt` uses it too, and no byte of the format changed. `key-import` still
   refuses `m=431` (D-280): no raw `m=431` file was ever written.
-- [ ] **T-349** (S-M, from T-343; after T-348, which changes the first example) **Binding examples for
-  the missing jobs**, all eight: save and load a key, a passphrase file, streaming to a public key,
-  hash a large file then `sign257_digest`; the file example must not hold the file in memory.
+- [x] **T-349** (S-M, done 2026-12-22; from T-343) **Binding examples for the missing jobs**, all eight:
+  one `keys_and_files` example saves and loads a key, writes a passphrase file, encrypts to a public key
+  and signs a large file by its hash. It and `secretstream_file` read and write in parts. Each binding's
+  suite now runs every example and checks the new one's files with the real `uacrypt`.
 - [ ] **T-350** (M, from T-343; postponed by the owner 2026-12-22, not in this wave) **Ukrainian messages in `uacrypt`.** The guide
   explains about 15 of them. Open: how the language is chosen, and that scripts match English text today.
-- [ ] **T-351** (S-M, from T-343; CI change approved by the owner 2026-12-22, before 0.10.0) **Python
-  wheels for Linux ARM64 and Alpine, and an sdist.** Today `pip install` fails there. No wheel for
-  Intel Macs (owner): the sdist covers them, with a Rust toolchain.
+- [x] **T-351** (S-M, code done 2026-12-22; from T-343; CI change approved by the owner) **Python wheels for
+  Linux ARM64 and Alpine, and an sdist.** `release.yml` builds four Linux wheels (glibc and musl, x86-64
+  and ARM64) and the sdist; `bindings-python.yml` builds, installs and self-tests the same five on every
+  push. No wheel for Intel Macs (owner): the sdist covers them, with a Rust toolchain.
+  - [ ] Read the first CI run of these jobs after the push; the containers were not run locally.
 - [x] **T-352** (M-L, done 2026-12-22; owner request after D-282, confirmed for before 0.10.0) **Read the core against the text
   of the standards, clause by clause.** Result: `docs/DECISIONS.md` D-284. DSTU 7624, 7564 and 8845 hold;
   two defects in `hazmat::dstu9041` fixed; two differences from DSTU 4145 wait for the owner:

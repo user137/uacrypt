@@ -1,11 +1,12 @@
 """crypto_secretstream: encrypt/decrypt a file incrementally, chunk by chunk, via the file-like
 SecretStreamEncryptor/SecretStreamDecryptor wrapper (docs/DECISIONS.md D-118). The wire format
 matches `uacrypt encrypt`/`decrypt` exactly - a file this writes is decryptable by the `uacrypt`
-CLI and vice versa.
+CLI and vice versa. Neither the plaintext nor the encrypted file is ever whole in memory.
 
 Run: python examples/secretstream_file.py
 """
 
+import filecmp
 import tempfile
 from pathlib import Path
 
@@ -14,30 +15,38 @@ import dstu_core as d
 
 def main() -> None:
     key = d.secretstream_keygen()
-    plaintext = b"a message spread across more than one 8 KiB chunk\n" * 1000
 
     with tempfile.TemporaryDirectory() as tmp:
+        plain_path = Path(tmp) / "message.txt"
         encrypted_path = Path(tmp) / "message.enc"
         decrypted_path = Path(tmp) / "message.dec"
+        with plain_path.open("wb") as f:
+            for _ in range(1000):
+                f.write(b"a message spread across more than one 8 KiB chunk\n")
 
         with (
-            encrypted_path.open("wb") as f,
-            d.SecretStreamEncryptor(key, f) as enc,
+            plain_path.open("rb") as inp,
+            encrypted_path.open("wb") as out,
+            d.SecretStreamEncryptor(key, out) as enc,
         ):
-            enc.write(plaintext)
+            while chunk := inp.read(64 * 1024):
+                enc.write(chunk)
 
+        # A cut or damaged file shows only when its bad chunk is reached: use the plaintext only
+        # after the loop ends without an exception.
         with (
-            encrypted_path.open("rb") as f,
-            d.SecretStreamDecryptor(key, f) as dec,
+            encrypted_path.open("rb") as inp,
+            d.SecretStreamDecryptor(key, inp) as dec,
+            decrypted_path.open("wb") as out,
         ):
-            recovered = dec.read_all()
+            for chunk in dec:
+                out.write(chunk)
 
-        assert recovered == plaintext
+        assert filecmp.cmp(plain_path, decrypted_path, shallow=False)
         print(
-            f"{len(plaintext)} bytes -> {encrypted_path.stat().st_size} bytes on disk, "
+            f"{plain_path.stat().st_size} bytes -> {encrypted_path.stat().st_size} bytes on disk, "
             "round-tripped OK"
         )
-        decrypted_path.write_bytes(recovered)
 
 
 if __name__ == "__main__":

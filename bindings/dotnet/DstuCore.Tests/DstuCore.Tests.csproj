@@ -24,4 +24,9 @@
     <ProjectReference Include="..\DstuCore\DstuCore.csproj" />
   </ItemGroup>
 
+  <!-- T-349: ExamplesTests runs every example. -->
+  <ItemGroup>
+    <Compile Include="..\examples\*Example.cs" Link="Examples\%(Filename)%(Extension)" />
+  </ItemGroup>
+
 </Project>

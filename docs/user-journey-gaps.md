@@ -43,11 +43,11 @@ is fixed (T-345).
 
 | Job | State | Gap |
 |---|---|---|
-| Install | Python, Node.js, Ruby: have | PHP, Java, .NET, Go, C++ are not in a registry (T-164); no Python wheel for Linux ARM64, Alpine or Intel Macs, and no sdist (T-351) |
+| Install | Python, Node.js, Ruby: have | PHP, Java, .NET, Go, C++ are not in a registry (T-164). Python: Linux ARM64 and Alpine wheels and an sdist come with the next release (T-351); an Intel Mac builds the sdist |
 | Exchange encrypted files with `uacrypt` | have | none |
 | Use one key in `uacrypt` and in a binding | have since T-348 | raw bytes here, a text line there; now each binding reads and writes the line |
 | Use one box key in both | partly | `box-keygen` defaults to 384, the unsuffixed functions are 256; now in each README (T-345) |
-| Save a key, use a passphrase file, stream to a public key, hash then sign | partly | the functions exist, no example shows them (T-349) |
+| Save a key, use a passphrase file, stream to a public key, hash then sign | have since T-349 | the functions existed, no example showed them; now the keys-and-files example of each binding |
 | Catch an error by its category | have since T-347 | Node.js gave no `code` for a box or passphrase file cut inside its prefix |
 
 **Ruled out, not proposed again:** post-quantum DSTU (D-08), and the paths

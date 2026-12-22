@@ -117,6 +117,7 @@ code itself there find crashes and broken rejections, never a wrong reading of a
 
 | Suite | What it checks | In | Out | Expected value from |
 |---|---|---|---|---|
+| examples, one suite per binding | every example program; the files of `keys_and_files` | a generated report, a key file that is already there | exit status; the real `uacrypt` decrypts and verifies the files; the old key stays | the `uacrypt` binary |
 | `core` vector tests | each primitive and mode | `tests/vectors/<algorithm>/*.json` | exact bytes | the standard's annex examples; Bouncy Castle or UAPKI where marked ([ORACLES.md](ORACLES.md)) |
 | `core/kalyna_counter_wrap.rs` | the counter at its wrap | a chosen `s0` | keystream bytes | the formula of the clause |
 | `src` formula tests (Kupyna, KMAC) | padding and length fields | every length 0-300 bytes, a length above 2^64 bits | equality | the formula of the clause, written in the test |

@@ -56,10 +56,15 @@ int main() {
         encryptor.Write(dstu::ByteView(reinterpret_cast<const std::uint8_t *>(buf), static_cast<std::size_t>(in.gcount())));
       }
       encryptor.Finish();
+      out.close();
+      if (!out) {
+        Die("could not write the whole encrypted file");
+      }
     }
     std::cout << "encrypted " << plainPath << " into " << encryptedPath << "\n";
 
-    // --- decrypt ---
+    // --- decrypt --- a cut or damaged file shows only when its bad chunk is reached: use the
+    // plaintext only after the loop ends without an exception.
     {
       std::ifstream in(encryptedPath, std::ios::binary);
       std::ofstream out(decryptedPath, std::ios::binary);
@@ -71,6 +76,10 @@ int main() {
       std::size_t n;
       while ((n = decryptor.Read(buf, sizeof(buf))) > 0) {
         out.write(reinterpret_cast<const char *>(buf), static_cast<std::streamsize>(n));
+      }
+      out.close();
+      if (!out) {
+        Die("could not write the whole decrypted file");
       }
     }
     std::cout << "decrypted " << encryptedPath << " into " << decryptedPath << "\n";

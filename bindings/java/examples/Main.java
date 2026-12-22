@@ -1,17 +1,17 @@
 // Run (from bindings/java, after `mvn compile`):
 //   javac -cp target/classes -d target/examples-classes examples/*.java
-//   java -cp "target/classes;target/examples-classes" Main <example>   (Windows)
-//   java -cp "target/classes:target/examples-classes" Main <example>   (Linux/macOS)
-// where <example> is one of: secretbox, box, box384, box512, secretstream-file, sign, sign257, sign431,
-// password-hashing, misc
+//   java -cp "target/classes;target/examples-classes" Main <example> [directory]   (Windows)
+//   java -cp "target/classes:target/examples-classes" Main <example> [directory]   (Linux/macOS)
+// where <example> is one of: secretbox, box, box384, box512, secretstream-file, keys-and-files, sign, sign257, sign431,
+// password-hashing, misc; the directory is for keys-and-files to leave its files in
 
 public final class Main {
     private Main() {
     }
 
     public static void main(String[] args) throws Exception {
-        if (args.length != 1) {
-            System.err.println("usage: java Main <secretbox|box|box384|box512|secretstream-file|sign|sign257|sign431|password-hashing|misc>");
+        if (args.length != 1 && (args.length != 2 || !args[0].equals("keys-and-files"))) {
+            System.err.println("usage: java Main <secretbox|box|box384|box512|secretstream-file|keys-and-files|sign|sign257|sign431|password-hashing|misc> [directory]");
             System.exit(1);
             return;
         }
@@ -31,6 +31,9 @@ public final class Main {
                 break;
             case "secretstream-file":
                 SecretStreamFileExample.run();
+                break;
+            case "keys-and-files":
+                KeysAndFilesExample.run(args.length == 2 ? args[1] : null);
                 break;
             case "sign":
                 SignExample.run();
