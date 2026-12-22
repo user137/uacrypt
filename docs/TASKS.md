@@ -11157,6 +11157,10 @@ bounds"; picked items 1-2 now, item 3 as a draft (D-274). Facts and module map:
   sees the hardware multiplication (PCLMULQDQ, PMULL) that a hosted x86-64 or ARM64 build uses for DSTU 4145.
   The reviewer read that code on x86-64 at O3: no conditional jump except one fixed loop counter. Add a `std`
   build and rows for the `poly_mul_wide_hw` functions.
+- [ ] **T-355** (S) **The peak-memory test on macOS can miss a fast command.** `peak_rss_of` starts a `ps` watcher
+  there, as it did on Windows, where the command ended before the first sample on a hosted runner. Windows
+  now reads the kernel's own counter after the exit. Read the first macOS run, and do the same there if it
+  fails (`wait4` gives `ru_maxrss`).
 - [x] **T-352** (M-L, done 2026-12-22; owner request after D-282, confirmed for before 0.10.0) **Read the core against the text
   of the standards, clause by clause.** Result: `docs/DECISIONS.md` D-284. DSTU 7624, 7564 and 8845 hold;
   two defects in `hazmat::dstu9041` fixed; two differences from DSTU 4145, both now as the text says:

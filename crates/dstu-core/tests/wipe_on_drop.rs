@@ -191,6 +191,15 @@ fn every_stream_state_is_wiped_on_drop() {
         1,
     );
 
+    // The master key stays in it only until the header is read. There is no `PullState` yet, and its
+    // place holds whatever the stack held, so count the words the drop wipes, not the ones left.
+    let (before, left) = words_before_and_left(FileDecryptor::new(&key));
+    let wiped_words = before - left.len();
+    assert!(
+        wiped_words >= 4,
+        "FileDecryptor before the header: {wiped_words} words wiped"
+    );
+
     // One that holds the plaintext of a verified final record it has not released yet.
     let (mut enc, prefix) = FileEncryptor::init(&key).expect("rng");
     let message = secret::<200>();
