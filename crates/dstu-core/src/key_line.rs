@@ -13,7 +13,8 @@
 //! constructor, which refuses an invalid one. Raw bytes carry no kind, so [`encode`] can't notice a
 //! wrong one of the same length either.
 //!
-//! No branch and no table lookup depends on key digits; every copy made here is wiped on drop.
+//! No branch and no table lookup in the hex conversion depends on key digits; the check goes through
+//! Kupyna, whose S-box lookups do (D-19). Every copy made here is wiped on drop.
 //!
 //! ```rust
 //! use dstu_core::key_line::{decode, encode, KeyKind};

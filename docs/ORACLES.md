@@ -479,7 +479,8 @@ throwaway venv (T-262, D-219). The three cases (ASCII, Ukrainian UTF-8, empty pa
 `crates/dstu-core/tests/vectors/pwhash/derive_key.json`, with the generator's source named in the
 file; they are also the shared cross-language vectors for T-269. Its sibling
 `pwhash/passphrase_file.json` is a compat pin, not an oracle: files written by the released 0.6.0
-`uacrypt` plus byte edits, for the D-219 header, which is this project's own format (D-240).
+`uacrypt` plus byte edits, for the D-219 header, which is this project's own format (D-240). So is
+`key-line/lines.json`, computed outside the Rust code (T-348, D-285).
 
 `verify_password`'s accept/reject cases (T-272, D-222) are in
 `crates/dstu-core/tests/vectors/pwhash/verify.json`: accepted hashes come from libsodium
