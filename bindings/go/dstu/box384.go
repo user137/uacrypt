@@ -39,6 +39,7 @@ func Box384SecretKeyFromBytes(bytes []byte) (*Box384SecretKey, error) {
 // responsible for wiping the returned slice once done (see Memzero) - this copies secret material
 // into a Go-owned buffer the wrapped native key's own zeroize-on-drop cannot reach.
 func (k *Box384SecretKey) Bytes() []byte {
+	mustBeOpen(k.ptr != nil, "Box384SecretKey")
 	out := make([]byte, Box384SecretKeyBytes)
 	outPtr, _ := cBytes(out)
 	C.dstu_box384_secretkey_bytes(k.ptr, outPtr)
@@ -47,6 +48,7 @@ func (k *Box384SecretKey) Bytes() []byte {
 
 // PublicKey derives the public key for this secret key - safe to share/publish.
 func (k *Box384SecretKey) PublicKey() *Box384PublicKey {
+	mustBeOpen(k.ptr != nil, "Box384SecretKey")
 	return &Box384PublicKey{ptr: C.dstu_box384_secretkey_public_key(k.ptr)}
 }
 
@@ -55,6 +57,9 @@ func (k *Box384SecretKey) PublicKey() *Box384PublicKey {
 // further, see dstu_core::crypto_box384::OpenError's own doc comment) or sealed is too short to be
 // valid.
 func (k *Box384SecretKey) Open(sealed []byte) ([]byte, error) {
+	if k.ptr == nil {
+		return nil, errClosed("Box384SecretKey")
+	}
 	// The core checks the version byte before the length (T-269): a short 0.4-0.6 blob is
 	// reported as an unsupported version, not as too short.
 	outLen := max(0, len(sealed)-Box384OpenMinOverhead)
@@ -104,6 +109,7 @@ func Box384PublicKeyFromBytes(bytes []byte) (*Box384PublicKey, error) {
 // Bytes copies out this key's Box384PublicKeyBytes-byte encoding - not secret, no wiping needed
 // afterward.
 func (k *Box384PublicKey) Bytes() []byte {
+	mustBeOpen(k.ptr != nil, "Box384PublicKey")
 	out := make([]byte, Box384PublicKeyBytes)
 	outPtr, _ := cBytes(out)
 	C.dstu_box384_publickey_bytes(k.ptr, outPtr)
@@ -113,6 +119,9 @@ func (k *Box384PublicKey) Bytes() []byte {
 // Seal encrypts message (any length) to the holder of this public key, drawing a fresh random
 // seed and ephemeral key internally.
 func (k *Box384PublicKey) Seal(message []byte) ([]byte, error) {
+	if k.ptr == nil {
+		return nil, errClosed("Box384PublicKey")
+	}
 	var outLen C.size_t
 	if err := statusError(C.dstu_box384_sealed_len(C.size_t(len(message)), &outLen)); err != nil {
 		return nil, err

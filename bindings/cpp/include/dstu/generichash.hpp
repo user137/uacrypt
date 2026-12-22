@@ -49,7 +49,7 @@ class Kupyna256Hasher {
     if (finalized_) {
       throw ArgumentError("this hasher has already been finalized");
     }
-    dstu_kupyna256_hasher_update(ptr_.get(), data.data(), data.size());
+    dstu_kupyna256_hasher_update(Live(ptr_), data.data(), data.size());
   }
 
   /// Consumes the hasher's accumulated state into a kGenericHash256Bytes-byte digest. May only be
@@ -59,7 +59,7 @@ class Kupyna256Hasher {
       throw ArgumentError("this hasher has already been finalized");
     }
     std::vector<std::uint8_t> out(kGenericHash256Bytes);
-    CheckStatus(dstu_kupyna256_hasher_finalize(ptr_.get(), out.data()));
+    CheckStatus(dstu_kupyna256_hasher_finalize(Live(ptr_), out.data()));
     finalized_ = true;
     return out;
   }
@@ -84,7 +84,7 @@ class Kupyna384Hasher {
     if (finalized_) {
       throw ArgumentError("this hasher has already been finalized");
     }
-    dstu_kupyna384_hasher_update(ptr_.get(), data.data(), data.size());
+    dstu_kupyna384_hasher_update(Live(ptr_), data.data(), data.size());
   }
 
   std::vector<std::uint8_t> Finalize() {
@@ -92,7 +92,7 @@ class Kupyna384Hasher {
       throw ArgumentError("this hasher has already been finalized");
     }
     std::vector<std::uint8_t> out(kGenericHash384Bytes);
-    CheckStatus(dstu_kupyna384_hasher_finalize(ptr_.get(), out.data()));
+    CheckStatus(dstu_kupyna384_hasher_finalize(Live(ptr_), out.data()));
     finalized_ = true;
     return out;
   }
@@ -117,7 +117,7 @@ class Kupyna512Hasher {
     if (finalized_) {
       throw ArgumentError("this hasher has already been finalized");
     }
-    dstu_kupyna512_hasher_update(ptr_.get(), data.data(), data.size());
+    dstu_kupyna512_hasher_update(Live(ptr_), data.data(), data.size());
   }
 
   std::vector<std::uint8_t> Finalize() {
@@ -125,7 +125,7 @@ class Kupyna512Hasher {
       throw ArgumentError("this hasher has already been finalized");
     }
     std::vector<std::uint8_t> out(kGenericHash512Bytes);
-    CheckStatus(dstu_kupyna512_hasher_finalize(ptr_.get(), out.data()));
+    CheckStatus(dstu_kupyna512_hasher_finalize(Live(ptr_), out.data()));
     finalized_ = true;
     return out;
   }

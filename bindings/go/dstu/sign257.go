@@ -41,6 +41,7 @@ func SigningKey257FromBytes(d []byte) (*SigningKey257, error) {
 // is responsible for wiping the returned slice once done (see Memzero) - this copies secret
 // material into a Go-owned buffer the wrapped native key's own zeroize-on-drop cannot reach.
 func (k *SigningKey257) Bytes() []byte {
+	mustBeOpen(k.ptr != nil, "SigningKey257")
 	out := make([]byte, Sign257PrivateKeyBytes)
 	outPtr, _ := cBytes(out)
 	C.dstu_sign257_key_bytes(k.ptr, outPtr)
@@ -49,11 +50,13 @@ func (k *SigningKey257) Bytes() []byte {
 
 // VerifyingKey derives the public verifying key for this signing key.
 func (k *SigningKey257) VerifyingKey() *VerifyingKey257 {
+	mustBeOpen(k.ptr != nil, "SigningKey257")
 	return &VerifyingKey257{ptr: C.dstu_sign257_verifying_key(k.ptr)}
 }
 
 // Sign signs message, hashing it with Kupyna-256 internally.
 func (k *SigningKey257) Sign(message []byte) []byte {
+	mustBeOpen(k.ptr != nil, "SigningKey257")
 	sig := make([]byte, Sign257SignatureBytes)
 	msgPtr, msgLen := cBytes(message)
 	sigPtr, _ := cBytes(sig)
@@ -64,6 +67,9 @@ func (k *SigningKey257) Sign(message []byte) []byte {
 // SignDigest signs an already-computed Sign257DigestBytes-byte Kupyna-256 digest directly - for a
 // message hashed incrementally rather than held whole in memory.
 func (k *SigningKey257) SignDigest(digest []byte) ([]byte, error) {
+	if k.ptr == nil {
+		return nil, errClosed("SigningKey257")
+	}
 	if len(digest) != Sign257DigestBytes {
 		return nil, &ArgumentError{"digest must be exactly Sign257DigestBytes bytes"}
 	}
@@ -107,6 +113,7 @@ func VerifyingKey257FromBytes(b []byte) (*VerifyingKey257, error) {
 // Bytes copies out this key's plain x || y Sign257PublicKeyBytes-byte encoding (not the DSTU 4145
 // standard's own compressed point encoding).
 func (k *VerifyingKey257) Bytes() []byte {
+	mustBeOpen(k.ptr != nil, "VerifyingKey257")
 	out := make([]byte, Sign257PublicKeyBytes)
 	outPtr, _ := cBytes(out)
 	C.dstu_verifying_key257_to_bytes(k.ptr, outPtr)
@@ -115,6 +122,9 @@ func (k *VerifyingKey257) Bytes() []byte {
 
 // Verify verifies sig over message.
 func (k *VerifyingKey257) Verify(message, sig []byte) (bool, error) {
+	if k.ptr == nil {
+		return false, errClosed("VerifyingKey257")
+	}
 	if len(sig) != Sign257SignatureBytes {
 		return false, &ArgumentError{"sig must be exactly Sign257SignatureBytes bytes"}
 	}
@@ -125,6 +135,9 @@ func (k *VerifyingKey257) Verify(message, sig []byte) (bool, error) {
 
 // VerifyDigest verifies sig over an already-computed Sign257DigestBytes-byte digest directly.
 func (k *VerifyingKey257) VerifyDigest(digest, sig []byte) (bool, error) {
+	if k.ptr == nil {
+		return false, errClosed("VerifyingKey257")
+	}
 	if len(digest) != Sign257DigestBytes {
 		return false, &ArgumentError{"digest must be exactly Sign257DigestBytes bytes"}
 	}

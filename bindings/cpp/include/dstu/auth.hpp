@@ -39,14 +39,14 @@ class AuthKey {
   /// Copies out this key's raw kAuthKeyBytes-byte encoding.
   std::vector<std::uint8_t> Bytes() const {
     std::vector<std::uint8_t> out(kAuthKeyBytes);
-    dstu_auth_key_bytes(ptr_.get(), out.data());
+    dstu_auth_key_bytes(Live(ptr_), out.data());
     return out;
   }
 
   /// Computes the MAC of message under this key.
   std::vector<std::uint8_t> Compute(ByteView message) const {
     std::vector<std::uint8_t> tag(kAuthTagBytes);
-    dstu_auth(ptr_.get(), message.data(), message.size(), tag.data());
+    dstu_auth(Live(ptr_), message.data(), message.size(), tag.data());
     return tag;
   }
 
@@ -55,7 +55,7 @@ class AuthKey {
     if (tag.size() != kAuthTagBytes) {
       throw ArgumentError("tag must be exactly kAuthTagBytes bytes");
     }
-    CheckStatus(dstu_auth_verify(ptr_.get(), message.data(), message.size(), tag.data()));
+    CheckStatus(dstu_auth_verify(Live(ptr_), message.data(), message.size(), tag.data()));
   }
 
  private:

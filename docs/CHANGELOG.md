@@ -27,6 +27,10 @@ All notable changes to this project are documented in this file. Format follows
   version or a missing `key-import`. An unquoted file name with a lone `-` gets the quotes hint.
 - Node.js: a box or passphrase stream cut inside its prefix fails with `code: 'ERR_DSTU_CRYPTO'`, like
   every other failed check; it had no `code`.
+- Go, C++: a key, hasher or stream state used after `Close` (Go) or after being moved from (C++) is
+  refused with an `ArgumentError`. Go methods that return no error, such as `Bytes`, `Sign` and
+  `Compute`, panic with it. Before, such a call returned a zeroed buffer and no error.
+- Go, .NET: writing to a secretstream writer after `Close`/`Dispose` is refused instead of dropped.
 
 ### Removed
 

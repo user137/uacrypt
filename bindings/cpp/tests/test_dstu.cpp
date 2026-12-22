@@ -833,7 +833,7 @@ void TestSign() {
   // test that always "passes" without exercising rejection at all (found by actually running
   // this, not assumed - CLAUDE.md's own "check what a vector actually exercises" rule).
   auto tamperedDigest = digest;
-  tamperedDigest.back() ^= 1;
+  tamperedDigest.at(tamperedDigest.size() - 1) ^= 1;
   CHECK(!verifying.VerifyDigest(tamperedDigest, digestSig), "VerifyDigest should reject a tampered digest");
 
   CHECK(Throws<dstu::ArgumentError>([&] { key.SignDigest(std::vector<std::uint8_t>{1, 2, 3}); }),
@@ -876,7 +876,7 @@ void TestSign257() {
   CHECK(verifying.VerifyDigest(digest, digestSig), "VerifyDigest should accept its own digest signature");
 
   auto tamperedDigest = digest;
-  tamperedDigest.back() ^= 1;
+  tamperedDigest.at(tamperedDigest.size() - 1) ^= 1;
   CHECK(!verifying.VerifyDigest(tamperedDigest, digestSig), "VerifyDigest should reject a tampered digest");
 
   CHECK(Throws<dstu::ArgumentError>([&] { key.SignDigest(std::vector<std::uint8_t>{1, 2, 3}); }),
@@ -914,7 +914,7 @@ void TestSign431() {
   CHECK(verifying.VerifyDigest(digest, digestSig), "VerifyDigest should accept its own digest signature");
 
   auto tamperedDigest = digest;
-  tamperedDigest.back() ^= 1;
+  tamperedDigest.at(tamperedDigest.size() - 1) ^= 1;
   CHECK(!verifying.VerifyDigest(tamperedDigest, digestSig), "VerifyDigest should reject a tampered digest");
 
   CHECK(Throws<dstu::ArgumentError>([&] { key.SignDigest(std::vector<std::uint8_t>{1, 2, 3}); }),
@@ -1391,6 +1391,106 @@ void TestDeriveKey() {
         "a 15-byte salt should be refused");
 }
 
+// A moved-from key must refuse every use, never return its zeroed buffer as a key or signature.
+template <typename Key, typename... Uses>
+void CheckMovedFrom(Key key, const char *what, Uses... uses) {
+  const Key taken = std::move(key);
+  // The use after the move is the point of the test.
+  // NOLINTNEXTLINE(bugprone-use-after-move,clang-analyzer-cplusplus.Move)
+  const bool allRefused = (Throws<dstu::ArgumentError>([&] { uses(key); }) && ...);
+  CHECK(allRefused, what);
+}
+
+// Tests the deprecated m=163 API on purpose (T-334).
+#if defined(_MSC_VER)
+#pragma warning(push)
+#pragma warning(disable : 4996)
+#else
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+#endif
+template <typename Signing>
+void CheckMovedFromSigning(std::size_t digestLen, std::size_t signatureLen, const char *what) {
+  const std::vector<std::uint8_t> message(32);
+  const std::vector<std::uint8_t> digest(digestLen);
+  const std::vector<std::uint8_t> signature(signatureLen);
+  auto verifying = Signing::Generate().VerifyingKey();
+  CheckMovedFrom(
+      Signing::Generate(), what, [](auto &k) { k.Bytes(); }, [](auto &k) { k.VerifyingKey(); },
+      [&](auto &k) { k.Sign(message); }, [&](auto &k) { k.SignDigest(digest); });
+  CheckMovedFrom(
+      std::move(verifying), what, [](auto &k) { k.Bytes(); }, [&](auto &k) { k.Verify(message, signature); },
+      [&](auto &k) { k.VerifyDigest(digest, signature); });
+}
+
+void TestMovedFromSign163IsRefused() {
+  CheckMovedFromSigning<dstu::SigningKey>(dstu::kSignDigestBytes, dstu::kSignSignatureBytes, "moved-from sign keys");
+}
+#if defined(_MSC_VER)
+#pragma warning(pop)
+#else
+#pragma GCC diagnostic pop
+#endif
+
+template <typename Secret>
+void CheckMovedFromBox(const char *what) {
+  const std::vector<std::uint8_t> bytes(400);
+  auto recipient = Secret::Generate().PublicKey();
+  CheckMovedFrom(
+      Secret::Generate(), what, [](auto &k) { k.Bytes(); }, [](auto &k) { k.PublicKey(); },
+      [&](auto &k) { k.Open(bytes); });
+  CheckMovedFrom(
+      std::move(recipient), what, [](auto &k) { k.Bytes(); }, [&](auto &k) { k.Seal(bytes); });
+}
+
+template <typename Hasher>
+void CheckMovedFromHasher(const char *what) {
+  const std::vector<std::uint8_t> bytes(32);
+  CheckMovedFrom(
+      Hasher(), what, [&](auto &h) { h.Update(bytes); }, [](auto &h) { h.Finalize(); });
+}
+
+void TestMovedFromHandlesAreRefused() {
+  const std::vector<std::uint8_t> bytes(400);
+  const std::vector<std::uint8_t> context(dstu::kKdfContextBytes);
+  const std::vector<std::uint8_t> tag(dstu::kAuthTagBytes);
+  CheckMovedFrom(
+      dstu::AuthKey::Generate(), "moved-from AuthKey", [](auto &k) { k.Bytes(); },
+      [&](auto &k) { k.Compute(bytes); }, [&](auto &k) { k.Verify(bytes, tag); });
+  CheckMovedFrom(
+      dstu::KdfMasterKey::Generate(), "moved-from KdfMasterKey", [](auto &k) { k.Bytes(); },
+      [&](auto &k) { k.DeriveSubkey(1, context); });
+  CheckMovedFrom(
+      dstu::SecretboxKey::Generate(), "moved-from SecretboxKey", [](auto &k) { k.Bytes(); },
+      [&](auto &k) { k.Seal(bytes); }, [&](auto &k) { k.Open(bytes); });
+  CheckMovedFrom(
+      dstu::StreamCipherKey::Generate(), "moved-from StreamCipherKey", [](auto &k) { k.Bytes(); },
+      [&](auto &k) { k.Encrypt(bytes); }, [&](auto &k) { k.Decrypt(bytes); });
+  CheckMovedFrom(
+      dstu::SecretstreamKey::Generate(), "moved-from SecretstreamKey", [](auto &k) { k.Bytes(); },
+      [](auto &k) { dstu::SecretStreamPushState state(k); });
+  auto streamKey = dstu::SecretstreamKey::Generate();
+  const std::vector<std::uint8_t> authTag(dstu::kSecretstreamTagBytes);
+  dstu::SecretStreamPushState push(streamKey);
+  dstu::SecretStreamPullState pull(streamKey, push.Header());
+  CheckMovedFrom(
+      std::move(push), "moved-from SecretStreamPushState", [](auto &p) { p.IsFinalized(); },
+      [&](auto &p) { p.Push(dstu::SecretstreamTag::kMessage, bytes); });
+  CheckMovedFrom(
+      std::move(pull), "moved-from SecretStreamPullState", [](auto &p) { p.IsFinalized(); },
+      [&](auto &p) { p.Pull(dstu::SecretstreamTag::kMessage, bytes, authTag); });
+  CheckMovedFromBox<dstu::BoxSecretKey>("moved-from box keys");
+  CheckMovedFromBox<dstu::Box384SecretKey>("moved-from box384 keys");
+  CheckMovedFromBox<dstu::Box512SecretKey>("moved-from box512 keys");
+  CheckMovedFromSigning<dstu::SigningKey257>(dstu::kSign257DigestBytes, dstu::kSign257SignatureBytes,
+                                             "moved-from sign257 keys");
+  CheckMovedFromSigning<dstu::SigningKey431>(dstu::kSign431DigestBytes, dstu::kSign431SignatureBytes,
+                                             "moved-from sign431 keys");
+  CheckMovedFromHasher<dstu::Kupyna256Hasher>("moved-from Kupyna256Hasher");
+  CheckMovedFromHasher<dstu::Kupyna384Hasher>("moved-from Kupyna384Hasher");
+  CheckMovedFromHasher<dstu::Kupyna512Hasher>("moved-from Kupyna512Hasher");
+}
+
 #ifdef DSTU_UACRYPT_EXE
 void TestPassphraseFileUacryptInterop() {
   namespace fs = std::filesystem;
@@ -1449,6 +1549,8 @@ int main() {
   try {
     TestSelfTest();
     TestRandombytesAndMemzero();
+    TestMovedFromHandlesAreRefused();
+    TestMovedFromSign163IsRefused();
     TestAuth();
     TestKdf();
     TestGenerichashOfficialVector();

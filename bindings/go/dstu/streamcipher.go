@@ -33,6 +33,7 @@ func StreamCipherKeyFromBytes(key []byte) (*StreamCipherKey, error) {
 
 // Bytes copies out this key's raw StreamKeyBytes-byte encoding.
 func (k *StreamCipherKey) Bytes() []byte {
+	mustBeOpen(k.ptr != nil, "StreamCipherKey")
 	out := make([]byte, StreamKeyBytes)
 	outPtr, _ := cBytes(out)
 	C.dstu_stream_key_bytes(k.ptr, outPtr)
@@ -42,6 +43,9 @@ func (k *StreamCipherKey) Bytes() []byte {
 // Encrypt XORs plaintext with a fresh keystream, drawing a random IV internally. The returned
 // slice is exactly len(plaintext) + StreamOverhead bytes.
 func (k *StreamCipherKey) Encrypt(plaintext []byte) ([]byte, error) {
+	if k.ptr == nil {
+		return nil, errClosed("StreamCipherKey")
+	}
 	outLen := len(plaintext) + StreamOverhead
 	sealedOut := make([]byte, outLen)
 	ptPtr, ptLen := cBytes(plaintext)
@@ -56,6 +60,9 @@ func (k *StreamCipherKey) Encrypt(plaintext []byte) ([]byte, error) {
 // Decrypt reverses Encrypt. Returns a *CryptoError only if sealed is shorter than
 // StreamOverhead - there is no tag, so tampered input decrypts silently to wrong plaintext.
 func (k *StreamCipherKey) Decrypt(sealed []byte) ([]byte, error) {
+	if k.ptr == nil {
+		return nil, errClosed("StreamCipherKey")
+	}
 	if len(sealed) < StreamOverhead {
 		return nil, &CryptoError{"input is shorter than the minimum valid length for this construction"}
 	}

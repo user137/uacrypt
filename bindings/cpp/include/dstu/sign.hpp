@@ -51,7 +51,7 @@ class SigningKey {
   /// reach.
   std::vector<std::uint8_t> Bytes() const {
     std::vector<std::uint8_t> out(kSignPrivateKeyBytes);
-    dstu_sign_key_bytes(ptr_.get(), out.data());
+    dstu_sign_key_bytes(Live(ptr_), out.data());
     return out;
   }
 
@@ -62,7 +62,7 @@ class SigningKey {
   /// Signs message, hashing it with Kupyna-256 internally.
   std::vector<std::uint8_t> Sign(ByteView message) const {
     std::vector<std::uint8_t> sig(kSignSignatureBytes);
-    dstu_sign(ptr_.get(), message.data(), message.size(), sig.data());
+    dstu_sign(Live(ptr_), message.data(), message.size(), sig.data());
     return sig;
   }
 
@@ -73,11 +73,11 @@ class SigningKey {
       throw ArgumentError("digest must be exactly kSignDigestBytes bytes");
     }
     std::vector<std::uint8_t> sig(kSignSignatureBytes);
-    dstu_sign_digest(ptr_.get(), digest.data(), sig.data());
+    dstu_sign_digest(Live(ptr_), digest.data(), sig.data());
     return sig;
   }
 
-  DstuSigningKey *native_handle() const { return ptr_.get(); }
+  DstuSigningKey *native_handle() const { return Live(ptr_); }
 
  private:
   explicit SigningKey(DstuSigningKey *ptr) : ptr_(ptr, &dstu_sign_key_free) {}
@@ -109,7 +109,7 @@ class VerifyingKey {
   /// standard's own compressed point encoding).
   std::vector<std::uint8_t> Bytes() const {
     std::vector<std::uint8_t> out(kSignPublicKeyBytes);
-    dstu_verifying_key_to_bytes(ptr_.get(), out.data());
+    dstu_verifying_key_to_bytes(Live(ptr_), out.data());
     return out;
   }
 
@@ -118,7 +118,7 @@ class VerifyingKey {
     if (sig.size() != kSignSignatureBytes) {
       throw ArgumentError("sig must be exactly kSignSignatureBytes bytes");
     }
-    return dstu_verify(ptr_.get(), message.data(), message.size(), sig.data());
+    return dstu_verify(Live(ptr_), message.data(), message.size(), sig.data());
   }
 
   /// Verifies sig over an already-computed kSignDigestBytes-byte digest directly.
@@ -129,7 +129,7 @@ class VerifyingKey {
     if (sig.size() != kSignSignatureBytes) {
       throw ArgumentError("sig must be exactly kSignSignatureBytes bytes");
     }
-    return dstu_verify_digest(ptr_.get(), digest.data(), sig.data());
+    return dstu_verify_digest(Live(ptr_), digest.data(), sig.data());
   }
 
   friend class SigningKey;
@@ -141,7 +141,7 @@ class VerifyingKey {
 };
 
 inline VerifyingKey SigningKey::VerifyingKey() const {
-  return ::dstu::VerifyingKey(dstu_sign_verifying_key(ptr_.get()));
+  return ::dstu::VerifyingKey(dstu_sign_verifying_key(Live(ptr_)));
 }
 
 }  // namespace dstu

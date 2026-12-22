@@ -34,6 +34,7 @@ func AuthKeyFromBytes(key []byte) (*AuthKey, error) {
 
 // Bytes copies out this key's raw AuthKeyBytes-byte encoding.
 func (k *AuthKey) Bytes() []byte {
+	mustBeOpen(k.ptr != nil, "AuthKey")
 	out := make([]byte, AuthKeyBytes)
 	outPtr, _ := cBytes(out)
 	C.dstu_auth_key_bytes(k.ptr, outPtr)
@@ -42,6 +43,7 @@ func (k *AuthKey) Bytes() []byte {
 
 // Compute computes the MAC of message under this key.
 func (k *AuthKey) Compute(message []byte) []byte {
+	mustBeOpen(k.ptr != nil, "AuthKey")
 	tag := make([]byte, AuthTagBytes)
 	msgPtr, msgLen := cBytes(message)
 	tagPtr, _ := cBytes(tag)
@@ -51,6 +53,9 @@ func (k *AuthKey) Compute(message []byte) []byte {
 
 // Verify verifies tag against message under this key. Returns a *CryptoError on a mismatch.
 func (k *AuthKey) Verify(message, tag []byte) error {
+	if k.ptr == nil {
+		return errClosed("AuthKey")
+	}
 	if len(tag) != AuthTagBytes {
 		return &ArgumentError{"tag must be exactly AuthTagBytes bytes"}
 	}

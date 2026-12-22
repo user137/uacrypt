@@ -47,6 +47,9 @@ func NewKupyna256Hasher() *Kupyna256Hasher {
 
 // Update feeds data into the hasher.
 func (h *Kupyna256Hasher) Update(data []byte) error {
+	if h.ptr == nil {
+		return errClosed("Kupyna256Hasher")
+	}
 	if h.finalized {
 		return &ArgumentError{"this hasher has already been finalized"}
 	}
@@ -58,6 +61,9 @@ func (h *Kupyna256Hasher) Update(data []byte) error {
 // Finalize consumes the hasher's accumulated state into a GenericHash256Bytes-byte digest. May
 // only be called once.
 func (h *Kupyna256Hasher) Finalize() ([]byte, error) {
+	if h.ptr == nil {
+		return nil, errClosed("Kupyna256Hasher")
+	}
 	if h.finalized {
 		return nil, &ArgumentError{"this hasher has already been finalized"}
 	}
@@ -92,6 +98,9 @@ func NewKupyna384Hasher() *Kupyna384Hasher {
 
 // Update feeds data into the hasher.
 func (h *Kupyna384Hasher) Update(data []byte) error {
+	if h.ptr == nil {
+		return errClosed("Kupyna384Hasher")
+	}
 	if h.finalized {
 		return &ArgumentError{"this hasher has already been finalized"}
 	}
@@ -103,6 +112,9 @@ func (h *Kupyna384Hasher) Update(data []byte) error {
 // Finalize consumes the hasher's accumulated state into a GenericHash384Bytes-byte digest. May
 // only be called once.
 func (h *Kupyna384Hasher) Finalize() ([]byte, error) {
+	if h.ptr == nil {
+		return nil, errClosed("Kupyna384Hasher")
+	}
 	if h.finalized {
 		return nil, &ArgumentError{"this hasher has already been finalized"}
 	}
@@ -137,6 +149,9 @@ func NewKupyna512Hasher() *Kupyna512Hasher {
 
 // Update feeds data into the hasher.
 func (h *Kupyna512Hasher) Update(data []byte) error {
+	if h.ptr == nil {
+		return errClosed("Kupyna512Hasher")
+	}
 	if h.finalized {
 		return &ArgumentError{"this hasher has already been finalized"}
 	}
@@ -148,6 +163,9 @@ func (h *Kupyna512Hasher) Update(data []byte) error {
 // Finalize consumes the hasher's accumulated state into a GenericHash512Bytes-byte digest. May
 // only be called once.
 func (h *Kupyna512Hasher) Finalize() ([]byte, error) {
+	if h.ptr == nil {
+		return nil, errClosed("Kupyna512Hasher")
+	}
 	if h.finalized {
 		return nil, &ArgumentError{"this hasher has already been finalized"}
 	}

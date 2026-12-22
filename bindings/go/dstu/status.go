@@ -69,3 +69,16 @@ func statusError(status C.DstuStatus) error {
 		return &InternalError{status}
 	}
 }
+
+// errClosed refuses a use after Close. The C functions do nothing on a NULL handle, so a method
+// that went on would return its own zeroed buffer as if it were a key, a subkey or a signature.
+func errClosed(name string) error {
+	return &ArgumentError{"this " + name + " has been closed"}
+}
+
+// mustBeOpen is errClosed for the methods that return no error: they panic with it.
+func mustBeOpen(open bool, name string) {
+	if !open {
+		panic(errClosed(name))
+	}
+}

@@ -48,7 +48,7 @@ class Box384SecretKey {
   /// reach.
   std::vector<std::uint8_t> Bytes() const {
     std::vector<std::uint8_t> out(kBox384SecretKeyBytes);
-    dstu_box384_secretkey_bytes(ptr_.get(), out.data());
+    dstu_box384_secretkey_bytes(Live(ptr_), out.data());
     return out;
   }
 
@@ -63,14 +63,14 @@ class Box384SecretKey {
     // reported as an unsupported version, not as too short.
     std::vector<std::uint8_t> plaintextOut(sealed.size() > kBox384OpenMinOverhead ? sealed.size() - kBox384OpenMinOverhead : 0);
     std::size_t plaintextLen = 0;
-    CheckStatus(dstu_box384_open(ptr_.get(), sealed.data(), sealed.size(), plaintextOut.data(),
+    CheckStatus(dstu_box384_open(Live(ptr_), sealed.data(), sealed.size(), plaintextOut.data(),
                                   plaintextOut.size(), &plaintextLen));
     plaintextOut.resize(plaintextLen);
     return plaintextOut;
   }
 
   /// The C ABI handle, for the streaming constructors in secretstream.hpp (T-269).
-  const DstuBox384SecretKey *native_handle() const { return ptr_.get(); }
+  const DstuBox384SecretKey *native_handle() const { return Live(ptr_); }
 
  private:
   explicit Box384SecretKey(DstuBox384SecretKey *ptr) : ptr_(ptr, &dstu_box384_secretkey_free) {}
@@ -105,7 +105,7 @@ class Box384PublicKey {
   /// afterward.
   std::vector<std::uint8_t> Bytes() const {
     std::vector<std::uint8_t> out(kBox384PublicKeyBytes);
-    dstu_box384_publickey_bytes(ptr_.get(), out.data());
+    dstu_box384_publickey_bytes(Live(ptr_), out.data());
     return out;
   }
 
@@ -116,7 +116,7 @@ class Box384PublicKey {
     CheckStatus(dstu_box384_sealed_len(message.size(), &sealedCap));
     std::vector<std::uint8_t> sealedOut(sealedCap);
     std::size_t sealedLen = 0;
-    CheckStatus(dstu_box384_seal(ptr_.get(), message.data(), message.size(), sealedOut.data(),
+    CheckStatus(dstu_box384_seal(Live(ptr_), message.data(), message.size(), sealedOut.data(),
                                   sealedOut.size(), &sealedLen));
     sealedOut.resize(sealedLen);
     return sealedOut;
@@ -125,7 +125,7 @@ class Box384PublicKey {
   friend class Box384SecretKey;
 
   /// The C ABI handle, for the streaming constructors in secretstream.hpp (T-269).
-  const DstuBox384PublicKey *native_handle() const { return ptr_.get(); }
+  const DstuBox384PublicKey *native_handle() const { return Live(ptr_); }
 
  private:
   explicit Box384PublicKey(DstuBox384PublicKey *ptr) : ptr_(ptr, &dstu_box384_publickey_free) {}
@@ -134,7 +134,7 @@ class Box384PublicKey {
 };
 
 inline Box384PublicKey Box384SecretKey::PublicKey() const {
-  return Box384PublicKey(dstu_box384_secretkey_public_key(ptr_.get()));
+  return Box384PublicKey(dstu_box384_secretkey_public_key(Live(ptr_)));
 }
 
 }  // namespace dstu

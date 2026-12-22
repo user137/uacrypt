@@ -40,6 +40,17 @@ class InternalError : public DstuException {
                        std::to_string(static_cast<int>(status)) + ") - please report this") {}
 };
 
+/// The handle inside `ptr`, or ArgumentError if the object was moved from. The C functions do
+/// nothing on a NULL handle, so a method that went on would return its own zeroed buffer as if it
+/// were a key, a subkey or a signature.
+template <typename Ptr>
+typename Ptr::pointer Live(const Ptr &ptr) {
+  if (!ptr) {
+    throw ArgumentError("this object has been moved from");
+  }
+  return ptr.get();
+}
+
 /// Maps a raw DstuStatus to the typed exception a caller should actually see, throwing it. A
 /// no-op for DSTU_OK.
 inline void CheckStatus(DstuStatus status) {

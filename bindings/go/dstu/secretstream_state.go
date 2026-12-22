@@ -16,6 +16,9 @@ type SecretStreamPushState struct {
 
 // NewSecretStreamPushState starts a new stream under key with a fresh random header.
 func NewSecretStreamPushState(key *SecretstreamKey) (*SecretStreamPushState, error) {
+	if key.ptr == nil {
+		return nil, errClosed("SecretstreamKey")
+	}
 	header := make([]byte, SecretstreamHeaderBytes)
 	headerPtr, _ := cBytes(header)
 	var state *C.DstuPushState
@@ -33,6 +36,7 @@ func (s *SecretStreamPushState) Header() []byte {
 
 // IsFinalized reports whether a TagFinal chunk has been pushed.
 func (s *SecretStreamPushState) IsFinalized() bool {
+	mustBeOpen(s.ptr != nil, "SecretStreamPushState")
 	return bool(C.dstu_secretstream_push_is_finalized(s.ptr))
 }
 
@@ -77,6 +81,9 @@ type SecretStreamPullState struct {
 // NewSecretStreamPullState resumes the stream header (from SecretStreamPushState.Header) started
 // under key.
 func NewSecretStreamPullState(key *SecretstreamKey, header []byte) (*SecretStreamPullState, error) {
+	if key.ptr == nil {
+		return nil, errClosed("SecretstreamKey")
+	}
 	if len(header) != SecretstreamHeaderBytes {
 		return nil, &ArgumentError{"header must be exactly SecretstreamHeaderBytes bytes"}
 	}
@@ -86,6 +93,7 @@ func NewSecretStreamPullState(key *SecretstreamKey, header []byte) (*SecretStrea
 
 // IsFinalized reports whether a TagFinal chunk has been pulled.
 func (s *SecretStreamPullState) IsFinalized() bool {
+	mustBeOpen(s.ptr != nil, "SecretStreamPullState")
 	return bool(C.dstu_secretstream_pull_is_finalized(s.ptr))
 }
 

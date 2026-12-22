@@ -41,7 +41,7 @@ class StreamCipherKey {
   /// Copies out this key's raw kStreamKeyBytes-byte encoding.
   std::vector<std::uint8_t> Bytes() const {
     std::vector<std::uint8_t> out(kStreamKeyBytes);
-    dstu_stream_key_bytes(ptr_.get(), out.data());
+    dstu_stream_key_bytes(Live(ptr_), out.data());
     return out;
   }
 
@@ -50,7 +50,7 @@ class StreamCipherKey {
   std::vector<std::uint8_t> Encrypt(ByteView plaintext) const {
     std::vector<std::uint8_t> sealedOut(plaintext.size() + kStreamOverhead);
     std::size_t sealedLen = 0;
-    CheckStatus(dstu_stream_encrypt(ptr_.get(), plaintext.data(), plaintext.size(), sealedOut.data(),
+    CheckStatus(dstu_stream_encrypt(Live(ptr_), plaintext.data(), plaintext.size(), sealedOut.data(),
                                      sealedOut.size(), &sealedLen));
     sealedOut.resize(sealedLen);
     return sealedOut;
@@ -64,7 +64,7 @@ class StreamCipherKey {
     }
     std::vector<std::uint8_t> plaintextOut(sealed.size() - kStreamOverhead);
     std::size_t plaintextLen = 0;
-    CheckStatus(dstu_stream_decrypt(ptr_.get(), sealed.data(), sealed.size(), plaintextOut.data(),
+    CheckStatus(dstu_stream_decrypt(Live(ptr_), sealed.data(), sealed.size(), plaintextOut.data(),
                                      plaintextOut.size(), &plaintextLen));
     plaintextOut.resize(plaintextLen);
     return plaintextOut;

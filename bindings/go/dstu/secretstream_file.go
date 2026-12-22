@@ -19,6 +19,9 @@ type SecretStreamFileEncryptor struct {
 
 // NewSecretStreamFileEncryptor starts a stream file under key.
 func NewSecretStreamFileEncryptor(key *SecretstreamKey) (*SecretStreamFileEncryptor, error) {
+	if key.ptr == nil {
+		return nil, errClosed("SecretstreamKey")
+	}
 	prefix := make([]byte, SecretstreamFilePrefixBytes)
 	prefixPtr, _ := cBytes(prefix)
 	var enc *C.DstuFileEncryptor
@@ -31,6 +34,9 @@ func NewSecretStreamFileEncryptor(key *SecretstreamKey) (*SecretStreamFileEncryp
 // NewSecretStreamFileEncryptorBoxSeal starts a stream file sealed to recipient (format v3,
 // T-265/T-269): the bytes BoxPublicKey.Seal returns, record by record.
 func NewSecretStreamFileEncryptorBoxSeal(recipient *BoxPublicKey) (*SecretStreamFileEncryptor, error) {
+	if recipient.ptr == nil {
+		return nil, errClosed("BoxPublicKey")
+	}
 	prefix := make([]byte, BoxSealStreamPrefixBytes)
 	prefixPtr, _ := cBytes(prefix)
 	var enc *C.DstuFileEncryptor
@@ -43,6 +49,9 @@ func NewSecretStreamFileEncryptorBoxSeal(recipient *BoxPublicKey) (*SecretStream
 // NewSecretStreamFileEncryptorBox384Seal is the crypto_box384 counterpart of
 // NewSecretStreamFileEncryptorBoxSeal.
 func NewSecretStreamFileEncryptorBox384Seal(recipient *Box384PublicKey) (*SecretStreamFileEncryptor, error) {
+	if recipient.ptr == nil {
+		return nil, errClosed("Box384PublicKey")
+	}
 	prefix := make([]byte, Box384SealStreamPrefixBytes)
 	prefixPtr, _ := cBytes(prefix)
 	var enc *C.DstuFileEncryptor
@@ -55,6 +64,9 @@ func NewSecretStreamFileEncryptorBox384Seal(recipient *Box384PublicKey) (*Secret
 // NewSecretStreamFileEncryptorBox512Seal is the crypto_box512 counterpart of
 // NewSecretStreamFileEncryptorBoxSeal.
 func NewSecretStreamFileEncryptorBox512Seal(recipient *Box512PublicKey) (*SecretStreamFileEncryptor, error) {
+	if recipient.ptr == nil {
+		return nil, errClosed("Box512PublicKey")
+	}
 	prefix := make([]byte, Box512SealStreamPrefixBytes)
 	prefixPtr, _ := cBytes(prefix)
 	var enc *C.DstuFileEncryptor
@@ -162,6 +174,7 @@ type SecretStreamFileDecryptor struct {
 
 // NewSecretStreamFileDecryptor opens a stream file under key; feed it from its first byte.
 func NewSecretStreamFileDecryptor(key *SecretstreamKey) *SecretStreamFileDecryptor {
+	mustBeOpen(key.ptr != nil, "SecretstreamKey")
 	return &SecretStreamFileDecryptor{ptr: C.dstu_secretstream_file_decryptor_new(key.ptr)}
 }
 
@@ -175,6 +188,9 @@ func checkPrefix(prefix []byte, want int, what string) error {
 // NewSecretStreamFileDecryptorBoxOpen opens a crypto_box stream: prefix is its first
 // BoxOpenStreamPrefixBytes bytes; feed the rest.
 func NewSecretStreamFileDecryptorBoxOpen(secret *BoxSecretKey, prefix []byte) (*SecretStreamFileDecryptor, error) {
+	if secret.ptr == nil {
+		return nil, errClosed("BoxSecretKey")
+	}
 	if err := checkPrefix(prefix, BoxOpenStreamPrefixBytes, "prefix"); err != nil {
 		return nil, err
 	}
@@ -189,6 +205,9 @@ func NewSecretStreamFileDecryptorBoxOpen(secret *BoxSecretKey, prefix []byte) (*
 // NewSecretStreamFileDecryptorBox384Open is the crypto_box384 counterpart of
 // NewSecretStreamFileDecryptorBoxOpen.
 func NewSecretStreamFileDecryptorBox384Open(secret *Box384SecretKey, prefix []byte) (*SecretStreamFileDecryptor, error) {
+	if secret.ptr == nil {
+		return nil, errClosed("Box384SecretKey")
+	}
 	if err := checkPrefix(prefix, Box384OpenStreamPrefixBytes, "prefix"); err != nil {
 		return nil, err
 	}
@@ -203,6 +222,9 @@ func NewSecretStreamFileDecryptorBox384Open(secret *Box384SecretKey, prefix []by
 // NewSecretStreamFileDecryptorBox512Open is the crypto_box512 counterpart of
 // NewSecretStreamFileDecryptorBoxOpen.
 func NewSecretStreamFileDecryptorBox512Open(secret *Box512SecretKey, prefix []byte) (*SecretStreamFileDecryptor, error) {
+	if secret.ptr == nil {
+		return nil, errClosed("Box512SecretKey")
+	}
 	if err := checkPrefix(prefix, Box512OpenStreamPrefixBytes, "prefix"); err != nil {
 		return nil, err
 	}

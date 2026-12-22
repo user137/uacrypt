@@ -31,6 +31,7 @@ func KdfMasterKeyFromBytes(key []byte) (*KdfMasterKey, error) {
 
 // Bytes copies out this key's raw KdfKeyBytes-byte encoding.
 func (k *KdfMasterKey) Bytes() []byte {
+	mustBeOpen(k.ptr != nil, "KdfMasterKey")
 	out := make([]byte, KdfKeyBytes)
 	outPtr, _ := cBytes(out)
 	C.dstu_kdf_master_key_bytes(k.ptr, outPtr)
@@ -40,6 +41,9 @@ func (k *KdfMasterKey) Bytes() []byte {
 // DeriveSubkey derives a KdfSubkeyBytes-byte subkey from subkeyID/context (exactly
 // KdfContextBytes bytes).
 func (k *KdfMasterKey) DeriveSubkey(subkeyID uint64, context []byte) ([]byte, error) {
+	if k.ptr == nil {
+		return nil, errClosed("KdfMasterKey")
+	}
 	if len(context) != KdfContextBytes {
 		return nil, &ArgumentError{"context must be exactly KdfContextBytes bytes"}
 	}

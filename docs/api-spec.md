@@ -56,7 +56,7 @@ Every failure belongs to one of three categories:
 |---|---|---|
 | `argument` | the caller passed something the operation never accepts | a 31-byte key, a secretstream auth tag that is not 16 bytes, a `feed` of other than `next_len` bytes, an empty passphrase |
 | `crypto` | the input was well-formed but failed a check | a tampered ciphertext, a wrong key, a truncated stream, an unsupported format version |
-| `state` | the object no longer allows the call | a hasher used after `finalize`, a secretstream state or stream-file codec after its `Final` chunk, a stream-file decryptor after an error (a chunk-session pull state stays usable after a failed `pull`) |
+| `state` | the object no longer allows the call | a closed, disposed or moved-from object, a hasher used after `finalize`, a secretstream state or stream-file codec after its `Final` chunk, a stream-file decryptor after an error (a chunk-session pull state stays usable after a failed `pull`) |
 
 What each binding throws:
 

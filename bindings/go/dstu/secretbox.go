@@ -32,6 +32,7 @@ func SecretboxKeyFromBytes(key []byte) (*SecretboxKey, error) {
 
 // Bytes copies out this key's raw SecretboxKeyBytes-byte encoding.
 func (k *SecretboxKey) Bytes() []byte {
+	mustBeOpen(k.ptr != nil, "SecretboxKey")
 	out := make([]byte, SecretboxKeyBytes)
 	outPtr, _ := cBytes(out)
 	C.dstu_secretbox_key_bytes(k.ptr, outPtr)
@@ -41,6 +42,9 @@ func (k *SecretboxKey) Bytes() []byte {
 // Seal encrypts and authenticates plaintext, drawing a fresh random nonce internally. The
 // returned slice is exactly len(plaintext) + SecretboxOverhead bytes.
 func (k *SecretboxKey) Seal(plaintext []byte) ([]byte, error) {
+	if k.ptr == nil {
+		return nil, errClosed("SecretboxKey")
+	}
 	outLen := len(plaintext) + SecretboxOverhead
 	sealedOut := make([]byte, outLen)
 	ptPtr, ptLen := cBytes(plaintext)
@@ -55,6 +59,9 @@ func (k *SecretboxKey) Seal(plaintext []byte) ([]byte, error) {
 // Open verifies and decrypts sealed as produced by Seal. Returns a *CryptoError on a tag
 // mismatch or truncated input.
 func (k *SecretboxKey) Open(sealed []byte) ([]byte, error) {
+	if k.ptr == nil {
+		return nil, errClosed("SecretboxKey")
+	}
 	if len(sealed) < SecretboxOverhead {
 		return nil, &CryptoError{"input is shorter than the minimum valid length for this construction"}
 	}

@@ -68,6 +68,7 @@ public sealed class SecretStreamEncryptStream : Stream
     private readonly byte[] _record = new byte[DstuConstants.SecretstreamMaxRecordBytes];
     private int _bufferLen;
     private bool _completed;
+    private bool _disposed;
 
     public SecretStreamEncryptStream(Stream inner, SecretstreamKey key, bool leaveOpen = false)
         : this(inner, new SecretStreamFileEncryptor(key), leaveOpen)
@@ -149,6 +150,7 @@ public sealed class SecretStreamEncryptStream : Stream
         ArgumentOutOfRangeException.ThrowIfNegative(offset);
         ArgumentOutOfRangeException.ThrowIfNegative(count);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(count, buffer.Length - offset);
+        ObjectDisposedException.ThrowIf(_disposed, this);
         if (_completed)
         {
             throw new InvalidOperationException("this stream has already been Complete()d");
@@ -208,6 +210,7 @@ public sealed class SecretStreamEncryptStream : Stream
 
     protected override void Dispose(bool disposing)
     {
+        _disposed = true;
         if (disposing)
         {
             _enc.Dispose();

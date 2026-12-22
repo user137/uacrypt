@@ -49,7 +49,7 @@ class SigningKey431 {
   /// reach.
   std::vector<std::uint8_t> Bytes() const {
     std::vector<std::uint8_t> out(kSign431PrivateKeyBytes);
-    dstu_sign431_key_bytes(ptr_.get(), out.data());
+    dstu_sign431_key_bytes(Live(ptr_), out.data());
     return out;
   }
 
@@ -59,7 +59,7 @@ class SigningKey431 {
   /// Signs message, hashing it with Kupyna-384 internally.
   std::vector<std::uint8_t> Sign(ByteView message) const {
     std::vector<std::uint8_t> sig(kSign431SignatureBytes);
-    dstu_sign431(ptr_.get(), message.data(), message.size(), sig.data());
+    dstu_sign431(Live(ptr_), message.data(), message.size(), sig.data());
     return sig;
   }
 
@@ -70,11 +70,11 @@ class SigningKey431 {
       throw ArgumentError("digest must be exactly kSign431DigestBytes bytes");
     }
     std::vector<std::uint8_t> sig(kSign431SignatureBytes);
-    dstu_sign431_digest(ptr_.get(), digest.data(), sig.data());
+    dstu_sign431_digest(Live(ptr_), digest.data(), sig.data());
     return sig;
   }
 
-  DstuSigningKey431 *native_handle() const { return ptr_.get(); }
+  DstuSigningKey431 *native_handle() const { return Live(ptr_); }
 
  private:
   explicit SigningKey431(DstuSigningKey431 *ptr) : ptr_(ptr, &dstu_sign431_key_free) {}
@@ -107,7 +107,7 @@ class VerifyingKey431 {
   /// standard's own compressed point encoding).
   std::vector<std::uint8_t> Bytes() const {
     std::vector<std::uint8_t> out(kSign431PublicKeyBytes);
-    dstu_verifying_key431_to_bytes(ptr_.get(), out.data());
+    dstu_verifying_key431_to_bytes(Live(ptr_), out.data());
     return out;
   }
 
@@ -116,7 +116,7 @@ class VerifyingKey431 {
     if (sig.size() != kSign431SignatureBytes) {
       throw ArgumentError("sig must be exactly kSign431SignatureBytes bytes");
     }
-    return dstu_verify431(ptr_.get(), message.data(), message.size(), sig.data());
+    return dstu_verify431(Live(ptr_), message.data(), message.size(), sig.data());
   }
 
   /// Verifies sig over an already-computed kSign431DigestBytes-byte digest directly.
@@ -127,7 +127,7 @@ class VerifyingKey431 {
     if (sig.size() != kSign431SignatureBytes) {
       throw ArgumentError("sig must be exactly kSign431SignatureBytes bytes");
     }
-    return dstu_verify431_digest(ptr_.get(), digest.data(), sig.data());
+    return dstu_verify431_digest(Live(ptr_), digest.data(), sig.data());
   }
 
   friend class SigningKey431;
@@ -139,7 +139,7 @@ class VerifyingKey431 {
 };
 
 inline VerifyingKey431 SigningKey431::VerifyingKey() const {
-  return ::dstu::VerifyingKey431(dstu_sign431_verifying_key(ptr_.get()));
+  return ::dstu::VerifyingKey431(dstu_sign431_verifying_key(Live(ptr_)));
 }
 
 }  // namespace dstu

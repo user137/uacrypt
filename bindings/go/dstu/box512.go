@@ -39,6 +39,7 @@ func Box512SecretKeyFromBytes(bytes []byte) (*Box512SecretKey, error) {
 // responsible for wiping the returned slice once done (see Memzero) - this copies secret material
 // into a Go-owned buffer the wrapped native key's own zeroize-on-drop cannot reach.
 func (k *Box512SecretKey) Bytes() []byte {
+	mustBeOpen(k.ptr != nil, "Box512SecretKey")
 	out := make([]byte, Box512SecretKeyBytes)
 	outPtr, _ := cBytes(out)
 	C.dstu_box512_secretkey_bytes(k.ptr, outPtr)
@@ -47,6 +48,7 @@ func (k *Box512SecretKey) Bytes() []byte {
 
 // PublicKey derives the public key for this secret key - safe to share/publish.
 func (k *Box512SecretKey) PublicKey() *Box512PublicKey {
+	mustBeOpen(k.ptr != nil, "Box512SecretKey")
 	return &Box512PublicKey{ptr: C.dstu_box512_secretkey_public_key(k.ptr)}
 }
 
@@ -55,6 +57,9 @@ func (k *Box512SecretKey) PublicKey() *Box512PublicKey {
 // further, see dstu_core::crypto_box512::OpenError's own doc comment) or sealed is too short to be
 // valid.
 func (k *Box512SecretKey) Open(sealed []byte) ([]byte, error) {
+	if k.ptr == nil {
+		return nil, errClosed("Box512SecretKey")
+	}
 	// The core checks the version byte before the length (T-269): a short 0.4-0.6 blob is
 	// reported as an unsupported version, not as too short.
 	outLen := max(0, len(sealed)-Box512OpenMinOverhead)
@@ -104,6 +109,7 @@ func Box512PublicKeyFromBytes(bytes []byte) (*Box512PublicKey, error) {
 // Bytes copies out this key's Box512PublicKeyBytes-byte encoding - not secret, no wiping needed
 // afterward.
 func (k *Box512PublicKey) Bytes() []byte {
+	mustBeOpen(k.ptr != nil, "Box512PublicKey")
 	out := make([]byte, Box512PublicKeyBytes)
 	outPtr, _ := cBytes(out)
 	C.dstu_box512_publickey_bytes(k.ptr, outPtr)
@@ -113,6 +119,9 @@ func (k *Box512PublicKey) Bytes() []byte {
 // Seal encrypts message (any length) to the holder of this public key, drawing a fresh random
 // seed and ephemeral key internally.
 func (k *Box512PublicKey) Seal(message []byte) ([]byte, error) {
+	if k.ptr == nil {
+		return nil, errClosed("Box512PublicKey")
+	}
 	var outLen C.size_t
 	if err := statusError(C.dstu_box512_sealed_len(C.size_t(len(message)), &outLen)); err != nil {
 		return nil, err

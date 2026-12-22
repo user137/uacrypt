@@ -40,6 +40,7 @@ func SecretstreamKeyFromBytes(key []byte) (*SecretstreamKey, error) {
 
 // Bytes copies out this key's raw SecretstreamKeyBytes-byte encoding.
 func (k *SecretstreamKey) Bytes() []byte {
+	mustBeOpen(k.ptr != nil, "SecretstreamKey")
 	out := make([]byte, SecretstreamKeyBytes)
 	outPtr, _ := cBytes(out)
 	C.dstu_secretstream_key_bytes(k.ptr, outPtr)
@@ -148,6 +149,9 @@ func startEncryptWriter(inner io.Writer, enc *SecretStreamFileEncryptor, leaveOp
 func (w *SecretStreamEncryptWriter) Write(p []byte) (int, error) {
 	if w.completed {
 		return 0, &ArgumentError{"this writer has already been Complete()d"}
+	}
+	if w.enc.ptr == nil {
+		return 0, errClosed("SecretStreamEncryptWriter")
 	}
 	total := len(p)
 	if w.bufferLen+len(p) <= SecretstreamChunkBytes {

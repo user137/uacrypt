@@ -52,11 +52,11 @@ class SecretstreamKey {
   /// Copies out this key's raw kSecretstreamKeyBytes-byte encoding.
   std::vector<std::uint8_t> Bytes() const {
     std::vector<std::uint8_t> out(kSecretstreamKeyBytes);
-    dstu_secretstream_key_bytes(ptr_.get(), out.data());
+    dstu_secretstream_key_bytes(Live(ptr_), out.data());
     return out;
   }
 
-  DstuSecretstreamKey *native_handle() const { return ptr_.get(); }
+  DstuSecretstreamKey *native_handle() const { return Live(ptr_); }
 
  private:
   explicit SecretstreamKey(DstuSecretstreamKey *ptr) : ptr_(ptr, &dstu_secretstream_key_free) {}
@@ -88,7 +88,7 @@ class SecretStreamPushState {
   const std::vector<std::uint8_t> &Header() const { return header_; }
 
   /// Whether a SecretstreamTag::kFinal chunk has been pushed.
-  bool IsFinalized() const { return dstu_secretstream_push_is_finalized(ptr_.get()); }
+  bool IsFinalized() const { return dstu_secretstream_push_is_finalized(Live(ptr_)); }
 
   /// Encrypts plaintext as one chunk. Throws ArgumentError after a kFinal chunk.
   SecretStreamChunk Push(SecretstreamTag tag, ByteView plaintext) {
@@ -129,7 +129,7 @@ class SecretStreamPullState {
   }
 
   /// Whether a SecretstreamTag::kFinal chunk has been pulled.
-  bool IsFinalized() const { return dstu_secretstream_pull_is_finalized(ptr_.get()); }
+  bool IsFinalized() const { return dstu_secretstream_pull_is_finalized(Live(ptr_)); }
 
   /// Verifies and decrypts one chunk. Throws CryptoError on a wrong key or a tampered chunk,
   /// ArgumentError after the kFinal chunk.

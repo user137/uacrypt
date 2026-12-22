@@ -348,6 +348,16 @@ public sealed class SecretStreamTests
         Assert.Throws<InvalidOperationException>(() => enc.Write("more data"u8.ToArray(), 0, "more data"u8.Length));
     }
 
+    [Fact]
+    public void WriteAfterDisposeIsRejected()
+    {
+        using var key = SecretstreamKey.Generate();
+        using var stream = new MemoryStream();
+        var enc = new SecretStreamEncryptStream(stream, key, leaveOpen: true);
+        enc.Dispose();
+        Assert.Throws<ObjectDisposedException>(() => enc.Write("lost"u8.ToArray(), 0, 4));
+    }
+
     // T-217: every ArgumentNullException.ThrowIfNull call site across SecretstreamKey/
     // SecretStreamEncryptStream/SecretStreamDecryptStream.
     public static IEnumerable<object[]> NullArgumentCases()

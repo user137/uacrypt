@@ -39,7 +39,7 @@ class SecretboxKey {
   /// Copies out this key's raw kSecretboxKeyBytes-byte encoding.
   std::vector<std::uint8_t> Bytes() const {
     std::vector<std::uint8_t> out(kSecretboxKeyBytes);
-    dstu_secretbox_key_bytes(ptr_.get(), out.data());
+    dstu_secretbox_key_bytes(Live(ptr_), out.data());
     return out;
   }
 
@@ -48,7 +48,7 @@ class SecretboxKey {
   std::vector<std::uint8_t> Seal(ByteView plaintext) const {
     std::vector<std::uint8_t> sealedOut(plaintext.size() + kSecretboxOverhead);
     std::size_t sealedLen = 0;
-    CheckStatus(dstu_secretbox_seal(ptr_.get(), plaintext.data(), plaintext.size(), sealedOut.data(),
+    CheckStatus(dstu_secretbox_seal(Live(ptr_), plaintext.data(), plaintext.size(), sealedOut.data(),
                                      sealedOut.size(), &sealedLen));
     sealedOut.resize(sealedLen);
     return sealedOut;
@@ -62,7 +62,7 @@ class SecretboxKey {
     }
     std::vector<std::uint8_t> plaintextOut(sealed.size() - kSecretboxOverhead);
     std::size_t plaintextLen = 0;
-    CheckStatus(dstu_secretbox_open(ptr_.get(), sealed.data(), sealed.size(), plaintextOut.data(),
+    CheckStatus(dstu_secretbox_open(Live(ptr_), sealed.data(), sealed.size(), plaintextOut.data(),
                                      plaintextOut.size(), &plaintextLen));
     plaintextOut.resize(plaintextLen);
     return plaintextOut;

@@ -38,6 +38,7 @@ func BoxSecretKeyFromBytes(bytes []byte) (*BoxSecretKey, error) {
 // responsible for wiping the returned slice once done (see Memzero) - this copies secret material
 // into a Go-owned buffer the wrapped native key's own zeroize-on-drop cannot reach.
 func (k *BoxSecretKey) Bytes() []byte {
+	mustBeOpen(k.ptr != nil, "BoxSecretKey")
 	out := make([]byte, BoxSecretKeyBytes)
 	outPtr, _ := cBytes(out)
 	C.dstu_box_secretkey_bytes(k.ptr, outPtr)
@@ -46,6 +47,7 @@ func (k *BoxSecretKey) Bytes() []byte {
 
 // PublicKey derives the public key for this secret key - safe to share/publish.
 func (k *BoxSecretKey) PublicKey() *BoxPublicKey {
+	mustBeOpen(k.ptr != nil, "BoxSecretKey")
 	return &BoxPublicKey{ptr: C.dstu_box_secretkey_public_key(k.ptr)}
 }
 
@@ -53,6 +55,9 @@ func (k *BoxSecretKey) PublicKey() *BoxPublicKey {
 // fails (wrong key, or any tampered wire segment - deliberately not distinguished further, see
 // dstu_core::crypto_box::OpenError's own doc comment) or sealed is too short to be valid.
 func (k *BoxSecretKey) Open(sealed []byte) ([]byte, error) {
+	if k.ptr == nil {
+		return nil, errClosed("BoxSecretKey")
+	}
 	// The core checks the version byte before the length (T-269): a short 0.4-0.6 blob is
 	// reported as an unsupported version, not as too short.
 	outLen := max(0, len(sealed)-BoxOpenMinOverhead)
@@ -102,6 +107,7 @@ func BoxPublicKeyFromBytes(bytes []byte) (*BoxPublicKey, error) {
 // Bytes copies out this key's BoxPublicKeyBytes-byte encoding - not secret, no wiping needed
 // afterward.
 func (k *BoxPublicKey) Bytes() []byte {
+	mustBeOpen(k.ptr != nil, "BoxPublicKey")
 	out := make([]byte, BoxPublicKeyBytes)
 	outPtr, _ := cBytes(out)
 	C.dstu_box_publickey_bytes(k.ptr, outPtr)
@@ -111,6 +117,9 @@ func (k *BoxPublicKey) Bytes() []byte {
 // Seal encrypts message (any length) to the holder of this public key, drawing a fresh random
 // seed and ephemeral key internally.
 func (k *BoxPublicKey) Seal(message []byte) ([]byte, error) {
+	if k.ptr == nil {
+		return nil, errClosed("BoxPublicKey")
+	}
 	var outLen C.size_t
 	if err := statusError(C.dstu_box_sealed_len(C.size_t(len(message)), &outLen)); err != nil {
 		return nil, err
