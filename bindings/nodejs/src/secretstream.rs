@@ -12,7 +12,7 @@
 //! file format itself.
 
 use crate::util::{argument, crypto, state, Error, Result};
-use crate::util::{to_array, to_secret_array, IntoDstuError};
+use crate::util::{byte_number, to_array, to_secret_array, IntoDstuError};
 use dstu_core::crypto_pwhash::passphrase_file::{self, PassphraseFileError, HEADER_BYTES};
 use dstu_core::crypto_secretstream::{
     FileDecryptor, FileEncryptor, FileError, Key, PullState, PushState, SecretstreamError, Tag,
@@ -61,8 +61,9 @@ pub fn secretstream_keygen() -> Result<Buffer> {
         .map(|key| Buffer::from(key.as_bytes().to_vec()))
 }
 
-fn tag_from_byte(byte: u8) -> Result<Tag> {
-    Tag::from_byte(byte).ok_or_else(|| crate::util::argument("unrecognized secretstream tag byte"))
+fn tag_from_number(tag: f64) -> Result<Tag> {
+    Tag::from_byte(byte_number(tag, "tag")?)
+        .ok_or_else(|| crate::util::argument("unrecognized secretstream tag byte"))
 }
 
 /// The result of [`SecretStreamPushState::push`] - `ciphertext` and `authTag` must both be
@@ -114,8 +115,8 @@ impl SecretStreamPushState {
     /// caller must transmit the returned `ciphertext`/`authTag` plus `tag` itself for
     /// [`SecretStreamPullState::pull`] to recover the plaintext.
     #[napi]
-    pub fn push(&mut self, tag: u8, plaintext: Buffer) -> Result<SecretStreamPushResult> {
-        let tag = tag_from_byte(tag)?;
+    pub fn push(&mut self, tag: f64, plaintext: Buffer) -> Result<SecretStreamPushResult> {
+        let tag = tag_from_number(tag)?;
         let mut ciphertext = vec![0u8; plaintext.len()];
         let auth_tag = self
             .inner
@@ -158,10 +159,11 @@ impl SecretStreamPullState {
     #[napi]
     pub fn pull(
         &mut self,
-        tag_byte: u8,
+        tag_byte: f64,
         ciphertext: Buffer,
         auth_tag: Buffer,
     ) -> Result<SecretStreamPullResult> {
+        let tag_byte = byte_number(tag_byte, "tag")?;
         let mut plaintext = vec![0u8; ciphertext.len()];
         let tag = self
             .inner

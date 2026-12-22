@@ -19,7 +19,11 @@ pub extern "system" fn Java_ua_dstucrypto_dstucore_RandomBytes_buf<'local>(
                 "size must not be negative".to_string(),
             ));
         }
-        let mut buf = vec![0u8; size as usize];
+        let size = size as usize;
+        let mut buf = Vec::new();
+        buf.try_reserve_exact(size)
+            .map_err(|_| crate::util::Failure::Misuse("size is too large".to_string()))?;
+        buf.resize(size, 0u8);
         dstu_core::randombytes::randombytes_buf(&mut buf).crypto()?;
         Ok(env
             .byte_array_from_slice(&buf)

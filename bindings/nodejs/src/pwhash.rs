@@ -8,8 +8,8 @@ use dstu_core::crypto_pwhash::{derive_key, hash_password, verify_password, Stren
 use napi::bindgen_prelude::Buffer;
 use napi_derive::napi;
 
-fn strength_from_u8(strength: u8) -> Result<Strength> {
-    match strength {
+fn strength_from_number(strength: Option<f64>) -> Result<Strength> {
+    match crate::util::byte_number(strength.unwrap_or(1.0), "strength")? {
         0 => Ok(Strength::Interactive),
         1 => Ok(Strength::Moderate),
         2 => Ok(Strength::Sensitive),
@@ -22,8 +22,8 @@ fn strength_from_u8(strength: u8) -> Result<Strength> {
 /// Hashes `password` into a self-describing PHC string, using a fresh random salt. `strength`
 /// selects one of the `PWHASH_*` presets (default `PWHASH_MODERATE`, omit or pass `undefined`).
 #[napi(js_name = "pwhashHashPassword")]
-pub fn pwhash_hash_password(password: Buffer, strength: Option<u8>) -> Result<String> {
-    hash_password(&password, strength_from_u8(strength.unwrap_or(1))?).dstu()
+pub fn pwhash_hash_password(password: Buffer, strength: Option<f64>) -> Result<String> {
+    hash_password(&password, strength_from_number(strength)?).dstu()
 }
 
 /// Verifies `password` against a PHC string produced by [`pwhash_hash_password`]. Returns
@@ -37,8 +37,8 @@ pub fn pwhash_verify_password(password: Buffer, hash: String) -> bool {
 /// (Argon2id v1.3), byte for byte (T-269). Runs on the calling thread, as
 /// [`pwhash_hash_password`] does.
 #[napi(js_name = "pwhashDeriveKey")]
-pub fn pwhash_derive_key(password: Buffer, salt: Buffer, strength: Option<u8>) -> Result<Buffer> {
+pub fn pwhash_derive_key(password: Buffer, salt: Buffer, strength: Option<f64>) -> Result<Buffer> {
     let salt = crate::util::to_array::<{ dstu_core::crypto_pwhash::SALT_BYTES }>(&salt, "salt")?;
-    let key = derive_key(&password, &salt, strength_from_u8(strength.unwrap_or(1))?).dstu()?;
+    let key = derive_key(&password, &salt, strength_from_number(strength)?).dstu()?;
     Ok(Buffer::from(key.to_vec()))
 }

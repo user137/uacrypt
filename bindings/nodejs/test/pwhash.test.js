@@ -57,3 +57,12 @@ test('pwhashDeriveKey refuses a wrong-length salt and an unknown strength', () =
   assert.throws(() => dstu.pwhashDeriveKey(Buffer.from('pw'), Buffer.alloc(15)), /salt/);
   assert.throws(() => dstu.pwhashDeriveKey(Buffer.from('pw'), Buffer.alloc(16), 255), /strength/);
 });
+
+test('a strength that is not a whole number is refused, not taken as the weakest preset', () => {
+  const password = Buffer.from('password');
+  const salt = Buffer.alloc(dstu.PWHASH_SALT_BYTES);
+  for (const strength of [NaN, 0.5, -1, 256]) {
+    assert.throws(() => dstu.pwhashHashPassword(password, strength), { code: 'ERR_DSTU_ARGUMENT' }, String(strength));
+    assert.throws(() => dstu.pwhashDeriveKey(password, salt, strength), { code: 'ERR_DSTU_ARGUMENT' }, String(strength));
+  }
+});

@@ -1,9 +1,9 @@
-"""`randombytes` - no rejection/misuse category (a single `size: int` parameter, no key/tag to
-tamper with or malform beyond what Python's own type system already forecloses). Correctness:
-returns the requested length, and two calls are not identical.
+"""`randombytes` - returns the requested length, two calls are not identical, and a size no buffer
+can have is an ordinary error.
 """
 
 import dstu_core as d
+import pytest
 
 
 def test_returns_requested_length() -> None:
@@ -16,3 +16,9 @@ def test_zero_length_returns_empty() -> None:
 
 def test_two_calls_are_not_identical() -> None:
     assert d.randombytes_buf(32) != d.randombytes_buf(32)
+
+
+def test_an_impossible_size_is_a_value_error() -> None:
+    for size in (2**62, 2**63):
+        with pytest.raises(ValueError):
+            d.randombytes_buf(size)

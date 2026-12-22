@@ -5,8 +5,8 @@ declare(strict_types=1);
 use PHPUnit\Framework\TestCase;
 
 /**
- * randombytes - no rejection/misuse category (a single `size` parameter, no key/tag to tamper
- * with or malform). Correctness: returns the requested length, and two calls are not identical.
+ * randombytes - returns the requested length, two calls are not identical, and a size no buffer can
+ * have is an ordinary error.
  */
 final class RandombytesTest extends TestCase
 {
@@ -23,5 +23,11 @@ final class RandombytesTest extends TestCase
     public function testDoesNotReturnTheSameBytesTwice(): void
     {
         $this->assertNotSame(dstu_core_randombytes_buf(32), dstu_core_randombytes_buf(32));
+    }
+
+    public function testRefusesASizeNoBufferCanHave(): void
+    {
+        $this->expectException(ValueError::class);
+        dstu_core_randombytes_buf(PHP_INT_MAX);
     }
 }

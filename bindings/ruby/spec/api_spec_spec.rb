@@ -97,6 +97,7 @@ RSpec.describe "DstuCore API spec" do
         when "equals" then expect(got).to eq(arg.call(want, saved))
         when "not_equals" then expect(got).not_to eq(arg.call(want, saved))
         when "length" then expect(got.bytesize).to eq(want)
+        else expect(kind).to eq("ok"), "unknown expectation #{kind}"
         end
         saved[step["save"]] = got if step["save"]
       end

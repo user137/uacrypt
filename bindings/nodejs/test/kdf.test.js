@@ -47,3 +47,15 @@ test('negative subkeyId is rejected', () => {
   const masterKey = dstu.kdfKeygen();
   assert.throws(() => dstu.kdfDeriveSubkey(masterKey, -1, Buffer.from('context1')), { code: 'ERR_DSTU_ARGUMENT' });
 });
+
+test('a subkeyId that is not a whole safe number is refused, not rounded to another id', () => {
+  const masterKey = dstu.kdfKeygen();
+  const context = Buffer.from('context1');
+  for (const id of [NaN, Infinity, -Infinity, 1.5, -1, 2 ** 53, 2 ** 64]) {
+    assert.throws(() => dstu.kdfDeriveSubkey(masterKey, id, context), { code: 'ERR_DSTU_ARGUMENT' }, String(id));
+  }
+  assert.notDeepStrictEqual(
+    dstu.kdfDeriveSubkey(masterKey, Number.MAX_SAFE_INTEGER, context),
+    dstu.kdfDeriveSubkey(masterKey, Number.MAX_SAFE_INTEGER - 1, context),
+  );
+});

@@ -95,9 +95,10 @@ for (const c of CASES) {
       }
       const got = call();
       if (kind === 'returns') assert.equal(got, want);
-      if (kind === 'equals') assert.deepEqual(Buffer.from(got), arg(want, saved));
-      if (kind === 'not_equals') assert.notDeepEqual(Buffer.from(got), arg(want, saved));
-      if (kind === 'length') assert.equal(got.length, want);
+      else if (kind === 'equals') assert.deepEqual(Buffer.from(got), arg(want, saved));
+      else if (kind === 'not_equals') assert.notDeepEqual(Buffer.from(got), arg(want, saved));
+      else if (kind === 'length') assert.equal(got.length, want);
+      else assert.equal(kind, 'ok', 'unknown expectation');
       if (step.save) saved.set(step.save, got);
     }
   });

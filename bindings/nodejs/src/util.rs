@@ -63,6 +63,31 @@ fn wrong_length<const N: usize>(bytes: &[u8], name: &str) -> Error {
     ))
 }
 
+/// A JavaScript number taken exactly as given, or refused. napi's own integer conversions turn
+/// `NaN` into 0, drop a fraction and wrap a large value, so a mistake would pick another subkey,
+/// another strength or another length without an error (T-344). `max` is at most
+/// `Number.MAX_SAFE_INTEGER`, up to which every integer is a distinct `f64`.
+#[allow(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    clippy::cast_precision_loss
+)] // exact: a whole number in 0..=max, and max <= 2^53 - 1
+pub fn whole_number(value: f64, max: u64, name: &str) -> Result<u64> {
+    if value.fract() == 0.0 && (0.0..=max as f64).contains(&value) {
+        Ok(value as u64)
+    } else {
+        Err(argument(format!(
+            "{name} must be a whole non-negative number, at most {max}, got {value}"
+        )))
+    }
+}
+
+/// [`whole_number`] for a one-byte value.
+#[allow(clippy::cast_possible_truncation)] // whole_number bounds it by u8::MAX
+pub fn byte_number(value: f64, name: &str) -> Result<u8> {
+    whole_number(value, u64::from(u8::MAX), name).map(|n| n as u8)
+}
+
 /// Bridges any `dstu_core` error (all of which implement `Display`) onto a crypto error.
 pub trait IntoDstuError<T> {
     fn dstu(self) -> Result<T>;

@@ -1,9 +1,8 @@
 'use strict';
 
 /**
- * `randombytes` - no rejection/misuse category (a single `size` parameter, nothing to tamper
- * with). Correctness: returns the requested length, and two calls are not identical. Mirrors
- * bindings/python/tests/test_randombytes.py.
+ * `randombytes` - returns the requested length, two calls are not identical, and a size that is
+ * not a whole number in range is refused. Mirrors bindings/python/tests/test_randombytes.py.
  */
 
 const test = require('node:test');
@@ -20,4 +19,10 @@ test('zero length returns empty', () => {
 
 test('two calls are not identical', () => {
   assert.notDeepStrictEqual(dstu.randombytesBuf(32), dstu.randombytesBuf(32));
+});
+
+test('a size that is not a whole number in range is refused, not wrapped or rounded', () => {
+  for (const size of [NaN, Infinity, 1.5, -1, 2 ** 32, 2 ** 32 + 16]) {
+    assert.throws(() => dstu.randombytesBuf(size), { code: 'ERR_DSTU_ARGUMENT' }, String(size));
+  }
 });

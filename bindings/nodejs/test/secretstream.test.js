@@ -243,3 +243,18 @@ test('trailing data never yields the Final chunk (T-284)', async () => {
   assert.match(err.message, /trailing data/);
   assert.deepStrictEqual(Buffer.concat(seen), full);
 });
+
+test('a tag that is not a whole byte is refused, not taken as MESSAGE', () => {
+  const key = dstu.secretstreamKeygen();
+  const push = new dstu.SecretStreamPushState(key);
+  const chunk = push.push(dstu.SECRETSTREAM_TAG_MESSAGE, Buffer.from('chunk'));
+  const pull = new dstu.SecretStreamPullState(key, push.header);
+  for (const tag of [NaN, 0.5, -1, 256]) {
+    assert.throws(() => push.push(tag, Buffer.from('x')), { code: 'ERR_DSTU_ARGUMENT' }, String(tag));
+    assert.throws(() => pull.pull(tag, chunk.ciphertext, chunk.authTag), { code: 'ERR_DSTU_ARGUMENT' }, String(tag));
+  }
+  assert.deepStrictEqual(
+    pull.pull(dstu.SECRETSTREAM_TAG_MESSAGE, chunk.ciphertext, chunk.authTag).plaintext,
+    Buffer.from('chunk'),
+  );
+});

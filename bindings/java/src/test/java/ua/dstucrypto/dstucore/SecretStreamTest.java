@@ -481,4 +481,21 @@ class SecretStreamTest {
         }
         assertEquals(8192, seen.size());
     }
+
+    /** T-344: the tag byte is used as given or refused, never cut down to its low 8 bits. */
+    @Test
+    void aTagOutsideAByteIsRefused() {
+        byte[] key = SecretStream.keygen();
+        try (SecretStreamPushState push = new SecretStreamPushState(key)) {
+            SecretStreamPushResult r = push.push(SecretStreamTag.FINAL, "secret".getBytes(StandardCharsets.UTF_8));
+            int tag = SecretStreamTag.FINAL.ordinal();
+            try (SecretStreamPullState pull = new SecretStreamPullState(key, push.header())) {
+                for (int bad : new int[] {tag + 256, tag - 256, -1}) {
+                    assertThrows(IllegalArgumentException.class, () -> pull.pull(bad, r.ciphertext(), r.authTag()));
+                }
+                assertArrayEquals("secret".getBytes(StandardCharsets.UTF_8),
+                        pull.pull(tag, r.ciphertext(), r.authTag()).plaintext());
+            }
+        }
+    }
 }

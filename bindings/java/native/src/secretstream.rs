@@ -59,6 +59,13 @@ fn file_err(e: FileError) -> Failure {
     }
 }
 
+/// Java's `byte` is signed, so a tag byte travels as an `int`; one outside a byte is refused, not
+/// cut down to the low 8 bits of some other tag (T-344).
+fn byte_from_int(value: jint) -> Result<u8, Failure> {
+    u8::try_from(value)
+        .map_err(|_| Failure::Misuse(format!("tagByte must be from 0 to 255, got {value}")))
+}
+
 fn tag_from_byte(byte: u8) -> Result<Tag, Failure> {
     Tag::from_byte(byte)
         .ok_or_else(|| Failure::Misuse("unrecognized secretstream tag byte".to_string()))
@@ -148,7 +155,7 @@ pub extern "system" fn Java_ua_dstucrypto_dstucore_SecretStreamPushState_nativeP
         let plaintext_bytes = env
             .convert_byte_array(&plaintext)
             .expect("convert plaintext");
-        let tag = tag_from_byte(tag_byte as u8)?;
+        let tag = tag_from_byte(byte_from_int(tag_byte)?)?;
         let (state, _) = unsafe { &mut *(handle as *mut PushHandle) };
         let mut ciphertext = vec![0u8; plaintext_bytes.len()];
         let auth_tag = state
@@ -237,14 +244,10 @@ pub extern "system" fn Java_ua_dstucrypto_dstucore_SecretStreamPullState_nativeP
             )));
         }
         let state = unsafe { &mut *(handle as *mut PullState) };
+        let tag_byte = byte_from_int(tag_byte)?;
         let mut plaintext = vec![0u8; ciphertext_bytes.len()];
         let tag = state
-            .pull(
-                tag_byte as u8,
-                &ciphertext_bytes,
-                &auth_tag_bytes,
-                &mut plaintext,
-            )
+            .pull(tag_byte, &ciphertext_bytes, &auth_tag_bytes, &mut plaintext)
             .map_err(session_err)?;
         let mut out = vec![tag.to_byte()];
         out.extend_from_slice(&plaintext);

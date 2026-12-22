@@ -26,6 +26,14 @@ All notable changes to this project are documented in this file. Format follows
   §7.2, §12.3 and §13.3 say. It carried across the whole block in CTR and CCM, and stopped at 64 bits
   in GCM with a 256- or 512-bit block. Output changes only for a message whose counter crosses that
   boundary: about 1 in 2^53 for a 64 KiB chunk, about 1 in 2^52 for 64 KiB of CTR with a 128-bit block.
+- Node.js: `randombytesBuf`, `kdfDeriveSubkey`, the password-hash strength and the secretstream tag
+  take a whole number in range or fail with `code: 'ERR_DSTU_ARGUMENT'`. Before, `NaN` became 0, a
+  fraction was dropped and a large size wrapped around, so a mistake gave another subkey, the weakest
+  strength or a shorter buffer without an error. `subkeyId` goes up to `Number.MAX_SAFE_INTEGER`.
+- Java: `SecretStreamPullState.pull` refuses a `tagByte` outside 0 to 255 instead of keeping its low
+  8 bits.
+- Python, Ruby, PHP, Node.js, Java: a random-bytes size no buffer can have is an ordinary argument
+  error. It was a panic, or in Ruby and PHP the end of the process.
 - `uacrypt` names a file it cannot use: `decrypt` on a ZIP-based file (`.asice`, `.docx`) or a `.p7s`,
   `verify` on a KEP signature and `sign` with a KEP key file no longer blame a passphrase, an old
   version or a missing `key-import`. An unquoted file name with a lone `-` gets the quotes hint.

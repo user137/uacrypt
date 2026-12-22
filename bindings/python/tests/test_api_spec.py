@@ -125,5 +125,7 @@ def test_behavior_case(case: dict[str, Any]) -> None:
                 assert got != _arg(want, saved)
             elif kind == "length":
                 assert len(got) == want
+            else:
+                assert kind == "ok", f"unknown expectation {kind}"
             if "save" in step:
                 saved[step["save"]] = got
