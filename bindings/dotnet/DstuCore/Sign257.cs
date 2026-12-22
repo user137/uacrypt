@@ -79,7 +79,7 @@ public sealed class SigningKey257 : IDisposable
         }
 
         var sig = new byte[DstuConstants.Sign257SignatureBytes];
-        NativeMethods.dstu_sign257_digest(_handle, digest, sig);
+        NativeStatus.ThrowIfError(NativeMethods.dstu_sign257_digest(_handle, digest, sig));
         return sig;
     }
 

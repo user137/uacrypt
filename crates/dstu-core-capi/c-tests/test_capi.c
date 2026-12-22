@@ -422,7 +422,7 @@ static void test_sign431(void) {
   uint8_t digest[DSTU_GENERICHASH_384_BYTES];
   dstu_generichash_384((const uint8_t *)message, strlen(message), digest);
   uint8_t digest_sig[DSTU_SIGN431_SIGNATURE_BYTES];
-  dstu_sign431_digest(key, digest, digest_sig);
+  CHECK(dstu_sign431_digest(key, digest, digest_sig) == DSTU_OK, "sign431_digest should succeed");
   CHECK(memcmp(digest_sig, sig, sizeof(sig)) == 0, "sign431_digest(generichash_384(m)) should equal sign431(m)");
   CHECK(dstu_verify431_digest(verifying, digest, sig), "verify431_digest should accept the message signature");
 

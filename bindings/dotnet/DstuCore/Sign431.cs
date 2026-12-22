@@ -79,7 +79,7 @@ public sealed class SigningKey431 : IDisposable
         }
 
         var sig = new byte[DstuConstants.Sign431SignatureBytes];
-        NativeMethods.dstu_sign431_digest(_handle, digest, sig);
+        NativeStatus.ThrowIfError(NativeMethods.dstu_sign431_digest(_handle, digest, sig));
         return sig;
     }
 

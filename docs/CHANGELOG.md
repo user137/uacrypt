@@ -91,6 +91,11 @@ All notable changes to this project are documented in this file. Format follows
   `Result<Signature, EmptyMessage>`; in C, `dstu_sign`, `dstu_sign257` and `dstu_sign431` return a
   `DstuStatus`, and C code must check it: on an error `sig_out` is not written; in Go, `Sign` returns an error as well. `uacrypt sign` refuses an empty input.
   `sign_digest` gets only the hash and cannot see this: a caller that hashes the message itself checks it.
+- **Breaking (C ABI):** `dstu_sign_digest`, `dstu_sign257_digest` and `dstu_sign431_digest` return a
+  `DstuStatus` too: `DSTU_ERR_NULL_POINTER` or `DSTU_ERR_INVALID_ARGUMENT` (overlap), where they used to
+  return without signing and without saying so. GCC, Clang and C++17 warn when a program ignores the
+  status of a signing function (`DSTU_MUST_USE` in the header; a `(void)` cast does not silence GCC).
+  MSVC has no such warning for plain C, so check your calls there by hand.
 - `uacrypt box-keygen` makes an E384/1 (`l(p)=384`, about 192-bit) key, at the level NSA's CNSA
   suite set with P-384; up to 0.9.0 it made an E256/1 key. **Upgrade note:** a script that needs
   an E256/1 key calls the new `box-keygen256`. Existing keys of every curve keep working:

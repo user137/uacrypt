@@ -17295,3 +17295,23 @@ value, and `sign_digest` does not promise which message, if any, the digest came
 **Verified.** `behavior.json` has both cases for each curve, run by the core and every binding: `verify` of an
 empty message is false even for a signature that `verify_digest` accepts. `uacrypt sign` refuses an empty
 file and an empty stdin and leaves no output.
+
+## D-288: every C signing function returns a status that must be read (2026-12-23)
+
+**Context.** T-356. After D-287 `dstu_sign*` returned a `DstuStatus`, but `dstu_sign*_digest` still returned
+nothing for a NULL or an overlap, and C code written for the old `dstu_sign*` compiled without a warning
+while it ignored the status. Either way a program could send a signature that was never written.
+
+**Decision** (owner, 2026-12-23). `dstu_sign*_digest` return a `DstuStatus`, checked in the same order as in
+`dstu_sign*`. The six functions are `#[must_use]` in Rust, and `cbindgen` turns that into `DSTU_MUST_USE`:
+`[[nodiscard]]` in C++17, `warn_unused_result` in GCC and Clang, nothing elsewhere. MSVC in C mode
+therefore stays silent, and the documentation says so.
+
+**Rejected.** `#[must_use]` on `DstuStatus` itself: it marks every status function at once, a wider change than
+the one decided.
+
+**Verified.** `refused_signing*_is_reported` in `ffi_overlap.rs` for the three curves; returning
+`DSTU_OK` in place of either error turns all three red. `cargo xtask capi` compiles
+`c-tests/ignored_status.c` once as it is, and once per function with its status dropped, which must fail; an
+empty macro turns that red. It has to be a real compilation: GCC does not report this in C with
+`-fsyntax-only`. The header diff alone would not notice an empty macro.

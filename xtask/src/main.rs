@@ -964,6 +964,10 @@ fn capi() -> bool {
         return false;
     }
 
+    if !capi_ignored_status_is_refused() {
+        return false;
+    }
+
     let harness = Path::new("crates/dstu-core-capi/c-tests/test_capi.c");
     if !capi_run_c_program(harness, "capi_test_capi") {
         return false;
@@ -991,6 +995,62 @@ const CAPI_EXAMPLES: [&str; 9] = [
     "sign431",
     "misc",
 ];
+
+/// Dropping the status of a signing function must be a compiler warning (T-356). The header diff
+/// cannot show that: it is as green when `DSTU_MUST_USE` expands to nothing.
+fn capi_ignored_status_is_refused() -> bool {
+    const SOURCE: &str = "crates/dstu-core-capi/c-tests/ignored_status.c";
+    const SIGNING_FUNCTIONS: u32 = 6;
+    if cfg!(all(windows, target_env = "msvc")) {
+        println!("xtask: MSVC has no unused-result warning for C - not checking {SOURCE}");
+        return true;
+    }
+    let compiler = if cfg!(windows) { "gcc" } else { "cc" };
+    let out_dir = Path::new("target/capi-c");
+    if let Err(e) = std::fs::create_dir_all(out_dir) {
+        eprintln!("xtask: could not create {}: {e}", out_dir.display());
+        return false;
+    }
+    // A real compilation: GCC reports an unused result of a C call only then, not with
+    // `-fsyntax-only`.
+    let compile = |define: Option<&str>| {
+        let mut command = Command::new(compiler);
+        command
+            .args(["-std=c11", "-c", "-Werror=unused-result"])
+            .args(["-I", "crates/dstu-core-capi/include"])
+            .args(define)
+            .arg("-o")
+            .arg(out_dir.join("ignored_status.o"))
+            .arg(SOURCE);
+        command.output()
+    };
+    match compile(None) {
+        Ok(output) if output.status.success() => {}
+        Ok(output) => {
+            eprintln!(
+                "xtask: {SOURCE} does not compile:\n{}",
+                String::from_utf8_lossy(&output.stderr)
+            );
+            return false;
+        }
+        Err(e) => {
+            eprintln!("xtask: could not run {compiler}: {e}");
+            return false;
+        }
+    }
+    for n in 1..=SIGNING_FUNCTIONS {
+        let refused = compile(Some(&format!("-DIGNORE_{n}"))).is_ok_and(|output| {
+            !output.status.success()
+                && String::from_utf8_lossy(&output.stderr).contains("unused-result")
+        });
+        if !refused {
+            eprintln!("xtask: {compiler} accepts an ignored status in {SOURCE} (IGNORE_{n})");
+            return false;
+        }
+    }
+    println!("xtask: an ignored signing status is a compiler error with -Werror=unused-result");
+    true
+}
 
 /// Regenerates `include/dstu_core.h` into a temp path and diffs it byte-for-byte against the
 /// committed copy - fails loudly (not silently) on drift, the same shape T-120/D-75 already uses

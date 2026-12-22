@@ -16,6 +16,15 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+/* Before a function whose status must be read: ignoring it is a compiler warning in GCC, Clang
+ * and C++17 or later. MSVC has no such warning for plain C. */
+#if defined(__cplusplus) && (__cplusplus >= 201703L || (defined(_MSVC_LANG) && _MSVC_LANG >= 201703L))
+#define DSTU_MUST_USE [[nodiscard]]
+#elif defined(__GNUC__)
+#define DSTU_MUST_USE __attribute__((warn_unused_result))
+#else
+#define DSTU_MUST_USE
+#endif
 
 #define DSTU_AUTH_KEY_BYTES 32
 
@@ -1982,6 +1991,7 @@ void dstu_verifying_key_free(DstuVerifyingKey *key);
  * `sig_out` must be valid for writes of `DSTU_SIGN_SIGNATURE_BYTES` bytes when non-null.
  */
 
+DSTU_MUST_USE
 DstuStatus dstu_sign(const DstuSigningKey *key,
                      const uint8_t *message,
                      size_t message_len,
@@ -1989,15 +1999,21 @@ DstuStatus dstu_sign(const DstuSigningKey *key,
 
 /**
  * Signs an already-computed `DSTU_SIGN_DIGEST_BYTES`-byte Kupyna-256 digest directly - for a
- * message hashed incrementally rather than held whole in memory. A NULL argument, or an
- * overlap, is a no-op. An empty message cannot be noticed here: check its length first.
+ * message hashed incrementally rather than held whole in memory. Returns `DSTU_OK`,
+ * or without writing `sig_out`: `DSTU_ERR_NULL_POINTER` for a NULL argument,
+ * `DSTU_ERR_INVALID_ARGUMENT` if `sig_out` overlaps the digest. An empty message cannot be noticed
+ * here: check its length first.
  *
  * # Safety
  *
  * `digest` must be valid for reads of `DSTU_SIGN_DIGEST_BYTES` bytes when non-null; `sig_out`
  * must be valid for writes of `DSTU_SIGN_SIGNATURE_BYTES` bytes when non-null.
  */
- void dstu_sign_digest(const DstuSigningKey *key, const uint8_t *digest, uint8_t *sig_out);
+
+DSTU_MUST_USE
+DstuStatus dstu_sign_digest(const DstuSigningKey *key,
+                            const uint8_t *digest,
+                            uint8_t *sig_out);
 
 /**
  * Verifies `sig` over `message` under `key`. Returns `false` for a NULL `key`/`sig` (a misuse
@@ -2130,6 +2146,7 @@ void dstu_verifying_key257_free(DstuVerifyingKey257 *key);
  * `sig_out` must be valid for writes of `DSTU_SIGN257_SIGNATURE_BYTES` bytes when non-null.
  */
 
+DSTU_MUST_USE
 DstuStatus dstu_sign257(const DstuSigningKey257 *key,
                         const uint8_t *message,
                         size_t message_len,
@@ -2137,15 +2154,21 @@ DstuStatus dstu_sign257(const DstuSigningKey257 *key,
 
 /**
  * Signs an already-computed `DSTU_SIGN257_DIGEST_BYTES`-byte Kupyna-256 digest directly - for a
- * message hashed incrementally rather than held whole in memory. A NULL argument, or an
- * overlap, is a no-op. An empty message cannot be noticed here: check its length first.
+ * message hashed incrementally rather than held whole in memory. Returns `DSTU_OK`,
+ * or without writing `sig_out`: `DSTU_ERR_NULL_POINTER` for a NULL argument,
+ * `DSTU_ERR_INVALID_ARGUMENT` if `sig_out` overlaps the digest. An empty message cannot be noticed
+ * here: check its length first.
  *
  * # Safety
  *
  * `digest` must be valid for reads of `DSTU_SIGN257_DIGEST_BYTES` bytes when non-null; `sig_out`
  * must be valid for writes of `DSTU_SIGN257_SIGNATURE_BYTES` bytes when non-null.
  */
- void dstu_sign257_digest(const DstuSigningKey257 *key, const uint8_t *digest, uint8_t *sig_out);
+
+DSTU_MUST_USE
+DstuStatus dstu_sign257_digest(const DstuSigningKey257 *key,
+                               const uint8_t *digest,
+                               uint8_t *sig_out);
 
 /**
  * Verifies `sig` over `message` under `key`. Returns `false` for a NULL `key`/`sig` (a misuse
@@ -2277,6 +2300,7 @@ void dstu_verifying_key431_free(DstuVerifyingKey431 *key);
  * `sig_out` must be valid for writes of `DSTU_SIGN431_SIGNATURE_BYTES` bytes when non-null.
  */
 
+DSTU_MUST_USE
 DstuStatus dstu_sign431(const DstuSigningKey431 *key,
                         const uint8_t *message,
                         size_t message_len,
@@ -2284,15 +2308,21 @@ DstuStatus dstu_sign431(const DstuSigningKey431 *key,
 
 /**
  * Signs an already-computed `DSTU_SIGN431_DIGEST_BYTES`-byte Kupyna-384 digest directly - for a
- * message hashed incrementally rather than held whole in memory. A NULL argument, or an
- * overlap, is a no-op. An empty message cannot be noticed here: check its length first.
+ * message hashed incrementally rather than held whole in memory. Returns `DSTU_OK`,
+ * or without writing `sig_out`: `DSTU_ERR_NULL_POINTER` for a NULL argument,
+ * `DSTU_ERR_INVALID_ARGUMENT` if `sig_out` overlaps the digest. An empty message cannot be noticed
+ * here: check its length first.
  *
  * # Safety
  *
  * `digest` must be valid for reads of `DSTU_SIGN431_DIGEST_BYTES` bytes when non-null; `sig_out`
  * must be valid for writes of `DSTU_SIGN431_SIGNATURE_BYTES` bytes when non-null.
  */
- void dstu_sign431_digest(const DstuSigningKey431 *key, const uint8_t *digest, uint8_t *sig_out);
+
+DSTU_MUST_USE
+DstuStatus dstu_sign431_digest(const DstuSigningKey431 *key,
+                               const uint8_t *digest,
+                               uint8_t *sig_out);
 
 /**
  * Verifies `sig` over `message` under `key`. Returns `false` for a NULL `key`/`sig` (a misuse

@@ -86,7 +86,9 @@ func (k *SigningKey431) SignDigest(digest []byte) ([]byte, error) {
 	sig := make([]byte, Sign431SignatureBytes)
 	digestPtr, _ := cBytes(digest)
 	sigPtr, _ := cBytes(sig)
-	C.dstu_sign431_digest(k.ptr, digestPtr, sigPtr)
+	if err := statusError(C.dstu_sign431_digest(k.ptr, digestPtr, sigPtr)); err != nil {
+		return nil, err
+	}
 	return sig, nil
 }
 

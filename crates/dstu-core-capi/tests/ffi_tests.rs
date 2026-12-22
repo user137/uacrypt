@@ -613,7 +613,10 @@ fn sign_digest_matches_sign_of_the_same_hash() {
     unsafe { dstu_generichash_256(b"a message".as_ptr(), 9, digest.as_mut_ptr()) };
 
     let mut sig = [0u8; DSTU_SIGN_SIGNATURE_BYTES];
-    unsafe { dstu_sign_digest(key_ptr, digest.as_ptr(), sig.as_mut_ptr()) };
+    assert_eq!(
+        unsafe { dstu_sign_digest(key_ptr, digest.as_ptr(), sig.as_mut_ptr()) },
+        DstuStatus::DSTU_OK
+    );
     assert!(unsafe { dstu_verify_digest(verifying_ptr, digest.as_ptr(), sig.as_ptr()) });
 
     let mut message_sig = [0u8; DSTU_SIGN_SIGNATURE_BYTES];
@@ -711,7 +714,10 @@ fn sign257_digest_matches_sign_of_the_same_hash() {
     unsafe { dstu_generichash_256(b"a message".as_ptr(), 9, digest.as_mut_ptr()) };
 
     let mut sig = [0u8; DSTU_SIGN257_SIGNATURE_BYTES];
-    unsafe { dstu_sign257_digest(key_ptr, digest.as_ptr(), sig.as_mut_ptr()) };
+    assert_eq!(
+        unsafe { dstu_sign257_digest(key_ptr, digest.as_ptr(), sig.as_mut_ptr()) },
+        DstuStatus::DSTU_OK
+    );
     assert!(unsafe { dstu_verify257_digest(verifying_ptr, digest.as_ptr(), sig.as_ptr()) });
 
     let mut message_sig = [0u8; DSTU_SIGN257_SIGNATURE_BYTES];
@@ -811,11 +817,14 @@ fn sign431_digest_matches_sign_of_the_same_hash() {
     unsafe { dstu_generichash_384(message.as_ptr(), message.len(), digest.as_mut_ptr()) };
 
     let mut sig = [0u8; DSTU_SIGN431_SIGNATURE_BYTES];
-    unsafe { dstu_sign431_digest(key_ptr, digest.as_ptr(), sig.as_mut_ptr()) };
+    assert_eq!(
+        unsafe { dstu_sign431_digest(key_ptr, digest.as_ptr(), sig.as_mut_ptr()) },
+        DstuStatus::DSTU_OK
+    );
     assert!(unsafe { dstu_verify431_digest(verifying_ptr, digest.as_ptr(), sig.as_ptr()) });
 
     let mut message_sig = [0u8; DSTU_SIGN431_SIGNATURE_BYTES];
-    unsafe {
+    let status = unsafe {
         dstu_sign431(
             key_ptr,
             message.as_ptr(),
@@ -823,6 +832,7 @@ fn sign431_digest_matches_sign_of_the_same_hash() {
             message_sig.as_mut_ptr(),
         )
     };
+    assert_eq!(status, DstuStatus::DSTU_OK);
     assert_eq!(
         sig, message_sig,
         "sign431_digest(Kupyna-384(m)) must equal sign431(m)"

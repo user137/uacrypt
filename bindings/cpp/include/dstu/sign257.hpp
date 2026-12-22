@@ -76,7 +76,7 @@ class SigningKey257 {
       throw ArgumentError("digest must be exactly kSign257DigestBytes bytes");
     }
     std::vector<std::uint8_t> sig(kSign257SignatureBytes);
-    dstu_sign257_digest(Live(ptr_), digest.data(), sig.data());
+    CheckStatus(dstu_sign257_digest(Live(ptr_), digest.data(), sig.data()));
     return sig;
   }
 

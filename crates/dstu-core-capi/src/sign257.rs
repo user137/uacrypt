@@ -221,6 +221,7 @@ pub unsafe extern "C" fn dstu_verifying_key257_free(key: *mut DstuVerifyingKey25
 ///
 /// `message` must be valid for reads of `message_len` bytes when non-null and `message_len > 0`;
 /// `sig_out` must be valid for writes of `DSTU_SIGN257_SIGNATURE_BYTES` bytes when non-null.
+#[must_use]
 #[no_mangle]
 pub unsafe extern "C" fn dstu_sign257(
     key: *const DstuSigningKey257,
@@ -255,30 +256,33 @@ pub unsafe extern "C" fn dstu_sign257(
 }
 
 /// Signs an already-computed `DSTU_SIGN257_DIGEST_BYTES`-byte Kupyna-256 digest directly - for a
-/// message hashed incrementally rather than held whole in memory. A NULL argument, or an
-/// overlap, is a no-op. An empty message cannot be noticed here: check its length first.
+/// message hashed incrementally rather than held whole in memory. Returns `DSTU_OK`,
+/// or without writing `sig_out`: `DSTU_ERR_NULL_POINTER` for a NULL argument,
+/// `DSTU_ERR_INVALID_ARGUMENT` if `sig_out` overlaps the digest. An empty message cannot be noticed
+/// here: check its length first.
 ///
 /// # Safety
 ///
 /// `digest` must be valid for reads of `DSTU_SIGN257_DIGEST_BYTES` bytes when non-null; `sig_out`
 /// must be valid for writes of `DSTU_SIGN257_SIGNATURE_BYTES` bytes when non-null.
+#[must_use]
 #[no_mangle]
 pub unsafe extern "C" fn dstu_sign257_digest(
     key: *const DstuSigningKey257,
     digest: *const u8,
     sig_out: *mut u8,
-) {
-    guard_void(|| {
+) -> DstuStatus {
+    guard_status(|| {
         if overlaps(
             digest.cast::<u8>(),
             DSTU_SIGN257_DIGEST_BYTES,
             sig_out.cast_const().cast::<u8>(),
             DSTU_SIGN257_SIGNATURE_BYTES,
         ) {
-            return;
+            return DstuStatus::DSTU_ERR_INVALID_ARGUMENT;
         }
         if key.is_null() || digest.is_null() || sig_out.is_null() {
-            return;
+            return DstuStatus::DSTU_ERR_NULL_POINTER;
         }
         let mut d = [0u8; DSTU_SIGN257_DIGEST_BYTES];
         d.copy_from_slice(unsafe { std::slice::from_raw_parts(digest, DSTU_SIGN257_DIGEST_BYTES) });
@@ -287,6 +291,7 @@ pub unsafe extern "C" fn dstu_sign257_digest(
         let sig_out =
             unsafe { std::slice::from_raw_parts_mut(sig_out, DSTU_SIGN257_SIGNATURE_BYTES) };
         sig_out.copy_from_slice(&sig.to_bytes());
+        DstuStatus::DSTU_OK
     })
 }
 

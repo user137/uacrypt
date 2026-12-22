@@ -481,7 +481,7 @@ internal static partial class NativeMethods
     internal static partial DstuStatus dstu_sign(SigningKeyHandle key, byte[]? message, nuint messageLen, byte[] sigOut);
 
     [LibraryImport(LibName)]
-    internal static partial void dstu_sign_digest(SigningKeyHandle key, byte[] digest, byte[] sigOut);
+    internal static partial DstuStatus dstu_sign_digest(SigningKeyHandle key, byte[] digest, byte[] sigOut);
 
     [LibraryImport(LibName)]
     [return: MarshalAs(UnmanagedType.U1)]
@@ -521,7 +521,7 @@ internal static partial class NativeMethods
     internal static partial DstuStatus dstu_sign257(SigningKey257Handle key, byte[]? message, nuint messageLen, byte[] sigOut);
 
     [LibraryImport(LibName)]
-    internal static partial void dstu_sign257_digest(SigningKey257Handle key, byte[] digest, byte[] sigOut);
+    internal static partial DstuStatus dstu_sign257_digest(SigningKey257Handle key, byte[] digest, byte[] sigOut);
 
     [LibraryImport(LibName)]
     [return: MarshalAs(UnmanagedType.U1)]
@@ -561,7 +561,7 @@ internal static partial class NativeMethods
     internal static partial DstuStatus dstu_sign431(SigningKey431Handle key, byte[]? message, nuint messageLen, byte[] sigOut);
 
     [LibraryImport(LibName)]
-    internal static partial void dstu_sign431_digest(SigningKey431Handle key, byte[] digest, byte[] sigOut);
+    internal static partial DstuStatus dstu_sign431_digest(SigningKey431Handle key, byte[] digest, byte[] sigOut);
 
     [LibraryImport(LibName)]
     [return: MarshalAs(UnmanagedType.U1)]
