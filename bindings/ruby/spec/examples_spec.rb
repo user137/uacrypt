@@ -43,16 +43,20 @@ RSpec.describe "examples" do
         expect(File.binread("#{dir}/#{name}") == report).to be(true), name
       end
       expect(Dir.glob("#{dir}/*.part")).to be_empty
-      expect(File.stat("#{dir}/symmetric.key").mode & 0o777).to eq(0o600) unless Gem.win_platform?
+      %w[symmetric.key report.from-pass].each do |name|
+        expect(File.stat("#{dir}/#{name}").mode & 0o777).to eq(0o600), name unless Gem.win_platform?
+      end
     end
   end
 
-  it "never replaces a key" do
-    Dir.mktmpdir do |dir|
-      File.binwrite("#{dir}/symmetric.key", "a key that is already here")
-      ok, = run_example.call("keys_and_files.rb", dir)
-      expect(ok).to be(false)
-      expect(File.binread("#{dir}/symmetric.key")).to eq("a key that is already here")
+  %w[symmetric.key report.from-pass.part].each do |name|
+    it "never replaces #{name}" do
+      Dir.mktmpdir do |dir|
+        File.binwrite("#{dir}/#{name}", "already here")
+        ok, = run_example.call("keys_and_files.rb", dir)
+        expect(ok).to be(false)
+        expect(File.binread("#{dir}/#{name}")).to eq("already here")
+      end
     end
   end
 end

@@ -14,7 +14,8 @@
 //! wrong one of the same length either.
 //!
 //! No branch and no table lookup in the hex conversion depends on key digits; the check goes through
-//! Kupyna, whose S-box lookups do (D-19). Every copy made here is wiped on drop.
+//! Kupyna, whose S-box lookups do (D-19). The buffers made here are wiped on
+//! drop; a returned value can leave a copy on the stack (D-281).
 //!
 //! ```rust
 //! use dstu_core::key_line::{decode, encode, KeyKind};

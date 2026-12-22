@@ -33,8 +33,10 @@ function saveEncrypted(source, encryptor, target) {
 // name after the last chunk is checked.
 async function saveDecrypted(source, decryptor, target) {
   const part = `${target}.part`;
+  // As in saveKey: never replaces a file, and only the owner can read the new one.
+  const fd = fs.openSync(part, 'wx', 0o600);
   try {
-    await pipeline(fs.createReadStream(source), decryptor, fs.createWriteStream(part));
+    await pipeline(fs.createReadStream(source), decryptor, fs.createWriteStream(part, { fd }));
     fs.renameSync(part, target);
   } catch (err) {
     fs.rmSync(part, { force: true });

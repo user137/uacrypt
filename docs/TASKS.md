@@ -11153,6 +11153,10 @@ bounds"; picked items 1-2 now, item 3 as a draft (D-274). Facts and module map:
   and ARM64) and the sdist; `bindings-python.yml` builds, installs and self-tests the same five on every
   push. No wheel for Intel Macs (owner): the sdist covers them, with a Rust toolchain.
   - [ ] Read the first CI run of these jobs after the push; the containers were not run locally.
+- [ ] **T-354** (S; from the independent review of 2026-12-22) **`asm-check` builds only without `std`**, so it never
+  sees the hardware multiplication (PCLMULQDQ, PMULL) that a hosted x86-64 or ARM64 build uses for DSTU 4145.
+  The reviewer read that code on x86-64 at O3: no conditional jump except one fixed loop counter. Add a `std`
+  build and rows for the `poly_mul_wide_hw` functions.
 - [x] **T-352** (M-L, done 2026-12-22; owner request after D-282, confirmed for before 0.10.0) **Read the core against the text
   of the standards, clause by clause.** Result: `docs/DECISIONS.md` D-284. DSTU 7624, 7564 and 8845 hold;
   two defects in `hazmat::dstu9041` fixed; two differences from DSTU 4145 wait for the owner:

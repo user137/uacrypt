@@ -6,6 +6,7 @@
 #include "memzero.hpp"
 #include "status.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -30,7 +31,8 @@ std::vector<std::uint8_t> KeyLineCall(const std::string &kind, ByteView input, C
     throw ArgumentError("the key is not of this kind's length");
   }
   CheckStatus(status);
-  std::vector<std::uint8_t> out(buffer.data(), buffer.data() + length);
+  std::vector<std::uint8_t> out(length);
+  std::copy_n(buffer.data(), length, out.data());
   dstu_memzero(buffer.data(), buffer.size());
   return out;
 }

@@ -68,14 +68,20 @@ final class KeysAndFilesExample {
         signALargeFile(dir, report);
     }
 
-    private static void saveKey(Path path, String kind, byte[] key) throws IOException {
-        // createFile never replaces a key that is already there. Only the owner can read the file;
-        // on Windows there is no such mode, and the rights come from the folder.
+    /**
+     * Never replaces a file that is already there. Only the owner can read the new one; on Windows
+     * there is no such mode, and the rights come from the folder.
+     */
+    private static void createPrivate(Path path) throws IOException {
         if (FileSystems.getDefault().supportedFileAttributeViews().contains("posix")) {
             Files.createFile(path, PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rw-------")));
         } else {
             Files.createFile(path);
         }
+    }
+
+    private static void saveKey(Path path, String kind, byte[] key) throws IOException {
+        createPrivate(path);
         Files.write(path, KeyLine.encode(kind, key));
     }
 
@@ -96,8 +102,11 @@ final class KeysAndFilesExample {
      */
     private static void saveDecrypted(SecretStreamDecryptor decryptor, Path target) throws IOException {
         Path part = target.resolveSibling(target.getFileName() + ".part");
+        createPrivate(part);
         try {
-            Files.copy(decryptor, part, StandardCopyOption.REPLACE_EXISTING);
+            try (OutputStream out = Files.newOutputStream(part)) {
+                decryptor.transferTo(out);
+            }
             Files.move(part, target, StandardCopyOption.REPLACE_EXISTING);
         } finally {
             Files.deleteIfExists(part);

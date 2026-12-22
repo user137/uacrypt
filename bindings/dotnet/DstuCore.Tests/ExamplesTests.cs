@@ -79,18 +79,23 @@ public sealed class ExamplesTests : IDisposable
         Assert.Empty(Directory.GetFiles(_dir, "*.part"));
         if (!OperatingSystem.IsWindows())
         {
-            Assert.Equal(
-                UnixFileMode.UserRead | UnixFileMode.UserWrite,
-                File.GetUnixFileMode(Path.Combine(_dir, "symmetric.key")));
+            foreach (var name in new[] { "symmetric.key", "report.from-pass" })
+            {
+                Assert.Equal(
+                    UnixFileMode.UserRead | UnixFileMode.UserWrite,
+                    File.GetUnixFileMode(Path.Combine(_dir, name)));
+            }
         }
     }
 
-    [Fact]
-    public void KeysAndFilesNeverReplacesAKey()
+    [Theory]
+    [InlineData("symmetric.key")]
+    [InlineData("report.from-pass.part")]
+    public void KeysAndFilesNeverReplacesAFile(string name)
     {
-        var keyFile = Path.Combine(_dir, "symmetric.key");
-        File.WriteAllText(keyFile, "a key that is already here");
+        var file = Path.Combine(_dir, name);
+        File.WriteAllText(file, "already here");
         Assert.Throws<IOException>(() => KeysAndFilesExample.Run(_dir));
-        Assert.Equal("a key that is already here", File.ReadAllText(keyFile));
+        Assert.Equal("already here", File.ReadAllText(file));
     }
 }

@@ -78,8 +78,8 @@ impl Scalar {
     #[must_use]
     pub(crate) fn from_candidate_bytes(bytes: &[u8; 33]) -> Option<Self> {
         let limbs = Zeroizing::new(limbs_from_be_bytes(bytes));
-        let (diff, borrow) = sub5(*limbs, Self::n());
-        drop(Zeroizing::new(diff));
+        let (mut diff, borrow) = sub5(*limbs, Self::n());
+        diff.zeroize();
         let in_range = borrow == 1; // borrow == 1 <=> limbs < n
         let nonzero = limbs.iter().fold(0, |acc, &l| acc | l) != 0;
         (in_range && nonzero).then_some(Scalar(*limbs))

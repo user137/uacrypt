@@ -7,6 +7,10 @@
 #define _CRT_SECURE_NO_WARNINGS  // std::fopen
 #endif
 
+#ifndef _WIN32
+#include <sys/stat.h>  // umask
+#endif
+
 #include "dstu/dstu.hpp"
 
 #include <array>
@@ -17,7 +21,6 @@
 #include <fstream>
 #include <iostream>
 #include <iterator>
-#include <memory>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -53,20 +56,28 @@ void Close(std::ofstream &out) {
   }
 }
 
-void SaveKey(const fs::path &path, const std::string &kind, const Bytes &key) {
-  const Bytes line = dstu::EncodeKeyLine(kind, key);
-  // Mode x never replaces a key that is already there. The file gets its rights while it is still
-  // empty: only the owner can read it. On Windows the rights come from the folder.
-  std::unique_ptr<std::FILE, int (*)(std::FILE *)> file(std::fopen(path.string().c_str(), "wbx"), &std::fclose);
-  if (!file) {
+// Mode x never replaces a file that is already there. Only the owner can read the new one, from its
+// first moment: the mask sets the rights, for the whole process, so create such files before you start
+// threads. On Windows the rights come from the folder.
+std::ofstream CreatePrivate(const fs::path &path) {
+#ifndef _WIN32
+  const mode_t mask = ::umask(S_IRWXG | S_IRWXO);
+#endif
+  std::FILE *file = std::fopen(path.string().c_str(), "wbx");
+#ifndef _WIN32
+  ::umask(mask);
+#endif
+  if (file == nullptr || std::fclose(file) != 0) {
     throw std::runtime_error("cannot create " + path.string() + ": it may already exist");
   }
-  fs::permissions(path, fs::perms::owner_read | fs::perms::owner_write);
-  const bool written = std::fwrite(line.data(), 1, line.size(), file.get()) == line.size();
-  const bool closed = std::fclose(file.release()) == 0;
-  if (!written || !closed) {
-    throw std::runtime_error("cannot write " + path.string());
-  }
+  return OpenForWriting(path);
+}
+
+void SaveKey(const fs::path &path, const std::string &kind, const Bytes &key) {
+  const Bytes line = dstu::EncodeKeyLine(kind, key);
+  std::ofstream out = CreatePrivate(path);
+  out.write(reinterpret_cast<const char *>(line.data()), static_cast<std::streamsize>(line.size()));
+  Close(out);
 }
 
 // Refuses a damaged file and a key of another kind.
@@ -101,8 +112,8 @@ void CopyInto(dstu::SecretStreamEncryptor &encryptor, const fs::path &source) {
 void SaveDecrypted(dstu::SecretStreamDecryptor &decryptor, const fs::path &target) {
   fs::path part = target;
   part += ".part";
+  std::ofstream out = CreatePrivate(part);
   try {
-    std::ofstream out = OpenForWriting(part);
     Bytes buffer(kBufferBytes);
     std::size_t n = 0;
     while ((n = decryptor.Read(buffer.data(), buffer.size())) > 0) {
@@ -111,6 +122,7 @@ void SaveDecrypted(dstu::SecretStreamDecryptor &decryptor, const fs::path &targe
     Close(out);
     fs::rename(part, target);
   } catch (...) {
+    out.close();  // Windows does not remove an open file.
     std::error_code ignored;
     fs::remove(part, ignored);
     throw;

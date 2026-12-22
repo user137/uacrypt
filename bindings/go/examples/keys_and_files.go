@@ -36,14 +36,18 @@ func runKeysAndFiles(dir string) error {
 	return nil
 }
 
+// createPrivate never replaces a file that is already there. Only the owner can read the new one; on
+// Windows the mode does nothing, and the rights come from the folder.
+func createPrivate(path string) (*os.File, error) {
+	return os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+}
+
 func saveKey(path, kind string, key []byte) error {
 	line, err := dstu.EncodeKeyLine(kind, key)
 	if err != nil {
 		return err
 	}
-	// O_EXCL never replaces a key that is already there. Only the owner can read the file; on
-	// Windows the mode does nothing, and the rights come from the folder.
-	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	f, err := createPrivate(path)
 	if err != nil {
 		return err
 	}
@@ -98,14 +102,18 @@ func saveDecrypted(source, target string, open newReader) error {
 	}
 	defer in.Close()
 	part := target + ".part"
-	out, err := os.Create(part)
+	out, err := createPrivate(part)
 	if err != nil {
 		return err
 	}
-	if err := errors.Join(decryptInto(out, in, open), out.Close()); err != nil {
+	err = errors.Join(decryptInto(out, in, open), out.Close())
+	if err == nil {
+		err = os.Rename(part, target)
+	}
+	if err != nil {
 		return errors.Join(err, os.Remove(part))
 	}
-	return os.Rename(part, target)
+	return nil
 }
 
 func decryptInto(out io.Writer, in io.Reader, open newReader) error {

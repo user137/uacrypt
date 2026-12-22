@@ -87,23 +87,41 @@ func TestUacryptAcceptsTheFilesOfKeysAndFiles(t *testing.T) {
 	if parts, _ := filepath.Glob(filepath.Join(dir, "*.part")); len(parts) != 0 {
 		t.Errorf("left behind: %v", parts)
 	}
-	if info, err := os.Stat(filepath.Join(dir, "symmetric.key")); err != nil {
-		t.Fatal(err)
-	} else if runtime.GOOS != "windows" && info.Mode().Perm() != 0o600 {
-		t.Errorf("key file mode is %v", info.Mode().Perm())
+	for _, name := range []string{"symmetric.key", "report.from-pass"} {
+		if info, err := os.Stat(filepath.Join(dir, name)); err != nil {
+			t.Fatal(err)
+		} else if runtime.GOOS != "windows" && info.Mode().Perm() != 0o600 {
+			t.Errorf("%s: mode is %v", name, info.Mode().Perm())
+		}
 	}
 }
 
-func TestKeysAndFilesNeverReplacesAKey(t *testing.T) {
+func TestKeysAndFilesNeverReplacesAFile(t *testing.T) {
+	for _, name := range []string{"symmetric.key", "report.from-pass.part"} {
+		dir := t.TempDir()
+		file := filepath.Join(dir, name)
+		if err := os.WriteFile(file, []byte("already here"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if err := runKeysAndFiles(dir); err == nil {
+			t.Errorf("%s: the example ignored the file", name)
+		}
+		if got, err := os.ReadFile(file); err != nil || string(got) != "already here" {
+			t.Errorf("%s changed: %q, %v", name, got, err)
+		}
+	}
+}
+
+// A folder of the target's name makes the rename fail; the plaintext must not stay in the .part file.
+func TestSaveDecryptedLeavesNothingWhenTheRenameFails(t *testing.T) {
 	dir := t.TempDir()
-	keyFile := filepath.Join(dir, "symmetric.key")
-	if err := os.WriteFile(keyFile, []byte("a key that is already here"), 0o600); err != nil {
+	if err := os.MkdirAll(filepath.Join(dir, "report.from-pass", "x"), 0o700); err != nil {
 		t.Fatal(err)
 	}
 	if err := runKeysAndFiles(dir); err == nil {
-		t.Error("the example replaced a key or ignored the refusal")
+		t.Error("the example replaced a folder")
 	}
-	if got, err := os.ReadFile(keyFile); err != nil || string(got) != "a key that is already here" {
-		t.Errorf("the key file changed: %q, %v", got, err)
+	if _, err := os.Stat(filepath.Join(dir, "report.from-pass.part")); !os.IsNotExist(err) {
+		t.Errorf("the .part file stayed: %v", err)
 	}
 }

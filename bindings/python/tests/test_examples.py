@@ -61,11 +61,12 @@ def test_uacrypt_accepts_the_files_of_keys_and_files(tmp_path: Path) -> None:
         assert (tmp_path / name).read_bytes() == report, name
     assert not list(tmp_path.glob("*.part"))
     if os.name == "posix":
-        assert (tmp_path / "symmetric.key").stat().st_mode & 0o777 == 0o600
+        for name in ("symmetric.key", "report.from-pass"):
+            assert (tmp_path / name).stat().st_mode & 0o777 == 0o600, name
 
 
-def test_keys_and_files_never_replaces_a_key(tmp_path: Path) -> None:
-    key_file = tmp_path / "symmetric.key"
-    key_file.write_bytes(b"a key that is already here")
+@pytest.mark.parametrize("name", ["symmetric.key", "report.from-pass.part"])
+def test_keys_and_files_never_replaces_a_file(tmp_path: Path, name: str) -> None:
+    (tmp_path / name).write_bytes(b"already here")
     assert _run_example("keys_and_files.py", str(tmp_path)).returncode != 0
-    assert key_file.read_bytes() == b"a key that is already here"
+    assert (tmp_path / name).read_bytes() == b"already here"

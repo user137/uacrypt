@@ -46,17 +46,22 @@ internal static class KeysAndFilesExample
         SignALargeFile(directory, report);
     }
 
-    private static void SaveKey(string path, string kind, byte[] key)
+    private static FileStream CreatePrivate(string path)
     {
-        // CreateNew never replaces a key that is already there. Only the owner can read the file; on
-        // Windows there is no such mode, and the rights come from the folder.
+        // CreateNew never replaces a file that is already there. Only the owner can read the new one;
+        // on Windows there is no such mode, and the rights come from the folder.
         var options = new FileStreamOptions { Mode = FileMode.CreateNew, Access = FileAccess.Write };
         if (!OperatingSystem.IsWindows())
         {
             options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
         }
 
-        using var file = new FileStream(path, options);
+        return new FileStream(path, options);
+    }
+
+    private static void SaveKey(string path, string kind, byte[] key)
+    {
+        using var file = CreatePrivate(path);
         file.Write(KeyLine.Encode(kind, key));
     }
 
@@ -76,9 +81,10 @@ internal static class KeysAndFilesExample
     private static void SaveDecrypted(SecretStreamDecryptStream decryptor, string target)
     {
         var part = target + ".part";
+        var output = CreatePrivate(part);
         try
         {
-            using (var output = File.Create(part))
+            using (output)
             {
                 decryptor.CopyTo(output);
             }

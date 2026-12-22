@@ -12,11 +12,14 @@ require "tmpdir"
 
 BUFFER_BYTES = 64 * 1024
 
+# Never replaces a file that is already there. Only the owner can read the new one; on Windows the
+# mode does nothing, and the rights come from the folder.
+def create_private(path)
+  File.open(path, File::WRONLY | File::CREAT | File::EXCL | File::BINARY, 0o600)
+end
+
 def save_key(path, kind, key)
-  # Never replaces a key that is already there. Only the owner can read the file; on Windows the
-  # mode does nothing, and the rights come from the folder.
-  flags = File::WRONLY | File::CREAT | File::EXCL | File::BINARY
-  File.open(path, flags, 0o600) { |f| f.write(DstuCore.key_line_encode(kind, key)) }
+  create_private(path).tap { |f| f.write(DstuCore.key_line_encode(kind, key)) }.close
 end
 
 # Refuses a damaged file and a key of another kind.
@@ -36,10 +39,15 @@ end
 # name after the last chunk is checked.
 def save_decrypted(decryptor, target)
   part = "#{target}.part"
-  File.open(part, "wb") { |f| decryptor.each { |chunk| f.write(chunk) } }
-  File.rename(part, target)
-ensure
-  FileUtils.rm_f(part)
+  out = create_private(part)
+  begin
+    decryptor.each { |chunk| out.write(chunk) }
+    out.close
+    File.rename(part, target)
+  ensure
+    out.close
+    FileUtils.rm_f(part)
+  end
 end
 
 def key_in_a_file(dir, report)

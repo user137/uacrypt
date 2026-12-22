@@ -107,15 +107,24 @@ final class ExamplesTest extends TestCase
         }
         self::assertSame([], glob("{$this->dir}/*.part"));
         if (PHP_OS_FAMILY !== 'Windows') {
-            self::assertSame(0600, fileperms("{$this->dir}/symmetric.key") & 0777);
+            foreach (['symmetric.key', 'report.from-pass'] as $name) {
+                self::assertSame(0600, fileperms("{$this->dir}/{$name}") & 0777, $name);
+            }
         }
     }
 
-    public function testKeysAndFilesNeverReplacesAKey(): void
+    #[DataProvider('filesTheExampleCreates')]
+    public function testKeysAndFilesNeverReplacesAFile(string $name): void
     {
-        file_put_contents("{$this->dir}/symmetric.key", 'a key that is already here');
+        file_put_contents("{$this->dir}/{$name}", 'already here');
         [$status] = $this->runExample('keys-and-files.php', $this->dir);
         self::assertNotSame(0, $status);
-        self::assertStringEqualsFile("{$this->dir}/symmetric.key", 'a key that is already here');
+        self::assertStringEqualsFile("{$this->dir}/{$name}", 'already here');
+    }
+
+    /** @return list<array{string}> */
+    public static function filesTheExampleCreates(): array
+    {
+        return [['symmetric.key'], ['report.from-pass.part']];
     }
 }

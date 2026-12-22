@@ -42,16 +42,25 @@ function closeFile($file): void
     }
 }
 
-function saveKey(string $path, string $kind, string $key): void
+/**
+ * Mode x never replaces a file that is already there. Only the owner can read the new one; on
+ * Windows the mask does nothing, and the rights come from the folder.
+ *
+ * @return resource
+ */
+function createPrivate(string $path)
 {
-    // Mode x never replaces a key that is already there. Only the owner can read the file; on
-    // Windows the mask does nothing, and the rights come from the folder.
     $mask = umask(0077);
     try {
-        $file = openFile($path, 'xb');
+        return openFile($path, 'xb');
     } finally {
         umask($mask);
     }
+}
+
+function saveKey(string $path, string $kind, string $key): void
+{
+    $file = createPrivate($path);
     writeAll($file, dstu_core_key_line_encode($kind, $key));
     closeFile($file);
 }
@@ -100,7 +109,7 @@ function copyInto(DstuCoreSecretStreamEncryptor $encryptor, string $source): voi
 function saveDecrypted(DstuCoreSecretStreamDecryptor $decryptor, string $target): void
 {
     $part = "{$target}.part";
-    $out = openFile($part, 'wb');
+    $out = createPrivate($part);
     try {
         foreach ($decryptor as $chunk) {
             writeAll($out, $chunk);

@@ -112,17 +112,24 @@ class ExamplesTest {
             List<String> names = files.map(Path::toString).collect(Collectors.toList());
             assertFalse(names.stream().anyMatch(name -> name.endsWith(".part")), names.toString());
         }
-        Path key = dir.resolve("symmetric.key");
-        if (key.getFileSystem().supportedFileAttributeViews().contains("posix")) {
-            assertEquals("rw-------", PosixFilePermissions.toString(Files.getPosixFilePermissions(key)));
+        if (dir.getFileSystem().supportedFileAttributeViews().contains("posix")) {
+            for (String name : new String[] {"symmetric.key", "report.from-pass"}) {
+                assertEquals(
+                        "rw-------",
+                        PosixFilePermissions.toString(Files.getPosixFilePermissions(dir.resolve(name))),
+                        name);
+            }
         }
     }
 
     @Test
-    void keysAndFilesNeverReplacesAKey() throws Exception {
-        byte[] before = "a key that is already here".getBytes(StandardCharsets.UTF_8);
-        Files.write(dir.resolve("symmetric.key"), before);
-        assertNotEquals(0, runExample("keys-and-files", dir.toString()));
-        assertArrayEquals(before, Files.readAllBytes(dir.resolve("symmetric.key")));
+    void keysAndFilesNeverReplacesAFile() throws Exception {
+        byte[] before = "already here".getBytes(StandardCharsets.UTF_8);
+        for (String name : new String[] {"symmetric.key", "report.from-pass.part"}) {
+            Path folder = Files.createDirectory(dir.resolve("with-" + name));
+            Files.write(folder.resolve(name), before);
+            assertNotEquals(0, runExample("keys-and-files", folder.toString()), name);
+            assertArrayEquals(before, Files.readAllBytes(folder.resolve(name)), name);
+        }
     }
 }

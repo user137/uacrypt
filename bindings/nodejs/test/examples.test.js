@@ -53,14 +53,17 @@ test('uacrypt accepts the files of keys-and-files.js', {
   }
   assert.deepStrictEqual(fs.readdirSync(cwd).filter((n) => n.endsWith('.part')), []);
   if (process.platform !== 'win32') {
-    assert.strictEqual(fs.statSync(path.join(cwd, 'symmetric.key')).mode & 0o777, 0o600);
+    for (const name of ['symmetric.key', 'report.from-pass']) {
+      assert.strictEqual(fs.statSync(path.join(cwd, name)).mode & 0o777, 0o600, name);
+    }
   }
 });
 
-test('keys-and-files.js never replaces a key', (t) => {
-  const dir = tempDir(t);
-  const keyFile = path.join(dir, 'symmetric.key');
-  fs.writeFileSync(keyFile, 'a key that is already here');
-  assert.notStrictEqual(runExample('keys-and-files.js', dir).status, 0);
-  assert.strictEqual(fs.readFileSync(keyFile, 'utf8'), 'a key that is already here');
-});
+for (const name of ['symmetric.key', 'report.from-pass.part']) {
+  test(`keys-and-files.js never replaces ${name}`, (t) => {
+    const file = path.join(tempDir(t), name);
+    fs.writeFileSync(file, 'already here');
+    assert.notStrictEqual(runExample('keys-and-files.js', path.dirname(file)).status, 0);
+    assert.strictEqual(fs.readFileSync(file, 'utf8'), 'already here');
+  });
+}

@@ -8,17 +8,22 @@ import os
 import sys
 import tempfile
 from pathlib import Path
+from typing import BinaryIO
 
 import dstu_core as d
 
 BUFFER_BYTES = 64 * 1024
 
 
-def save_key(path: Path, kind: str, key: bytes) -> None:
-    # Never replaces a key that is already there. Only the owner can read the file; on Windows the
+def create_private(path: Path) -> BinaryIO:
+    # Never replaces a file that is already there. Only the owner can read the new one; on Windows the
     # mode does nothing, and the rights come from the folder.
     flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0)
-    with os.fdopen(os.open(path, flags, 0o600), "wb") as f:
+    return os.fdopen(os.open(path, flags, 0o600), "wb")
+
+
+def save_key(path: Path, kind: str, key: bytes) -> None:
+    with create_private(path) as f:
         f.write(d.key_line_encode(kind, key))
 
 
@@ -37,8 +42,9 @@ def save_decrypted(dec: d.SecretStreamDecryptor, target: Path) -> None:
     # A cut or damaged file shows only when its bad chunk is reached, so the plaintext gets its real
     # name after the last chunk is checked.
     part = target.with_name(target.name + ".part")
+    out = create_private(part)
     try:
-        with part.open("wb") as f:
+        with out as f:
             for chunk in dec:
                 f.write(chunk)
         part.replace(target)
