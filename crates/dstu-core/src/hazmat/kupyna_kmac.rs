@@ -133,3 +133,43 @@ macro_rules! kmac_variant {
 kmac_variant!(Kupyna256Kmac, 8, 10, 7, 32);
 kmac_variant!(Kupyna384Kmac, 16, 14, 11, 48);
 kmac_variant!(Kupyna512Kmac, 16, 14, 11, 64);
+
+#[cfg(test)]
+mod tests {
+    use super::{Kupyna256Kmac, Kupyna384Kmac, Kupyna512Kmac};
+    use crate::hazmat::kupyna::{
+        padded_by_the_formula, padding_test_lengths, Kupyna256, Kupyna384, Kupyna512,
+    };
+
+    /// Annex В.4: `phi(M, K) = H(Pad(K) || Pad(M) || ~K)`. `В.5` has one message per size; here the
+    /// message ends at every place in a block (T-352).
+    #[test]
+    fn mac_of_every_length_is_the_hash_of_the_three_parts() {
+        let message: Vec<u8> = (0..300u32).map(|i| (i * 29 + 7).to_le_bytes()[0]).collect();
+        let key: Vec<u8> = (0..64u8).map(|i| i * 3 + 1).collect();
+        for len in padding_test_lengths() {
+            let m = &message[..len];
+            let input = |key: &[u8], block_bytes: usize| {
+                let mut input = padded_by_the_formula(key, block_bytes);
+                input.extend(padded_by_the_formula(m, block_bytes));
+                input.extend(key.iter().map(|b| !b));
+                input
+            };
+            assert_eq!(
+                Kupyna256Kmac::mac(&key[..32], m).expect("32-byte key"),
+                Kupyna256::digest(&input(&key[..32], 64)),
+                "256, {len} bytes"
+            );
+            assert_eq!(
+                Kupyna384Kmac::mac(&key[..48], m).expect("48-byte key"),
+                Kupyna384::digest(&input(&key[..48], 128)),
+                "384, {len} bytes"
+            );
+            assert_eq!(
+                Kupyna512Kmac::mac(&key, m).expect("64-byte key"),
+                Kupyna512::digest(&input(&key, 128)),
+                "512, {len} bytes"
+            );
+        }
+    }
+}

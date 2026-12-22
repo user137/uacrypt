@@ -868,3 +868,106 @@ mod annex_bit_level_tests {
         }
     }
 }
+
+/// Clause 7's padding, written from its formula and not from [`kupyna_padding`]: a 1 bit,
+/// `d = (-N - 97) mod l` zero bits, then `N` as 96 bits, little-endian. For the tests that need an
+/// expected value which doesn't come from the code they check (T-352).
+#[cfg(test)]
+pub(crate) fn padded_by_the_formula(message: &[u8], block_bytes: usize) -> Vec<u8> {
+    let bits = i64::try_from(message.len() * 8).expect("a test message");
+    let l = i64::try_from(block_bytes * 8).expect("512 or 1024");
+    let d = usize::try_from((-bits - 97).rem_euclid(l)).expect("0 <= d < l");
+    let mut padded = message.to_vec();
+    padded.resize((message.len() * 8 + 1 + d + 96) / 8, 0);
+    padded[message.len()] = 0x80;
+    let field = padded.len() - 12;
+    padded[field..field + 8].copy_from_slice(&bits.to_le_bytes());
+    padded
+}
+
+/// Message lengths for the padding tests: past two blocks of either state size, so that every
+/// place the padding can start is met. Under Miri only the ones where it moves to a new block.
+#[cfg(test)]
+pub(crate) fn padding_test_lengths() -> Vec<usize> {
+    if cfg!(miri) {
+        vec![0, 51, 52, 63, 64, 115, 116, 127, 128]
+    } else {
+        (0..=300).collect()
+    }
+}
+
+#[cfg(test)]
+mod padding_formula_tests {
+    use super::{
+        kupyna_padding, padded_by_the_formula, padding_test_lengths, Kupyna256, Kupyna384,
+        Kupyna512, KupynaCore, MAX_BLOCK_BYTES,
+    };
+
+    /// Compression and output alone, with no padding of their own.
+    fn hash_padded(padded: &[u8], output_bytes: usize) -> Vec<u8> {
+        let (columns, rounds, shift) = if output_bytes == 32 {
+            (8, 10, 7)
+        } else {
+            (16, 14, 11)
+        };
+        let mut core = KupynaCore::new(columns, rounds, shift);
+        let block_bytes = core.block_bytes();
+        assert!(padded.len().is_multiple_of(block_bytes));
+        for block in padded.chunks(block_bytes) {
+            core.compress_block(block, false);
+        }
+        core.output(output_bytes)[..output_bytes].to_vec()
+    }
+
+    #[test]
+    fn digest_of_every_length_follows_the_padding_formula() {
+        let message: Vec<u8> = (0..300u32).map(|i| (i * 31 + 1).to_le_bytes()[0]).collect();
+        for len in padding_test_lengths() {
+            let m = &message[..len];
+            let narrow = padded_by_the_formula(m, 64);
+            let wide = padded_by_the_formula(m, 128);
+            assert_eq!(
+                Kupyna256::digest(m)[..],
+                hash_padded(&narrow, 32),
+                "Kupyna-256, {len} bytes"
+            );
+            assert_eq!(
+                Kupyna384::digest(m)[..],
+                hash_padded(&wide, 48),
+                "Kupyna-384, {len} bytes"
+            );
+            assert_eq!(
+                Kupyna512::digest(m)[..],
+                hash_padded(&wide, 64),
+                "Kupyna-512, {len} bytes"
+            );
+        }
+    }
+
+    /// The length field has 96 bits: each of its bytes, lowest first.
+    #[test]
+    fn length_field_is_96_bits_little_endian() {
+        for block_bytes in [64, MAX_BLOCK_BYTES] {
+            for byte in 0..12 {
+                let (tail, end) = kupyna_padding(&[], 0xA5u128 << (8 * byte), block_bytes);
+                assert_eq!(end, block_bytes);
+                let mut expected = [0u8; 12];
+                expected[byte] = 0xA5;
+                assert_eq!(tail[end - 12..end], expected, "byte {byte}");
+            }
+        }
+    }
+
+    /// `2^61` bytes are `2^64` bits, one more than 64 bits can hold. No test can hash that much, so
+    /// the count is set by hand, on a block boundary.
+    #[test]
+    fn message_length_does_not_stop_at_64_bits() {
+        let mut counted = KupynaCore::new(8, 10, 7);
+        counted.total_len = 1 << 61;
+
+        let mut block = [0u8; 64];
+        block[0] = 0x80;
+        block[52 + 8] = 1;
+        assert_eq!(counted.finalize(32)[..32], hash_padded(&block, 32));
+    }
+}
