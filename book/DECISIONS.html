@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-a28ab8b9.js";
+            window.path_to_searchindex_js = "searchindex-9687565a.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-beb5549c.js"></script>
@@ -14626,7 +14626,8 @@ copies the compiler places; Rust cannot guarantee their erasure. Per-block <code
 buffers in Kupyna are left (they hold message bytes, overwritten by the next block; wiping them
 would cost every hash). <em>Corrected by D-260: under KMAC the last block holds <code>~K</code> and nothing
 overwrites it; <code>finalize</code>’s blocks are wiped now.</em> No test: zeroization is not observable through the public API (a
-type-signature-level gap, recorded here per the project’s misuse-category rule).</p>
+type-signature-level gap, recorded here per the project’s misuse-category rule). <em>Ladder
+accumulators and by-value <code>d</code>/<code>e</code> are covered since D-281.</em></p>
 <h2 id="d-250-owner-only-output-files-on-windows-t-300-2026-10-22"><a class="header" href="#d-250-owner-only-output-files-on-windows-t-300-2026-10-22">D-250: owner-only output files on Windows (T-300, 2026-10-22)</a></h2>
 <p><strong>Finding</strong> (red-team wave). <code>create_private_new</code> gave Unix files mode <code>0600</code> but left Windows files
 with their directory’s inherited ACL: under <code>C:\work</code> (which inherits <code>BUILTIN\Users:RX</code>) a secret
@@ -15685,6 +15686,132 @@ malformed header and an empty passphrase). Python, Ruby, PHP, Go and C++ report 
 argument error, so only Java, .NET and Node.js can tell the two apart there; the core tests cover
 the order itself. A <code>pull</code> after <code>Final</code> is tested in the core only: the spec runners cannot yet
 pass one step’s <code>push</code> output to a later <code>pull</code>.</p>
+<h2 id="d-279-uacrypt-box-keygen-makes-e3841-keys-the-librarys-crypto_box-stays-e2561-t-338-2026-12-12"><a class="header" href="#d-279-uacrypt-box-keygen-makes-e3841-keys-the-librarys-crypto_box-stays-e2561-t-338-2026-12-12">D-279: <code>uacrypt box-keygen</code> makes E384/1 keys; the library’s <code>crypto_box</code> stays E256/1 (T-338, 2026-12-12)</a></h2>
+<p><strong>Context.</strong> The owner asked to raise the default curves to the level NSA and NIST set for their
+own (T-338). NSA’s 2015 CNSA suite told national security systems to stop using ECDH/ECDSA on
+P-256 and use P-384 only (<code>docs/SECURITY.md</code>, “Earlier signal”); NIST SP 800-57 Part 1 keeps 128
+bits as the floor. E256/1 and <code>m=257</code> give about 128 bits, E384/1 about 192 (Pollard rho, half the
+group order’s bit size). CNSA 2.0 replaces elliptic curves with ML-KEM/ML-DSA; that is T-334(b).</p>
+<p><strong>Decision.</strong></p>
+<ul>
+<li>CLI: <code>box-keygen</code> makes an E384/1 key (<code>crypto_box384</code>, already in the core, the C ABI and all
+eight bindings). The E256/1 key gets its own command, <code>box-keygen256</code>; <code>box-keygen384</code> stays as
+a synonym of <code>box-keygen</code>. <code>box-pubkey</code>, <code>box-seal</code> and <code>box-open</code> already read the curve from
+the typed key (D-212), so every existing key and sealed file keeps working.</li>
+<li>Library: the owner chose (2026-12-12, option A of two) to leave <code>crypto_box</code> as E256/1 in the
+core, the C ABI and the eight bindings, and to point new code at <code>crypto_box384</code> in
+<code>docs/SECURITY.md</code>. The CLI and the library now differ on what the unsuffixed name means.</li>
+<li>Signature: <code>m=431</code> is added later as an option; <code>sign-keygen</code> keeps <code>m=257</code> (owner), since real
+Diia signatures use <code>m=257</code> (D-185).</li>
+</ul>
+<p><strong>Rejected.</strong> Renaming the library’s <code>crypto_box</code> to E384/1 with a new <code>crypto_box256</code> (option
+B): a breaking change in every binding and the C ABI for a name, when <code>crypto_box384</code> already
+exists; old 32-byte keys would fail by length rather than silently, but every caller’s code would
+break.</p>
+<p><strong>Tests.</strong> <code>smoke_curve_from_key</code> (the unsuffixed command writes <code>UACRYPT-SECRET-BOX384</code>, the new
+one <code>UACRYPT-SECRET-BOX256</code>), <code>smoke_golden_path</code>, <code>smoke_help_claims</code> (overheads per command),
+plus <code>box-keygen256</code> in the overwrite, stdout and typed-key matrices; failed before the change.</p>
+<h2 id="d-280-dstu-4145-m431-signatures-as-an-option-crypto_sign431-uacrypt-sign-keygen431-t-338-2026-12-12"><a class="header" href="#d-280-dstu-4145-m431-signatures-as-an-option-crypto_sign431-uacrypt-sign-keygen431-t-338-2026-12-12">D-280: DSTU 4145 <code>m=431</code> signatures as an option: <code>crypto_sign431</code>, <code>uacrypt sign-keygen431</code> (T-338, 2026-12-12)</a></h2>
+<p><strong>Context.</strong> T-338’s signature part: no implemented DSTU 4145 curve gave about 192 bits, the CNSA
+1.0 level (P-384). The owner chose (2026-12-12) to add <code>m=431</code> as an option and keep <code>sign-keygen</code>
+on <code>m=257</code>, the curve real Diia signatures use (D-185); tools built for those do not verify <code>m=431</code>.</p>
+<p><strong>Sources.</strong></p>
+<ul>
+<li>Field and curve: DSTU 4145-2002 (<code>docs/papers</code>), p. 21, polynomial No. 46 <code>x^431+x^5+x^3+x+1</code>;
+Table Г.1, row 10: <code>A=1</code>, <code>B=03CE1049...40CAF3</code>, <code>n=3FFF...FFBA3175458009A8C0A724F02F81AA8A1FCBAF80D90C7A95110504CF</code>
+(430 bits, cofactor 2). Bouncy Castle <code>DSTU4145NamedCurves</code> <code>curves[9]</code> gives the same <code>A</code>, <code>B</code>, <code>n</code>.</li>
+<li>Base point: the standard prints none (each user or CA picks one). Taken from BC <code>points[9]</code> and
+checked three ways: cryptonite’s <code>DSTU4145_PARAMS_M431_PB</code> gives the same point, it lies on the
+curve, and <code>n*G = O</code> (<code>tests/dstu4145_m431.rs</code>).</li>
+<li>Vectors: <code>Dstu4145VectorGen431.java</code> runs BC for field, point and signature cases
+(<code>gf2m431_arith.json</code>), plus BC’s own <code>DSTU4145Test.test431</code> re-run through <code>DSTU4145Signer</code> as
+a known-answer test. Every signature case also satisfies <code>s = r*d + e mod n</code>, checked in Python.</li>
+</ul>
+<p><strong>Decision.</strong></p>
+<ul>
+<li>Layout as <code>m=257</code> (T-199/D-186): an additive module <code>crypto_sign431</code>, no curve flag, no C ABI
+change; <code>hazmat::dstu4145::{gf2m431, curve431, scalar431, signature431}</code>, 7 x 64-bit limbs,
+branchless like <code>m=257</code> (masked/clmul multiply, two-pass pentanomial reduction, fixed addition
+chain for the inverse, 431-step Montgomery ladder).</li>
+<li>Digest Kupyna-384 (48 bytes): a 32-byte Kupyna-256 digest would cap the signature at about 128
+bits by collisions whatever the curve. 384 bits is below <code>m</code>, so <code>hash_to_field</code> keeps the
+<code>m=257</code> rule (last <code>min(len, 54)</code> bytes, top bit cleared). Hence <code>CLASSICAL_SECURITY_BITS = 192</code>,
+not the curve’s 215. The pair matches CNSA’s P-384 with SHA-384.</li>
+<li><code>truncate</code> keeps <code>n.bit_length() - 1 = 429</code> bits (<code>bytes[0] &amp;= 0x1F</code>), with a test that the
+result is always below <code>n</code> (the T-199 bug class).</li>
+<li><code>verify</code> rejects <code>r</code>, <code>s</code> outside <code>[1, n)</code>, a point off the curve, and any point with
+<code>q*n != O</code> (the order-2 point and its sums, cofactor 2).</li>
+<li>Nonce: <code>Kupyna512Kmac</code> over <code>digest || counter</code> keyed by <code>d</code> (64-byte output, 82 bits above
+<code>n</code>), as <code>m=257</code> uses <code>Kupyna384Kmac</code> for its 256-bit <code>n</code>.</li>
+<li>Sizes: secret key 54 bytes, public key 108 (<code>x || y</code>), signature 108 (<code>r || s</code>).</li>
+<li>CLI: <code>sign-keygen431</code> and typed key kinds <code>sign431-secret</code>/<code>sign431-public</code>
+(<code>UACRYPT-SECRET-SIGN431</code>/<code>uacrypt-sign431-public</code>); <code>sign-pubkey</code>/<code>sign</code>/<code>verify</code> read the
+curve from the key (D-212/D-213). <code>key-import</code> refuses these kinds (owner, 2026-12-12): no
+version ever wrote an m=431 key raw, so there is nothing to convert.</li>
+<li>Names <code>crypto_sign431</code>, <code>dstu_sign431_*</code>, <code>sign431.*</code> in the API spec, by the <code>m=257</code> precedent.</li>
+<li><code>scalar431::N</code> is a limb constant, not parsed from <code>order()</code> bytes at run time, so asm-check
+sees no branch in <code>Scalar::add</code>.</li>
+</ul>
+<p><strong>Rejected.</strong> Making <code>m=431</code> the default (owner: Diia compatibility). Kupyna-256 as the digest
+(caps security at 128 bits). Kupyna-512 (above <code>m</code>, would need BC’s truncation convention ported
+and checked, for no security gain at this curve size).</p>
+<p><strong>Tests.</strong> <code>dstu4145_m431.rs</code> (BC vectors, KAT, base point, order, small-subgroup and out-of-range
+rejection), <code>crypto_sign431.rs</code> (tamper, wrong key, lengths, non-canonical encodings,
+determinism), unit tests per hazmat module, fuzz target <code>crypto_sign431_verify</code>, asm-check rows,
+uacrypt smoke matrices and a full m=431 flow, capi Rust and C tests, 13 shared behavior cases and
+5 spec constants run by all eight bindings. The core, CLI, capi and Python tests were run failing
+before their implementation; the other bindings got the same spec cases, which fail until wired.</p>
+<h2 id="d-281-secret-temporaries-of-dstu-4145-and-dstu-9041-are-wiped-asm-check-counts-the-ladder-t-340-t-341-2026-12-22"><a class="header" href="#d-281-secret-temporaries-of-dstu-4145-and-dstu-9041-are-wiped-asm-check-counts-the-ladder-t-340-t-341-2026-12-22">D-281: Secret temporaries of DSTU 4145 and DSTU 9041 are wiped; asm-check counts the ladder (T-340, T-341, 2026-12-22)</a></h2>
+<p><strong>Context.</strong> The T-338 security review listed secret values left on the stack: <code>r*d</code> alone gives
+the signing key, and the ladder state and the nonce accumulator give the nonce. This needs a memory
+disclosure or a core dump to matter. D-249 had left “<code>Copy</code> types and ladder accumulators” as not
+done; this entry takes most of that back.</p>
+<p><strong>Now wiped</strong> (<code>Zeroizing</code>, on every return path), for <code>m=163/257/431</code> and <code>l(p)=256/384/512</code>:</p>
+<ul>
+<li><code>Scalar::multiply</code>’s wide product and <code>reduce_mod_n</code>‘s accumulator, <code>reduce_wide_bytes</code>’ and
+<code>from_candidate_bytes</code>’ limbs, the product <code>r*d</code> in <code>sign</code>.</li>
+<li>The ladder state and the <code>z</code> inverses of <code>curve{163,257,431}</code>; <code>acc</code>, <code>candidate</code> and <code>z_inv</code> of
+<code>dstu9041</code>’s <code>scalar_multiply</code>, and <code>is_less_than</code>’s limbs.</li>
+<li><code>sign</code> and <code>derive_nonce</code> take <code>d</code> and <code>e</code> by reference, so no by-value copy is made for the call.</li>
+<li>The capi <code>dstu_*_key_bytes</code> stack copies, and the bindings’ secret-key conversion
+(<code>to_secret_array</code>, filled in place).</li>
+</ul>
+<p><strong>API changes.</strong> <code>SigningKey::to_bytes</code> (3 curves) and <code>SecretKey::to_bytes</code> (3 curves) return
+<code>Zeroizing&lt;[u8; N]&gt;</code>, which derefs to the array. In <code>hazmat</code>, <code>Scalar::multiply</code>, <code>Scalar</code>‘s <code>+</code>
+and <code>sign</code> take references. <code>dstu_core::Zeroizing</code> is re-exported, so a caller (and the bindings)
+can name the type without its own dependency. The C ABI and the bindings’ APIs do not change.</p>
+<p><strong>Not wiped.</strong></p>
+<ul>
+<li>By-value <code>FieldElement</code>/<code>Point</code> arguments, the wide product inside field <code>multiply</code>/<code>square</code>, and
+the intermediates of a ladder step and of <code>invert</code>. They depend on the secret scalar, and wiping
+them would cost every field operation; D-249’s “best effort” still holds for them.</li>
+<li>Copies the compiler places in registers or spill slots, and function-return temporaries: Rust
+gives no guarantee there (as D-249).</li>
+<li>Copies made at a language boundary: the <code>Vec</code> that JNI’s <code>convert_byte_array</code> and PHP’s <code>Binary</code>
+allocate for an incoming key, the <code>Bytes</code> that Ruby’s <code>to_bytes</code> makes, the <code>to_vec()</code> of a
+returned key in the Python and PHP wrappers. The runtime keeps the same bytes in its own string
+next to them, which a binding cannot wipe.</li>
+</ul>
+<p><strong>A wipe must not add a secret jump.</strong> <code>SigningKey::from_bytes</code> has one more jump than before: it
+tests the <code>Option</code> tag again after the wipe. It is the public accepted/rejected outcome, and an
+accepted key always takes the same path. In <code>ProjectivePoint::to_affine</code> the wipe of <code>z_inv</code> became a
+counted loop at <code>opt-level</code> <code>s</code> and broke six zero-jump rows. The row was not loosened: the caller
+owns <code>z_inv</code> and wipes it.</p>
+<p><strong>Tests.</strong> <code>tests/secret_wiping.rs</code> checks what safe Rust can see: the return types, and that
+<code>zeroize()</code> clears each scalar and field type. T-340 asked for “a test per type that the wipe runs,
+as T-242 did”; T-242 has no such test, because reading dead memory would be UB (D-237).</p>
+<p><strong>T-341.</strong> <code>gf2m{163,257,431}::multiply</code> and <code>square</code> <code>debug_assert!</code> canonical input, with a test
+per operand that fires it; release builds are unchanged, and <code>is_on_curve</code> stays the check for
+outside points. <code>asm-check</code> has 60 new exact-count rows per profile (<code>Point::scalar_multiply</code> and
+<code>Scalar::reduce_wide_bytes</code> in all 8 cells, <code>cswap</code> at <code>s</code>/<code>z</code>, where it is a symbol of its own)
+and 6 new zero-jump rows for <code>Scalar</code>’s <code>+</code>. <code>reduce_wide_bytes</code> is <code>#[inline(never)]</code> to have a
+symbol; <code>scalar257</code>’s <code>N</code> is a limb literal as in <code>scalar431</code>, which removes a decoding loop from
+<code>+</code>. Every counted jump was read in the asm for rustc 1.99.0: loop counters, the <code>Infinity</code> tag, a
+bounds check of the public bit index, and whether the result is the point at infinity. The rows
+also hold on 1.100.0. <code>AUDITED_RUSTC</code> stays 1.97.1 for the older rows, as in D-259.</p>
+<p><strong>What the counts can and cannot catch.</strong> Control: <code>cswap</code> rewritten as <code>if swap == 1</code> changes the
+count in 7 of the 8 cells. On thumb <code>z</code> it does not, because one secret branch replaces one loop
+jump. A count is a tripwire, not a proof.</p>
 
                     </main>
 

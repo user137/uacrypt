@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-a28ab8b9.js";
+            window.path_to_searchindex_js = "searchindex-9687565a.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-beb5549c.js"></script>
@@ -11666,14 +11666,16 @@ the signed <code>SHA256SUMS</code>, and check that <code>cargo auditable</code>,
 <li>Order (owner, 2026-12-12: plan tasks first, then one release): before release 0.10.0;
 microsoft/winget-pkgs#487847 is then updated in place with both installers.</li>
 <li><strong>2026-12-12:</strong> <code>windows-11-arm</code> entry in <code>build-binary</code>, plus a Windows smoke step (version,
-keygen/encrypt/decrypt round trip on the runner’s own CPU) for both Windows builds. Open: a
-<code>workflow_dispatch</code> dry run to see it build and pass; the docs’ asset tables at the release.</li>
+keygen/encrypt/decrypt round trip on the runner’s own CPU) for both Windows builds. Dry run
+48981270220 green; its ARM64 zip holds a PE Machine <code>0xAA64</code> binary. The smoke step now asserts
+that field per build, since Windows on ARM would also run an x64 binary under emulation. Open:
+the docs’ asset tables at the release.</li>
 <li>Done when: the zip runs natively on Windows ARM64 (<code>uacrypt --version</code>, encrypt/decrypt round
 trip) and <code>winget install User137.uacrypt</code> on ARM64 picks the arm64 installer.</li>
 </ul>
 </li>
 <li>
-<p><input disabled="" type="checkbox"> <strong>T-338</strong> (M-L, owner request 2026-12-12; not started) <strong>Raise the default curves to the
+<p><input disabled="" type="checkbox" checked=""> <strong>T-338</strong> (M-L, owner request 2026-12-12; done 2026-12-12) <strong>Raise the default curves to the
 level NSA and NIST set for their own curves</strong> (box: new default; signature: a new option).
 Today <code>sign-keygen</code> makes a DSTU 4145 <code>m=257</code> key and <code>box-keygen</code> an E256/1 key, about 128 bits
 each (<code>docs/SECURITY.md</code>). Target: about 192 bits,
@@ -11684,16 +11686,150 @@ ground, not this task’s.</p>
 <li><strong>Box (S):</strong> make <code>box-keygen</code> produce an E384/1 key (<code>crypto_box384</code>, already in core, capi
 and all eight bindings) and keep a named command for E256/1. Open/seal already read the curve
 from the key file, so existing keys keep working. Decide whether the library’s unsuffixed
-<code>crypto_box</code> name follows the CLI or stays E256/1 (a binding-wide rename otherwise, D-276).</li>
+<code>crypto_box</code> name follows the CLI or stays E256/1 (a binding-wide rename otherwise, D-276).
+<strong>Done 2026-12-12 (D-279):</strong> owner chose to leave the library alone; <code>box-keygen</code> makes E384/1,
+<code>box-keygen256</code> is new, <code>box-keygen384</code> stays as a synonym.</li>
 <li><strong>Signature (L):</strong> no about-192-bit DSTU 4145 curve is implemented. The candidate is <code>m=431</code>
 (about 215 bits) from the standard’s recommended curve table (Annex Г; BC’s
 <code>DSTU4145NamedCurves</code> as a second source). Needs the field and curve code, vectors from the
 primary text where it gives any, a BC oracle run, Miri, fuzz, capi and the eight bindings, as
 <code>m=257</code> had (T-199). Real Diia-issued signatures use <code>m=257</code> (D-185); <code>m=431</code> ones will not
-verify in their tools. <strong>Owner (2026-12-12): add <code>m=431</code> as an option; the default stays <code>m=257</code>.</strong></li>
+verify in their tools. <strong>Owner (2026-12-12): add <code>m=431</code> as an option; the default stays <code>m=257</code>.</strong>
+<strong>Done 2026-12-12 (D-280):</strong> <code>hazmat::dstu4145::{gf2m431, curve431, scalar431, signature431}</code>,
+<code>crypto_sign431</code> (Kupyna-384 digest, 54/108/108-byte key/public key/signature), BC vectors and
+KAT (<code>gf2m431_arith.json</code>, <code>Dstu4145VectorGen431.java</code>), fuzz target <code>crypto_sign431_verify</code>,
+asm-check rows, <code>uacrypt sign-keygen431</code> with typed key kinds <code>sign431-secret</code>/<code>-public</code>,
+<code>dstu_sign431_*</code> in the C ABI, <code>sign431</code> in the shared API spec and all eight bindings.
+Miri runs in CI (no local Miri). Re-running the seeded generator reproduces the committed
+JSON byte for byte (checked 2026-12-12).</li>
 <li>Docs: <code>docs/CLI.md</code>, <code>docs/SECURITY.md</code>’s table, both getting-started guides (step 5, box),
 CHANGELOG with an upgrade note; a D-entry with the sources.</li>
 </ul>
+</li>
+<li>
+<p><input disabled="" type="checkbox"> <strong>T-343</strong> (M, owner request 2026-12-12; first task of the post-T-338 wave; run only when
+the owner says go, it spends tokens) <strong>What a real user wants vs. what we have, from three
+read-only persona agents.</strong> <code>docs/user-journey-gaps.md</code> (T-114/T-166) is a v0.3.8 snapshot. Run
+fresh read-only reviewers (opus, no edits), each given the repo and only its own persona, in the
+project’s niche: Ukrainian DSTU cryptography, Diia and qualified e-signature (KEP) documents,
+state-sector and compliance users, people who need “the Ukrainian standard” rather than generic
+crypto.</p>
+<ul>
+<li><strong>Rust developer</strong> using <code>dstu-core</code> from crates.io: what they come to do (sign or verify a
+document, encrypt for a counterparty, hash for an audit log, check a Diia signature, embedded
+use), what the docs and API let them do, where they get stuck.</li>
+<li><strong>Developer in another language</strong> through a binding (at least Python, Node.js, Java, .NET,
+PHP, Go): install, first program, the same jobs, what is missing or awkward per language.</li>
+<li><strong>Non-programmer using the <code>uacrypt</code> binary</strong> (an accountant, a “domohospodarka”, a small
+business owner): install on Windows/macOS/Linux, the jobs they would actually try (sign a PDF
+for a state body, check a signed file they received, encrypt a file for someone, keep a
+password-protected archive), what the getting-started guides and error messages give them.</li>
+<li>Each report: the persona’s top jobs, have / partly / missing per job with <code>path:line</code> evidence,
+and the gaps ranked by how many such users they stop. Out of scope by default: things D-08,
+D-265 or the never-do list in <code>docs/ecosystem-integration.md</code> already rule out (say so, don’t
+re-propose them).</li>
+<li>Result: a dated update of <code>docs/user-journey-gaps.md</code> (the persona tables, not a fourth feature
+list), and new numbered tasks for the gaps the owner picks, placed in this wave.</li>
+</ul>
+</li>
+<li>
+<p><input disabled="" type="checkbox"> <strong>T-344</strong> (M-L, owner request 2026-12-12; right after T-343; agents run only on the owner’s
+word) <strong>Audit the existing tests for tests that pass without checking what they claim.</strong> It keeps
+happening: D-25 (a vector fix that masked a bug), D-21 (a vector supplying the value it should
+derive), D-63 (a missing negative test), and in T-338 a capi test named “digest matches sign of
+the same hash” that hashed with the wrong Kupyna and never compared, plus a C++ test that dropped
+the equality its m=257 twin had. Every layer: core (vectors, proptests, Kani), <code>uacrypt</code> smoke
+matrices, capi Rust and C tests, the shared spec cases, all eight bindings’ suites.</p>
+<ul>
+<li><strong>Mechanical pass first (cheapest reliable check):</strong> mutation testing on <code>dstu-core</code> and
+<code>uacrypt</code> (<code>cargo-mutants</code>, after the registry check the global rules ask for; owner decides on
+adding it as a CI layer). A surviving mutant in a crypto path names a test that does not test
+it. Plus scripted checks: a test whose name claims an equality/rejection with no matching
+assert, negative tests that pass for an earlier, unrelated reason (wrong length instead of the
+check they target, as <code>smoke_off_curve_attack</code> guards against), <code>ignore</code>d or <code>cfg</code>-skipped tests
+nothing else covers.</li>
+<li><strong>Then three read-only reviewers, each its own slice, opus:</strong> a QA/test-design engineer (does
+each test fail if the behavior it names breaks; checkbox tests; the four categories per
+feature), a security specialist (crypto vectors: derived vs supplied values, negative tests
+reaching the intended check, active-attack cases, constant-time claims vs what asm-check
+covers), a senior developer (bindings and CLI: cross-binding drift, tests copied from a sibling
+with the key assertion lost, cleanup/error paths).</li>
+<li>Result: a findings list with <code>path:line</code> and a failure scenario per item, verified by hand
+before fixing; fixes in the test’s owner, siblings per the invariant rule; a D-entry for any
+finding that changes how tests are written here.</li>
+</ul>
+</li>
+<li>
+<p><input disabled="" type="checkbox" checked=""> <strong>T-339</strong> (M, from the T-338 reviews 2026-12-12; owner chose option A) <strong>Kupyna-384 as a
+<code>generichash</code> everywhere, so <code>sign431_digest</code> is usable outside Rust.</strong> <code>crypto_sign431</code> signs a
+48-byte Kupyna-384 digest, but <code>crypto_generichash</code> re-exports only Kupyna-256/512, the C ABI has
+only <code>dstu_generichash_256</code>/<code>_512</code>, and no binding has Kupyna-384. A binding or C user who hashes
+a large file for <code>sign431_digest</code> can only use the wrong hash: <code>verify431_digest</code> accepts the
+result, <code>verify431(message)</code> and <code>uacrypt verify</code> reject it.</p>
+<ul>
+<li>Core: <code>crypto_generichash</code> re-exports <code>Kupyna384</code>/<code>Kupyna384Hasher</code> and <code>BYTES_384</code>; C ABI:
+one-shot and streaming 384 next to the 256/512 ones; <code>operations.json</code>/<code>behavior.json</code>: a
+<code>generichash.hash384</code> operation and streaming ops, with a vector from the DSTU 7564 annex
+(Kupyna-384 example) or an oracle run; all eight bindings in their own naming.</li>
+<li>Tests in every layer: <code>sign431_digest(Kupyna384(m)) == sign431(m)</code> and
+<code>verify431_digest(Kupyna384(m), sign431(m))</code> (a shared behavior case, so each binding runs it);
+the C++ <code>TestSign431</code> regains the equality the m=257 test has. Docs: each binding README’s
+generichash row, <code>docs/CLI.md</code> nothing (the CLI already streams Kupyna-384 itself).</li>
+<li>Done when: every binding’s suite runs the new spec cases green and its README lists hash384.</li>
+<li><strong>Done 2026-12-22.</strong> Core, C ABI and all eight bindings, an exact mirror of the 512 surface. The
+shared spec gained <code>generichash.hash384</code>, <code>generichash.kupyna384_hasher.*</code>,
+<code>GENERICHASH384_BYTES</code> and five cases: length, the DSTU 7564 annex example, streaming equals
+one-shot, the finalized-hasher refusals, and <code>sign431.sign_digest(hash384(m)) == sign431.sign(m)</code>. The capi FFI and C tests and the C++ <code>TestSign431</code> compare the two
+signatures through the public 384 hash.</li>
+</ul>
+</li>
+<li>
+<p><input disabled="" type="checkbox" checked=""> <strong>T-340</strong> (M, from the T-338 security review 2026-12-12) <strong>Wipe secret temporaries in the
+DSTU 4145 code, every curve at once.</strong> No attack without a memory disclosure or core dump, but
+<code>r*d</code> alone gives <code>d</code> (<code>r</code> is public). Left on the stack today in all three curves (163/257/431):
+the wide product and accumulator of <code>Scalar::multiply</code>/<code>reduce_mod_n</code>, the
+<code>reduce_wide_bytes</code> accumulator (holds the nonce), the ladder state for a secret scalar, by-value
+<code>Scalar</code> copies of <code>d</code>/<code>e</code> passed to <code>sign</code>/<code>derive_nonce</code>; <code>SigningKey::to_bytes</code> returns a
+plain array; capi <code>dstu_sign_key_bytes</code>/<code>dstu_sign257_key_bytes</code>/<code>dstu_sign431_key_bytes</code> keep an
+unwiped stack copy; the bindings’ <code>to_array::&lt;N&gt;</code> for secret keys returns a plain array.</p>
+<ul>
+<li>Fix in the owner of each: <code>Zeroize</code> on the scalar/field types or <code>Zeroizing</code> wrappers at the
+few places that hold secrets, <code>SigningKey::to_bytes</code> returning <code>Zeroizing</code>, the capi copies
+wrapped, the bindings’ secret-key conversion through a zeroizing helper. Also check
+<code>hazmat::dstu9041</code> (crypto_box) for the same pattern and fix it there in the same pass.</li>
+<li>Measure: asm-check stays green (a wipe must not add a branch), benchmark numbers recorded
+before and after (<code>docs/PERFORMANCE.md</code>), a test per type that the wipe runs (as T-242 did).
+<strong>Done 2026-12-22 (D-281).</strong> All of the above, and <code>dstu9041</code>’s ladder. Checked by type and by
+review: T-242 had no wipe test either, dead memory cannot be read safely. Open: the copies JNI,
+PHP, Ruby and Python make of a key at the language boundary (listed in D-281).</li>
+</ul>
+</li>
+<li>
+<p><input disabled="" type="checkbox" checked=""> <strong>T-341</strong> (S-M, from the T-338 security review 2026-12-12) <strong>State the hazmat
+preconditions and cover the ladder in asm-check, every curve.</strong> A non-canonical field element
+(bits at or above <code>m</code>) breaks <code>reduce</code>’s width bound and makes the software and clmul multiply
+disagree; today only <code>is_on_curve</code> stops one reaching <code>multiply</code>. Add a <code>debug_assert!</code> of
+canonical input to <code>gf2m{163,257,431}::multiply</code>/<code>square</code> (and a test that fires it), and
+asm-check rows for <code>curve*::Point::scalar_multiply</code>, <code>cswap</code> and <code>Scalar::reduce_wide_bytes</code> on
+every curve, plus the missing x86_64 rows for <code>scalar*::Scalar::add</code>. Exact counts from the real
+asm, per D-229.
+<strong>Done 2026-12-22 (D-281).</strong> 60 exact-count rows per profile and 6 zero-jump rows, read on rustc
+1.99.0 and also green on 1.100.0. A branching <code>cswap</code> changes the counts everywhere but thumb <code>z</code>.</p>
+</li>
+<li>
+<p><input disabled="" type="checkbox" checked=""> <strong>T-342</strong> (S, from the T-338 security review 2026-12-12) <strong>Oracle and citation tightening
+for m=431.</strong> (1) <code>Dstu4145VectorGen431</code>’s 20 <code>signature_cases</code> use a signing formula the
+generator re-implements; only the <code>test431</code> KAT goes through BC’s <code>DSTU4145Signer</code>. Drive the
+cases through the signer with a fixed <code>k</code> (as the KAT does), so every case is BC-native; same
+for the m=257 generator if it has the same shape. (2) <code>docs/SECURITY.md</code> says Menezes-Qu cover
+degree 431; re-read the paper’s abstract (prime N in [160, 600]) and cite the exact range, or
+narrow the sentence.
+<strong>Done 2026-12-22.</strong> (1) Both generators (m=431 and m=257) take every <code>signature_cases</code> <code>(r, s)</code>
+from BC’s <code>DSTU4145Signer</code>, and BC’s verifier accepts it under the real key. The signer draws
+its nonce below <code>2^(bitLength(n)-1)</code>; a larger <code>e</code> is signed as <code>(n-d, n-e)</code>, which gives
+<code>(r, n-s)</code>. Regenerated files are byte-identical to the committed ones, so the old formula was
+right and no vector changed. (2) The 2001 abstract gives no range; it is stated in the
+introduction of Maurer, Menezes and Teske (2002), now cited in <code>docs/SECURITY.md</code>.</p>
 </li>
 </ul>
 <h2 id="plan-after-090-2026-12-12-owner-plan-them-all-except-t-318-for-now"><a class="header" href="#plan-after-090-2026-12-12-owner-plan-them-all-except-t-318-for-now">Plan after 0.9.0 (2026-12-12, owner: “plan them all, except T-318 for now”)</a></h2>
@@ -11726,7 +11862,19 @@ the release.</p>
 </li>
 <li>
 <p><strong>T-338</strong> (box part S, signature part L): the box default goes to E384/1; the <code>m=431</code>
-signature curve comes as an option, the default stays <code>m=257</code> (owner).</p>
+signature curve comes as an option, the default stays <code>m=257</code> (owner).
+5a. <strong>T-343</strong> (M, first, run on the owner’s word): three read-only persona agents (Rust developer,
+binding developer, non-programmer CLI user) on what a real user in this niche wants vs. what
+we have; result updates <code>docs/user-journey-gaps.md</code> and becomes tasks the owner picks.
+5b. <strong>T-344</strong> (M-L, run on the owner’s word): audit of the existing tests for ones that pass
+without checking what they claim; mutation testing first, then QA, security and senior-dev
+reviewers.
+5c. <strong>T-339</strong> (M): Kupyna-384 <code>generichash</code> in the core, the C ABI and all eight bindings, so
+<code>sign431_digest</code> is usable (owner, 2026-12-12: the full fix, not a patch, before the release).
+5d. <strong>T-340</strong> (M; done 2026-12-22): wipe secret temporaries in DSTU 4145 (all curves) and the same pattern in
+<code>dstu9041</code>.
+5e. <strong>T-341</strong> (S-M; done 2026-12-22): hazmat canonical-input preconditions and asm-check coverage of the ladder.
+5f. <strong>T-342</strong> (S; done 2026-12-22): BC-native signature cases for the m=431 generator; the Menezes-Qu citation.</p>
 </li>
 <li>
 <p><strong>T-334 (b)</strong> (L, owner decision first): hybrid post-quantum <code>crypto_box</code>, from its draft.

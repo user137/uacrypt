@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-a28ab8b9.js";
+            window.path_to_searchindex_js = "searchindex-9687565a.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-beb5549c.js"></script>
@@ -253,6 +253,7 @@ is the Pollard-rho estimate, about half the bit size of the group order.</p>
 <tbody>
 <tr><td><code>crypto_sign</code></td><td>DSTU 4145, binary field <code>m=163</code></td><td>about 80 bits - legacy, not for new keys (D-185)</td><td>signatures can be forged from then on</td></tr>
 <tr><td><code>crypto_sign257</code></td><td>DSTU 4145, binary field <code>m=257</code></td><td>about 128 bits</td><td>signatures can be forged from then on</td></tr>
+<tr><td><code>crypto_sign431</code></td><td>DSTU 4145, binary field <code>m=431</code></td><td>about 215 bits; 192 with its Kupyna-384 digest</td><td>as above</td></tr>
 <tr><td><code>crypto_box</code></td><td>DSTU 9041 E256/1, prime field</td><td>about 128 bits</td><td>every stored ciphertext can be opened, however old</td></tr>
 <tr><td><code>crypto_box384</code></td><td>DSTU 9041 E384/1, prime field</td><td>about 192 bits</td><td>as above</td></tr>
 <tr><td><code>crypto_box512</code></td><td>DSTU 9041 E512/1, prime field</td><td>about 256 bits</td><td>as above</td></tr>
@@ -270,10 +271,11 @@ hardness itself, no curve size helps.</p>
 <code>crypto_generichash</code>, and <code>crypto_pwhash</code> (Argon2id). The symmetric half of <code>crypto_box</code> is
 unaffected, but its key comes from the elliptic-curve step.</p>
 <p><strong>Binary fields.</strong> DSTU 4145 works over <code>GF(2^m)</code>. The Weil descent (GHS) attack can break some
-binary curves whose degree <code>m</code> is composite. 163 and 257 are prime, and Menezes and Qu showed that
-the GHS attack fails for binary curves of prime degree in the range used in practice, which
-includes both (“Analysis of the Weil Descent Attack of Gaudry, Hess and Smart”, CT-RSA 2001,
-LNCS 2020; checked against the abstract and citing papers, not the full text). Index-calculus approaches
+binary curves whose degree <code>m</code> is composite. 163, 257 and 431 are prime, and the attack is proven
+to fail for all cryptographically interesting curves over <code>GF(2^N)</code> with <code>N</code> in [160, 600] prime:
+Menezes and Qu (“Analysis of the Weil Descent Attack of Gaudry, Hess and Smart”, CT-RSA 2001,
+LNCS 2020), with the range as stated by Maurer, Menezes and Teske (LMS J. Comput. Math. 5, 2002,
+section 1), which was read; the 2001 paper itself was not. Index-calculus approaches
 through summation polynomials claim subexponential cost for binary curves under heuristic
 assumptions that are disputed, and none is practical at these sizes. Still, binary curves have
 drawn more structural attacks than prime-field ones. Separately, and without giving a security
@@ -287,7 +289,12 @@ level; <code>crypto_sign</code> (<code>m=163</code>) sits below anything Suite B
 <p><strong>What this project did.</strong> <code>uacrypt</code> makes <code>m=257</code> signing keys by default and warns on every use
 of an <code>m=163</code> key (T-332). The library, the C ABI and all eight bindings deprecate <code>crypto_sign</code>
 (<code>m=163</code>) and expose each curve-based module’s classical security level as a constant
-(<code>CLASSICAL_SECURITY_BITS</code>, T-334(a), D-275), so an application can enforce its own minimum. A hybrid <code>crypto_box</code> that adds a post-quantum KEM is proposed as T-334 and awaits the
+(<code>CLASSICAL_SECURITY_BITS</code>, T-334(a), D-275), so an application can enforce its own minimum.
+From 0.10.0 <code>uacrypt box-keygen</code> makes E384/1 keys, at the CNSA P-384 level; E256/1 is
+<code>box-keygen256</code> (T-338, D-279). For signatures at that level <code>uacrypt sign-keygen431</code> makes an
+<code>m=431</code> key (<code>crypto_sign431</code>, D-280); <code>sign-keygen</code> stays <code>m=257</code>, the curve Diia’s tools verify.
+In the library the unsuffixed <code>crypto_box</code> stays E256/1, and new
+code should pick <code>crypto_box384</code>. A hybrid <code>crypto_box</code> that adds a post-quantum KEM is proposed as T-334 and awaits the
 owner’s decision. Revisit this section when details of the attack are published.</p>
 <h2 id="known-cryptanalysis-third-party-literature"><a class="header" href="#known-cryptanalysis-third-party-literature">Known cryptanalysis (third-party literature)</a></h2>
 <p>Three papers sit in <code>docs/papers/</code> and were never actually surfaced anywhere in this project’s

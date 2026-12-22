@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-a28ab8b9.js";
+            window.path_to_searchindex_js = "searchindex-9687565a.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-beb5549c.js"></script>
@@ -2542,7 +2542,7 @@ openssl cms -decrypt -binary -inkey ec256.key -recip ec256.crt -in payload256.p7
 openssl cms -encrypt -binary -recip ec512.crt -aes-256-cbc -in payload.bin -out payload512.p7 -outform DER
 openssl cms -decrypt -binary -inkey ec512.key -recip ec512.crt -in payload512.p7 -inform DER -out payload512.dec
 # uacrypt side, same payload, one process, N iterations built in:
-target/release/uacrypt box-keygen --out box256.key &amp;&amp; target/release/uacrypt box-pubkey --key box256.key --out box256.pub
+target/release/uacrypt box-keygen256 --out box256.key &amp;&amp; target/release/uacrypt box-pubkey --key box256.key --out box256.pub
 target/release/uacrypt box-keygen512 --out box512.key &amp;&amp; target/release/uacrypt box-pubkey --key box512.key --out box512.pub
 target/release/uacrypt box-seal --key box256.pub --in payload.bin --out payload256.box --iterations 3
 target/release/uacrypt box-open --key box256.key --in payload256.box --out payload256.unbox --iterations 3
@@ -2809,6 +2809,28 @@ interleaved rounds per curve; Windows dev machine (200 iterations) and the Raspb
 <p>E384/1 sits where its field size puts it: about 2.8x E256/1 and half of E512/1 on both machines
 (a 6-limb field multiply over a 384-step ladder). The KW-p step (one 128-byte wrap) does not show
 at this scale.</p>
+<h3 id="the-cost-of-wiping-secret-temporaries--t-340-2026-12-22"><a class="header" href="#the-cost-of-wiping-secret-temporaries--t-340-2026-12-22">The cost of wiping secret temporaries — T-340 (2026-12-22)</a></h3>
+<p><code>uacrypt sign</code>/<code>box-open --iterations</code> with a 5-byte message, release binaries built before and
+after T-340 and T-341, Windows dev machine, 8 interleaved rounds per command, median per operation:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Command</th><th>before</th><th>after</th><th>change</th></tr>
+</thead>
+<tbody>
+<tr><td><code>sign</code>, m=163</td><td>145 us</td><td>155 us</td><td>+6%</td></tr>
+<tr><td><code>sign</code>, m=257</td><td>424 us</td><td>430 us</td><td>+1%</td></tr>
+<tr><td><code>sign</code>, m=431</td><td>1167 us</td><td>1190 us</td><td>+2%</td></tr>
+<tr><td><code>box-open</code>, E256/1</td><td>2.69 ms</td><td>2.67 ms</td><td>-1%</td></tr>
+<tr><td><code>box-open</code>, E384/1</td><td>7.37 ms</td><td>7.40 ms</td><td>+0.4%</td></tr>
+<tr><td><code>box-open</code>, E512/1</td><td>15.92 ms</td><td>15.97 ms</td><td>+0.3%</td></tr>
+</tbody>
+</table>
+</div>
+<p>The rounds of one binary differ by a few percent, so only the m=163 change stands out; a second run
+(16 rounds) gave +8% by median and +4% by minimum. Compare the two columns only: the machine ran
+about 2.4 times slower than for the T-297 table above. That is the machine, not the code: a build
+of the T-297 commit, run next to these two, was as slow (<code>box-open</code>, E384/1: 8.6-9.5 ms).</p>
 
                     </main>
 

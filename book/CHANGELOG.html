@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-a28ab8b9.js";
+            window.path_to_searchindex_js = "searchindex-9687565a.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-beb5549c.js"></script>
@@ -188,6 +188,16 @@
 <ul>
 <li><code>dstu_core::crypto_pwhash::passphrase_file::open_stream(header, passphrase)</code>: opens a
 passphrase file in one call, checking the passphrase before the header.</li>
+<li>DSTU 4145 signatures on the <code>m=431</code> curve, about 192-bit security: <code>dstu_core::crypto_sign431</code>,
+<code>dstu_sign431_*</code> in the C ABI, <code>sign431_*</code> (in each language’s own naming) in all eight bindings,
+and <code>uacrypt sign-keygen431</code>. The message digest is Kupyna-384, so <code>sign_digest</code> takes 48 bytes;
+keys are 54 bytes secret, 108 public, signatures 108. <code>sign-keygen</code> still makes <code>m=257</code> keys,
+the curve Diia’s tools verify; they do not verify <code>m=431</code> signatures.</li>
+<li>Kupyna-384 as a one-shot and streaming hash: <code>dstu_core::crypto_generichash::Kupyna384</code> and
+<code>Kupyna384Hasher</code>, <code>dstu_generichash_384</code> and <code>dstu_kupyna384_hasher_*</code> in the C ABI,
+<code>generichash_hash384</code> and <code>Kupyna384Hasher</code> (in each language’s own naming) in all eight
+bindings. It is the digest <code>sign431</code>’s <code>sign_digest</code> and <code>verify_digest</code> take, so a large file
+can be hashed in chunks and then signed.</li>
 </ul>
 <h3 id="removed"><a class="header" href="#removed">Removed</a></h3>
 <ul>
@@ -210,6 +220,11 @@ release (<code>docs/api-spec.md</code>). Use the new names:
 </ul>
 <h3 id="changed"><a class="header" href="#changed">Changed</a></h3>
 <ul>
+<li><code>uacrypt box-keygen</code> makes an E384/1 (<code>l(p)=384</code>, about 192-bit) key, at the level NSA’s CNSA
+suite set with P-384; up to 0.9.0 it made an E256/1 key. <strong>Upgrade note:</strong> a script that needs
+an E256/1 key calls the new <code>box-keygen256</code>. Existing keys of every curve keep working:
+<code>box-pubkey</code>, <code>box-seal</code> and <code>box-open</code> read the curve from the key. The library is unchanged:
+<code>crypto_box</code> is still E256/1, and new code should use <code>crypto_box384</code>.</li>
 <li>When one call breaks more than one rule, the error is picked in the order argument, then state,
 then crypto, in the core and all eight bindings (<code>docs/api-spec.md</code>). In the core,
 <code>PushState::push</code>, <code>PullState::pull</code> and the stream-file codec’s <code>seal_final</code> and <code>finish</code>
@@ -217,6 +232,13 @@ now report a wrong length as <code>InvalidLength</code> even after the stream fi
 to report <code>StreamFinalized</code>/<code>Finished</code> (<code>feed</code> is unchanged: its length is <code>next_len()</code>, which
 the state sets); an empty passphrase is reported before a
 malformed passphrase-file header.</li>
+<li><strong>Breaking (Rust):</strong> <code>to_bytes</code> of <code>crypto_sign*::SigningKey</code> and <code>crypto_box*::SecretKey</code> returns
+<code>Zeroizing&lt;[u8; N]&gt;</code>, wiped on drop, instead of a plain array. It derefs to the array; the type is
+re-exported as <code>dstu_core::Zeroizing</code>. In <code>hazmat::dstu4145</code>, <code>sign</code>, <code>Scalar::multiply</code> and
+<code>Scalar</code>’s <code>+</code> take references.</li>
+<li>Signing and <code>crypto_box</code> wipe more of their secret temporaries: products with the signing key, the
+nonce reduction, and the scalar-multiplication state. The C ABI and all bindings wipe their own
+fixed-size copies of secret keys.</li>
 <li>.NET, Go and C++: a finished secretstream state or stream-file codec, or one that failed
 earlier, says so; the message used to name only a consumed <code>Final</code> chunk.</li>
 </ul>
