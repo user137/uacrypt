@@ -1323,7 +1323,9 @@ fn go() -> bool {
             ],
             Some(dir),
         )
-        && run("go", &["test", "./..."], Some(dir))
+        // `-count=1`: Go's test cache does not see the C ABI library or the shared vectors, which
+        // both live outside the Go module, so a cached pass can be a stale one.
+        && run("go", &["test", "-count=1", "./..."], Some(dir))
 }
 
 /// Diagnostic only (T-327, D-267): the system libraries rustc says the capi staticlib needs, next to

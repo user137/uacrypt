@@ -71,6 +71,15 @@ def _stream_open(
     return decryptor(secret, io.BytesIO(sealed)).read_all()
 
 
+# What each refused v3 case must say: one-shot, then streaming.
+_V3_REASONS = {
+    "tampered_auth_tag": ("authentication failed", "authentication failed"),
+    "cut_last_byte": ("too short", "truncated"),
+    "trailing_byte": ("authentication failed", "trailing data"),
+    "unknown_version": ("version", "version"),
+}
+
+
 @pytest.mark.parametrize("curve", [256, 384, 512])
 def test_shared_v3_vectors_give_their_expected_outcome(curve: int) -> None:
     vectors = _load("v3.json")
@@ -84,9 +93,10 @@ def test_shared_v3_vectors_give_their_expected_outcome(curve: int) -> None:
             assert box_open(secret, sealed) == expected, case["name"]
             assert _stream_open(decryptor, secret, sealed) == expected, case["name"]
         else:
-            with pytest.raises(d.DstuError):
+            one_shot, streaming = _V3_REASONS[case["name"]]
+            with pytest.raises(d.DstuError, match=one_shot):
                 box_open(secret, sealed)
-            with pytest.raises(d.DstuError):
+            with pytest.raises(d.DstuError, match=streaming):
                 _stream_open(decryptor, secret, sealed)
         seen += 1
     assert seen > 0
@@ -97,7 +107,9 @@ def test_the_0_6_format_is_refused_as_unsupported(curve: int) -> None:
     vectors = _load("legacy_v2.json")
     box_open, _, decryptor, _, _, secret_field = _CURVES[curve]
     secret = bytes.fromhex(vectors[secret_field])
-    for case in (c for c in vectors["cases"] if c["curve"] == curve):
+    cases = [c for c in vectors["cases"] if c["curve"] == curve]
+    assert cases
+    for case in cases:
         sealed = bytes.fromhex(case["sealed_hex"])
         with pytest.raises(d.DstuError, match="version"):
             box_open(secret, sealed)

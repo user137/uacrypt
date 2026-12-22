@@ -153,6 +153,121 @@ public class MemoryLeakTests
             $"native remainder {remainder} bytes over {N} iterations (threshold {MaxNativeRemainderBytes}) - possible native handle leak");
     }
 
+#pragma warning disable CS0618 // m=163 is deprecated (T-334) and still owns a handle
+    /// <summary>T-353: every type that owns a native handle, by name, and how to create one.</summary>
+    private static Dictionary<string, Func<IDisposable>> HandleTypes(SecretstreamKey streamKey, byte[] header)
+    {
+        static byte[] Take<T>(T key, Func<T, byte[]> bytes)
+            where T : IDisposable
+        {
+            using (key)
+            {
+                return bytes(key);
+            }
+        }
+
+        var types = new Dictionary<string, Func<IDisposable>>
+        {
+            ["SecretStreamPushState"] = () => new SecretStreamPushState(streamKey),
+            ["SecretStreamPullState"] = () => new SecretStreamPullState(streamKey, header),
+            ["SecretStreamFileEncryptor"] = () => new SecretStreamFileEncryptor(streamKey),
+            ["SecretStreamFileDecryptor"] = () => new SecretStreamFileDecryptor(streamKey),
+            ["Kupyna256Hasher"] = () => new Kupyna256Hasher(),
+            ["Kupyna384Hasher"] = () => new Kupyna384Hasher(),
+            ["Kupyna512Hasher"] = () => new Kupyna512Hasher(),
+        };
+
+        var authKey = Take(AuthKey.Generate(), k => k.ToBytes());
+        types["AuthKey"] = () => AuthKey.FromBytes(authKey);
+        var kdfMasterKey = Take(KdfMasterKey.Generate(), k => k.ToBytes());
+        types["KdfMasterKey"] = () => KdfMasterKey.FromBytes(kdfMasterKey);
+        var secretboxKey = Take(SecretboxKey.Generate(), k => k.ToBytes());
+        types["SecretboxKey"] = () => SecretboxKey.FromBytes(secretboxKey);
+        var secretstreamKey = Take(SecretstreamKey.Generate(), k => k.ToBytes());
+        types["SecretstreamKey"] = () => SecretstreamKey.FromBytes(secretstreamKey);
+        var streamCipherKey = Take(StreamCipherKey.Generate(), k => k.ToBytes());
+        types["StreamCipherKey"] = () => StreamCipherKey.FromBytes(streamCipherKey);
+        var signingKey = Take(SigningKey.Generate(), k => k.ToBytes());
+        types["SigningKey"] = () => SigningKey.FromBytes(signingKey);
+        var signingKey257 = Take(SigningKey257.Generate(), k => k.ToBytes());
+        types["SigningKey257"] = () => SigningKey257.FromBytes(signingKey257);
+        var signingKey431 = Take(SigningKey431.Generate(), k => k.ToBytes());
+        types["SigningKey431"] = () => SigningKey431.FromBytes(signingKey431);
+        var boxSecretKey = Take(BoxSecretKey.Generate(), k => k.ToBytes());
+        types["BoxSecretKey"] = () => BoxSecretKey.FromBytes(boxSecretKey);
+        var box384SecretKey = Take(Box384SecretKey.Generate(), k => k.ToBytes());
+        types["Box384SecretKey"] = () => Box384SecretKey.FromBytes(box384SecretKey);
+        var box512SecretKey = Take(Box512SecretKey.Generate(), k => k.ToBytes());
+        types["Box512SecretKey"] = () => Box512SecretKey.FromBytes(box512SecretKey);
+        var verifyingKey = Take(SigningKey.FromBytes(signingKey), k => Take(k.VerifyingKey(), p => p.ToBytes()));
+        types["VerifyingKey"] = () => VerifyingKey.FromBytes(verifyingKey);
+        var verifyingKey257 = Take(SigningKey257.FromBytes(signingKey257), k => Take(k.VerifyingKey(), p => p.ToBytes()));
+        types["VerifyingKey257"] = () => VerifyingKey257.FromBytes(verifyingKey257);
+        var verifyingKey431 = Take(SigningKey431.FromBytes(signingKey431), k => Take(k.VerifyingKey(), p => p.ToBytes()));
+        types["VerifyingKey431"] = () => VerifyingKey431.FromBytes(verifyingKey431);
+        var boxPublicKey = Take(BoxSecretKey.FromBytes(boxSecretKey), k => Take(k.PublicKey(), p => p.ToBytes()));
+        types["BoxPublicKey"] = () => BoxPublicKey.FromBytes(boxPublicKey);
+        var box384PublicKey = Take(Box384SecretKey.FromBytes(box384SecretKey), k => Take(k.PublicKey(), p => p.ToBytes()));
+        types["Box384PublicKey"] = () => Box384PublicKey.FromBytes(box384PublicKey);
+        var box512PublicKey = Take(Box512SecretKey.FromBytes(box512SecretKey), k => Take(k.PublicKey(), p => p.ToBytes()));
+        types["Box512PublicKey"] = () => Box512PublicKey.FromBytes(box512PublicKey);
+        return types;
+    }
+#pragma warning restore CS0618
+
+    /// <summary>T-353: the loop above holds its keys for the whole run and makes no hasher, signing key or
+    /// 384/512 box key; here every handle type is created and disposed many times. glibc's own count of bytes
+    /// in use, over all its arenas, sees one 32-byte key left behind per creation; VmRSS does not.</summary>
+    [Fact]
+    public void EveryHandleTypeIsFreedByDispose()
+    {
+        if (!LeakControlNative.TryBytesInUse(out _))
+        {
+            return;
+        }
+
+        using var streamKey = SecretstreamKey.Generate();
+        using var pushed = new SecretStreamPushState(streamKey);
+        var leaks = new List<string>();
+        foreach (var (name, create) in HandleTypes(streamKey, pushed.Header))
+        {
+            // A box key takes a curve operation to load, everything else next to nothing.
+            int creations = name.StartsWith("Box", StringComparison.Ordinal) ? 500 : 20000;
+            long InUseAfterLoop()
+            {
+                for (int i = 0; i < creations; i++)
+                {
+                    create().Dispose();
+                }
+
+                FullCollect();
+                LeakControlNative.TryBytesInUse(out long bytes);
+                return bytes;
+            }
+
+            // The runtime itself allocates and frees up to half a megabyte now and then; a leak
+            // grows in every round, so the middle one of five tells them apart.
+            var growth = new long[5];
+            long last = InUseAfterLoop();
+            for (int round = 0; round < growth.Length; round++)
+            {
+                long now = InUseAfterLoop();
+                growth[round] = now - last;
+                last = now;
+            }
+
+            // The smallest handle, a 32-byte key, costs malloc 48 bytes.
+            _output.WriteLine($"{name}: bytes more in use after {creations} creations, five times: {string.Join(", ", growth)}");
+            Array.Sort(growth);
+            if (growth[2] >= creations * 24)
+            {
+                leaks.Add(name);
+            }
+        }
+
+        Assert.Empty(leaks);
+    }
+
     /// <summary>
     /// T-311 leak control, run by hand only (<c>DSTU_LEAK_CONTROL=1</c>): the normal loop plus one
     /// never-freed <c>dstu_kupyna512_hasher_new</c> per iteration (~300 B of native payload, ~6 MB
@@ -191,4 +306,34 @@ internal static partial class LeakControlNative
 {
     [LibraryImport("dstu_core_capi")]
     internal static partial IntPtr dstu_kupyna512_hasher_new();
+
+    // glibc's struct mallinfo2: ten size_t, `uordblks` (bytes in use) is the eighth.
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MallInfo2
+    {
+        public nuint Arena, Ordblks, Smblks, Hblks, Hblkhd, Usmblks, Fsmblks, Uordblks, Fordblks, Keepcost;
+    }
+
+    [LibraryImport("libc.so.6", EntryPoint = "mallinfo2")]
+    private static partial MallInfo2 ReadMallInfo2();
+
+    /// <summary>False where the C library is not glibc 2.33 or newer.</summary>
+    internal static bool TryBytesInUse(out long bytes)
+    {
+        bytes = 0;
+        if (!RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
+        {
+            return false;
+        }
+
+        try
+        {
+            bytes = (long)ReadMallInfo2().Uordblks;
+            return true;
+        }
+        catch (Exception e) when (e is EntryPointNotFoundException or DllNotFoundException)
+        {
+            return false;
+        }
+    }
 }

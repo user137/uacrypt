@@ -71,20 +71,20 @@ func TestSign257WrongKeyIsRejected(t *testing.T) {
 }
 
 func TestZeroSigningKey257IsRejected(t *testing.T) {
-	if _, err := SigningKey257FromBytes(make([]byte, Sign257PrivateKeyBytes)); err == nil {
-		t.Fatal("expected an error")
+	if _, err := SigningKey257FromBytes(make([]byte, Sign257PrivateKeyBytes)); !isArgumentError(err) {
+		t.Fatalf("got %v, want *ArgumentError", err)
 	}
 }
 
 func TestWrongLengthSigningKey257IsRejected(t *testing.T) {
-	if _, err := SigningKey257FromBytes(make([]byte, 5)); err == nil {
-		t.Fatal("expected an error")
+	if _, err := SigningKey257FromBytes(make([]byte, 5)); !isArgumentError(err) {
+		t.Fatalf("got %v, want *ArgumentError", err)
 	}
 }
 
 func TestWrongLengthVerifyingKey257IsRejected(t *testing.T) {
-	if _, err := VerifyingKey257FromBytes(make([]byte, 5)); err == nil {
-		t.Fatal("expected an error")
+	if _, err := VerifyingKey257FromBytes(make([]byte, 5)); !isArgumentError(err) {
+		t.Fatalf("got %v, want *ArgumentError", err)
 	}
 }
 
@@ -93,7 +93,7 @@ func TestWrongLengthSignature257IsRejected(t *testing.T) {
 	defer signingKey.Close()
 	verifyingKey := signingKey.VerifyingKey()
 	defer verifyingKey.Close()
-	if _, err := verifyingKey.Verify([]byte("message"), make([]byte, 5)); err == nil {
-		t.Fatal("expected an error")
+	if _, err := verifyingKey.Verify([]byte("message"), make([]byte, 5)); !isArgumentError(err) {
+		t.Fatalf("got %v, want *ArgumentError", err)
 	}
 }

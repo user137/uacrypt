@@ -334,6 +334,27 @@ func specOps(t *testing.T) map[string]specOp {
 			ct, _, err := s.(*SecretStreamPushState).Push(a[0].(SecretstreamTag), b(a[1]))
 			return ct, err
 		},
+		"secretstream.pull_state.is_finalized": func(_ *testing.T, s any, _ []any) (any, error) {
+			return s.(*SecretStreamPullState).IsFinalized(), nil
+		},
+		"secretstream.file_encryptor.box_seal": keyed(BoxPublicKeyFromBytes, func(k *BoxPublicKey, _ []any) (any, error) {
+			return NewSecretStreamFileEncryptorBoxSeal(k)
+		}),
+		"secretstream.file_decryptor.box_open": keyed(BoxSecretKeyFromBytes, func(k *BoxSecretKey, a []any) (any, error) {
+			return NewSecretStreamFileDecryptorBoxOpen(k, b(a[0]))
+		}),
+		"secretstream.file_encryptor.box384_seal": keyed(Box384PublicKeyFromBytes, func(k *Box384PublicKey, _ []any) (any, error) {
+			return NewSecretStreamFileEncryptorBox384Seal(k)
+		}),
+		"secretstream.file_decryptor.box384_open": keyed(Box384SecretKeyFromBytes, func(k *Box384SecretKey, a []any) (any, error) {
+			return NewSecretStreamFileDecryptorBox384Open(k, b(a[0]))
+		}),
+		"secretstream.file_encryptor.box512_seal": keyed(Box512PublicKeyFromBytes, func(k *Box512PublicKey, _ []any) (any, error) {
+			return NewSecretStreamFileEncryptorBox512Seal(k)
+		}),
+		"secretstream.file_decryptor.box512_open": keyed(Box512SecretKeyFromBytes, func(k *Box512SecretKey, a []any) (any, error) {
+			return NewSecretStreamFileDecryptorBox512Open(k, b(a[0]))
+		}),
 		"secretstream.pull_state.pull": func(_ *testing.T, s any, a []any) (any, error) {
 			pt, _, err := s.(*SecretStreamPullState).Pull(a[0].(SecretstreamTag), b(a[1]), b(a[2]))
 			return pt, err

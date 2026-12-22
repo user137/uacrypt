@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"runtime"
+	"runtime/debug"
 	"strconv"
 	"strings"
 	"testing"
@@ -135,5 +136,133 @@ func TestSecretstreamAndBoxLoopDoesNotLeak(t *testing.T) {
 	growth := after - before
 	if growth >= maxAcceptableGrowthBytes {
 		t.Fatalf("VmRSS grew by %d bytes over %d iterations (threshold %d) - possible native handle leak", growth, n, maxAcceptableGrowthBytes)
+	}
+}
+
+// T-353: every Go type that owns a C handle, created and closed many times. The loop above holds
+// its keys for the whole run and never makes a hasher, a signing key or a 384/512 box key.
+func handleTypes(t *testing.T) map[string]struct {
+	creations int
+	cycle     func() io.Closer
+} {
+	t.Helper()
+	must := func(c io.Closer, err error) io.Closer {
+		if err != nil {
+			t.Fatal(err)
+		}
+		return c
+	}
+	types := map[string]struct {
+		creations int
+		cycle     func() io.Closer
+	}{}
+	add := func(name string, creations int, cycle func() io.Closer) {
+		types[name] = struct {
+			creations int
+			cycle     func() io.Closer
+		}{creations, cycle}
+	}
+	streamKey := must(GenerateSecretstreamKey()).(*SecretstreamKey)
+	t.Cleanup(func() { streamKey.Close() })
+	pushed, err := NewSecretStreamPushState(streamKey)
+	if err != nil {
+		t.Fatal(err)
+	}
+	header := pushed.Header()
+	pushed.Close()
+	add("SecretStreamPushState", 40000, func() io.Closer { return must(NewSecretStreamPushState(streamKey)) })
+	add("SecretStreamPullState", 40000, func() io.Closer { return must(NewSecretStreamPullState(streamKey, header)) })
+	add("SecretStreamFileEncryptor", 40000, func() io.Closer { return must(NewSecretStreamFileEncryptor(streamKey)) })
+	add("SecretStreamFileDecryptor", 10000, func() io.Closer { return NewSecretStreamFileDecryptor(streamKey) })
+	add("Kupyna256Hasher", 40000, func() io.Closer { return NewKupyna256Hasher() })
+	add("Kupyna384Hasher", 40000, func() io.Closer { return NewKupyna384Hasher() })
+	add("Kupyna512Hasher", 40000, func() io.Closer { return NewKupyna512Hasher() })
+	authKeyKey := must(GenerateAuthKey()).(*AuthKey)
+	authKey := authKeyKey.Bytes()
+	add("AuthKey", 40000, func() io.Closer { return must(AuthKeyFromBytes(authKey)) })
+	kdfMasterKeyKey := must(GenerateKdfMasterKey()).(*KdfMasterKey)
+	kdfMasterKey := kdfMasterKeyKey.Bytes()
+	add("KdfMasterKey", 40000, func() io.Closer { return must(KdfMasterKeyFromBytes(kdfMasterKey)) })
+	secretboxKeyKey := must(GenerateSecretboxKey()).(*SecretboxKey)
+	secretboxKey := secretboxKeyKey.Bytes()
+	add("SecretboxKey", 40000, func() io.Closer { return must(SecretboxKeyFromBytes(secretboxKey)) })
+	secretstreamKeyKey := must(GenerateSecretstreamKey()).(*SecretstreamKey)
+	secretstreamKey := secretstreamKeyKey.Bytes()
+	add("SecretstreamKey", 40000, func() io.Closer { return must(SecretstreamKeyFromBytes(secretstreamKey)) })
+	streamCipherKeyKey := must(GenerateStreamCipherKey()).(*StreamCipherKey)
+	streamCipherKey := streamCipherKeyKey.Bytes()
+	add("StreamCipherKey", 40000, func() io.Closer { return must(StreamCipherKeyFromBytes(streamCipherKey)) })
+	signingKeyKey := must(GenerateSigningKey()).(*SigningKey)
+	signingKey := signingKeyKey.Bytes()
+	add("SigningKey", 40000, func() io.Closer { return must(SigningKeyFromBytes(signingKey)) })
+	signingKey257Key := must(GenerateSigningKey257()).(*SigningKey257)
+	signingKey257 := signingKey257Key.Bytes()
+	add("SigningKey257", 40000, func() io.Closer { return must(SigningKey257FromBytes(signingKey257)) })
+	signingKey431Key := must(GenerateSigningKey431()).(*SigningKey431)
+	signingKey431 := signingKey431Key.Bytes()
+	add("SigningKey431", 40000, func() io.Closer { return must(SigningKey431FromBytes(signingKey431)) })
+	boxSecretKeyKey := must(GenerateBoxSecretKey()).(*BoxSecretKey)
+	boxSecretKey := boxSecretKeyKey.Bytes()
+	add("BoxSecretKey", 8000, func() io.Closer { return must(BoxSecretKeyFromBytes(boxSecretKey)) })
+	box384SecretKeyKey := must(GenerateBox384SecretKey()).(*Box384SecretKey)
+	box384SecretKey := box384SecretKeyKey.Bytes()
+	add("Box384SecretKey", 5000, func() io.Closer { return must(Box384SecretKeyFromBytes(box384SecretKey)) })
+	box512SecretKeyKey := must(GenerateBox512SecretKey()).(*Box512SecretKey)
+	box512SecretKey := box512SecretKeyKey.Bytes()
+	add("Box512SecretKey", 3500, func() io.Closer { return must(Box512SecretKeyFromBytes(box512SecretKey)) })
+	verifyingKeyKey := signingKeyKey.VerifyingKey()
+	verifyingKey := verifyingKeyKey.Bytes()
+	verifyingKeyKey.Close()
+	add("VerifyingKey", 40000, func() io.Closer { return must(VerifyingKeyFromBytes(verifyingKey)) })
+	verifyingKey257Key := signingKey257Key.VerifyingKey()
+	verifyingKey257 := verifyingKey257Key.Bytes()
+	verifyingKey257Key.Close()
+	add("VerifyingKey257", 40000, func() io.Closer { return must(VerifyingKey257FromBytes(verifyingKey257)) })
+	verifyingKey431Key := signingKey431Key.VerifyingKey()
+	verifyingKey431 := verifyingKey431Key.Bytes()
+	verifyingKey431Key.Close()
+	add("VerifyingKey431", 40000, func() io.Closer { return must(VerifyingKey431FromBytes(verifyingKey431)) })
+	boxPublicKeyKey := boxSecretKeyKey.PublicKey()
+	boxPublicKey := boxPublicKeyKey.Bytes()
+	boxPublicKeyKey.Close()
+	add("BoxPublicKey", 10000, func() io.Closer { return must(BoxPublicKeyFromBytes(boxPublicKey)) })
+	box384PublicKeyKey := box384SecretKeyKey.PublicKey()
+	box384PublicKey := box384PublicKeyKey.Bytes()
+	box384PublicKeyKey.Close()
+	add("Box384PublicKey", 7000, func() io.Closer { return must(Box384PublicKeyFromBytes(box384PublicKey)) })
+	box512PublicKeyKey := box512SecretKeyKey.PublicKey()
+	box512PublicKey := box512PublicKeyKey.Bytes()
+	box512PublicKeyKey.Close()
+	add("Box512PublicKey", 5500, func() io.Closer { return must(Box512PublicKeyFromBytes(box512PublicKey)) })
+	for _, k := range []io.Closer{authKeyKey, kdfMasterKeyKey, secretboxKeyKey, secretstreamKeyKey, streamCipherKeyKey, signingKeyKey, signingKey257Key, signingKey431Key, boxSecretKeyKey, box384SecretKeyKey, box512SecretKeyKey} {
+		k.Close()
+	}
+	return types
+}
+
+func TestEveryHandleTypeIsFreedByClose(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		t.Skip("VmRSS-based leak check only runs on Linux")
+	}
+	for name, h := range handleTypes(t) {
+		t.Run(name, func(t *testing.T) {
+			loop := func(n int) {
+				for range n {
+					if err := h.cycle().Close(); err != nil {
+						t.Fatal(err)
+					}
+				}
+				debug.FreeOSMemory()
+			}
+			loop(h.creations / 10)
+			before := currentVmRssBytes(t)
+			loop(h.creations)
+			growth := currentVmRssBytes(t) - before
+			t.Logf("VmRSS grew by %d bytes over %d creations", growth, h.creations)
+			// The smallest handle, a 32-byte key, costs malloc 48 bytes.
+			if limit := int64(h.creations)*16 + 256*1024; growth >= limit {
+				t.Fatalf("VmRSS grew by %d bytes over %d creations (limit %d): Close does not free the handle", growth, h.creations, limit)
+			}
+		})
 	}
 }

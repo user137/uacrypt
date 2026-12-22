@@ -9,8 +9,8 @@ use ext_php_rs::{
 use crate::error::IntoDstuException;
 use dstu_core::crypto_pwhash::{derive_key, hash_password, verify_password, Strength, SALT_BYTES};
 
-fn strength_from_u8(strength: u8) -> Result<Strength, PhpException> {
-    match strength {
+fn strength_from_int(strength: i64) -> Result<Strength, PhpException> {
+    match crate::util::to_int::<u8>(strength, "strength")? {
         0 => Ok(Strength::Interactive),
         1 => Ok(Strength::Moderate),
         2 => Ok(Strength::Sensitive),
@@ -29,9 +29,9 @@ fn strength_from_u8(strength: u8) -> Result<Strength, PhpException> {
 #[php_function]
 pub fn dstu_core_pwhash_hash_password(
     password: Binary<u8>,
-    strength: u8,
+    strength: i64,
 ) -> Result<String, PhpException> {
-    hash_password(&password, strength_from_u8(strength)?).dstu()
+    hash_password(&password, strength_from_int(strength)?).dstu()
 }
 
 /// Verifies `password` against a PHC string produced by [`dstu_core_pwhash_hash_password`].
@@ -48,10 +48,10 @@ pub fn dstu_core_pwhash_verify_password(password: Binary<u8>, hash: String) -> b
 pub fn dstu_core_pwhash_derive_key(
     password: Binary<u8>,
     salt: Binary<u8>,
-    strength: u8,
+    strength: i64,
 ) -> Result<Binary<u8>, PhpException> {
     let salt = crate::util::to_array::<SALT_BYTES>(&salt, "salt")?;
-    let key = derive_key(&password, &salt, strength_from_u8(strength)?).dstu()?;
+    let key = derive_key(&password, &salt, strength_from_int(strength)?).dstu()?;
     Ok(Binary::from(key.to_vec()))
 }
 

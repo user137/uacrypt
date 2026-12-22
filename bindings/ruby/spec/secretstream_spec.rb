@@ -212,13 +212,39 @@ RSpec.describe "DstuCore secretstream" do
     expect { DstuCore::SecretStreamPushState.new("too short") }.to raise_error(ArgumentError)
   end
 
+  it "raises the sink's own error from new, write and close" do
+    sink = Struct.new(:left) do
+      def write(data)
+        raise Errno::ENOSPC if left.zero?
+
+        self.left -= 1
+        data.bytesize
+      end
+    end
+    key = DstuCore.secretstream_keygen
+    expect { DstuCore::SecretStreamEncryptor.new(key, sink.new(0)) }.to raise_error(Errno::ENOSPC)
+    writer = DstuCore::SecretStreamEncryptor.new(key, sink.new(1))
+    expect { writer.write("x" * 20_000) }.to raise_error(Errno::ENOSPC)
+    writer = DstuCore::SecretStreamEncryptor.new(key, sink.new(1))
+    writer.write("short")
+    expect { writer.close }.to raise_error(Errno::ENOSPC)
+  end
+
+  it "refuses a tag that is not a whole number in range as an argument error" do
+    push = DstuCore::SecretStreamPushState.new(DstuCore.secretstream_keygen)
+    [256, -1, 0.5, 2**70, nil].each do |tag|
+      expect { push.push(tag, "x") }.to raise_error(ArgumentError, /tag/), tag.inspect
+      expect { DstuCore.pwhash_derive_key("pw", "s" * 16, tag) }.to raise_error(ArgumentError, /strength/), tag.inspect
+    end
+  end
+
   it "rejects write after close" do
     key = DstuCore.secretstream_keygen
     out = StringIO.new
     writer = DstuCore::SecretStreamEncryptor.new(key, out)
     writer.write("data")
     writer.close
-    expect { writer.write("more data") }.to raise_error(IOError)
+    expect { writer.write("more data") }.to raise_error(ArgumentError, "closed stream")
   end
 
   it "gives the same plaintext for one large write and many small writes (T-276 shape)" do

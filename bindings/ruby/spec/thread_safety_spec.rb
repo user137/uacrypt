@@ -3,10 +3,10 @@
 # T-219: concurrency contract for this binding's own wrapper types, decided and recorded rather
 # than assumed.
 #
-# - DstuCore.sign_keygen/sign_verifying_key/sign_message/sign_verify are plain functions over
+# - DstuCore.sign257_keygen/sign257_verifying_key/sign257_message/sign257_verify are plain functions over
 #   immutable Ruby String keys - no native object holds state across calls, so nothing to race on
 #   regardless of the GVL. Verified below with real concurrent Ruby Threads calling
-#   sign_verify/sign_message on the SAME key.
+#   sign257_verify/sign257_message on the SAME key.
 # - SecretStreamPushState/PullState DO hold native state (an interior RefCell the Rust side
 #   borrow_muts on every push/pull) that advances with every call. The GVL means two Ruby Threads
 #   can never literally race a single native call - but nothing stops two threads from
@@ -17,16 +17,16 @@
 #   racing a shared one.
 RSpec.describe "DstuCore thread safety (T-219)" do
   it "allows concurrent verify on a shared key" do
-    signing_key = DstuCore.sign_keygen
-    verifying_key = DstuCore.sign_verifying_key(signing_key)
+    signing_key = DstuCore.sign257_keygen
+    verifying_key = DstuCore.sign257_verifying_key(signing_key)
     message = "shared-key concurrent verify"
-    signature = DstuCore.sign_message(signing_key, message)
+    signature = DstuCore.sign257_message(signing_key, message)
 
     errors = Queue.new
     threads = Array.new(16) do
       Thread.new do
         200.times do
-          errors << "Verify returned false on a valid signature" unless DstuCore.sign_verify(verifying_key, message, signature)
+          errors << "Verify returned false on a valid signature" unless DstuCore.sign257_verify(verifying_key, message, signature)
         end
       rescue StandardError => e
         errors << e
@@ -38,16 +38,17 @@ RSpec.describe "DstuCore thread safety (T-219)" do
   end
 
   it "allows concurrent sign on a shared key" do
-    signing_key = DstuCore.sign_keygen
-    verifying_key = DstuCore.sign_verifying_key(signing_key)
+    signing_key = DstuCore.sign257_keygen
+    verifying_key = DstuCore.sign257_verifying_key(signing_key)
     message = "shared-key concurrent sign"
 
     errors = Queue.new
     threads = Array.new(16) do
       Thread.new do
         50.times do
-          sig = DstuCore.sign_message(signing_key, message)
-          errors << "a concurrently-produced signature failed to verify" unless DstuCore.sign_verify(verifying_key, message, sig)
+          sig = DstuCore.sign257_message(signing_key, message)
+          valid = DstuCore.sign257_verify(verifying_key, message, sig)
+          errors << "a concurrently-produced signature failed to verify" unless valid
         end
       rescue StandardError => e
         errors << e

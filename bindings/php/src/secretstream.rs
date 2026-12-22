@@ -18,7 +18,7 @@ use ext_php_rs::{
 
 use crate::{
     error::{value_error, DstuCoreException, IntoDstuException},
-    util::{to_array, to_secret_array},
+    util::{to_array, to_int, to_secret_array},
 };
 use dstu_core::crypto_pwhash::passphrase_file::{self, PassphraseFileError, HEADER_BYTES};
 use dstu_core::crypto_secretstream::{
@@ -58,8 +58,8 @@ fn file_err(e: FileError) -> PhpException {
     }
 }
 
-fn tag_from_byte(byte: u8) -> Result<Tag, PhpException> {
-    Tag::from_byte(byte).ok_or_else(|| {
+fn tag_from_byte(byte: i64) -> Result<Tag, PhpException> {
+    Tag::from_byte(to_int(byte, "tag")?).ok_or_else(|| {
         PhpException::new(
             "unrecognized secretstream tag byte".to_string(),
             0,
@@ -104,7 +104,7 @@ impl SecretStreamPushState {
     /// `DSTU_CORE_SECRETSTREAM_TAG_*` global constants; the caller must transmit `ciphertext`,
     /// `auth_tag`, and `tag` itself for `DstuCoreSecretStreamPullState::pull` to recover the
     /// plaintext.
-    pub fn push(&self, tag: u8, plaintext: Binary<u8>) -> Result<Vec<Binary<u8>>, PhpException> {
+    pub fn push(&self, tag: i64, plaintext: Binary<u8>) -> Result<Vec<Binary<u8>>, PhpException> {
         let tag = tag_from_byte(tag)?;
         let mut ciphertext = vec![0u8; plaintext.len()];
         let auth_tag = self
@@ -144,10 +144,11 @@ impl SecretStreamPullState {
     /// chunk all fail here rather than returning wrong plaintext.
     pub fn pull(
         &self,
-        tag_byte: u8,
+        tag_byte: i64,
         ciphertext: Binary<u8>,
         auth_tag: Binary<u8>,
     ) -> Result<ZBox<ZendHashTable>, PhpException> {
+        let tag_byte = to_int(tag_byte, "tag_byte")?;
         let mut plaintext = vec![0u8; ciphertext.len()];
         let tag = self
             .0

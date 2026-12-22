@@ -5579,6 +5579,1048 @@
           }
         }
       ]
+    },
+    {
+      "name": "box: open with an all-zero secret key is an argument error",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "box.keygen",
+          "args": [],
+          "save": "sk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box.public_key",
+          "args": [
+            {
+              "ref": "sk"
+            }
+          ],
+          "save": "pk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box.seal",
+          "args": [
+            {
+              "ref": "pk"
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "save": "c",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box.open",
+          "args": [
+            {
+              "fill": [
+                0,
+                32
+              ]
+            },
+            {
+              "ref": "c"
+            }
+          ],
+          "expect": {
+            "error": "argument"
+          }
+        }
+      ]
+    },
+    {
+      "name": "secretstream: box_open of a prefix that is not a sealed message is a crypto error",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "box.keygen",
+          "args": [],
+          "save": "sk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "secretstream.file_decryptor.box_open",
+          "args": [
+            {
+              "ref": "sk"
+            },
+            {
+              "fill": [
+                0,
+                129
+              ]
+            }
+          ],
+          "expect": {
+            "error": "crypto"
+          }
+        }
+      ]
+    },
+    {
+      "name": "secretstream: box_open with an all-zero secret key is an argument error before the prefix is read",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "secretstream.file_decryptor.box_open",
+          "args": [
+            {
+              "fill": [
+                0,
+                32
+              ]
+            },
+            {
+              "fill": [
+                0,
+                129
+              ]
+            }
+          ],
+          "expect": {
+            "error": "argument"
+          }
+        }
+      ]
+    },
+    {
+      "name": "secretstream: box_open of a prefix one byte short is an argument error",
+      "layer": "binding",
+      "steps": [
+        {
+          "op": "box.keygen",
+          "args": [],
+          "save": "sk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "secretstream.file_decryptor.box_open",
+          "args": [
+            {
+              "ref": "sk"
+            },
+            {
+              "fill": [
+                0,
+                128
+              ]
+            }
+          ],
+          "expect": {
+            "error": "argument"
+          }
+        }
+      ]
+    },
+    {
+      "name": "secretstream: box_seal to a public key one byte too long is an argument error",
+      "layer": "binding",
+      "steps": [
+        {
+          "op": "secretstream.file_encryptor.box_seal",
+          "args": [
+            {
+              "fill": [
+                1,
+                33
+              ]
+            }
+          ],
+          "expect": {
+            "error": "argument"
+          }
+        }
+      ]
+    },
+    {
+      "name": "box384: open with an all-zero secret key is an argument error",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "box384.keygen",
+          "args": [],
+          "save": "sk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box384.public_key",
+          "args": [
+            {
+              "ref": "sk"
+            }
+          ],
+          "save": "pk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box384.seal",
+          "args": [
+            {
+              "ref": "pk"
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "save": "c",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box384.open",
+          "args": [
+            {
+              "fill": [
+                0,
+                48
+              ]
+            },
+            {
+              "ref": "c"
+            }
+          ],
+          "expect": {
+            "error": "argument"
+          }
+        }
+      ]
+    },
+    {
+      "name": "secretstream: box384_open of a prefix that is not a sealed message is a crypto error",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "box384.keygen",
+          "args": [],
+          "save": "sk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "secretstream.file_decryptor.box384_open",
+          "args": [
+            {
+              "ref": "sk"
+            },
+            {
+              "fill": [
+                0,
+                177
+              ]
+            }
+          ],
+          "expect": {
+            "error": "crypto"
+          }
+        }
+      ]
+    },
+    {
+      "name": "secretstream: box384_open with an all-zero secret key is an argument error before the prefix is read",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "secretstream.file_decryptor.box384_open",
+          "args": [
+            {
+              "fill": [
+                0,
+                48
+              ]
+            },
+            {
+              "fill": [
+                0,
+                177
+              ]
+            }
+          ],
+          "expect": {
+            "error": "argument"
+          }
+        }
+      ]
+    },
+    {
+      "name": "secretstream: box384_open of a prefix one byte short is an argument error",
+      "layer": "binding",
+      "steps": [
+        {
+          "op": "box384.keygen",
+          "args": [],
+          "save": "sk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "secretstream.file_decryptor.box384_open",
+          "args": [
+            {
+              "ref": "sk"
+            },
+            {
+              "fill": [
+                0,
+                176
+              ]
+            }
+          ],
+          "expect": {
+            "error": "argument"
+          }
+        }
+      ]
+    },
+    {
+      "name": "secretstream: box384_seal to a public key one byte too long is an argument error",
+      "layer": "binding",
+      "steps": [
+        {
+          "op": "secretstream.file_encryptor.box384_seal",
+          "args": [
+            {
+              "fill": [
+                1,
+                49
+              ]
+            }
+          ],
+          "expect": {
+            "error": "argument"
+          }
+        }
+      ]
+    },
+    {
+      "name": "box512: open with an all-zero secret key is an argument error",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "box512.keygen",
+          "args": [],
+          "save": "sk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box512.public_key",
+          "args": [
+            {
+              "ref": "sk"
+            }
+          ],
+          "save": "pk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box512.seal",
+          "args": [
+            {
+              "ref": "pk"
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "save": "c",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "box512.open",
+          "args": [
+            {
+              "fill": [
+                0,
+                64
+              ]
+            },
+            {
+              "ref": "c"
+            }
+          ],
+          "expect": {
+            "error": "argument"
+          }
+        }
+      ]
+    },
+    {
+      "name": "secretstream: box512_open of a prefix that is not a sealed message is a crypto error",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "box512.keygen",
+          "args": [],
+          "save": "sk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "secretstream.file_decryptor.box512_open",
+          "args": [
+            {
+              "ref": "sk"
+            },
+            {
+              "fill": [
+                0,
+                257
+              ]
+            }
+          ],
+          "expect": {
+            "error": "crypto"
+          }
+        }
+      ]
+    },
+    {
+      "name": "secretstream: box512_open with an all-zero secret key is an argument error before the prefix is read",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "secretstream.file_decryptor.box512_open",
+          "args": [
+            {
+              "fill": [
+                0,
+                64
+              ]
+            },
+            {
+              "fill": [
+                0,
+                257
+              ]
+            }
+          ],
+          "expect": {
+            "error": "argument"
+          }
+        }
+      ]
+    },
+    {
+      "name": "secretstream: box512_open of a prefix one byte short is an argument error",
+      "layer": "binding",
+      "steps": [
+        {
+          "op": "box512.keygen",
+          "args": [],
+          "save": "sk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "secretstream.file_decryptor.box512_open",
+          "args": [
+            {
+              "ref": "sk"
+            },
+            {
+              "fill": [
+                0,
+                256
+              ]
+            }
+          ],
+          "expect": {
+            "error": "argument"
+          }
+        }
+      ]
+    },
+    {
+      "name": "secretstream: box512_seal to a public key one byte too long is an argument error",
+      "layer": "binding",
+      "steps": [
+        {
+          "op": "secretstream.file_encryptor.box512_seal",
+          "args": [
+            {
+              "fill": [
+                1,
+                65
+              ]
+            }
+          ],
+          "expect": {
+            "error": "argument"
+          }
+        }
+      ]
+    },
+    {
+      "name": "sign: verify_digest of a 31-byte digest is an argument error",
+      "layer": "binding",
+      "steps": [
+        {
+          "op": "sign.keygen",
+          "args": [],
+          "save": "sk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign.verifying_key",
+          "args": [
+            {
+              "ref": "sk"
+            }
+          ],
+          "save": "vk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign.sign_digest",
+          "args": [
+            {
+              "ref": "sk"
+            },
+            {
+              "fill": [
+                1,
+                32
+              ]
+            }
+          ],
+          "save": "sig",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign.verify_digest",
+          "args": [
+            {
+              "ref": "vk"
+            },
+            {
+              "fill": [
+                1,
+                31
+              ]
+            },
+            {
+              "ref": "sig"
+            }
+          ],
+          "expect": {
+            "error": "argument"
+          }
+        }
+      ]
+    },
+    {
+      "name": "sign257: verify_digest of a 31-byte digest is an argument error",
+      "layer": "binding",
+      "steps": [
+        {
+          "op": "sign257.keygen",
+          "args": [],
+          "save": "sk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign257.verifying_key",
+          "args": [
+            {
+              "ref": "sk"
+            }
+          ],
+          "save": "vk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign257.sign_digest",
+          "args": [
+            {
+              "ref": "sk"
+            },
+            {
+              "fill": [
+                1,
+                32
+              ]
+            }
+          ],
+          "save": "sig",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign257.verify_digest",
+          "args": [
+            {
+              "ref": "vk"
+            },
+            {
+              "fill": [
+                1,
+                31
+              ]
+            },
+            {
+              "ref": "sig"
+            }
+          ],
+          "expect": {
+            "error": "argument"
+          }
+        }
+      ]
+    },
+    {
+      "name": "sign431: verify_digest of a 47-byte digest is an argument error",
+      "layer": "binding",
+      "steps": [
+        {
+          "op": "sign431.keygen",
+          "args": [],
+          "save": "sk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign431.verifying_key",
+          "args": [
+            {
+              "ref": "sk"
+            }
+          ],
+          "save": "vk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign431.sign_digest",
+          "args": [
+            {
+              "ref": "sk"
+            },
+            {
+              "fill": [
+                1,
+                48
+              ]
+            }
+          ],
+          "save": "sig",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign431.verify_digest",
+          "args": [
+            {
+              "ref": "vk"
+            },
+            {
+              "fill": [
+                1,
+                47
+              ]
+            },
+            {
+              "ref": "sig"
+            }
+          ],
+          "expect": {
+            "error": "argument"
+          }
+        }
+      ]
+    },
+    {
+      "name": "stream: decrypt with a 31-byte key is an argument error",
+      "layer": "binding",
+      "steps": [
+        {
+          "op": "stream.decrypt",
+          "args": [
+            {
+              "fill": [
+                0,
+                31
+              ]
+            },
+            {
+              "fill": [
+                0,
+                64
+              ]
+            }
+          ],
+          "expect": {
+            "error": "argument"
+          }
+        }
+      ]
+    },
+    {
+      "name": "auth: equal inputs give equal tags",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "auth.keygen",
+          "args": [],
+          "save": "k",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "auth.compute",
+          "args": [
+            {
+              "ref": "k"
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "save": "t",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "auth.compute",
+          "args": [
+            {
+              "ref": "k"
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "expect": {
+            "equals": {
+              "ref": "t"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "pwhash: derive_key gives equal keys for equal inputs and another key for another password",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "pwhash.derive_key",
+          "args": [
+            {
+              "utf8": "pw"
+            },
+            {
+              "fill": [
+                7,
+                16
+              ]
+            },
+            {
+              "int": 0
+            }
+          ],
+          "save": "a",
+          "expect": {
+            "length": 32
+          }
+        },
+        {
+          "op": "pwhash.derive_key",
+          "args": [
+            {
+              "utf8": "pw"
+            },
+            {
+              "fill": [
+                7,
+                16
+              ]
+            },
+            {
+              "int": 0
+            }
+          ],
+          "expect": {
+            "equals": {
+              "ref": "a"
+            }
+          }
+        },
+        {
+          "op": "pwhash.derive_key",
+          "args": [
+            {
+              "utf8": "pW"
+            },
+            {
+              "fill": [
+                7,
+                16
+              ]
+            },
+            {
+              "int": 0
+            }
+          ],
+          "expect": {
+            "not_equals": {
+              "ref": "a"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "secretstream: passphrase_open of a malformed header is a crypto error",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "secretstream.file_decryptor.passphrase_open",
+          "args": [
+            {
+              "hex": "ff010100000400030000000179345587f5427def23158052189f5680"
+            },
+            {
+              "utf8": "pw"
+            }
+          ],
+          "expect": {
+            "error": "crypto"
+          }
+        }
+      ]
+    },
+    {
+      "name": "secretstream: feed of an unknown version is a crypto error, then a state error",
+      "layer": "binding",
+      "steps": [
+        {
+          "op": "secretstream.file_decryptor.new",
+          "args": [
+            {
+              "fill": [
+                7,
+                32
+              ]
+            }
+          ],
+          "save": "d",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "secretstream.file_decryptor.feed",
+          "args": [
+            {
+              "hex": "ff"
+            }
+          ],
+          "on": "d",
+          "expect": {
+            "error": "crypto"
+          }
+        },
+        {
+          "op": "secretstream.file_decryptor.feed",
+          "args": [
+            {
+              "hex": "ff"
+            }
+          ],
+          "on": "d",
+          "expect": {
+            "error": "state"
+          }
+        }
+      ]
+    },
+    {
+      "name": "secretstream: a pull state refuses pull after its final chunk",
+      "layer": "binding",
+      "steps": [
+        {
+          "op": "secretstream.pull_state.new",
+          "args": [
+            {
+              "fill": [
+                7,
+                32
+              ]
+            },
+            {
+              "hex": "12392d076c6604f521429895d874f35d07bd6f510f2809128dd1b199392423ba"
+            }
+          ],
+          "save": "p",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "secretstream.pull_state.is_finalized",
+          "args": [],
+          "on": "p",
+          "expect": {
+            "returns": false
+          }
+        },
+        {
+          "op": "secretstream.pull_state.pull",
+          "args": [
+            {
+              "tag": "final"
+            },
+            {
+              "hex": "2192f59792"
+            },
+            {
+              "hex": "80b001eb6484d6d385321638b6298972"
+            }
+          ],
+          "on": "p",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "secretstream.pull_state.is_finalized",
+          "args": [],
+          "on": "p",
+          "expect": {
+            "returns": true
+          }
+        },
+        {
+          "op": "secretstream.pull_state.pull",
+          "args": [
+            {
+              "tag": "final"
+            },
+            {
+              "hex": "2192f59792"
+            },
+            {
+              "hex": "80b001eb6484d6d385321638b6298972"
+            }
+          ],
+          "on": "p",
+          "expect": {
+            "error": "state"
+          }
+        }
+      ]
+    },
+    {
+      "name": "pwhash: strength 256 is an argument error, not a wrapped preset",
+      "layer": "binding",
+      "steps": [
+        {
+          "op": "pwhash.derive_key",
+          "args": [
+            {
+              "utf8": "pw"
+            },
+            {
+              "fill": [
+                7,
+                16
+              ]
+            },
+            {
+              "int": 256
+            }
+          ],
+          "expect": {
+            "error": "argument"
+          }
+        }
+      ]
+    },
+    {
+      "name": "pwhash: strength -1 is an argument error, not a wrapped preset",
+      "layer": "binding",
+      "steps": [
+        {
+          "op": "pwhash.derive_key",
+          "args": [
+            {
+              "utf8": "pw"
+            },
+            {
+              "fill": [
+                7,
+                16
+              ]
+            },
+            {
+              "int": -1
+            }
+          ],
+          "expect": {
+            "error": "argument"
+          }
+        }
+      ]
+    },
+    {
+      "name": "randombytes: a negative size is an argument error",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "randombytes.buf",
+          "args": [
+            {
+              "int": -1
+            }
+          ],
+          "expect": {
+            "error": "argument"
+          }
+        }
+      ]
     }
   ]
 }

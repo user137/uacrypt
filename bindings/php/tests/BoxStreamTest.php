@@ -102,6 +102,14 @@ final class BoxStreamTest extends TestCase
         return stream_get_contents($out);
     }
 
+    /** What each refused v3 case must say. */
+    private const REASONS = [
+        'tampered_auth_tag' => ['one-shot' => 'authentication failed', 'streaming' => 'authentication failed'],
+        'cut_last_byte' => ['one-shot' => 'too short', 'streaming' => 'truncated'],
+        'trailing_byte' => ['one-shot' => 'authentication failed', 'streaming' => 'trailing data'],
+        'unknown_version' => ['one-shot' => 'version', 'streaming' => 'version'],
+    ];
+
     #[DataProvider('curves')]
     public function testSharedV3VectorsGiveTheirExpectedOutcome(int $curve): void
     {
@@ -126,8 +134,8 @@ final class BoxStreamTest extends TestCase
                     try {
                         $open();
                         $this->fail("{$case['name']}: {$name} open accepted it");
-                    } catch (DstuCoreException) {
-                        $this->addToAssertionCount(1);
+                    } catch (DstuCoreException $e) {
+                        $this->assertStringContainsString(self::REASONS[$case['name']][$name], $e->getMessage());
                     }
                 }
             }
@@ -147,6 +155,7 @@ final class BoxStreamTest extends TestCase
         } else {
             $secret = hex2bin($vectors["box{$curve}_secret_key_hex"]);
         }
+        $seen = 0;
         foreach ($vectors['cases'] as $case) {
             if ($case['curve'] !== $curve) {
                 continue;
@@ -164,7 +173,9 @@ final class BoxStreamTest extends TestCase
                     $this->assertStringContainsString('version', $e->getMessage());
                 }
             }
+            $seen++;
         }
+        $this->assertGreaterThan(0, $seen);
     }
 
     #[DataProvider('curves')]

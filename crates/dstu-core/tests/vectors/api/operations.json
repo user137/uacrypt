@@ -916,7 +916,8 @@
     {
       "id": "stream.decrypt",
       "errors": [
-        "argument"
+        "argument",
+        "crypto"
       ],
       "names": {
         "python": "stream_decrypt",
@@ -928,7 +929,7 @@
         "go": "StreamCipherKey.Decrypt",
         "cpp": "StreamCipherKey::Decrypt"
       },
-      "note": "unauthenticated: tampered input decrypts to wrong bytes, never an error"
+      "note": "unauthenticated: tampered input decrypts to wrong bytes, never an error; only input shorter than the IV is refused"
     },
     {
       "id": "secretstream.keygen",

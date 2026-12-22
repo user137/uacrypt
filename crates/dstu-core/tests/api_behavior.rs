@@ -260,6 +260,14 @@ macro_rules! box_ops {
     };
 }
 
+macro_rules! box_open_stream {
+    ($m:ident, $n:literal, $a:expr) => {{
+        let sk = some($m::SecretKey::from_bytes(&arr::<$n>(&$a[0])?))?;
+        crypto($m::open_stream(&arr(&$a[1])?, &sk))?;
+        Ok(Out::Unit)
+    }};
+}
+
 macro_rules! sign_ops {
     ($m:ident, $sk:literal, $vk:literal, $digest:literal, $op:expr, $a:expr) => {{
         let signing = |a: &Arg| some($m::SigningKey::from_bytes(&arr::<$sk>(a)?));
@@ -373,6 +381,16 @@ fn call(op: &str, a: &[Arg]) -> Outcome {
                     hash,
                 )))
             }
+            "derive_key" => {
+                assert_eq!(int(&a[2]), 0, "only the interactive strength is used here");
+                let strength = crypto_pwhash::Strength::Interactive;
+                let key = crypto(crypto_pwhash::derive_key(
+                    bytes(&a[0]),
+                    &arr::<16>(&a[1])?,
+                    strength,
+                ))?;
+                Ok(Out::Bytes(key.to_vec()))
+            }
             other => panic!("op {other} is only in binding-layer cases"),
         },
         "randombytes" => {
@@ -406,6 +424,20 @@ fn call(op: &str, a: &[Arg]) -> Outcome {
                 ))?))
             }
             other => panic!("unknown op {other}"),
+        },
+        "secretstream" => match rest {
+            "file_decryptor.box_open" => box_open_stream!(crypto_box, 32, a),
+            "file_decryptor.box384_open" => box_open_stream!(crypto_box384, 48, a),
+            "file_decryptor.box512_open" => box_open_stream!(crypto_box512, 64, a),
+            "file_decryptor.passphrase_open" => {
+                use crypto_pwhash::passphrase_file::{open_stream, PassphraseFileError};
+                match open_stream(&arr(&a[0])?, bytes(&a[1])) {
+                    Ok(_) => Ok(Out::Unit),
+                    Err(PassphraseFileError::EmptyPassphrase) => Err(Category::Argument),
+                    Err(_) => Err(Category::Crypto),
+                }
+            }
+            other => panic!("op {other} is only in binding-layer cases"),
         },
         "self_test" => {
             crypto(selftest::run())?;
@@ -540,6 +572,97 @@ fn binding_layer_cases_end_in_an_argument_or_state_error() {
                 matches!(error, Some("argument" | "state")),
                 "{}",
                 case.field("name").str()
+            );
+        }
+    }
+}
+
+/// Declared errors that no shared case can produce, with the reason. Anything else declared in
+/// `operations.json` must have a case.
+const NO_CASE: [(&str, &str, &str); 10] = [
+    ("self_test", "crypto", "only a broken build fails it"),
+    (
+        "secretstream.push_state.push",
+        "argument",
+        "the tag argument names only the four valid tags",
+    ),
+    ("secretstream.encryptor.for_box", "argument", STREAM_OBJECT),
+    (
+        "secretstream.encryptor.for_box384",
+        "argument",
+        STREAM_OBJECT,
+    ),
+    (
+        "secretstream.encryptor.for_box512",
+        "argument",
+        STREAM_OBJECT,
+    ),
+    (
+        "secretstream.encryptor.for_passphrase",
+        "argument",
+        STREAM_OBJECT,
+    ),
+    (
+        "secretstream.decryptor.for_box",
+        "argument crypto",
+        STREAM_OBJECT,
+    ),
+    (
+        "secretstream.decryptor.for_box384",
+        "argument crypto",
+        STREAM_OBJECT,
+    ),
+    (
+        "secretstream.decryptor.for_box512",
+        "argument crypto",
+        STREAM_OBJECT,
+    ),
+    (
+        "secretstream.decryptor.for_passphrase",
+        "argument crypto",
+        STREAM_OBJECT,
+    ),
+];
+const STREAM_OBJECT: &str =
+    "takes the language's own stream object; each binding's box and passphrase stream tests";
+
+#[test]
+fn every_declared_error_has_a_case_and_every_expected_error_is_declared() {
+    let ops = Parser::parse(OPERATIONS);
+    let mut declared = Vec::new();
+    for op in ops.field("operations").arr() {
+        for e in op.field("errors").arr() {
+            declared.push((op.field("id").str().to_owned(), e.str().to_owned()));
+        }
+    }
+    let doc = Parser::parse(BEHAVIOR);
+    let mut expected = Vec::new();
+    for case in doc.field("cases").arr() {
+        for step in case.field("steps").arr() {
+            if let Some(e) = step.field("expect").get("error") {
+                expected.push((step.field("op").str().to_owned(), e.str().to_owned()));
+            }
+        }
+    }
+    let excused = |op: &str, e: &str| {
+        NO_CASE
+            .iter()
+            .any(|(o, errors, _)| *o == op && errors.split(' ').any(|x| x == e))
+    };
+    for d in &declared {
+        assert!(
+            expected.contains(d) != excused(&d.0, &d.1),
+            "{d:?} needs exactly one of: a case, a line in NO_CASE"
+        );
+    }
+    for e in &expected {
+        assert!(declared.contains(e), "{e:?} is expected but not declared");
+    }
+    for (op, errors, _) in NO_CASE {
+        for e in errors.split(' ') {
+            assert!(
+                declared.contains(&(op.to_owned(), e.to_owned())),
+                "{op} {e}"
             );
         }
     }

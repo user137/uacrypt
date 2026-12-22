@@ -1,10 +1,10 @@
 """T-219: concurrency contract for this binding's own wrapper types, decided and recorded rather
 than assumed.
 
-- `sign_keygen`/`sign_verifying_key`/`sign_message`/`sign_verify` are plain functions over
+- `sign257_keygen`/`sign257_verifying_key`/`sign257_message`/`sign257_verify` are plain functions over
   immutable `bytes` keys - no PyO3 object holds native state across calls at all, so there is
   nothing to race on regardless of the GIL. Verified below with real concurrent Python threads
-  calling `sign_verify`/`sign_message` on the SAME key bytes.
+  calling `sign257_verify`/`sign257_message` on the SAME key bytes.
 - `SecretStreamPushState`/`PullState` DO hold native state (a `&mut self` Rust struct behind a
   PyO3 handle) that advances with every `push`/`pull` call. This binding does not add any locking
   of its own - the GIL happens to serialize individual calls (no `py.allow_threads` release in
@@ -21,7 +21,6 @@ import threading
 from collections.abc import Callable
 
 import dstu_core as d
-import pytest
 
 
 def _run_concurrently(thread_count: int, target: Callable[[int], None]) -> None:
@@ -45,30 +44,28 @@ def _run_concurrently(thread_count: int, target: Callable[[int], None]) -> None:
         raise errors.get()
 
 
-@pytest.mark.filterwarnings("ignore::DeprecationWarning")  # m=163 on purpose (T-334)
 def test_concurrent_verify_on_shared_key_is_safe() -> None:
-    signing_key = d.sign_keygen()
-    verifying_key = d.sign_verifying_key(signing_key)
+    signing_key = d.sign257_keygen()
+    verifying_key = d.sign257_verifying_key(signing_key)
     message = b"shared-key concurrent verify"
-    signature = d.sign_message(signing_key, message)
+    signature = d.sign257_message(signing_key, message)
 
     def worker(_index: int) -> None:
         for _ in range(200):
-            assert d.sign_verify(verifying_key, message, signature)
+            assert d.sign257_verify(verifying_key, message, signature)
 
     _run_concurrently(16, worker)
 
 
-@pytest.mark.filterwarnings("ignore::DeprecationWarning")  # m=163 on purpose (T-334)
 def test_concurrent_sign_on_shared_key_is_safe() -> None:
-    signing_key = d.sign_keygen()
-    verifying_key = d.sign_verifying_key(signing_key)
+    signing_key = d.sign257_keygen()
+    verifying_key = d.sign257_verifying_key(signing_key)
     message = b"shared-key concurrent sign"
 
     def worker(_index: int) -> None:
         for _ in range(50):
-            sig = d.sign_message(signing_key, message)
-            assert d.sign_verify(verifying_key, message, sig)
+            sig = d.sign257_message(signing_key, message)
+            assert d.sign257_verify(verifying_key, message, sig)
 
     _run_concurrently(16, worker)
 

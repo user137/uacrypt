@@ -8961,6 +8961,9 @@ new work, same discipline D-130 used correcting D-125:
    applies to predicate-naming conventions too, not just casing).
 5. **Write-after-close raised `ArgumentError`; Ruby's own `IO` contract for that is `IOError`**
    (`"closed stream"`) - aligned before step 6 could pin the wrong exception class in a misuse spec.
+   **Superseded 2026-12-22 (T-353):** the shared API of D-276 has one `state` category for every
+   object that no longer allows a call, and Ruby reports it as `ArgumentError`, so this is
+   `ArgumentError` again.
 6. Two gaps flagged for step 6 to pre-plan rather than fix now: the future `uacrypt` interop spec
    must fail loudly on a silent `skip`/`pending` (RSpec's equivalent of Node's `grep -q "not ok"`
    gate), and locate the `uacrypt` binary relative to the repo root with an explicit `.exe` suffix

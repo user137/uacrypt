@@ -7,9 +7,9 @@
  * it works from an `eval: true` worker with no file of its own on disk) - real OS-level
  * concurrency, not just async interleaving on one thread.
  *
- * - `signKeygen`/`signVerifyingKey`/`signMessage`/`signVerify` are plain functions over immutable
+ * - `sign257Keygen`/`sign257VerifyingKey`/`sign257Message`/`sign257Verify` are plain functions over immutable
  *   `Buffer` keys - no native object holds state across calls, so passing the SAME key bytes to
- *   many workers and calling `signVerify`/`signMessage` concurrently is safe by construction.
+ *   many workers and calling `sign257Verify`/`sign257Message` concurrently is safe by construction.
  * - `SecretStreamPushState`/`PullState` DO hold native state that advances with every
  *   `push`/`pull` call, with no locking added by this wrapper. The supported concurrency model is
  *   one stream (one Push/PullState pair) per worker - verified below with each worker driving its
@@ -31,8 +31,8 @@ const WORKER_SOURCE = `
   function verifyLoop() {
     const { message, signature, verifyingKey, iterations } = workerData;
     for (let i = 0; i < iterations; i++) {
-      if (!dstu.signVerify(verifyingKey, message, signature)) {
-        throw new Error('signVerify returned false on a valid signature');
+      if (!dstu.sign257Verify(verifyingKey, message, signature)) {
+        throw new Error('sign257Verify returned false on a valid signature');
       }
     }
   }
@@ -40,8 +40,8 @@ const WORKER_SOURCE = `
   function signLoop() {
     const { message, signingKey, verifyingKey, iterations } = workerData;
     for (let i = 0; i < iterations; i++) {
-      const sig = dstu.signMessage(signingKey, message);
-      if (!dstu.signVerify(verifyingKey, message, sig)) {
+      const sig = dstu.sign257Message(signingKey, message);
+      if (!dstu.sign257Verify(verifyingKey, message, sig)) {
         throw new Error('a concurrently-produced signature failed to verify');
       }
     }
@@ -99,10 +99,10 @@ function runWorker(workerData) {
 }
 
 test('concurrent verify on a shared key is safe (worker_threads)', async () => {
-  const signingKey = dstu.signKeygen();
-  const verifyingKey = dstu.signVerifyingKey(signingKey);
+  const signingKey = dstu.sign257Keygen();
+  const verifyingKey = dstu.sign257VerifyingKey(signingKey);
   const message = Buffer.from('shared-key concurrent verify');
-  const signature = dstu.signMessage(signingKey, message);
+  const signature = dstu.sign257Message(signingKey, message);
 
   const workerCount = 8;
   const results = await Promise.all(
@@ -117,8 +117,8 @@ test('concurrent verify on a shared key is safe (worker_threads)', async () => {
 });
 
 test('concurrent sign on a shared key is safe (worker_threads)', async () => {
-  const signingKey = dstu.signKeygen();
-  const verifyingKey = dstu.signVerifyingKey(signingKey);
+  const signingKey = dstu.sign257Keygen();
+  const verifyingKey = dstu.sign257VerifyingKey(signingKey);
   const message = Buffer.from('shared-key concurrent sign');
 
   const workerCount = 8;

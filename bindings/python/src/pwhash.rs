@@ -7,8 +7,8 @@ use dstu_core::crypto_pwhash::{derive_key, hash_password, verify_password, Stren
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 
-fn strength_from_u8(strength: u8) -> PyResult<Strength> {
-    match strength {
+fn strength_from_int(strength: i128) -> PyResult<Strength> {
+    match crate::util::to_int::<u8>(strength, "strength")? {
         0 => Ok(Strength::Interactive),
         1 => Ok(Strength::Moderate),
         2 => Ok(Strength::Sensitive),
@@ -22,8 +22,8 @@ fn strength_from_u8(strength: u8) -> PyResult<Strength> {
 /// selects one of the `PWHASH_*` presets (default `PWHASH_MODERATE`).
 #[pyfunction]
 #[pyo3(signature = (password, strength=1))]
-pub fn pwhash_hash_password(password: &[u8], strength: u8) -> PyResult<String> {
-    hash_password(password, strength_from_u8(strength)?).dstu()
+pub fn pwhash_hash_password(password: &[u8], strength: i128) -> PyResult<String> {
+    hash_password(password, strength_from_int(strength)?).dstu()
 }
 
 /// Verifies `password` against a PHC string produced by [`pwhash_hash_password`]. Returns
@@ -38,8 +38,8 @@ pub fn pwhash_verify_password(password: &[u8], hash: &str) -> bool {
 /// [`pwhash_hash_password`] does.
 #[pyfunction]
 #[pyo3(signature = (password, salt, strength=1))]
-pub fn pwhash_derive_key(password: &[u8], salt: &[u8], strength: u8) -> PyResult<Vec<u8>> {
+pub fn pwhash_derive_key(password: &[u8], salt: &[u8], strength: i128) -> PyResult<Vec<u8>> {
     let salt = crate::util::to_array::<{ dstu_core::crypto_pwhash::SALT_BYTES }>(salt, "salt")?;
-    let key = derive_key(password, &salt, strength_from_u8(strength)?).dstu()?;
+    let key = derive_key(password, &salt, strength_from_int(strength)?).dstu()?;
     Ok(key.to_vec())
 }

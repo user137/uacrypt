@@ -10,7 +10,7 @@
 //! `FileEncryptor`/`FileDecryptor` through them and does only I/O; it no longer parses the
 //! file format itself.
 
-use crate::util::{to_array, to_secret_array, IntoDstuError};
+use crate::util::{to_array, to_int, to_secret_array, IntoDstuError};
 use dstu_core::crypto_pwhash::passphrase_file::{self, PassphraseFileError, HEADER_BYTES};
 use dstu_core::crypto_secretstream::{
     FileDecryptor, FileEncryptor, FileError, Key, PullState, PushState, SecretstreamError, Tag,
@@ -57,8 +57,9 @@ fn file_err(e: FileError) -> PyErr {
     }
 }
 
-fn tag_from_byte(byte: u8) -> PyResult<Tag> {
-    Tag::from_byte(byte).ok_or_else(|| PyValueError::new_err("unrecognized secretstream tag byte"))
+fn tag_from_byte(byte: i128) -> PyResult<Tag> {
+    Tag::from_byte(to_int(byte, "tag")?)
+        .ok_or_else(|| PyValueError::new_err("unrecognized secretstream tag byte"))
 }
 
 /// Encrypting half of a `crypto_secretstream` session - see [`PushState`].
@@ -91,7 +92,7 @@ impl SecretStreamPushState {
     /// Encrypts `plaintext` and returns `(ciphertext, auth_tag)`. `tag` must be one of the
     /// `SECRETSTREAM_TAG_*` module constants; the caller must transmit `ciphertext`, `auth_tag`,
     /// and `tag` itself for [`SecretStreamPullState.pull`] to recover the plaintext.
-    fn push(&mut self, tag: u8, plaintext: &[u8]) -> PyResult<(Vec<u8>, Vec<u8>)> {
+    fn push(&mut self, tag: i128, plaintext: &[u8]) -> PyResult<(Vec<u8>, Vec<u8>)> {
         let tag = tag_from_byte(tag)?;
         let mut ciphertext = vec![0u8; plaintext.len()];
         let auth_tag = self
@@ -130,10 +131,11 @@ impl SecretStreamPullState {
     /// chunk all fail here rather than returning wrong plaintext.
     fn pull(
         &mut self,
-        tag_byte: u8,
+        tag_byte: i128,
         ciphertext: &[u8],
         auth_tag: &[u8],
     ) -> PyResult<(u8, Vec<u8>)> {
+        let tag_byte = to_int(tag_byte, "tag_byte")?;
         let mut plaintext = vec![0u8; ciphertext.len()];
         let tag = self
             .inner

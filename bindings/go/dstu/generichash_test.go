@@ -75,8 +75,8 @@ func TestFinalizeTwiceIsRejected(t *testing.T) {
 	if _, err := h.Finalize(); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := h.Finalize(); err == nil {
-		t.Fatal("expected an error")
+	if _, err := h.Finalize(); !isArgumentError(err) {
+		t.Fatalf("got %v, want *ArgumentError", err)
 	}
 }
 
@@ -86,7 +86,7 @@ func TestUpdateAfterFinalizeIsRejected(t *testing.T) {
 	if _, err := h.Finalize(); err != nil {
 		t.Fatal(err)
 	}
-	if err := h.Update([]byte("more")); err == nil {
-		t.Fatal("expected an error")
+	if err := h.Update([]byte("more")); !isArgumentError(err) {
+		t.Fatalf("got %v, want *ArgumentError", err)
 	}
 }

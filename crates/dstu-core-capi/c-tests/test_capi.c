@@ -164,6 +164,9 @@ static void test_generichash(void) {
   uint8_t streamed384[DSTU_GENERICHASH_384_BYTES];
   CHECK(dstu_kupyna384_hasher_finalize(hasher384, streamed384) == DSTU_OK, "384 finalize should succeed");
   CHECK(memcmp(whole384, streamed384, sizeof(whole384)) == 0, "384 one-shot and streaming should agree");
+  uint8_t second384[DSTU_GENERICHASH_384_BYTES];
+  CHECK(dstu_kupyna384_hasher_finalize(hasher384, second384) == DSTU_ERR_FINALIZED,
+        "384: a second finalize() should report DSTU_ERR_FINALIZED");
   dstu_kupyna384_hasher_free(hasher384);
   uint8_t whole512[DSTU_GENERICHASH_512_BYTES];
   dstu_generichash_512((const uint8_t *)message, strlen(message), whole512);
@@ -172,6 +175,9 @@ static void test_generichash(void) {
   uint8_t streamed512[DSTU_GENERICHASH_512_BYTES];
   CHECK(dstu_kupyna512_hasher_finalize(hasher512, streamed512) == DSTU_OK, "512 finalize should succeed");
   CHECK(memcmp(whole512, streamed512, sizeof(whole512)) == 0, "512 one-shot and streaming should agree");
+  uint8_t second512[DSTU_GENERICHASH_512_BYTES];
+  CHECK(dstu_kupyna512_hasher_finalize(hasher512, second512) == DSTU_ERR_FINALIZED,
+        "512: a second finalize() should report DSTU_ERR_FINALIZED");
   dstu_kupyna512_hasher_free(hasher512);
 }
 

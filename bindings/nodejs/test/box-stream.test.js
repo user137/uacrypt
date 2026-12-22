@@ -64,6 +64,14 @@ async function runThrough(transform, input) {
   return Buffer.concat(chunks);
 }
 
+// What each refused v3 case must say: one-shot, then streaming.
+const V3_REASONS = {
+  tampered_auth_tag: [/authentication failed/, /authentication failed/],
+  cut_last_byte: [/too short/, /truncated/],
+  trailing_byte: [/authentication failed/, /trailing data/],
+  unknown_version: [/version/, /version/],
+};
+
 for (const curve of [256, 384, 512]) {
   const c = CURVES[curve];
 
@@ -78,8 +86,10 @@ for (const curve of [256, 384, 512]) {
         assert.deepStrictEqual(c.open(secret, sealed), expected, v.name);
         assert.deepStrictEqual(await runThrough(c.Dec(secret), [sealed]), expected, v.name);
       } else {
-        assert.throws(() => c.open(secret, sealed), { code: 'ERR_DSTU_CRYPTO' }, v.name);
-        await assert.rejects(runThrough(c.Dec(secret), [sealed]), { code: 'ERR_DSTU_CRYPTO' }, v.name);
+        const code = 'ERR_DSTU_CRYPTO';
+        const [oneShot, streaming] = V3_REASONS[v.name];
+        assert.throws(() => c.open(secret, sealed), { code, message: oneShot }, v.name);
+        await assert.rejects(runThrough(c.Dec(secret), [sealed]), { code, message: streaming }, v.name);
       }
       seen++;
     }
@@ -97,7 +107,9 @@ for (const curve of [256, 384, 512]) {
     }
     const vectors = load('legacy_v2.json');
     const secret = Buffer.from(vectors[c.secretField], 'hex');
-    for (const v of vectors.cases.filter((x) => x.curve === curve)) {
+    const cases = vectors.cases.filter((x) => x.curve === curve);
+    assert.ok(cases.length > 0);
+    for (const v of cases) {
       const sealed = Buffer.from(v.sealed_hex, 'hex');
       assert.throws(() => c.open(secret, sealed), /version/);
       await assert.rejects(runThrough(c.Dec(secret), [sealed]), /version/);

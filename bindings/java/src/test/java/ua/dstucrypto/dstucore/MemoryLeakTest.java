@@ -95,6 +95,19 @@ class MemoryLeakTest {
                 }
             }
 
+            // T-353: the other types that own a native object.
+            try (Kupyna256Hasher h256 = new Kupyna256Hasher();
+                    Kupyna384Hasher h384 = new Kupyna384Hasher();
+                    Kupyna512Hasher h512 = new Kupyna512Hasher();
+                    SecretStreamFileEncryptor enc = new SecretStreamFileEncryptor(key);
+                    SecretStreamFileDecryptor dec = new SecretStreamFileDecryptor(key)) {
+                h256.update(key);
+                h384.update(key);
+                h512.update(key);
+                enc.sealFinal(key);
+                dec.nextLen();
+            }
+
             byte[] sealed = Box.seal(boxPublic, "leak-check message".getBytes());
             byte[] opened = Box.open(boxSecret, sealed);
             assertArrayEquals("leak-check message".getBytes(), opened);

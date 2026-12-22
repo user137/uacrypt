@@ -3,6 +3,7 @@ package dstu
 import (
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
@@ -82,4 +83,14 @@ func findUacrypt(t *testing.T) string {
 		t.Fatal("uacrypt binary not built (cargo build -p uacrypt)")
 	}
 	return ""
+}
+
+func isArgumentError(err error) bool {
+	var want *ArgumentError
+	return errors.As(err, &want)
+}
+
+func isCryptoError(err error) bool {
+	var want *CryptoError
+	return errors.As(err, &want)
 }

@@ -417,6 +417,16 @@ T &As(const Value &v) {
   return *static_cast<T *>(std::get<std::shared_ptr<void>>(v).get());
 }
 
+/// A strength argument. A value the enum's underlying type cannot hold is refused here, before the
+/// call: the language's type is what rejects it, and a cast would wrap it to another preset.
+dstu::PwhashStrength Strength(const Value &v) {
+  const long long n = AsInt(v);
+  if (n < 0 || n > 255) {
+    throw dstu::ArgumentError("no PwhashStrength has this value");
+  }
+  return static_cast<dstu::PwhashStrength>(n);
+}
+
 /// A "tag" argument, carried as its wire value.
 dstu::SecretstreamTag Tag(const Value &v) { return static_cast<dstu::SecretstreamTag>(std::get<long long>(v)); }
 
@@ -529,13 +539,13 @@ std::map<std::string, Op> Ops() {
 
       {"pwhash.hash_password",
        [b](const Value &, const std::vector<Value> &a) {
-         return Value(dstu::HashPassword(b(a[0]), static_cast<dstu::PwhashStrength>(AsInt(a[1]))));
+         return Value(dstu::HashPassword(b(a[0]), Strength(a[1])));
        }},
       {"pwhash.verify_password",
        [b](const Value &, const std::vector<Value> &a) { return Value(dstu::VerifyPassword(b(a[0]), AsString(a[1]))); }},
       {"pwhash.derive_key",
        [b](const Value &, const std::vector<Value> &a) {
-         return Value(dstu::DeriveKey(b(a[0]), b(a[1]), static_cast<dstu::PwhashStrength>(AsInt(a[2]))));
+         return Value(dstu::DeriveKey(b(a[0]), b(a[1]), Strength(a[2])));
        }},
 
       {"randombytes.buf",
@@ -572,6 +582,32 @@ std::map<std::string, Op> Ops() {
       {"secretstream.push_state.push",
        [b](const Value &s, const std::vector<Value> &a) {
          return Value(As<dstu::SecretStreamPushState>(s).Push(Tag(a[0]), b(a[1])).ciphertext);
+       }},
+      {"secretstream.pull_state.is_finalized",
+       [](const Value &s, const std::vector<Value> &) { return Value(As<dstu::SecretStreamPullState>(s).IsFinalized()); }},
+      {"secretstream.file_encryptor.box_seal",
+       [b](const Value &, const std::vector<Value> &a) {
+         return Hold(dstu::SecretStreamFileEncryptor::BoxSeal(dstu::BoxPublicKey::FromBytes(b(a[0]))));
+       }},
+      {"secretstream.file_decryptor.box_open",
+       [b](const Value &, const std::vector<Value> &a) {
+         return Hold(dstu::SecretStreamFileDecryptor::BoxOpen(dstu::BoxSecretKey::FromBytes(b(a[0])), b(a[1])));
+       }},
+      {"secretstream.file_encryptor.box384_seal",
+       [b](const Value &, const std::vector<Value> &a) {
+         return Hold(dstu::SecretStreamFileEncryptor::Box384Seal(dstu::Box384PublicKey::FromBytes(b(a[0]))));
+       }},
+      {"secretstream.file_decryptor.box384_open",
+       [b](const Value &, const std::vector<Value> &a) {
+         return Hold(dstu::SecretStreamFileDecryptor::Box384Open(dstu::Box384SecretKey::FromBytes(b(a[0])), b(a[1])));
+       }},
+      {"secretstream.file_encryptor.box512_seal",
+       [b](const Value &, const std::vector<Value> &a) {
+         return Hold(dstu::SecretStreamFileEncryptor::Box512Seal(dstu::Box512PublicKey::FromBytes(b(a[0]))));
+       }},
+      {"secretstream.file_decryptor.box512_open",
+       [b](const Value &, const std::vector<Value> &a) {
+         return Hold(dstu::SecretStreamFileDecryptor::Box512Open(dstu::Box512SecretKey::FromBytes(b(a[0])), b(a[1])));
        }},
       {"secretstream.pull_state.pull",
        [b](const Value &s, const std::vector<Value> &a) {

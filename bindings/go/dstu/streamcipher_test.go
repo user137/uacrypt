@@ -40,15 +40,15 @@ func TestStreamCipherTamperingIsNotDetectedButProducesWrongPlaintext(t *testing.
 }
 
 func TestStreamCipherWrongLengthKeyIsRejected(t *testing.T) {
-	if _, err := StreamCipherKeyFromBytes(make([]byte, 10)); err == nil {
-		t.Fatal("expected an error")
+	if _, err := StreamCipherKeyFromBytes(make([]byte, 10)); !isArgumentError(err) {
+		t.Fatalf("got %v, want *ArgumentError", err)
 	}
 }
 
 func TestStreamCipherTruncatedSealedInputIsRejected(t *testing.T) {
 	key, _ := GenerateStreamCipherKey()
 	defer key.Close()
-	if _, err := key.Decrypt([]byte("short")); err == nil {
-		t.Fatal("expected an error")
+	if _, err := key.Decrypt([]byte("short")); !isCryptoError(err) {
+		t.Fatalf("got %v, want *CryptoError", err)
 	}
 }

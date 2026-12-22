@@ -21,9 +21,9 @@ import static org.junit.jupiter.api.Assertions.fail;
  * T-219: concurrency contract for this binding's own wrapper types, decided and recorded rather
  * than assumed. Two shapes:
  * <ul>
- * <li><b>{@link Sign}'s static methods are safe to call concurrently on the same key bytes.</b>
- * Unlike .NET/C++, this binding's {@code Sign} holds no native handle at all - every key is a
- * plain Java {@code byte[]} copied into the native call each time (see {@code Sign.java}'s own
+ * <li><b>{@link Sign257}'s static methods are safe to call concurrently on the same key bytes.</b>
+ * Unlike .NET/C++, this binding's {@code Sign257} holds no native handle at all - every key is a
+ * plain Java {@code byte[]} copied into the native call each time (see {@code Sign257.java}'s own
  * doc), so there is no shared mutable native state to race on in the first place. Verified below
  * by real concurrent JNI calls, not assumed from the API shape alone.</li>
  * <li><b>{@link SecretStreamPushState}/{@link SecretStreamPullState} are NOT safe to share across
@@ -37,19 +37,18 @@ import static org.junit.jupiter.api.Assertions.fail;
  */
 class ThreadSafetyTest {
     @Test
-    @SuppressWarnings("deprecation") // exercises the legacy m=163 API (T-334)
     void concurrentVerifyOnSharedKeyIsSafe() throws Exception {
-        byte[] signingKey = Sign.keygen();
-        byte[] verifyingKey = Sign.verifyingKey(signingKey);
+        byte[] signingKey = Sign257.keygen();
+        byte[] verifyingKey = Sign257.verifyingKey(signingKey);
         byte[] message = "shared-key concurrent verify".getBytes(StandardCharsets.US_ASCII);
-        byte[] signature = Sign.sign(signingKey, message);
+        byte[] signature = Sign257.sign(signingKey, message);
 
         int threadCount = 16;
         int perThread = 200;
         runConcurrently(threadCount, () -> {
             for (int i = 0; i < perThread; i++) {
-                if (!Sign.verify(verifyingKey, message, signature)) {
-                    fail("Sign.verify returned false on a valid signature");
+                if (!Sign257.verify(verifyingKey, message, signature)) {
+                    fail("Sign257.verify returned false on a valid signature");
                 }
             }
             return null;
@@ -57,18 +56,17 @@ class ThreadSafetyTest {
     }
 
     @Test
-    @SuppressWarnings("deprecation") // exercises the legacy m=163 API (T-334)
     void concurrentSignOnSharedKeyIsSafe() throws Exception {
-        byte[] signingKey = Sign.keygen();
-        byte[] verifyingKey = Sign.verifyingKey(signingKey);
+        byte[] signingKey = Sign257.keygen();
+        byte[] verifyingKey = Sign257.verifyingKey(signingKey);
         byte[] message = "shared-key concurrent sign".getBytes(StandardCharsets.US_ASCII);
 
         int threadCount = 16;
         int perThread = 50;
         runConcurrently(threadCount, () -> {
             for (int i = 0; i < perThread; i++) {
-                byte[] sig = Sign.sign(signingKey, message);
-                if (!Sign.verify(verifyingKey, message, sig)) {
+                byte[] sig = Sign257.sign(signingKey, message);
+                if (!Sign257.verify(verifyingKey, message, sig)) {
                     fail("a concurrently-produced signature failed to verify");
                 }
             }

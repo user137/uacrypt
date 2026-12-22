@@ -36,6 +36,14 @@ RSpec.describe "DstuCore streaming box" do
       out.string
     end
 
+    # What each refused case must say: one-shot, then streaming.
+    reasons = {
+      "tampered_auth_tag" => [/authentication failed/, /authentication failed/],
+      "cut_last_byte" => [/too short/, /truncated/],
+      "trailing_byte" => [/authentication failed/, /trailing data/],
+      "unknown_version" => [/version/, /version/]
+    }
+
     it "box#{curve}: shared v3 vectors give their expected outcome" do
       vectors = load.call("v3.json")
       secret = hex.call(vectors[c[:secret_field]])
@@ -48,8 +56,9 @@ RSpec.describe "DstuCore streaming box" do
           expect(DstuCore.public_send(c[:open], secret, sealed)).to eq(expected)
           expect(stream_open.call(secret, sealed)).to eq(expected)
         else
-          expect { DstuCore.public_send(c[:open], secret, sealed) }.to raise_error(DstuCore::Error)
-          expect { stream_open.call(secret, sealed) }.to raise_error(DstuCore::Error)
+          one_shot, streaming = reasons.fetch(v["name"])
+          expect { DstuCore.public_send(c[:open], secret, sealed) }.to raise_error(DstuCore::Error, one_shot)
+          expect { stream_open.call(secret, sealed) }.to raise_error(DstuCore::Error, streaming)
         end
       end
     end
@@ -65,7 +74,9 @@ RSpec.describe "DstuCore streaming box" do
       end
       vectors = load.call("legacy_v2.json")
       secret = hex.call(vectors[c[:secret_field]])
-      vectors["cases"].select { |v| v["curve"] == curve }.each do |v|
+      cases = vectors["cases"].select { |v| v["curve"] == curve }
+      expect(cases).not_to be_empty
+      cases.each do |v|
         sealed = hex.call(v["sealed_hex"])
         expect { DstuCore.public_send(c[:open], secret, sealed) }.to raise_error(DstuCore::Error, /version/)
         expect { stream_open.call(secret, sealed) }.to raise_error(DstuCore::Error, /version/)
@@ -103,7 +114,7 @@ RSpec.describe "DstuCore streaming box" do
       end.to raise_error(ArgumentError)
       writer = DstuCore::SecretStreamEncryptor.public_send(c[:writer], DstuCore.public_send(c[:public_key], secret), StringIO.new)
       writer.close
-      expect { writer.write("late") }.to raise_error(IOError)
+      expect { writer.write("late") }.to raise_error(ArgumentError, "closed stream")
       sealed = seal_stream.call(secret, pattern.call(10))
       [0, 1, 50].each do |cut|
         expect { stream_open.call(secret, sealed.byteslice(0, cut)) }.to raise_error(DstuCore::Error)

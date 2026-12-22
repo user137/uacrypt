@@ -11,14 +11,14 @@
 
 use std::cell::RefCell;
 
-use crate::util::{to_array, to_secret_array, IntoDstuError};
+use crate::util::{to_array, to_int, to_secret_array, IntoDstuError};
 use dstu_core::crypto_pwhash::passphrase_file::{self, PassphraseFileError, HEADER_BYTES};
 use dstu_core::crypto_secretstream::{
     FileDecryptor, FileEncryptor, FileError, Key, PullState, PushState, SecretstreamError, Tag,
     CHUNK_BYTES, MAX_RECORD_BYTES,
 };
 use dstu_core::{crypto_box, crypto_box384, crypto_box512};
-use magnus::{wrap, Error, RArray, RString, Ruby};
+use magnus::{wrap, Error, RArray, RString, Ruby, Value};
 
 /// The API spec's error categories (T-335, `docs/api-spec.md`): a wrong-length argument and a
 /// call after the stream finished (or its counter ran out) are the caller's mistake (`ArgumentError`); everything else is
@@ -55,8 +55,8 @@ fn file_err(ruby: &Ruby, e: FileError) -> Error {
     }
 }
 
-fn tag_from_byte(ruby: &Ruby, byte: u8) -> Result<Tag, Error> {
-    Tag::from_byte(byte).ok_or_else(|| {
+fn tag_from_byte(ruby: &Ruby, byte: Value) -> Result<Tag, Error> {
+    Tag::from_byte(to_int(ruby, byte, "tag")?).ok_or_else(|| {
         Error::new(
             ruby.exception_arg_error(),
             "unrecognized secretstream tag byte",
@@ -96,7 +96,7 @@ impl SecretStreamPushState {
     /// Encrypts `plaintext` and returns `[ciphertext, auth_tag]`. `tag` must be one of the
     /// `SECRETSTREAM_TAG_*` module constants; the caller must transmit `ciphertext`, `auth_tag`,
     /// and `tag` itself for [`SecretStreamPullState#pull`] to recover the plaintext.
-    fn push(&self, tag: u8, plaintext: RString) -> Result<RArray, Error> {
+    fn push(&self, tag: Value, plaintext: RString) -> Result<RArray, Error> {
         let ruby = Ruby::get().expect("must run on a Ruby thread");
         let tag = tag_from_byte(&ruby, tag)?;
         let plaintext = plaintext.to_bytes();
@@ -133,8 +133,14 @@ impl SecretStreamPullState {
     /// Verifies and decrypts one chunk. Returns `[tag, plaintext]`. Raises `DstuCore::Error` if
     /// authentication fails - a tampered, reordered, dropped, or spliced-from-another-stream chunk
     /// all fail here rather than returning wrong plaintext.
-    fn pull(&self, tag_byte: u8, ciphertext: RString, auth_tag: RString) -> Result<RArray, Error> {
+    fn pull(
+        &self,
+        tag_byte: Value,
+        ciphertext: RString,
+        auth_tag: RString,
+    ) -> Result<RArray, Error> {
         let ruby = Ruby::get().expect("must run on a Ruby thread");
+        let tag_byte = to_int(&ruby, tag_byte, "tag_byte")?;
         let ciphertext = ciphertext.to_bytes();
         let auth_tag = auth_tag.to_bytes();
         let mut plaintext = vec![0u8; ciphertext.len()];

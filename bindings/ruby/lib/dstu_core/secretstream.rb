@@ -75,7 +75,7 @@ module DstuCore
     # (D-208). Full chunks are cut from `data` by offset, so one large write costs linear time
     # (T-276).
     def write(data)
-      raise IOError, "closed stream" if @closed
+      raise ArgumentError, "closed stream" if @closed
 
       data = data.b
       pos = top_up_buffer(data)

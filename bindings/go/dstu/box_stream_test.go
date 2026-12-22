@@ -159,6 +159,14 @@ func secretField(v boxVectors, bits int) string {
 	return v.Box512SecretKeyHex
 }
 
+// v3Reasons is what each refused v3 case must say: one-shot, then streaming.
+var v3Reasons = map[string][2]string{
+	"tampered_auth_tag": {"authentication failed", "authentication failed"},
+	"cut_last_byte":     {"shorter than the minimum", "truncated"},
+	"trailing_byte":     {"authentication failed", "trailing data"},
+	"unknown_version":   {"version", "version"},
+}
+
 func TestBoxStreamSharedV3Vectors(t *testing.T) {
 	v := loadBoxVectors(t, "v3.json")
 	for _, bits := range []int{256, 384, 512} {
@@ -176,8 +184,16 @@ func TestBoxStreamSharedV3Vectors(t *testing.T) {
 				if errOne != nil || errStream != nil || !bytes.Equal(oneShot, want) || !bytes.Equal(streamed, want) {
 					t.Fatalf("box%d %s: one-shot %v, streaming %v", bits, tc.Name, errOne, errStream)
 				}
-			} else if errOne == nil || errStream == nil {
-				t.Fatalf("box%d %s accepted (one-shot %v, streaming %v)", bits, tc.Name, errOne, errStream)
+			} else {
+				reasons, known := v3Reasons[tc.Name]
+				if !known {
+					t.Fatalf("no reason listed for the case %q", tc.Name)
+				}
+				for i, err := range []error{errOne, errStream} {
+					if !isCryptoError(err) || !strings.Contains(err.Error(), reasons[i]) {
+						t.Fatalf("box%d %s: got %v, want a *CryptoError with %q", bits, tc.Name, err, reasons[i])
+					}
+				}
 			}
 			seen++
 		}
@@ -192,10 +208,12 @@ func TestBoxStreamRefusesTheZeroSixFormatAsAnUnsupportedVersion(t *testing.T) {
 	v := loadBoxVectors(t, "legacy_v2.json")
 	for _, bits := range []int{256, 512} { // 0.4-0.6 had no l(p)=384
 		c := newBoxCurve(t, bits, mustHex(t, secretField(v, bits)))
+		seen := 0
 		for _, tc := range v.Cases {
 			if tc.Curve != bits {
 				continue
 			}
+			seen++
 			sealed := mustHex(t, tc.SealedHex)
 			if _, err := c.open(sealed); err == nil || !strings.Contains(err.Error(), "version") {
 				t.Fatalf("box%d one-shot: %v, want an unsupported-version error", bits, err)
@@ -203,6 +221,9 @@ func TestBoxStreamRefusesTheZeroSixFormatAsAnUnsupportedVersion(t *testing.T) {
 			if _, err := c.streamOpen(sealed); err == nil || !strings.Contains(err.Error(), "version") {
 				t.Fatalf("box%d streaming: %v, want an unsupported-version error", bits, err)
 			}
+		}
+		if seen == 0 {
+			t.Fatalf("box%d: no cases", bits)
 		}
 		c.closeAll()
 	}
@@ -291,8 +312,55 @@ func TestBoxStreamCloseWithoutCompleteLeavesNoFinalRecord(t *testing.T) {
 			t.Fatal(err)
 		}
 		w.Close()
-		if _, err := c.streamOpen(buf.Bytes()); err == nil {
+		if _, err := c.streamOpen(buf.Bytes()); !isCryptoError(err) {
 			t.Fatalf("box%d: a stream without Final was accepted", bits)
+		}
+		c.closeAll()
+	}
+}
+
+// failingSink accepts `left` writes, then fails.
+type failingSink struct{ left int }
+
+var errDiskFull = errors.New("disk full")
+
+func (s *failingSink) Write(p []byte) (int, error) {
+	if s.left == 0 {
+		return 0, errDiskFull
+	}
+	s.left--
+	return len(p), nil
+}
+
+// The sink's own error comes back from every call that writes: the constructor (the prefix),
+// Write (a full record) and Complete (the Final record).
+func TestAFailingSinkReturnsItsOwnError(t *testing.T) {
+	for _, bits := range []int{256, 384, 512} {
+		c := newBoxCurve(t, bits, nil)
+		if _, err := c.writer(&failingSink{0}); !errors.Is(err, errDiskFull) {
+			t.Fatalf("box%d constructor: %v", bits, err)
+		}
+		w, err := c.writer(&failingSink{1})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := w.Write(pattern(3 * SecretstreamChunkBytes)); !errors.Is(err, errDiskFull) {
+			t.Fatalf("box%d Write: %v", bits, err)
+		}
+		if err := w.Close(); err != nil {
+			t.Fatal(err)
+		}
+		if w, err = c.writer(&failingSink{1}); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := w.Write(pattern(10)); err != nil {
+			t.Fatal(err)
+		}
+		if err := w.Complete(); !errors.Is(err, errDiskFull) {
+			t.Fatalf("box%d Complete: %v", bits, err)
+		}
+		if err := w.Close(); err != nil {
+			t.Fatal(err)
 		}
 		c.closeAll()
 	}

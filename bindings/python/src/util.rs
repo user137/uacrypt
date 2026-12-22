@@ -25,6 +25,12 @@ pub fn to_secret_array<const N: usize>(bytes: &[u8], name: &str) -> PyResult<Zer
     Ok(out)
 }
 
+/// A Python `int` in the parameter's own range, or `ValueError`: `PyO3`'s conversion to a narrow
+/// type raises `OverflowError` instead, which is no category of `docs/api-spec.md`.
+pub fn to_int<T: TryFrom<i128>>(value: i128, name: &str) -> PyResult<T> {
+    T::try_from(value).map_err(|_| PyValueError::new_err(format!("{name} is out of range")))
+}
+
 fn wrong_length<const N: usize>(bytes: &[u8], name: &str) -> PyErr {
     PyValueError::new_err(format!(
         "{name} must be exactly {N} bytes, got {}",

@@ -28,8 +28,8 @@ func TestAuthTamperedMessageIsRejected(t *testing.T) {
 	}
 	defer key.Close()
 	tag := key.Compute([]byte("original message"))
-	if err := key.Verify([]byte("a different message"), tag); err == nil {
-		t.Fatal("expected an error")
+	if err := key.Verify([]byte("a different message"), tag); !isCryptoError(err) {
+		t.Fatalf("got %v, want *CryptoError", err)
 	}
 }
 
@@ -40,22 +40,22 @@ func TestAuthWrongKeyIsRejected(t *testing.T) {
 	defer otherKey.Close()
 	message := []byte("message")
 	tag := key.Compute(message)
-	if err := otherKey.Verify(message, tag); err == nil {
-		t.Fatal("expected an error")
+	if err := otherKey.Verify(message, tag); !isCryptoError(err) {
+		t.Fatalf("got %v, want *CryptoError", err)
 	}
 }
 
 func TestAuthWrongLengthKeyIsRejected(t *testing.T) {
-	if _, err := AuthKeyFromBytes(make([]byte, 10)); err == nil {
-		t.Fatal("expected an error")
+	if _, err := AuthKeyFromBytes(make([]byte, 10)); !isArgumentError(err) {
+		t.Fatalf("got %v, want *ArgumentError", err)
 	}
 }
 
 func TestAuthWrongLengthTagIsRejected(t *testing.T) {
 	key, _ := GenerateAuthKey()
 	defer key.Close()
-	if err := key.Verify([]byte("message"), make([]byte, 4)); err == nil {
-		t.Fatal("expected an error")
+	if err := key.Verify([]byte("message"), make([]byte, 4)); !isArgumentError(err) {
+		t.Fatalf("got %v, want *ArgumentError", err)
 	}
 }
 

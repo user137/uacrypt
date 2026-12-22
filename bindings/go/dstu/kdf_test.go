@@ -47,15 +47,15 @@ func TestDifferentContextGivesDifferentSubkey(t *testing.T) {
 }
 
 func TestKdfWrongLengthMasterKeyIsRejected(t *testing.T) {
-	if _, err := KdfMasterKeyFromBytes(make([]byte, 10)); err == nil {
-		t.Fatal("expected an error")
+	if _, err := KdfMasterKeyFromBytes(make([]byte, 10)); !isArgumentError(err) {
+		t.Fatalf("got %v, want *ArgumentError", err)
 	}
 }
 
 func TestKdfWrongLengthContextIsRejected(t *testing.T) {
 	key, _ := GenerateKdfMasterKey()
 	defer key.Close()
-	if _, err := key.DeriveSubkey(0, []byte("short")); err == nil {
-		t.Fatal("expected an error")
+	if _, err := key.DeriveSubkey(0, []byte("short")); !isArgumentError(err) {
+		t.Fatalf("got %v, want *ArgumentError", err)
 	}
 }

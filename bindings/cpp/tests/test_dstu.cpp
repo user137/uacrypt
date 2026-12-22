@@ -23,6 +23,10 @@
 #include <type_traits>
 #include <iterator>
 
+#ifdef __GLIBC__
+#include <malloc.h>
+#endif
+
 namespace {
 
 int failures = 0;
@@ -347,7 +351,7 @@ void TestSecretstream() {
   std::istringstream truncatedSource(truncatedWire);
   dstu::SecretStreamDecryptor truncatedDec(truncatedSource, key);
   CHECK(Throws<dstu::CryptoError>([&] { truncatedDec.ReadAll(); }), "decryption should reject a truncated stream");
-  CHECK(Throws<std::exception>([&] { truncatedDec.ReadAll(); }), "a second read after the error should fail too");
+  CHECK(Throws<dstu::ArgumentError>([&] { truncatedDec.ReadAll(); }), "a second read after the error should be a state error");
 }
 
 // T-220: oversized declared chunk-length field. All 7 other bindings in this batch already have
@@ -703,6 +707,75 @@ void TestMemoryLeak() {
 }
 #endif
 
+// T-353: every C++ type that owns a C handle. glibc's own count of bytes in use makes this exact:
+// this program allocates on one thread, so one handle left behind per creation cannot hide.
+#if defined(__GLIBC__) && (__GLIBC__ > 2 || (__GLIBC__ == 2 && __GLIBC_MINOR__ >= 33))
+template <typename Make>
+void CheckFreed(const char *name, Make make) {
+  make();
+  const std::size_t before = mallinfo2().uordblks;
+  for (int i = 0; i < 50; i++) {
+    make();
+  }
+  const std::size_t after = mallinfo2().uordblks;
+  if (after > before) {
+    std::fprintf(stderr, "%s: %zu bytes still allocated after 50 lifetimes\n", name, after - before);
+  }
+  CHECK(after <= before, "a destroyed object should leave no allocation behind");
+}
+
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations" // m=163 still owns a handle
+void TestEveryHandleIsFreed() {
+  const auto streamKey = dstu::SecretstreamKey::Generate();
+  const auto header = dstu::SecretStreamPushState(streamKey).Header();
+  CheckFreed("SecretStreamPushState", [&] { dstu::SecretStreamPushState s(streamKey); });
+  CheckFreed("SecretStreamPullState", [&] { dstu::SecretStreamPullState s(streamKey, header); });
+  CheckFreed("SecretStreamFileEncryptor", [&] { dstu::SecretStreamFileEncryptor s(streamKey); });
+  CheckFreed("SecretStreamFileDecryptor", [&] { dstu::SecretStreamFileDecryptor s(streamKey); });
+  CheckFreed("Kupyna256Hasher", [] { dstu::Kupyna256Hasher h; });
+  CheckFreed("Kupyna384Hasher", [] { dstu::Kupyna384Hasher h; });
+  CheckFreed("Kupyna512Hasher", [] { dstu::Kupyna512Hasher h; });
+  const auto authKey = dstu::AuthKey::Generate().Bytes();
+  CheckFreed("AuthKey", [&] { auto k = dstu::AuthKey::FromBytes(authKey); });
+  const auto kdfMasterKey = dstu::KdfMasterKey::Generate().Bytes();
+  CheckFreed("KdfMasterKey", [&] { auto k = dstu::KdfMasterKey::FromBytes(kdfMasterKey); });
+  const auto secretboxKey = dstu::SecretboxKey::Generate().Bytes();
+  CheckFreed("SecretboxKey", [&] { auto k = dstu::SecretboxKey::FromBytes(secretboxKey); });
+  const auto secretstreamKey = dstu::SecretstreamKey::Generate().Bytes();
+  CheckFreed("SecretstreamKey", [&] { auto k = dstu::SecretstreamKey::FromBytes(secretstreamKey); });
+  const auto streamCipherKey = dstu::StreamCipherKey::Generate().Bytes();
+  CheckFreed("StreamCipherKey", [&] { auto k = dstu::StreamCipherKey::FromBytes(streamCipherKey); });
+  const auto signingKey = dstu::SigningKey::Generate().Bytes();
+  CheckFreed("SigningKey", [&] { auto k = dstu::SigningKey::FromBytes(signingKey); });
+  const auto signingKey257 = dstu::SigningKey257::Generate().Bytes();
+  CheckFreed("SigningKey257", [&] { auto k = dstu::SigningKey257::FromBytes(signingKey257); });
+  const auto signingKey431 = dstu::SigningKey431::Generate().Bytes();
+  CheckFreed("SigningKey431", [&] { auto k = dstu::SigningKey431::FromBytes(signingKey431); });
+  const auto boxSecretKey = dstu::BoxSecretKey::Generate().Bytes();
+  CheckFreed("BoxSecretKey", [&] { auto k = dstu::BoxSecretKey::FromBytes(boxSecretKey); });
+  const auto box384SecretKey = dstu::Box384SecretKey::Generate().Bytes();
+  CheckFreed("Box384SecretKey", [&] { auto k = dstu::Box384SecretKey::FromBytes(box384SecretKey); });
+  const auto box512SecretKey = dstu::Box512SecretKey::Generate().Bytes();
+  CheckFreed("Box512SecretKey", [&] { auto k = dstu::Box512SecretKey::FromBytes(box512SecretKey); });
+  const auto verifyingKey = dstu::SigningKey::Generate().VerifyingKey().Bytes();
+  CheckFreed("VerifyingKey", [&] { auto k = dstu::VerifyingKey::FromBytes(verifyingKey); });
+  const auto verifyingKey257 = dstu::SigningKey257::Generate().VerifyingKey().Bytes();
+  CheckFreed("VerifyingKey257", [&] { auto k = dstu::VerifyingKey257::FromBytes(verifyingKey257); });
+  const auto verifyingKey431 = dstu::SigningKey431::Generate().VerifyingKey().Bytes();
+  CheckFreed("VerifyingKey431", [&] { auto k = dstu::VerifyingKey431::FromBytes(verifyingKey431); });
+  const auto boxPublicKey = dstu::BoxSecretKey::Generate().PublicKey().Bytes();
+  CheckFreed("BoxPublicKey", [&] { auto k = dstu::BoxPublicKey::FromBytes(boxPublicKey); });
+  const auto box384PublicKey = dstu::Box384SecretKey::Generate().PublicKey().Bytes();
+  CheckFreed("Box384PublicKey", [&] { auto k = dstu::Box384PublicKey::FromBytes(box384PublicKey); });
+  const auto box512PublicKey = dstu::Box512SecretKey::Generate().PublicKey().Bytes();
+  CheckFreed("Box512PublicKey", [&] { auto k = dstu::Box512PublicKey::FromBytes(box512PublicKey); });
+}
+#pragma GCC diagnostic pop
+#else
+void TestEveryHandleIsFreed() {}
+#endif
+
 #ifdef DSTU_UACRYPT_EXE
 // std::system() shells out via `cmd.exe /c <command>` on Windows, which has a documented quirk:
 // when the command string's first character is a `"`, cmd.exe strips the outer first/last quote
@@ -942,7 +1015,7 @@ void TestStream() {
 
 // T-219: concurrency contract for this binding's own wrapper types, decided and recorded rather
 // than assumed.
-//  - Read-only key types are safe to share across threads: dstu::VerifyingKey/SigningKey wrap an
+//  - Read-only key types are safe to share across threads: dstu::VerifyingKey257/SigningKey257 wrap an
 //    immutable native key behind a std::unique_ptr with a custom deleter; every operation on them
 //    (Verify/Sign, both `const`) only reads that key - no caller-visible mutable state exists to
 //    race on. Verified below by calling the SAME key concurrently from many std::threads.
@@ -954,17 +1027,9 @@ void TestStream() {
 //    many threads, each driving its own encryptor/decryptor pair concurrently, all round-trip
 //    correctly - deliberately not tested by racing a single shared instance, since that would just
 //    induce undefined behavior on the native side rather than test a contract.
-// Shares the deprecated m=163 keys across threads on purpose (T-334).
-#if defined(_MSC_VER)
-#pragma warning(push)
-#pragma warning(disable : 4996)
-#else
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
-#endif
 void TestThreadSafety() {
   {
-    auto signingKey = dstu::SigningKey::Generate();
+    auto signingKey = dstu::SigningKey257::Generate();
     auto verifyingKey = signingKey.VerifyingKey();
     const std::string message = "shared-key concurrent verify";
     auto sig = signingKey.Sign(ToBytes(message));
@@ -990,7 +1055,7 @@ void TestThreadSafety() {
   }
 
   {
-    auto signingKey = dstu::SigningKey::Generate();
+    auto signingKey = dstu::SigningKey257::Generate();
     auto verifyingKey = signingKey.VerifyingKey();
     const std::string message = "shared-key concurrent sign";
 
@@ -1057,11 +1122,6 @@ void TestThreadSafety() {
     CHECK(failures_seen == 0, "independent secretstream loops on separate threads should each round-trip correctly");
   }
 }
-#if defined(_MSC_VER)
-#pragma warning(pop)
-#else
-#pragma GCC diagnostic pop
-#endif
 
 void TestPwhash() {
   const std::string password = "correct horse battery staple";
@@ -1225,6 +1285,33 @@ void CheckBoxStream(const Curve &curve, const Curve &other, const char *label) {
         "an encryptor destroyed without Finish() should leave no Final record");
 }
 
+// What a refused v3 case must say: one-shot, then streaming.
+std::pair<std::string, std::string> V3Reasons(const std::string &name) {
+  if (name == "tampered_auth_tag") {
+    return {"authentication failed", "authentication failed"};
+  }
+  if (name == "cut_last_byte") {
+    return {"shorter than the minimum", "truncated"};
+  }
+  if (name == "trailing_byte") {
+    return {"authentication failed", "trailing data"};
+  }
+  if (name == "unknown_version") {
+    return {"version", "version"};
+  }
+  return {"no reason listed for this case", "no reason listed for this case"};
+}
+
+// The message of the CryptoError that `call` throws, or "" when it throws none.
+template <class Call> std::string CryptoMessage(Call call) {
+  try {
+    call();
+  } catch (const dstu::CryptoError &e) {
+    return e.what();
+  }
+  return "";
+}
+
 template <class Curve>
 // NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
 void CheckBoxVectors(const Curve &curve, long bits, const std::string &v3, const std::string &legacy) {
@@ -1241,12 +1328,16 @@ void CheckBoxVectors(const Curve &curve, long bits, const std::string &v3, const
       CHECK(curve.OneShotOpen(sealedMessage) == expected, name.c_str());
       CHECK(curve.StreamOpen(sealedMessage) == expected, name.c_str());
     } else {
-      CHECK(Throws<dstu::CryptoError>([&] { curve.OneShotOpen(sealedMessage); }), name.c_str());
-      CHECK(Throws<dstu::CryptoError>([&] { curve.StreamOpen(sealedMessage); }), name.c_str());
+      const auto reasons = V3Reasons(name);
+      const auto oneShot = CryptoMessage([&] { curve.OneShotOpen(sealedMessage); });
+      const auto streaming = CryptoMessage([&] { curve.StreamOpen(sealedMessage); });
+      CHECK(oneShot.find(reasons.first) != std::string::npos, (name + ", one-shot: " + oneShot).c_str());
+      CHECK(streaming.find(reasons.second) != std::string::npos, (name + ", streaming: " + streaming).c_str());
     }
     seen++;
   }
   CHECK(seen > 0, "the v3 vectors should hold cases for this curve");
+  int legacySeen = 0;
   std::istringstream legacyLines(legacy);
   for (std::string line; std::getline(legacyLines, line);) {
     if (line.find("\"curve\": " + std::to_string(bits)) == std::string::npos) {
@@ -1266,7 +1357,10 @@ void CheckBoxVectors(const Curve &curve, long bits, const std::string &v3, const
       }
       CHECK(message.find("version") != std::string::npos, "a 0.4-0.6 blob should be an unsupported version");
     }
+    legacySeen++;
   }
+  // 0.4-0.6 had no l(p)=384.
+  CHECK((legacySeen > 0) == (bits != 384), "the legacy vectors should hold cases for 256 and 512");
 }
 
 void TestBoxStream() {
@@ -1568,6 +1662,7 @@ int main() {
     TestSecretstreamWritesAndTrailingFinal();
     TestSecretstreamReadError();
     TestMemoryLeak();
+    TestEveryHandleIsFreed();
 #ifdef DSTU_UACRYPT_EXE
     TestUacryptInterop();
 #endif

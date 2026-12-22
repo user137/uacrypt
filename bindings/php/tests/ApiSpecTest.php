@@ -78,7 +78,11 @@ final class ApiSpecTest extends TestCase
 
     public function testEveryOldNameStillWorksAndIsDeprecated(): void
     {
-        foreach (self::load('operations.json')['deprecated_aliases']['php'] as $alias) {
+        $aliases = self::load('operations.json')['deprecated_aliases']['php'];
+        if ($aliases === []) {
+            $this->markTestSkipped('no old name is listed now');
+        }
+        foreach ($aliases as $alias) {
             $old = $alias['old'];
             $this->deprecations = [];
             if (function_exists($old)) {

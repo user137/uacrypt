@@ -301,3 +301,15 @@ def test_trailing_data_never_yields_the_final_chunk() -> None:
     assert next(dec) == b"A" * 8192
     with pytest.raises(d.DstuError, match="trailing data"):
         next(dec)
+
+
+@pytest.mark.parametrize("number", [256, -1, 2**70])
+def test_a_number_out_of_range_is_an_argument_error(number: int) -> None:
+    push = d.SecretStreamPushState(d.secretstream_keygen())
+    pull = d.SecretStreamPullState(d.secretstream_keygen(), push.header)
+    with pytest.raises(ValueError, match="tag is out of range"):
+        push.push(number, b"x")
+    with pytest.raises(ValueError, match="tag_byte is out of range"):
+        pull.pull(number, b"x", bytes(16))
+    with pytest.raises(ValueError, match="strength is out of range"):
+        d.pwhash_derive_key(b"pw", bytes(16), number)

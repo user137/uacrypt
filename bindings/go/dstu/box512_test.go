@@ -87,8 +87,8 @@ func TestBox512TamperedCiphertextIsRejected(t *testing.T) {
 	defer publicKey.Close()
 	sealed, _ := publicKey.Seal([]byte("message"))
 	sealed[len(sealed)-1] ^= 1
-	if _, err := secretKey.Open(sealed); err == nil {
-		t.Fatal("expected an error")
+	if _, err := secretKey.Open(sealed); !isCryptoError(err) {
+		t.Fatalf("got %v, want *CryptoError", err)
 	}
 }
 
@@ -100,39 +100,39 @@ func TestBox512WrongSecretKeyIsRejected(t *testing.T) {
 	otherSecretKey, _ := GenerateBox512SecretKey()
 	defer otherSecretKey.Close()
 	sealed, _ := publicKey.Seal([]byte("message"))
-	if _, err := otherSecretKey.Open(sealed); err == nil {
-		t.Fatal("expected an error")
+	if _, err := otherSecretKey.Open(sealed); !isCryptoError(err) {
+		t.Fatalf("got %v, want *CryptoError", err)
 	}
 }
 
 func TestBox512WrongLengthSecretKeyIsRejected(t *testing.T) {
-	if _, err := Box512SecretKeyFromBytes(make([]byte, 10)); err == nil {
-		t.Fatal("expected an error")
+	if _, err := Box512SecretKeyFromBytes(make([]byte, 10)); !isArgumentError(err) {
+		t.Fatalf("got %v, want *ArgumentError", err)
 	}
 }
 
 func TestBox512ZeroSecretKeyIsRejected(t *testing.T) {
-	if _, err := Box512SecretKeyFromBytes(make([]byte, Box512SecretKeyBytes)); err == nil {
-		t.Fatal("expected an error")
+	if _, err := Box512SecretKeyFromBytes(make([]byte, Box512SecretKeyBytes)); !isArgumentError(err) {
+		t.Fatalf("got %v, want *ArgumentError", err)
 	}
 }
 
 func TestBox512WrongLengthPublicKeyIsRejected(t *testing.T) {
-	if _, err := Box512PublicKeyFromBytes(make([]byte, 10)); err == nil {
-		t.Fatal("expected an error")
+	if _, err := Box512PublicKeyFromBytes(make([]byte, 10)); !isArgumentError(err) {
+		t.Fatalf("got %v, want *ArgumentError", err)
 	}
 }
 
 func TestBox512DegeneratePublicKeyXIsRejected(t *testing.T) {
-	if _, err := Box512PublicKeyFromBytes(make([]byte, Box512PublicKeyBytes)); err == nil { // x = 0
-		t.Fatal("expected an error")
+	if _, err := Box512PublicKeyFromBytes(make([]byte, Box512PublicKeyBytes)); !isArgumentError(err) { // x = 0
+		t.Fatalf("got %v, want *ArgumentError", err)
 	}
 }
 
 func TestBox512TruncatedSealedInputIsRejected(t *testing.T) {
 	secretKey, _ := GenerateBox512SecretKey()
 	defer secretKey.Close()
-	if _, err := secretKey.Open([]byte("short")); err == nil {
-		t.Fatal("expected an error")
+	if _, err := secretKey.Open([]byte("short")); !isCryptoError(err) {
+		t.Fatalf("got %v, want *CryptoError", err)
 	}
 }

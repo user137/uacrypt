@@ -311,7 +311,7 @@ final class SecretstreamTest extends TestCase
         $writer = new DstuCoreSecretStreamEncryptor($key, $out);
         $writer->write('data');
         $writer->close();
-        $this->expectException(DstuCoreException::class);
+        $this->expectException(ValueError::class);
         $writer->write('more data');
     }
 
@@ -327,6 +327,27 @@ final class SecretstreamTest extends TestCase
         } finally {
             fclose($readOnly);
             unlink($path);
+        }
+    }
+
+    /** docs/api-spec.md: a write after close is a state error, a number out of range an argument one. */
+    public function testMisuseIsAValueError(): void
+    {
+        $writer = new DstuCoreSecretStreamEncryptor(dstu_core_secretstream_keygen(), self::memoryStream());
+        $writer->close();
+        $push = new DstuCoreSecretStreamPushState(dstu_core_secretstream_keygen());
+        $calls = [
+            '/closed stream/' => fn() => $writer->write('late'),
+            '/tag is out of range/' => fn() => $push->push(256, 'x'),
+            '/tag is out of/' => fn() => $push->push(-1, 'x'),
+        ];
+        foreach ($calls as $message => $call) {
+            try {
+                $call();
+                $this->fail("expected a ValueError matching $message");
+            } catch (ValueError $e) {
+                $this->assertMatchesRegularExpression($message, $e->getMessage());
+            }
         }
     }
 

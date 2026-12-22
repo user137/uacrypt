@@ -19,8 +19,8 @@ import (
 // truncation), misuse (wrong-length key, write-after-Complete).
 
 func TestSecretstreamWrongLengthKeyIsRejected(t *testing.T) {
-	if _, err := SecretstreamKeyFromBytes(make([]byte, 10)); err == nil {
-		t.Fatal("expected an error")
+	if _, err := SecretstreamKeyFromBytes(make([]byte, 10)); !isArgumentError(err) {
+		t.Fatalf("got %v, want *ArgumentError", err)
 	}
 }
 
@@ -188,8 +188,8 @@ func TestSecretstreamTamperedChunkIsRejected(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := io.ReadAll(r); err == nil {
-		t.Fatal("expected an error")
+	if _, err := io.ReadAll(r); !isCryptoError(err) {
+		t.Fatalf("got %v, want *CryptoError", err)
 	}
 }
 
@@ -213,11 +213,12 @@ func TestSecretstreamTruncatedStreamIsRejected(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := io.ReadAll(r); err == nil {
-		t.Fatal("expected an error")
+	if _, err := io.ReadAll(r); !isCryptoError(err) {
+		t.Fatalf("got %v, want *CryptoError", err)
 	}
-	if _, err := io.ReadAll(r); err == nil {
-		t.Fatal("expected an error on the second read too")
+	// The reader has failed for good: the spec's state category, *ArgumentError in Go.
+	if _, err := io.ReadAll(r); !isArgumentError(err) {
+		t.Fatalf("got %v, want *ArgumentError", err)
 	}
 }
 
@@ -260,8 +261,8 @@ func TestSecretstreamTrailingDataAfterFinalIsRejected(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := io.ReadAll(r); err == nil {
-		t.Fatal("expected an error")
+	if _, err := io.ReadAll(r); !isCryptoError(err) {
+		t.Fatalf("got %v, want *CryptoError", err)
 	}
 }
 
@@ -288,8 +289,8 @@ func TestSecretstreamNotCallingCompleteLeavesStreamUnfinalized(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := io.ReadAll(r); err == nil {
-		t.Fatal("expected an error")
+	if _, err := io.ReadAll(r); !isCryptoError(err) {
+		t.Fatalf("got %v, want *CryptoError", err)
 	}
 }
 
@@ -307,8 +308,8 @@ func TestSecretstreamWriteAfterCompleteIsRejected(t *testing.T) {
 	if err := w.Complete(); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := w.Write([]byte("more data")); err == nil {
-		t.Fatal("expected an error")
+	if _, err := w.Write([]byte("more data")); !isArgumentError(err) {
+		t.Fatalf("got %v, want *ArgumentError", err)
 	}
 }
 

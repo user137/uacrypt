@@ -179,9 +179,8 @@ attack closes the gap to the full round count for either cipher.
     four checked targets. It also branched on `a+b >= p` in `fp256`/`fp512` add and reduction
     (`crypto_box`/`crypto_box512`, every platform). All 17 mask sites in `hazmat` now use the
     barrier, and each was read in asm on x86_64, thumbv7em, riscv32imc and aarch64. `cargo xtask
-    asm-check` keeps watching the functions in its own list, not every caller of them: DSTU 9041's
-    `Point::scalar_multiply`, `gf2m_wide::poly_mul_wide` and `scalar*::multiply` as whole functions
-    are filed in T-353.
+    asm-check` keeps watching the functions in its own list, DSTU 9041's `Point::scalar_multiply`,
+    `gf2m_wide::poly_mul_wide` and `scalar*::multiply` among them, not every caller of them.
   - **One documented exception: `tables::gf_mul`** (`small-tables` only, T-312, `docs/DECISIONS.md`
     D-259). Its two masks have no barrier: one cost 5x of that profile's throughput (Kupyna-256
     3.8 -> 0.7 MB/s). They compile to masks today, and `cargo xtask asm-check` pins exact jump
@@ -189,7 +188,8 @@ attack closes the gap to the full round count for either cipher.
   - **Open (T-291):** riscv32imc still branches in the `u64` carry lowering of the limb arithmetic,
     through a different mechanism than the mask idiom.
 - All comparisons involving secret data use `subtle::ConstantTimeEq`, never `==`.
-- All key-material types implement `Zeroize` / `ZeroizeOnDrop`.
+- All key-material types implement `Zeroize` / `ZeroizeOnDrop`; `tests/wipe_on_drop.rs` reads their
+  memory after the drop.
 - No secret material (keys, nonces derived from secrets, plaintexts) in logs, panics, or error
   messages.
 - No homegrown cryptographic primitives invented from scratch. Where DSTU leaves a gap (pwhash,

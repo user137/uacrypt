@@ -106,6 +106,15 @@ public class BoxStreamTests
         }
     }
 
+    /// <summary>What each refused v3 case must say: one-shot, then streaming.</summary>
+    private static readonly Dictionary<string, (string OneShot, string Streaming)> V3Reasons = new()
+    {
+        ["tampered_auth_tag"] = ("authentication failed", "authentication failed"),
+        ["cut_last_byte"] = ("shorter than the minimum", "truncated"),
+        ["trailing_byte"] = ("authentication failed", "trailing data"),
+        ["unknown_version"] = ("version", "version"),
+    };
+
     [Theory]
     [MemberData(nameof(Curves))]
     public void SharedV3VectorsGiveTheirExpectedOutcome(int bits)
@@ -124,8 +133,9 @@ public class BoxStreamTests
             }
             else
             {
-                Assert.Throws<DstuException>(() => curve.OneShotOpen(sealedMessage));
-                Assert.Throws<DstuException>(() => curve.StreamOpen(sealedMessage));
+                var (oneShot, streaming) = V3Reasons[c.GetProperty("name").GetString()!];
+                Assert.Contains(oneShot, Assert.Throws<DstuException>(() => curve.OneShotOpen(sealedMessage)).Message);
+                Assert.Contains(streaming, Assert.Throws<DstuException>(() => curve.StreamOpen(sealedMessage)).Message);
             }
 
             seen++;
@@ -151,7 +161,9 @@ public class BoxStreamTests
 
         var vectors = Load("legacy_v2.json");
         using var curve = new Curve(bits, Convert.FromHexString(vectors.GetProperty($"box{bits}_secret_key_hex").GetString()!));
-        foreach (var c in vectors.GetProperty("cases").EnumerateArray().Where(c => c.GetProperty("curve").GetInt32() == bits))
+        var cases = vectors.GetProperty("cases").EnumerateArray().Where(c => c.GetProperty("curve").GetInt32() == bits).ToList();
+        Assert.NotEmpty(cases);
+        foreach (var c in cases)
         {
             var sealedMessage = Convert.FromHexString(c.GetProperty("sealed_hex").GetString()!);
             Assert.Contains("version", Assert.Throws<DstuException>(() => curve.OneShotOpen(sealedMessage)).Message);

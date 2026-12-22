@@ -47,8 +47,8 @@ func TestSecretboxTamperedCiphertextIsRejected(t *testing.T) {
 	defer key.Close()
 	sealed, _ := key.Seal([]byte("message"))
 	sealed[len(sealed)-1] ^= 1
-	if _, err := key.Open(sealed); err == nil {
-		t.Fatal("expected an error")
+	if _, err := key.Open(sealed); !isCryptoError(err) {
+		t.Fatalf("got %v, want *CryptoError", err)
 	}
 }
 
@@ -57,8 +57,8 @@ func TestSecretboxTamperedNonceIsRejected(t *testing.T) {
 	defer key.Close()
 	sealed, _ := key.Seal([]byte("message"))
 	sealed[1] ^= 1
-	if _, err := key.Open(sealed); err == nil {
-		t.Fatal("expected an error")
+	if _, err := key.Open(sealed); !isCryptoError(err) {
+		t.Fatalf("got %v, want *CryptoError", err)
 	}
 }
 
@@ -82,21 +82,21 @@ func TestSecretboxWrongKeyIsRejected(t *testing.T) {
 	otherKey, _ := GenerateSecretboxKey()
 	defer otherKey.Close()
 	sealed, _ := key.Seal([]byte("message"))
-	if _, err := otherKey.Open(sealed); err == nil {
-		t.Fatal("expected an error")
+	if _, err := otherKey.Open(sealed); !isCryptoError(err) {
+		t.Fatalf("got %v, want *CryptoError", err)
 	}
 }
 
 func TestSecretboxWrongLengthKeyIsRejected(t *testing.T) {
-	if _, err := SecretboxKeyFromBytes(make([]byte, 10)); err == nil {
-		t.Fatal("expected an error")
+	if _, err := SecretboxKeyFromBytes(make([]byte, 10)); !isArgumentError(err) {
+		t.Fatalf("got %v, want *ArgumentError", err)
 	}
 }
 
 func TestSecretboxTruncatedSealedInputIsRejected(t *testing.T) {
 	key, _ := GenerateSecretboxKey()
 	defer key.Close()
-	if _, err := key.Open([]byte("short")); err == nil {
-		t.Fatal("expected an error")
+	if _, err := key.Open([]byte("short")); !isCryptoError(err) {
+		t.Fatalf("got %v, want *CryptoError", err)
 	}
 }

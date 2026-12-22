@@ -151,9 +151,31 @@ fn constants_match_the_wire_format() {
 fn shared_header_vectors_are_refused_without_argon2() {
     let refused = cases(false);
     assert_eq!(refused.len(), 6);
-    for line in refused {
+    for line in &refused {
         check_case(line);
     }
+}
+
+/// The error alone does not show when it came: a refusal after Argon2 reads the same. One run at
+/// 256 MiB takes tens of milliseconds at the very least, so thousands of refusals in a few seconds
+/// had none.
+#[test]
+#[cfg_attr(miri, ignore = "measures time")]
+fn a_refused_header_or_passphrase_costs_no_argon2_run() {
+    let mut header = [0u8; HEADER_BYTES];
+    header[..3].copy_from_slice(&[CONTAINER_TYPE, 1, 1]);
+    let start = std::time::Instant::now();
+    for _ in 0..1000 {
+        assert!(matches!(
+            open_stream(&header, b"pw"),
+            Err(PassphraseFileError::UnsupportedParams { .. })
+        ));
+        assert!(open_stream(&[0xff; HEADER_BYTES], b"pw").is_err());
+        assert!(open_stream(&header, b"").is_err());
+        assert!(seal_stream(b"").is_err());
+    }
+    let took = start.elapsed();
+    assert!(took.as_secs() < 5, "4000 refusals took {took:?}");
 }
 
 /// The 0.6.0 `uacrypt` files open (valid), and a wrong passphrase or a flipped tag bit fails.

@@ -50,6 +50,14 @@ All notable changes to this project are documented in this file. Format follows
   refused with an `ArgumentError`. Go methods that return no error, such as `Bytes`, `Sign` and
   `Compute`, panic with it. Before, such a call returned a zeroed buffer and no error.
 - Go, .NET: writing to a secretstream writer after `Close`/`Dispose` is refused instead of dropped.
+- Ruby, PHP: writing to a secretstream writer after `close` raises the argument error of the shared API
+  (`ArgumentError`, `ValueError`), as every other misuse does. It was `IOError` in Ruby and
+  `DstuCoreException` in PHP.
+- Python, Ruby, PHP: a password-hash strength, a secretstream tag, a size or a subkey id out of range is
+  the same argument error, not `OverflowError`, `RangeError` or `TypeError`. Ruby also refuses a
+  `Float`: it dropped the fraction, so a strength of `0.5` was the weakest preset.
+- C++: `RandomBytes` with a length no vector can have throws `ArgumentError`, not a standard library
+  exception.
 
 ### Removed
 

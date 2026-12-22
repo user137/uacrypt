@@ -4,7 +4,7 @@
 //! [`crate::error::dstu_error`] so every wrapper function doesn't hand-write the same `.map_err`.
 
 use dstu_core::Zeroizing;
-use magnus::{Error, Ruby};
+use magnus::{value::ReprValue, Error, Integer, Ruby, Value};
 
 /// Converts a Ruby `String`'s bytes to a fixed-size array, raising `ArgumentError` (not
 /// `DstuCore::Error` - this is a caller-input mistake, not a crypto operation failure) if the
@@ -25,6 +25,24 @@ pub fn to_secret_array<const N: usize>(
     }
     out.copy_from_slice(bytes);
     Ok(out)
+}
+
+/// A Ruby `Integer` in the parameter's own range, or `ArgumentError`. `magnus`'s conversion to a
+/// narrow type raises `RangeError` instead and drops the fraction of a `Float` first, so that a
+/// strength of `0.5` was the weakest preset.
+pub fn to_int<T: TryFrom<i64>>(ruby: &Ruby, value: Value, name: &str) -> Result<T, Error> {
+    Integer::from_value(value)
+        .and_then(|i| i.to_i64().ok())
+        .and_then(|i| T::try_from(i).ok())
+        .ok_or_else(|| {
+            Error::new(
+                ruby.exception_arg_error(),
+                format!(
+                    "{name} must be a whole number in range, got {}",
+                    value.inspect()
+                ),
+            )
+        })
 }
 
 fn wrong_length<const N: usize>(ruby: &Ruby, bytes: &[u8], name: &str) -> Error {

@@ -4,11 +4,15 @@ use ext_php_rs::{
     binary::Binary, builders::ModuleBuilder, exception::PhpException, php_function, wrap_function,
 };
 
-use crate::error::{value_error, IntoDstuException};
+use crate::{
+    error::{value_error, IntoDstuException},
+    util::to_int,
+};
 
 /// Returns `size` cryptographically secure random bytes from the OS CSPRNG.
 #[php_function]
-pub fn dstu_core_randombytes_buf(size: usize) -> Result<Binary<u8>, PhpException> {
+pub fn dstu_core_randombytes_buf(size: i64) -> Result<Binary<u8>, PhpException> {
+    let size = to_int(size, "size")?;
     let mut buf = Vec::new();
     buf.try_reserve_exact(size)
         .map_err(|_| PhpException::new("size is too large".to_string(), 0, value_error()))?;

@@ -26,6 +26,13 @@ pub fn to_secret_array<const N: usize>(
     Ok(out)
 }
 
+/// A PHP `int` in the parameter's own range, or `\ValueError`: the conversion to a narrow type
+/// raises `\TypeError` instead, which is no category of `docs/api-spec.md`.
+pub fn to_int<T: TryFrom<i64>>(value: i64, name: &str) -> Result<T, PhpException> {
+    T::try_from(value)
+        .map_err(|_| PhpException::new(format!("{name} is out of range"), 0, value_error()))
+}
+
 fn wrong_length<const N: usize>(bytes: &[u8], name: &str) -> PhpException {
     PhpException::new(
         format!("{name} must be exactly {N} bytes, got {}", bytes.len()),

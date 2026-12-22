@@ -11182,7 +11182,7 @@ bounds"; picked items 1-2 now, item 3 as a draft (D-274). Facts and module map:
   - Result: a dated update of `docs/user-journey-gaps.md` (the persona tables, not a fourth feature
     list), and new numbered tasks for the gaps the owner picks, placed in this wave.
 
-- [ ] **T-353** (M, the rest of T-344's findings; none is a known way to break the library) **Weak
+- [x] **T-353** (M, done 2026-12-22; the rest of T-344's findings; none is a known way to break the library) **Weak
   spots left in the tests.** By area:
   - Constant time, done 2026-12-22: 72 `asm-check` rows for DSTU 9041 `Point::scalar_multiply`,
     `gf2m_wide::poly_mul_wide` and the scalar `multiply` functions, each seen red on a secret branch.
@@ -11191,21 +11191,22 @@ bounds"; picked items 1-2 now, item 3 as a draft (D-274). Facts and module map:
     only the bound; `signature257` against Bouncy Castle with a 32-byte digest.
   - `uacrypt`, done 2026-12-22: the four tests that asserted less than their name (help fallback,
     `run_secretstream` against the library, the `verify` help claim, the key-kind labels).
-  - Bindings: Go tests that check only `err == nil`; the reason in the box v3 vectors is not compared;
-    vector loops that pass on zero matches; C++ checks that accept any error; one leak test per
-    binding covers two operations; no test of a failing sink in Go, Ruby and PHP; the thread tests use
-    m=163 keys; hasher misuse in the C harness covers Kupyna-256 only; operations declaring an error
-    in `operations.json` with no case for it.
-  - The "every old name still works" tests check nothing while `deprecated_aliases` is empty (PHPUnit
-    calls its one risky).
-  - PHP and Ruby: the category of a write after close differs from `docs/api-spec.md`'s `state`.
-  - Bindings: an out-of-range strength or tag is refused with the language's own conversion error
-    (`RangeError` in Ruby, `TypeError` in PHP, `OverflowError` in Python), not the spec's `argument`;
-    Ruby converts `0.5` to `0` first, so a strength of `0.5` is the weakest preset there.
-  - Core: a test that each secret type wipes on drop, next to the sentence in `docs/SECURITY.md` that
-    says they all do.
-  - `behavior.json`: a case where two equal inputs must give equal outputs in every binding; a check
-    that "refused before Argon2" is about time, not only about the error.
+  - Bindings, done 2026-12-22: Go checks the error's category, not `err != nil`; the box v3 vectors
+    compare the reason; filtered vector loops fail on zero matches; failing-sink tests in Go and Ruby
+    (PHP had one); thread tests on `m=257`; hasher misuse in the C harness for all three sizes.
+  - Shared spec: 27 cases more. `every_declared_error_has_a_case_and_every_expected_error_is_declared`
+    makes `operations.json` and `behavior.json` agree; the errors no case can produce are listed there
+    with the reason. It found `stream.decrypt`'s missing `crypto`.
+  - Leaks: every type that owns a native handle, in Go, .NET, C++ and Java, run on the Raspberry Pi and
+    seen red with one release call removed in each language.
+  - Behavior fixed on the way: a write after close and a number out of range follow `docs/api-spec.md`
+    in Python, Ruby and PHP; a size no buffer can have is an `ArgumentError` in C++ too; Ruby refuses
+    `0.5` as a strength. `cargo xtask go` no longer accepts Go's cached result, which ignored changes
+    to the shared vectors and to the C library.
+  - Core: `core/wipe_on_drop.rs` reads the memory of every secret type after its drop; a refusal before
+    Argon2 is also checked by time.
+  - Left as it is: the "every old name still works" tests loop over `deprecated_aliases`, which is empty
+    between renames. PHPUnit now reports a skip; the others pass on nothing until the next rename.
 
 - [x] **T-344** (M-L, done 2026-12-22; owner request 2026-12-12; right after T-343; agents run only on the owner's
   word) **Audit the existing tests for tests that pass without checking what they claim.** It keeps

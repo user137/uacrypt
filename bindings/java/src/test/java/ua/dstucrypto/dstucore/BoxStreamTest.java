@@ -99,6 +99,22 @@ class BoxStreamTest {
         return out.toByteArray();
     }
 
+    /** What a refused v3 case must say: one-shot, then streaming. */
+    private static String[] v3Reasons(String name) {
+        switch (name) {
+            case "tampered_auth_tag":
+                return new String[] {"authentication failed", "authentication failed"};
+            case "cut_last_byte":
+                return new String[] {"too short", "truncated"};
+            case "trailing_byte":
+                return new String[] {"authentication failed", "trailing data"};
+            case "unknown_version":
+                return new String[] {"version", "version"};
+            default:
+                throw new AssertionError("no reason listed for the case " + name);
+        }
+    }
+
     @ParameterizedTest
     @ValueSource(ints = {256, 384, 512})
     void sharedV3VectorsGiveTheirExpectedOutcome(int curve) throws Exception {
@@ -115,8 +131,13 @@ class BoxStreamTest {
                 assertArrayEquals(expected, oneShotOpen(curve, secret, sealed), name);
                 assertArrayEquals(expected, streamOpen(curve, secret, sealed), name);
             } else {
-                assertThrows(DstuException.class, () -> oneShotOpen(curve, secret, sealed), name);
-                assertThrows(DstuException.class, () -> streamOpen(curve, secret, sealed), name);
+                DstuException one =
+                        assertThrows(DstuException.class, () -> oneShotOpen(curve, secret, sealed), name);
+                DstuException streaming =
+                        assertThrows(DstuException.class, () -> streamOpen(curve, secret, sealed), name);
+                String[] reasons = v3Reasons(name);
+                assertTrue(one.getMessage().contains(reasons[0]), name + ": " + one.getMessage());
+                assertTrue(streaming.getMessage().contains(reasons[1]), name + ": " + streaming.getMessage());
             }
             seen++;
         }

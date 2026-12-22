@@ -939,7 +939,7 @@ Standard steps:
   and a full `SecretStreamWriter`/`Reader` round-trip all pass against the *installed* gem. Same
   advisor pass also caught and fixed five real correctness gaps in steps 2/3 before they could ship
   (gemspec `files` glob, missing `binmode`, the binary-string encoding contract, `is_finalized` →
-  `finalized?`, `ArgumentError` → `IOError` for write-after-close) - see D-136 for the full list.
+  `finalized?`, `ArgumentError` → `IOError` for write-after-close, reversed in T-353 for the shared API) - see D-136 for the full list.
 - Step 5: **Done 2026-08-02, see D-137.** `cargo xtask ruby` (mirrors `python()`/`nodejs()`) +
   `.github/workflows/bindings-ruby.yml` (mirrors the same shape: `test` matrix + `supply-chain`).
   `rubocop` (deferred from step 3) wired in here, matching where Python's own `ruff` landed - 63

@@ -3,8 +3,6 @@ using System.Text;
 using DstuCore;
 using Xunit;
 
-#pragma warning disable CS0618 // tests the obsolete m=163 SigningKey/VerifyingKey on purpose (T-334)
-
 namespace DstuCore.Tests;
 
 /// <summary>
@@ -12,9 +10,9 @@ namespace DstuCore.Tests;
 /// than assumed. Two shapes, both backed by real concurrent execution (not just a design review):
 /// <list type="bullet">
 /// <item><description><b>Read-only key types are safe to share across threads.</b>
-/// <see cref="VerifyingKey"/>/<see cref="SigningKey"/> wrap an immutable native key through a
+/// <see cref="VerifyingKey257"/>/<see cref="SigningKey257"/> wrap an immutable native key through a
 /// <see cref="System.Runtime.InteropServices.SafeHandle"/> and every operation on them
-/// (<see cref="VerifyingKey.Verify"/>, <see cref="SigningKey.Sign"/>) only reads that key - no
+/// (<see cref="VerifyingKey257.Verify"/>, <see cref="SigningKey257.Sign"/>) only reads that key - no
 /// caller-visible mutable state exists to race on. Verified below with the SAME instance called
 /// concurrently from many threads.</description></item>
 /// <item><description><b>Stateful streaming types are NOT safe to share across threads</b> -
@@ -33,7 +31,7 @@ public sealed class ThreadSafetyTests
     [Fact]
     public void ConcurrentVerifyOnSharedKeyIsSafe()
     {
-        using var signingKey = SigningKey.Generate();
+        using var signingKey = SigningKey257.Generate();
         using var verifyingKey = signingKey.VerifyingKey();
         var message = Encoding.ASCII.GetBytes("shared-key concurrent verify");
         var signature = signingKey.Sign(message);
@@ -68,7 +66,7 @@ public sealed class ThreadSafetyTests
     [Fact]
     public void ConcurrentSignOnSharedKeyIsSafe()
     {
-        using var signingKey = SigningKey.Generate();
+        using var signingKey = SigningKey257.Generate();
         using var verifyingKey = signingKey.VerifyingKey();
         var message = Encoding.ASCII.GetBytes("shared-key concurrent sign");
 

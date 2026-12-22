@@ -37,7 +37,7 @@ func TestRandomBytesTwoCallsAreNotIdentical(t *testing.T) {
 }
 
 func TestRandomBytesNegativeLengthIsRejected(t *testing.T) {
-	if _, err := RandomBytes(-1); err == nil {
-		t.Fatal("expected an error")
+	if _, err := RandomBytes(-1); !isArgumentError(err) {
+		t.Fatalf("got %v, want *ArgumentError", err)
 	}
 }

@@ -11,10 +11,10 @@ import (
 // T-219: concurrency contract for this binding's own wrapper types, decided and recorded rather
 // than assumed.
 //
-//   - Read-only key types are safe to share across goroutines. VerifyingKey/SigningKey wrap an
+//   - Read-only key types are safe to share across goroutines. VerifyingKey257/SigningKey257 wrap an
 //     immutable native key behind a raw *C pointer; every operation on them (Verify, Sign) only
 //     reads that key - no caller-visible mutable state exists to race on. Verified below by
-//     calling the SAME *VerifyingKey/*SigningKey concurrently from many goroutines under
+//     calling the SAME *VerifyingKey257/*SigningKey257 concurrently from many goroutines under
 //     `go test -race`.
 //   - Stateful streaming types are NOT safe to share across goroutines -
 //     SecretStreamEncryptWriter/SecretStreamDecryptReader hold a native push/pull state that
@@ -25,7 +25,7 @@ import (
 //     would just induce undefined behavior on the native side rather than test a contract.
 
 func TestConcurrentVerifyOnSharedKeyIsSafe(t *testing.T) {
-	signingKey, err := GenerateSigningKey()
+	signingKey, err := GenerateSigningKey257()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -65,7 +65,7 @@ func TestConcurrentVerifyOnSharedKeyIsSafe(t *testing.T) {
 }
 
 func TestConcurrentSignOnSharedKeyIsSafe(t *testing.T) {
-	signingKey, err := GenerateSigningKey()
+	signingKey, err := GenerateSigningKey257()
 	if err != nil {
 		t.Fatal(err)
 	}

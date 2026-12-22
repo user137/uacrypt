@@ -130,7 +130,7 @@ final class DstuCoreSecretStreamEncryptor
     public function write(string $data): int
     {
         if ($this->closed) {
-            dstu_core_throw_error('cannot write to a closed stream');
+            throw new ValueError('cannot write to a closed stream');
         }
 
         $size = strlen($data);
@@ -333,7 +333,7 @@ final class DstuCoreSecretStreamDecryptor implements Iterator
     public function rewind(): void
     {
         if ($this->started) {
-            dstu_core_throw_error('DstuCoreSecretStreamDecryptor is forward-only, cannot rewind once started');
+            throw new ValueError('DstuCoreSecretStreamDecryptor is forward-only, cannot rewind once started');
         }
         $this->started = true;
         $this->advance();
