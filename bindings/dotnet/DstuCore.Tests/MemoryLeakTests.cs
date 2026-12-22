@@ -34,6 +34,7 @@ namespace DstuCore.Tests;
 /// the assert is on VmRSS growth minus managed committed growth, each reading after an aggressive
 /// compacting collect.
 /// </summary>
+[Collection("process memory")]
 public class MemoryLeakTests
 {
     private readonly ITestOutputHelper _output;
@@ -337,3 +338,8 @@ internal static partial class LeakControlNative
         }
     }
 }
+
+/// <summary>The leak tests read the memory of the whole process, so no other test may run beside
+/// them: one Argon2id call takes 256 MiB.</summary>
+[CollectionDefinition("process memory", DisableParallelization = true)]
+public sealed class ProcessMemoryTests;
