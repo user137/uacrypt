@@ -11153,10 +11153,12 @@ bounds"; picked items 1-2 now, item 3 as a draft (D-274). Facts and module map:
   and ARM64) and the sdist; `bindings-python.yml` builds, installs and self-tests the same five on every
   push. No wheel for Intel Macs (owner): the sdist covers them, with a Rust toolchain.
   - [x] First CI run read (2026-12-22, `7dd9d03d`): the four Linux wheels and the sdist built and passed their self-test.
-- [ ] **T-359** (S; found by `canary` on 2026-12-22) **`asm-check` with Rust 1.100.1: one jump in
+- [ ] **T-359** (S; found by `canary` on 2026-12-22) **`asm-check` with `zeroize` 1.9.2: one jump in
   `scalar::Scalar::reduce_wide_bytes`, where 2 are expected** (x86-64 and ARM64, O3, both table profiles). The
-  daily run stays red until it is settled. Read the new assembly first (D-229), then change the row and
-  `AUDITED_RUSTC`.
+  cause is the dependency that `canary` updates, not the compiler: Rust 1.99.0 and 1.100.0 both give 2 with
+  1.9.0 and 1 with 1.9.2 on x86-64. Read there: the loop over the 8 bits is unrolled, the jump left compares
+  the byte counter with 32, and the result's working copy is still zeroed at the end. Left: read ARM64, take
+  `zeroize` 1.9.2 into `Cargo.lock`, change the two rows' count to 1 (a lockfile change, so the owner's word).
 - [ ] **T-354** (S; from the independent review of 2026-12-22) **`asm-check` builds only without `std`**, so it never
   sees the hardware multiplication (PCLMULQDQ, PMULL) that a hosted x86-64 or ARM64 build uses for DSTU 4145.
   The reviewer read that code on x86-64 at O3: no conditional jump except one fixed loop counter. Add a `std`
