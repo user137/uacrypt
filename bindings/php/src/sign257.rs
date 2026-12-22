@@ -1,7 +1,7 @@
 //! `crypto_sign257` wrapper - see [`dstu_core::crypto_sign257`] (DSTU 4145 `m=257`, T-199/T-204),
 //! the `m=257` sibling of [`crate::sign`]. Keys are the module's own fixed-length byte encodings: a
 //! 33-byte signing key, a 66-byte uncompressed verifying key (`x || y`), a 66-byte signature
-//! (`r || s`). No curve-tag byte here - distinct function names (`dstu_core_sign257_*`) are the
+//! (`s || r`). No curve-tag byte here - distinct function names (`dstu_core_sign257_*`) are the
 //! whole dispatch mechanism, matching every other binding's own D-118-driven "no tag sniffing" rule.
 
 use ext_php_rs::{

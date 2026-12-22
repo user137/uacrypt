@@ -295,8 +295,8 @@ fn forge_even_r(digest: &[u8; 32]) -> Signature {
             r[1] &= 0x7F;
             (r != [0u8; 33] && r[32] & 1 == 0).then(|| {
                 let mut bytes = [0u8; 66];
-                bytes[..33].copy_from_slice(&r);
-                bytes[33..].copy_from_slice(&s);
+                bytes[..33].copy_from_slice(&s);
+                bytes[33..].copy_from_slice(&r);
                 Signature::from_bytes(&bytes)
             })
         })
@@ -306,8 +306,8 @@ fn forge_even_r(digest: &[u8; 32]) -> Signature {
 /// The unvalidated verify equation: `r == truncate(h * (s*G + r*Q).x)`.
 fn passes_verify_equation(digest: &[u8; 32], sig: &Signature, q: Point) -> bool {
     let bytes = sig.to_bytes();
-    let r: [u8; 33] = bytes[..33].try_into().unwrap();
-    let s: [u8; 33] = bytes[33..].try_into().unwrap();
+    let s: [u8; 33] = bytes[..33].try_into().unwrap();
+    let r: [u8; 33] = bytes[33..].try_into().unwrap();
     let h = signature257::hash_to_field(digest);
     match Point::generator().scalar_multiply(&s) + q.scalar_multiply(&r) {
         Point::Affine(x, _) => {
@@ -373,7 +373,7 @@ fn order_2n_verifying_key_is_rejected() {
             let sig = signing_key.sign(&message);
             (message, sig)
         })
-        .find(|(_, sig)| sig.to_bytes()[32] & 1 == 0)
+        .find(|(_, sig)| sig.to_bytes()[65] & 1 == 0)
         .expect("about half of all signatures have an even r");
     assert!(
         genuine.verify(&message, &sig),
@@ -443,7 +443,7 @@ fn nonce_is_derived_from_the_key_and_the_message() {
             Point::generator(),
         )
         .expect("not a degenerate nonce");
-        assert_eq!(signing_key.sign(message).to_bytes()[..], [r, s].concat());
+        assert_eq!(signing_key.sign(message).to_bytes()[..], [s, r].concat());
         r_halves.push(r);
     }
     assert_ne!(
@@ -468,8 +468,8 @@ fn verify_rejects_s_plus_the_group_order() {
     let sig = signing_key.sign(message).to_bytes();
     let mut r = [0u8; 33];
     let mut s = [0u8; 33];
-    r.copy_from_slice(&sig[..33]);
-    s.copy_from_slice(&sig[33..]);
+    s.copy_from_slice(&sig[..33]);
+    r.copy_from_slice(&sig[33..]);
     assert!(signature257::verify(&digest, &r, &s, q, Point::generator()));
 
     let mut carry = 0u16;

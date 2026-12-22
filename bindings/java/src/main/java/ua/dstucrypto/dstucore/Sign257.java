@@ -6,7 +6,7 @@ package ua.dstucrypto.dstucore;
  * with {@code crypto_sign}'s {@code m=163}. Deterministic nonce, no RNG dependency for signing
  * itself (only {@link #keygen} touches the OS CSPRNG). Keys are fixed-length byte encodings: a
  * 33-byte signing key, a 66-byte uncompressed verifying key ({@code x || y}), a 66-byte signature
- * ({@code r || s}).
+ * ({@code s || r}).
  */
 public final class Sign257 {
     // T-335/D-276: the shared API spec's sizes; ApiSpecTest checks each against the spec.

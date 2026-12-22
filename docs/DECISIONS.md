@@ -17198,6 +17198,8 @@ the key wrap, which appends one zero block itself (DSTU 7624 §15.2). Examples �
 hypothesis of D-165 that KW needs two blocks is refuted: §15.2 has no minimum. The code does not change:
 256 and 512 follow the examples, 384 the text (D-241).
 
+> **Status (2026-12-22):** the first point is resolved by D-286.
+
 **Open, for the owner, before 0.10.0.** Both are differences from the text of DSTU 4145 that nobody had
 decided on:
 1. The order in a signature. §5.10 says `D = S || R`; ours is `BE(r) || BE(s)`. Ukrainian documents use
@@ -17249,3 +17251,25 @@ T-338) and 30 edits of them with the reason each must be refused, read by the co
 
 **Rejected.** `uacrypt key-export` (writes raw secrets to a file and helps no program); PEM or PKCS#8
 (no registered identifiers for these keys, D-265).
+
+## D-286: A DSTU 4145 signature is `S || R`, as the standard says (2026-12-22)
+
+**Context.** The first open point of D-284: §5.10 defines the signature string as `D = S || R`, and annex
+Б.1 prints it so. Ours was `BE(r) || BE(s)`, an order taken from nowhere.
+
+**Decision.** `Signature::to_bytes`/`from_bytes` of `crypto_sign`, `crypto_sign257` and `crypto_sign431`
+write and read `BE(s) || BE(r)`. This was the recommended option, taken under the owner's delegation. The
+C ABI, the bindings and `uacrypt` pass the bytes through and need no code of their own. The widths stay: 42, 66 and
+108 bytes, each a multiple of 16 bits, as §5.10 asks.
+
+**Rejected.**
+- `LE(r) || LE(s)`, the form in Ukrainian documents: it belongs to their CMS layer (T-318), and it is now
+  `D` with its bytes reversed.
+- `verify` that tries both orders: two valid encodings of one signature, for a little-used old format.
+
+**Cost.** A signature made by 0.9.0 or earlier fails as invalid until its halves are swapped, also for
+`m=163`, which D-274 keeps so that existing signatures verify.
+
+**Verified.** Annex Б.1's own `D` verifies through `crypto_sign`. A fixed key and message give one exact
+signature per curve in `behavior.json`, so the core and every binding check the order; the expected bytes
+come from the previous build with the halves swapped by hand.

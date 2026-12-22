@@ -3733,6 +3733,28 @@
       ]
     },
     {
+      "name": "sign: a signature is S || R",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "sign.sign",
+          "args": [
+            {
+              "hex": "00000000000000000000000000000000000000002a"
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "expect": {
+            "equals": {
+              "hex": "00b91349deec95f9258f6d7bf95fb1b3d93673ba1900961d73d94fe4fb4e6c115d7a1441d73d9b4ce3df"
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "sign: lengths are as declared",
       "layer": "core",
       "steps": [
@@ -4358,6 +4380,28 @@
       ]
     },
     {
+      "name": "sign257: a signature is S || R",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "sign257.sign",
+          "args": [
+            {
+              "hex": "00000000000000000000000000000000000000000000000000000000000000002a"
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "expect": {
+            "equals": {
+              "hex": "005913198c61e3c19708a09fd766d455ae8febd869687d626b34599a6913d53b0d00749c77198a49f9236391ba628e845237c8ea646dcae452ef334f504cfb21d381"
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "sign257: lengths are as declared",
       "layer": "core",
       "steps": [
@@ -4977,6 +5021,28 @@
           "expect": {
             "equals": {
               "ref": "sig"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "sign431: a signature is S || R",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "sign431.sign",
+          "args": [
+            {
+              "hex": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002a"
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "expect": {
+            "equals": {
+              "hex": "04b211fddd4d3785bff82d5e2788185281bb8bd75282e3ad71d37a0fc952d756589fe69529e03cf2471059cd00225c1c10390edb40530fb074336a2296a53b5ff0710fd853d02911a20411df84847728c923c080312646e04e4c189cefd0d64921554323f28236670a9d1cb9"
             }
           }
         }

@@ -445,7 +445,7 @@ the containers bind it a second time, as defence in depth.
 | `box-seal` | sealed file | `version (1, = 3) \|\| KEM ciphertext (128, or 176/256 for an l(p)=384/512 key) \|\| <the encrypt stream format>`: 183, 231 or 311 bytes for an input under 8 KiB, plus 21 per further started 8 KiB (older versions: see [Upgrading](#upgrading-from-older-versions)) |
 | `sign-keygen` / `sign-keygen257` / `sign-keygen431` / `sign-keygen163` | signing key | a key line (the scalar `d`, big-endian) |
 | `sign-pubkey` | verifying key | a key line (`x \|\| y`) of the signing key's curve |
-| `sign` | signature | 66 raw bytes for an m=257 key, 108 for m=431, 42 for m=163; `verify` picks the curve from the verifying key's kind |
+| `sign` | signature | `s \|\| r`, big-endian (DSTU 4145 §5.10): 66 raw bytes for an m=257 key, 108 for m=431, 42 for m=163; `verify` picks the curve from the verifying key's kind |
 | `hash` | digest line (stdout) | `<64 lower-case hex digits>  <path>` and a newline (Kupyna-256); `kupyna-digest --out` writes the raw 32 or 64 bytes |
 
 The `encrypt` record rules:
@@ -549,8 +549,12 @@ as an unsupported version: open it with uacrypt 0.7.x, and re-seal it if you sti
 
 **`sign-keygen` makes an `m=257` key after 0.8.2.** In 0.8.2 and earlier it made an `m=163` key;
 that is now `sign-keygen163`, which warns on stderr, as do `sign-pubkey`, `sign` and `verify`
-given an `m=163` key. Existing `m=163` keys and signatures keep working. A script that needs
+given an `m=163` key. Existing `m=163` keys keep working. A script that needs
 `m=163` must call `sign-keygen163`; `sign-keygen257` still works and makes an `m=257` key.
+
+**Signatures from 0.9.0 and earlier do not verify from 0.10.0.** The two halves of a signature now stand
+in the order of the standard, `s || r`. Sign the file again, or swap the halves of the signature
+file: 33 + 33 bytes for `m=257`, 21 + 21 for `m=163`.
 
 **`box-keygen` makes an `l(p)=384` key from 0.10.0.** Up to 0.9.0 it made an `l(p)=256` key;
 that is now `box-keygen256`. Existing keys of any curve keep working, since `box-pubkey`,

@@ -2,7 +2,7 @@
 //! dependency for signing itself - only [`sign_keygen`] touches the OS CSPRNG). Keys are the
 //! module's own fixed-length byte encodings: a 21-byte signing key, a 42-byte uncompressed
 //! verifying key (`x || y`, not the DSTU standard's own compressed point encoding - see
-//! `dstu_core::crypto_sign`'s module doc), a 42-byte signature (`r || s`).
+//! `dstu_core::crypto_sign`'s module doc), a 42-byte signature (`s || r`).
 
 // Wraps the deprecated m=163 types on purpose; Ruby callers get a :deprecated warning instead.
 #![allow(deprecated)]

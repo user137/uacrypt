@@ -143,12 +143,12 @@ pub const CLASSICAL_SECURITY_BITS: u32 = 80;
 pub const PRIVATE_KEY_BYTES: usize = 21;
 /// Length of a verifying key's uncompressed byte encoding (`x || y`).
 pub const PUBLIC_KEY_BYTES: usize = 42;
-/// Length of a signature (`r || s`).
+/// Length of a signature (`s || r`).
 pub const SIGNATURE_BYTES: usize = 42;
 /// Length of the digest [`SigningKey::sign_digest`] signs (a Kupyna-256 output).
 pub const DIGEST_BYTES: usize = 32;
 
-/// A DSTU 4145 signature, `r || s` (21 bytes each, 42 total - `hazmat::dstu4145::signature`'s own
+/// A DSTU 4145 signature, `s || r` (21 bytes each, 42 total - `hazmat::dstu4145::signature`'s own
 /// byte convention).
 #[deprecated(note = "DSTU 4145 m=163 gives about 80-bit security; use crypto_sign257")]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -161,8 +161,8 @@ impl Signature {
     #[must_use]
     pub fn to_bytes(&self) -> [u8; 42] {
         let mut out = [0u8; 42];
-        out[..21].copy_from_slice(&self.r);
-        out[21..].copy_from_slice(&self.s);
+        out[..21].copy_from_slice(&self.s);
+        out[21..].copy_from_slice(&self.r);
         out
     }
 
@@ -170,8 +170,8 @@ impl Signature {
     pub fn from_bytes(bytes: &[u8; 42]) -> Self {
         let mut r = [0u8; 21];
         let mut s = [0u8; 21];
-        r.copy_from_slice(&bytes[..21]);
-        s.copy_from_slice(&bytes[21..]);
+        s.copy_from_slice(&bytes[..21]);
+        r.copy_from_slice(&bytes[21..]);
         Signature { r, s }
     }
 }

@@ -1,7 +1,7 @@
 //! `crypto_sign` wrapper - see [`dstu_core::crypto_sign`] (DSTU 4145, deterministic nonce, no RNG
 //! dependency for signing itself - only `keygen` touches the OS CSPRNG). Keys are the module's
 //! own fixed-length byte encodings: a 21-byte signing key, a 42-byte uncompressed verifying key
-//! (`x || y`), a 42-byte signature (`r || s`) - matches `bindings/python/src/sign.rs` exactly.
+//! (`x || y`), a 42-byte signature (`s || r`) - matches `bindings/python/src/sign.rs` exactly.
 
 // Wraps the deprecated m=163 types on purpose; Java callers see @Deprecated on Sign instead.
 #![allow(deprecated)]

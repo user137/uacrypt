@@ -71,14 +71,14 @@ The curve parameters for `m = 163`, `m = 257` and `m = 431` (annex Г) match the
 
 | Point | Standard | dstu-core | Ukrainian signed documents (UAPKI, IIT) |
 |---|---|---|---|
-| Order in the signature | §5.10: `D = S \|\| R`, each half padded with zeros on the senior side | `BE(r) \|\| BE(s)` | `LE(r) \|\| LE(s)`, that is `D` with its bytes reversed |
+| Order in the signature | §5.10: `D = S \|\| R`, each half padded with zeros on the senior side | standard, big-endian: `BE(s) \|\| BE(r)` (D-286) | `LE(r) \|\| LE(s)`, that is `D` with its bytes reversed |
 | Empty message | outside the domain (§12 step 5, §13 step 6: `L_T > 0`) | signed and verified | not checked |
 | Per-signature secret `e` | random (§6.1, §6.3) | derived from the key and the message (D-46) | not checked |
 
-To convert a dstu-core signature, for `D` swap its halves; for a Ukrainian document reverse the bytes of
-each half and keep their order. For `m = 257` first drop the leading byte of each half, which is always
-zero: ours are 33 bytes, theirs 32, so 66 bytes become 64. This was derived from the formats and not yet
-tried on a real document (T-318). The first two rows are open decisions of the project owner
+To convert a dstu-core signature for a Ukrainian document, reverse all its bytes. For `m = 257` first drop
+the leading byte of each half, which is always zero: ours are 33 bytes, theirs 32, so 66 bytes become 64.
+A signature made by dstu-core 0.9.0 or earlier has its halves the other way round. This was derived from the formats and not yet
+tried on a real document (T-318). The second row is an open decision of the project owner
 ([DECISIONS.md](DECISIONS.md) D-284).
 
 ## DSTU 9041:2020

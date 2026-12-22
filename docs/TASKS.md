@@ -11156,8 +11156,7 @@ bounds"; picked items 1-2 now, item 3 as a draft (D-274). Facts and module map:
 - [x] **T-352** (M-L, done 2026-12-22; owner request after D-282, confirmed for before 0.10.0) **Read the core against the text
   of the standards, clause by clause.** Result: `docs/DECISIONS.md` D-284. DSTU 7624, 7564 and 8845 hold;
   two defects in `hazmat::dstu9041` fixed; two differences from DSTU 4145 wait for the owner:
-  - [ ] **Owner decision before 0.10.0:** the order in a signature (`r || s` today, `S || R` in §5.10,
-    byte-reversed `D` in Ukrainian documents).
+  - [x] The order in a signature: `S || R` as in §5.10 (D-286, 2026-12-22).
   - [ ] **Owner decision before 0.10.0:** whether to refuse an empty message, as §12 and §13 do.
   - `docs/pseudocode/*.md` now gives the clause for each step; stale "provisional" labels are gone.
 

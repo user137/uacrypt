@@ -3580,7 +3580,7 @@ impl AnySigningKey {
     }
 
     /// Hashes `source` with the curve's digest (Kupyna-384 for m=431, Kupyna-256 otherwise) and
-    /// signs it `iterations` times. Returns `r || s` (42, 66 or 108 bytes) and the signing time.
+    /// signs it `iterations` times. Returns `s || r` (42, 66 or 108 bytes) and the signing time.
     fn sign_source(
         &self,
         source: &Source,
@@ -3810,7 +3810,7 @@ pub fn parse_sign_args(args: &[String]) -> Result<SignArgs, CliError> {
 
 /// Runs `sign`: hashes `--in` in bounded-memory chunks with the key's digest (Kupyna-384 for m=431,
 /// Kupyna-256 otherwise; D-42), signs the digest with `--key` of any curve
-/// (`SigningKey::sign_digest`, deterministic nonce - D-46), and writes the `r || s` signature to
+/// (`SigningKey::sign_digest`, deterministic nonce - D-46), and writes the `s || r` signature to
 /// `--out` (42 bytes for m=163, 66 for m=257, 108 for m=431; the key's kind picks the curve, T-257). `iterations > 1` is the D-34 benchmark path: the
 /// message is hashed once (matching `openssl speed`'s own methodology of signing one fixed digest
 /// repeatedly, not re-hashing per call, `docs/DECISIONS.md` D-106's extension note), then only the
@@ -3884,7 +3884,7 @@ enum AnyVerifyingKey {
     M431(dstu_core::crypto_sign431::VerifyingKey),
 }
 
-/// The longest signature `verify` accepts: `m=431`'s `r || s`.
+/// The longest signature `verify` accepts: `m=431`'s `s || r`.
 const MAX_SIGNATURE_BYTES: usize = dstu_core::crypto_sign431::SIGNATURE_BYTES;
 
 #[allow(deprecated)] // uacrypt keeps legacy m=163 interop on purpose (T-332, T-334)

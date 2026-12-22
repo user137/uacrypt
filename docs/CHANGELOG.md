@@ -83,6 +83,9 @@ All notable changes to this project are documented in this file. Format follows
 
 ### Changed
 
+- **Breaking:** a DSTU 4145 signature is `s || r`, the order of the standard's §5.10; it was `r || s`. This
+  covers all three curves, `uacrypt sign`/`verify`, the C ABI and all eight bindings. The length is the
+  same, so a signature made by an earlier version fails as invalid: swap its two halves, or sign again.
 - `uacrypt box-keygen` makes an E384/1 (`l(p)=384`, about 192-bit) key, at the level NSA's CNSA
   suite set with P-384; up to 0.9.0 it made an E256/1 key. **Upgrade note:** a script that needs
   an E256/1 key calls the new `box-keygen256`. Existing keys of every curve keep working:

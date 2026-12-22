@@ -1,7 +1,7 @@
 //! `crypto_sign431` wrapper - see [`dstu_core::crypto_sign431`] (DSTU 4145 `m=431`, T-338),
 //! the `m=431` sibling of [`crate::sign257`]. Keys are the module's own fixed-length byte encodings: a
 //! 54-byte signing key, a 108-byte uncompressed verifying key (`x || y`), a 108-byte signature
-//! (`r || s`). No curve-tag byte here - the distinct `Sign431` Java class is the whole dispatch
+//! (`s || r`). No curve-tag byte here - the distinct `Sign431` Java class is the whole dispatch
 //! mechanism, matching every other binding's own D-118-driven "no tag sniffing" rule.
 
 use crate::util::{guard, to_array, to_secret_array, Failure, IntoCrypto};

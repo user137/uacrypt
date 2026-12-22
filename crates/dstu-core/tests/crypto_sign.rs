@@ -12,7 +12,7 @@
 // Exercises the deprecated m=163 crypto_sign types on purpose (T-334).
 #![allow(deprecated)]
 
-use dstu_core::crypto_sign::SigningKey;
+use dstu_core::crypto_sign::{Signature, SigningKey, VerifyingKey};
 use dstu_core::hazmat::dstu4145::curve163::{order, Point};
 use dstu_core::hazmat::dstu4145::gf2m163::FieldElement;
 use dstu_core::hazmat::dstu4145::scalar::Scalar;
@@ -371,7 +371,7 @@ fn nonce_is_derived_from_the_key_and_the_message() {
             Point::generator(),
         )
         .expect("not a degenerate nonce");
-        assert_eq!(signing_key.sign(message).to_bytes()[..], [r, s].concat());
+        assert_eq!(signing_key.sign(message).to_bytes()[..], [s, r].concat());
         r_halves.push(r);
     }
     assert_ne!(
@@ -396,8 +396,8 @@ fn verify_rejects_s_plus_the_group_order() {
     let sig = signing_key.sign(message).to_bytes();
     let mut r = [0u8; 21];
     let mut s = [0u8; 21];
-    r.copy_from_slice(&sig[..21]);
-    s.copy_from_slice(&sig[21..]);
+    s.copy_from_slice(&sig[..21]);
+    r.copy_from_slice(&sig[21..]);
     assert!(signature::verify(&digest, &r, &s, q, Point::generator()));
 
     let mut carry = 0u16;
@@ -408,4 +408,33 @@ fn verify_rejects_s_plus_the_group_order() {
     }
     assert_eq!(carry, 0, "s + n must still fit the encoding");
     assert!(!signature::verify(&digest, &r, &s, q, Point::generator()));
+}
+
+/// The signature string is `D = S || R` (§5.10). Annex Б.1 prints it with `s` first, in 256-bit
+/// halves; ours are 21 bytes, without the leading zeros (D-286).
+#[cfg_attr(miri, ignore = "slow ladder under Miri - see docs/TASKS.md T-100")]
+#[test]
+fn annex_b1_signature_string_verifies() {
+    let json = include_str!("vectors/dstu4145/gf2m163.json");
+    let d: [u8; 42] = [
+        decode_hex(extract_all(json, "s")[0]),
+        decode_hex(extract_all(json, "r")[0]),
+    ]
+    .concat()
+    .try_into()
+    .expect("two 21-byte halves");
+    let q = [
+        decode_hex(extract_all(json, "x")[1]),
+        decode_hex(extract_all(json, "y")[1]),
+    ]
+    .concat()
+    .try_into()
+    .expect("two 21-byte coordinates");
+    let digest = decode_hex(extract_all(json, "hash_h_of_t")[0])
+        .try_into()
+        .expect("a 32-byte hash");
+    let key = VerifyingKey::from_uncompressed_bytes(&q);
+    let sig = Signature::from_bytes(&d);
+    assert!(key.verify_digest(&digest, &sig));
+    assert_eq!(sig.to_bytes(), d);
 }

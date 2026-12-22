@@ -52,12 +52,12 @@ pub const CLASSICAL_SECURITY_BITS: u32 = 192;
 pub const PRIVATE_KEY_BYTES: usize = 54;
 /// Length of a verifying key's uncompressed byte encoding (`x || y`).
 pub const PUBLIC_KEY_BYTES: usize = 108;
-/// Length of a signature (`r || s`).
+/// Length of a signature (`s || r`).
 pub const SIGNATURE_BYTES: usize = 108;
 /// Length of the digest [`SigningKey::sign_digest`] signs (a Kupyna-384 output).
 pub const DIGEST_BYTES: usize = 48;
 
-/// A DSTU 4145 `m=431` signature, `r || s` (54 bytes each, 108 total).
+/// A DSTU 4145 `m=431` signature, `s || r` (54 bytes each, 108 total).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Signature {
     r: [u8; 54],
@@ -68,8 +68,8 @@ impl Signature {
     #[must_use]
     pub fn to_bytes(&self) -> [u8; SIGNATURE_BYTES] {
         let mut out = [0u8; SIGNATURE_BYTES];
-        out[..54].copy_from_slice(&self.r);
-        out[54..].copy_from_slice(&self.s);
+        out[..54].copy_from_slice(&self.s);
+        out[54..].copy_from_slice(&self.r);
         out
     }
 
@@ -77,8 +77,8 @@ impl Signature {
     pub fn from_bytes(bytes: &[u8; SIGNATURE_BYTES]) -> Self {
         let mut r = [0u8; 54];
         let mut s = [0u8; 54];
-        r.copy_from_slice(&bytes[..54]);
-        s.copy_from_slice(&bytes[54..]);
+        s.copy_from_slice(&bytes[..54]);
+        r.copy_from_slice(&bytes[54..]);
         Signature { r, s }
     }
 }

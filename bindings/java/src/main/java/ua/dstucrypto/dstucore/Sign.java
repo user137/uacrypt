@@ -3,7 +3,7 @@ package ua.dstucrypto.dstucore;
 /**
  * {@code crypto_sign} - DSTU 4145, deterministic nonce, no RNG dependency for signing itself (only
  * {@link #keygen} touches the OS CSPRNG). Keys are fixed-length byte encodings: a 21-byte signing
- * key, a 42-byte uncompressed verifying key ({@code x || y}), a 42-byte signature ({@code r || s}).
+ * key, a 42-byte uncompressed verifying key ({@code x || y}), a 42-byte signature ({@code s || r}).
  *
  * @deprecated DSTU 4145 m=163 gives about 80-bit security; use {@link Sign257} for new keys.
  */

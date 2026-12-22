@@ -70,7 +70,7 @@ it is listed as an owner decision.
      little-endian compressed point.
    - Real certificates carry explicit curve parameters; dstu-core has the m=257 curve built in.
    - `crypto_sign257` uses its own wire format: a 66-byte uncompressed big-endian key and a 66-byte
-     (33+33) big-endian signature. The UA CMS signature is 64 bytes,
+     (33+33) big-endian signature, `s || r` since D-286. The UA CMS signature is 64 bytes,
      little-endian (= reverse(s‖r)).
    - So "we already implement what the 2026-09 rules mandate" holds at the primitive level only.
      It is unproven against real artefacts until T-318 passes.
