@@ -70,7 +70,7 @@
 <a href=#70 id=70 data-nosnippet>70</a><span class="kw">use </span><span class="kw">crate</span>::hazmat::dstu4145::signature257;
 <a href=#71 id=71 data-nosnippet>71</a><span class="kw">use </span><span class="kw">crate</span>::hazmat::kupyna::Kupyna256;
 <a href=#72 id=72 data-nosnippet>72</a><span class="kw">use </span><span class="kw">crate</span>::hazmat::kupyna_kmac::Kupyna384Kmac;
-<a href=#73 id=73 data-nosnippet>73</a><span class="kw">use </span>zeroize::Zeroize;
+<a href=#73 id=73 data-nosnippet>73</a><span class="kw">use </span>zeroize::{Zeroize, Zeroizing};
 <a href=#74 id=74 data-nosnippet>74</a>
 <a href=#75 id=75 data-nosnippet>75</a><span class="doccomment">/// Classical security level of this module's curve, in bits: the generic (Pollard rho) estimate,
 <a href=#76 id=76 data-nosnippet>76</a>/// about half the group order's size. Not a post-quantum level and not a guarantee - see
@@ -163,18 +163,18 @@
 <a href=#163 id=163 data-nosnippet>163</a>        }
 <a href=#164 id=164 data-nosnippet>164</a>    }
 <a href=#165 id=165 data-nosnippet>165</a>
-<a href=#166 id=166 data-nosnippet>166</a>    <span class="doccomment">/// Returns `d`'s big-endian 33-byte encoding - see `crypto_sign::SigningKey::to_bytes`'s own
-<a href=#167 id=167 data-nosnippet>167</a>    /// doc comment for the caller-zeroizes-it convention this matches.
+<a href=#166 id=166 data-nosnippet>166</a>    <span class="doccomment">/// Returns `d`'s big-endian 33-byte encoding, wiped on drop like
+<a href=#167 id=167 data-nosnippet>167</a>    /// `crypto_sign::SigningKey::to_bytes`.
 <a href=#168 id=168 data-nosnippet>168</a>    </span><span class="attr">#[must_use]
-<a href=#169 id=169 data-nosnippet>169</a>    </span><span class="kw">pub fn </span>to_bytes(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; [u8; <span class="number">33</span>] {
-<a href=#170 id=170 data-nosnippet>170</a>        <span class="self">self</span>.<span class="number">0</span>.to_be_bytes()
+<a href=#169 id=169 data-nosnippet>169</a>    </span><span class="kw">pub fn </span>to_bytes(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; Zeroizing&lt;[u8; <span class="number">33</span>]&gt; {
+<a href=#170 id=170 data-nosnippet>170</a>        <span class="self">self</span>.<span class="number">0</span>.secret_be_bytes()
 <a href=#171 id=171 data-nosnippet>171</a>    }
 <a href=#172 id=172 data-nosnippet>172</a>
 <a href=#173 id=173 data-nosnippet>173</a>    <span class="attr">#[must_use]
 <a href=#174 id=174 data-nosnippet>174</a>    </span><span class="kw">pub fn </span>verifying_key(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; VerifyingKey {
 <a href=#175 id=175 data-nosnippet>175</a>        <span class="kw">let </span>g = Point::generator();
 <a href=#176 id=176 data-nosnippet>176</a>        <span class="comment">// T-302: the byte copy of `d` is wiped on drop.
-<a href=#177 id=177 data-nosnippet>177</a>        </span><span class="kw">let </span>d_bytes = zeroize::Zeroizing::new(<span class="self">self</span>.<span class="number">0</span>.to_be_bytes());
+<a href=#177 id=177 data-nosnippet>177</a>        </span><span class="kw">let </span>d_bytes = <span class="self">self</span>.<span class="number">0</span>.secret_be_bytes();
 <a href=#178 id=178 data-nosnippet>178</a>        <span class="kw">let </span>q = g.scalar_multiply(<span class="kw-2">&amp;</span>d_bytes).negate();
 <a href=#179 id=179 data-nosnippet>179</a>        VerifyingKey(q)
 <a href=#180 id=180 data-nosnippet>180</a>    }
@@ -192,8 +192,8 @@
 <a href=#192 id=192 data-nosnippet>192</a>        <span class="kw">let </span>g = Point::generator();
 <a href=#193 id=193 data-nosnippet>193</a>        <span class="kw">let </span><span class="kw-2">mut </span>counter: u8 = <span class="number">0</span>;
 <a href=#194 id=194 data-nosnippet>194</a>        <span class="kw">loop </span>{
-<a href=#195 id=195 data-nosnippet>195</a>            <span class="kw">let </span><span class="kw-2">mut </span>e = derive_nonce(<span class="self">self</span>.<span class="number">0</span>, digest, counter);
-<a href=#196 id=196 data-nosnippet>196</a>            <span class="kw">let </span>signed = signature257::sign(digest, <span class="self">self</span>.<span class="number">0</span>, e, g);
+<a href=#195 id=195 data-nosnippet>195</a>            <span class="kw">let </span><span class="kw-2">mut </span>e = derive_nonce(<span class="kw-2">&amp;</span><span class="self">self</span>.<span class="number">0</span>, digest, counter);
+<a href=#196 id=196 data-nosnippet>196</a>            <span class="kw">let </span>signed = signature257::sign(digest, <span class="kw-2">&amp;</span><span class="self">self</span>.<span class="number">0</span>, <span class="kw-2">&amp;</span>e, g);
 <a href=#197 id=197 data-nosnippet>197</a>            <span class="comment">// T-302: the nonce plus one signature gives `d`.
 <a href=#198 id=198 data-nosnippet>198</a>            </span>e.zeroize();
 <a href=#199 id=199 data-nosnippet>199</a>            <span class="kw">if let </span><span class="prelude-val">Some</span>((r, s)) = signed {
@@ -246,9 +246,9 @@
 <a href=#246 id=246 data-nosnippet>246</a>/// `Kupyna384Kmac` (48-byte key/output) replaces `crypto_sign`'s `Kupyna256Kmac` here. `d`'s
 <a href=#247 id=247 data-nosnippet>247</a>/// 33-byte big-endian value is left-padded with zeros to the 48-byte key length - an embedding,
 <a href=#248 id=248 data-nosnippet>248</a>/// not a truncation.
-<a href=#249 id=249 data-nosnippet>249</a></span><span class="kw">fn </span>derive_nonce(d: Scalar, hash: <span class="kw-2">&amp;</span>[u8; <span class="number">32</span>], counter: u8) -&gt; Scalar {
+<a href=#249 id=249 data-nosnippet>249</a></span><span class="kw">fn </span>derive_nonce(d: <span class="kw-2">&amp;</span>Scalar, hash: <span class="kw-2">&amp;</span>[u8; <span class="number">32</span>], counter: u8) -&gt; Scalar {
 <a href=#250 id=250 data-nosnippet>250</a>    <span class="kw">let </span><span class="kw-2">mut </span>key = [<span class="number">0u8</span>; <span class="number">48</span>];
-<a href=#251 id=251 data-nosnippet>251</a>    <span class="kw">let </span>d_bytes = zeroize::Zeroizing::new(d.to_be_bytes());
+<a href=#251 id=251 data-nosnippet>251</a>    <span class="kw">let </span>d_bytes = d.secret_be_bytes();
 <a href=#252 id=252 data-nosnippet>252</a>    key[<span class="number">15</span>..].copy_from_slice(<span class="kw-2">&amp;</span>d_bytes[..]);
 <a href=#253 id=253 data-nosnippet>253</a>    <span class="kw">let </span><span class="kw-2">mut </span>message = [<span class="number">0u8</span>; <span class="number">33</span>];
 <a href=#254 id=254 data-nosnippet>254</a>    message[..<span class="number">32</span>].copy_from_slice(hash);

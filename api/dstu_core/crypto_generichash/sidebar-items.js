@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"constant":["HASH256_BYTES","HASH512_BYTES"]};
+window.SIDEBAR_ITEMS = {"constant":["HASH256_BYTES","HASH384_BYTES","HASH512_BYTES"]};

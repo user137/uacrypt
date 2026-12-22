@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"mod":["curve163","curve257","gf2m163","gf2m257","scalar","scalar257","signature","signature257"]};
+window.SIDEBAR_ITEMS = {"mod":["curve163","curve257","curve431","gf2m163","gf2m257","gf2m431","scalar","scalar257","scalar431","signature","signature257","signature431"]};
