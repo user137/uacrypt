@@ -33,7 +33,7 @@ pub const CIPHERTEXT_BYTES: usize = 48 + T_BYTES;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EncryptError {
-    /// `message_bits` is `0`, exceeds `L_MAX_P`, or `message`'s length doesn't match it.
+    /// `message_bits` is `0` or exceeds `L_MAX_P`, or `message` isn't a string of that many bits.
     InvalidMessage,
     /// `epsilon` is outside the valid scalar range `{2, ..., n-2}`.
     InvalidEphemeralKey,
@@ -146,5 +146,9 @@ pub fn decrypt(
 
     // Steps 10-17 (hash and zero-padding checks, both constant-time - see message384.rs).
     let parsed = parse_m_prime(&m_prime).map_err(|_| DecryptError::InvalidCiphertext)?;
+    // Steps 10-11: `i_H` names the hash, and the hash doesn't cover it.
+    if parsed.hash_id != HASH_ID_KUPYNA256 {
+        return Err(DecryptError::InvalidCiphertext);
+    }
     Ok((parsed.m_tilde, parsed.bit_length))
 }

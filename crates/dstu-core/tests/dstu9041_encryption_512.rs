@@ -265,6 +265,13 @@ fn message_bits_at_l_max_p_minus_one_round_trips() {
     let c = encrypt(&message, 423, q_point(), &epsilon()).expect("423 <= L_MAX_P");
     let (_m_tilde, bit_length) = decrypt(&c, &private_key_e()).expect("valid ciphertext");
     assert_eq!(bit_length, 423);
+
+    message[0] = 0xAA;
+    assert_eq!(
+        encrypt(&message, 423, q_point(), &epsilon()).err(),
+        Some(EncryptError::InvalidMessage),
+        "bit 423 is outside a 423-bit message"
+    );
 }
 
 #[test]
@@ -351,4 +358,22 @@ fn a_nonzero_block_after_the_message_is_rejected() {
     assert!(rewrap(&wrapped).is_ok());
     wrapped[127] = 1;
     assert!(rewrap(&wrapped).is_err());
+}
+
+/// Clause 12 step 10: a hash identifier outside the ones in use is refused. The hash does not
+/// cover it, so nothing else in `M'` tells the two apart (T-352).
+#[cfg_attr(miri, ignore = "slow ladder under Miri, docs/TASKS.md T-100")]
+#[test]
+fn an_unknown_hash_identifier_is_rejected() {
+    let q = base_point().scalar_multiply(&private_key_e());
+    let mut c = encrypt(&message(), MESSAGE_BITS, q, &epsilon()).expect("valid inputs");
+    let kappa = q.scalar_multiply(&epsilon()).x.to_be_bytes();
+    let mut wrapped = [0u8; 128];
+    Kalyna512_512Kw::unwrap(&kappa, &c[64..], &mut wrapped).expect("kappa is the wrapping key");
+    assert_eq!(wrapped[0], 0x01, "Kupyna");
+    for id in [0x00, 0x02, 0x7F, 0x81] {
+        wrapped[0] = id;
+        Kalyna512_512Kw::wrap(&kappa, &wrapped, &mut c[64..]).expect("the lengths match");
+        assert!(decrypt(&c, &private_key_e()).is_err(), "i_H = {id:#04x}");
+    }
 }

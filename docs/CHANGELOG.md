@@ -27,6 +27,10 @@ All notable changes to this project are documented in this file. Format follows
   in GCM with a 256- or 512-bit block. Output changes only for a message whose counter crosses that
   boundary: about 1 in 2^56 for an 8 KiB chunk of an encrypted file, 1 in 2^52 for 64 KiB of CTR with a
   128-bit block.
+- `dstu_core::hazmat::dstu9041`, all three sizes: `decrypt` refuses a hash identifier other than
+  Kupyna's and a message with a bit set above its stated length, as DSTU 9041:2020 clause 12, steps 10
+  and 17, says; `encrypt` refuses such a message too. Only messages whose length is not a whole number
+  of bytes are affected: `crypto_box*` and everything built on it always seals whole bytes.
 - Node.js: `randombytesBuf`, `kdfDeriveSubkey`, the password-hash strength and the secretstream tag
   take a whole number in range or fail with `code: 'ERR_DSTU_ARGUMENT'`. Before, `NaN` became 0, a
   fraction was dropped and a large size wrapped around, so a mistake gave another subkey, the weakest

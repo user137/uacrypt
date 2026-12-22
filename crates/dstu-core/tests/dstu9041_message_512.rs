@@ -99,6 +99,43 @@ fn parse_m_prime_rejects_nonzero_padding() {
     }
 }
 
+/// Clause 12 step 17 speaks of bits, not bytes: `u` from `l_max(p) - 1` down to `l(M)` are zero.
+/// Every length, with all of its own bits set and then with the first bit above them set too. The
+/// hash is right in both, so only this check can refuse the second (T-352).
+#[test]
+fn every_bit_above_the_message_length_must_be_zero() {
+    // A few lengths of each remainder modulo 8 are enough for Miri.
+    for bits in (1..=L_MAX_P).step_by(if cfg!(miri) { 23 } else { 1 }) {
+        let bytes = bits.div_ceil(8);
+        let mut message = vec![0xFFu8; bytes];
+        message[0] >>= 8 * bytes - bits;
+        let mut m_tilde = format_m_tilde(&message, bits).expect("no bit above the length");
+        let m_prime = build_m_prime(0x01, &m_tilde, &encode_l_m_tilde(bits));
+        let parsed = parse_m_prime(&m_prime).expect("a full message of this length");
+        assert_eq!((parsed.bit_length, parsed.m_tilde), (bits, m_tilde));
+
+        if bits == L_MAX_P {
+            continue;
+        }
+        let last = m_tilde.len() - 1;
+        m_tilde[last - bits / 8] |= 1 << (bits % 8);
+        let m_prime = build_m_prime(0x01, &m_tilde, &encode_l_m_tilde(bits));
+        assert_eq!(
+            parse_m_prime(&m_prime).err(),
+            Some(MessageError::PaddingNotZero),
+            "bit {bits} set in a message of {bits} bits"
+        );
+        if !bits.is_multiple_of(8) {
+            message[0] |= 1 << (bits % 8);
+            assert_eq!(
+                format_m_tilde(&message, bits).err(),
+                Some(MessageError::LengthMismatch),
+                "{bits} bits"
+            );
+        }
+    }
+}
+
 #[test]
 fn parse_m_prime_rejects_a_bad_length() {
     let m_tilde = format_m_tilde(&[0x01u8; 53], L_MAX_P).expect("in range");

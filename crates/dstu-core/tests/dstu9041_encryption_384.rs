@@ -295,6 +295,13 @@ fn message_bits_at_l_max_p_minus_one_round_trips() {
     let c = encrypt(&message, 295, q_point(), &epsilon()).expect("295 <= L_MAX_P");
     let (_m_tilde, bit_length) = decrypt(&c, &private_key_e()).expect("valid ciphertext");
     assert_eq!(bit_length, 295);
+
+    message[0] = 0xAA;
+    assert_eq!(
+        encrypt(&message, 295, q_point(), &epsilon()).err(),
+        Some(EncryptError::InvalidMessage),
+        "bit 295 is outside a 295-bit message"
+    );
 }
 
 #[test]
@@ -362,4 +369,21 @@ fn negated_r_is_rejected_under_an_even_private_key() {
     let r = FieldElement::from_be_bytes(c[..48].try_into().expect("r is 48 bytes"));
     c[..48].copy_from_slice(&FieldElement::ZERO.sub(r).to_be_bytes());
     assert!(decrypt(&c, &e).is_err());
+}
+
+/// Clause 12 step 10: a hash identifier outside the ones in use is refused. The hash does not
+/// cover it, so nothing else in `M'` tells the two apart (T-352).
+#[test]
+fn an_unknown_hash_identifier_is_rejected() {
+    let kappa: [u8; 32] = decode_hex_vec(extract(EXAMPLE_VECTOR, "kappa_kw_key_hex"))
+        .try_into()
+        .expect("32-byte kappa");
+    let mut m_prime = decode_hex_vec(extract(EXAMPLE_VECTOR, "M_prime_hex"));
+    assert_eq!(m_prime[0], 0x01, "Kupyna");
+    let mut c = ciphertext_c();
+    for id in [0x00, 0x02, 0x7F, 0x81] {
+        m_prime[0] = id;
+        Kalyna256_256KwP::wrap(&kappa, &m_prime, &mut c[48..]).expect("48-byte M'");
+        assert!(decrypt(&c, &private_key_e()).is_err(), "i_H = {id:#04x}");
+    }
 }

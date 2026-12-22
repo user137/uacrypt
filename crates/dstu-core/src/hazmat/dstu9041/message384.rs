@@ -27,7 +27,8 @@ pub enum MessageError {
     ZeroLength,
     /// `message_bits > L_MAX_P`.
     MessageTooLong,
-    /// `message`'s byte length didn't match `message_bits.div_ceil(8)` exactly.
+    /// `message` isn't a string of `message_bits` bits: its byte length isn't
+    /// `message_bits.div_ceil(8)`, or a bit above `message_bits` in its first byte is set.
     LengthMismatch,
     /// Recomputed hash didn't match the extracted `H'` field (clause 12 step 16).
     HashMismatch,
@@ -75,6 +76,10 @@ pub fn format_m_tilde(
     }
     let message_bytes = message_bits.div_ceil(8);
     if message.len() != message_bytes {
+        return Err(MessageError::LengthMismatch);
+    }
+    let unused_bits = 8 * message_bytes - message_bits;
+    if u16::from(message[0]) >> (8 - unused_bits) != 0 {
         return Err(MessageError::LengthMismatch);
     }
     let mut m_tilde = [0u8; M_TILDE_BYTES];
@@ -147,16 +152,13 @@ pub fn parse_m_prime(m_prime: &[u8; M_PRIME_BYTES]) -> Result<Message, MessageEr
         return Err(MessageError::HashMismatch);
     }
 
-    // Constant-time and fixed-iteration: `message_bytes` (hence which bytes count as "padding")
-    // is itself derived from `bit_length`, decrypted data an attacker can influence - iterating
-    // the full M_TILDE_BYTES buffer every time (rather than a `bit_length`-sized slice) keeps the
-    // number of comparisons independent of that value, not just each individual comparison.
-    let message_bytes = bit_length.div_ceil(8);
-    let padding_len = M_TILDE_BYTES - message_bytes;
-    let mut bad_padding = 0u8;
+    // Clause 12 step 17: every bit from `l_max(p) - 1` down to `l(M)` is zero. `bit_length` is
+    // decrypted data, so all of `M~` is read every time: the number of steps does not depend on it.
+    let mut bad_padding = 0u16;
     for (i, &byte) in m_tilde.iter().enumerate() {
-        let is_padding_position = u8::from(i < padding_len);
-        bad_padding |= is_padding_position & u8::from(byte != 0);
+        let bits_below = 8 * (M_TILDE_BYTES - 1 - i);
+        let message_bits_here = bit_length.saturating_sub(bits_below).min(8);
+        bad_padding |= u16::from(byte) >> message_bits_here;
     }
     if bad_padding != 0 {
         return Err(MessageError::PaddingNotZero);
