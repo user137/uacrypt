@@ -519,7 +519,7 @@ extern "C" {
  *
  * `out` must be a valid, non-null pointer to a `*mut DstuAuthKey`.
  */
- DstuStatus dstu_auth_key_generate(DstuAuthKey **out);
+ DSTU_MUST_USE DstuStatus dstu_auth_key_generate(DstuAuthKey **out);
 
 /**
  * Builds a key from exactly `DSTU_AUTH_KEY_BYTES` bytes. Infallible for a correct call; returns
@@ -582,6 +582,7 @@ DstuStatus dstu_auth(const DstuAuthKey *key,
  * `tag`, when non-null, must be valid for reads of `DSTU_AUTH_TAG_BYTES` bytes.
  */
 
+DSTU_MUST_USE
 DstuStatus dstu_auth_verify(const DstuAuthKey *key,
                             const uint8_t *message,
                             size_t message_len,
@@ -595,7 +596,7 @@ DstuStatus dstu_auth_verify(const DstuAuthKey *key,
  *
  * `out` must be a valid, non-null pointer to a `*mut DstuBox384SecretKey`.
  */
- DstuStatus dstu_box384_secretkey_generate(DstuBox384SecretKey **out);
+ DSTU_MUST_USE DstuStatus dstu_box384_secretkey_generate(DstuBox384SecretKey **out);
 
 /**
  * Builds a secret key from a big-endian `DSTU_BOX384_SECRETKEY_BYTES`-byte scalar. Returns
@@ -607,7 +608,10 @@ DstuStatus dstu_auth_verify(const DstuAuthKey *key,
  * `bytes` must be valid for reads of `DSTU_BOX384_SECRETKEY_BYTES` bytes when non-null; `out`
  * must be a valid, non-null pointer to a `*mut DstuBox384SecretKey`.
  */
- DstuStatus dstu_box384_secretkey_from_bytes(const uint8_t *bytes, DstuBox384SecretKey **out);
+
+DSTU_MUST_USE
+DstuStatus dstu_box384_secretkey_from_bytes(const uint8_t *bytes,
+                                            DstuBox384SecretKey **out);
 
 /**
  * Copies the key's big-endian `DSTU_BOX384_SECRETKEY_BYTES`-byte encoding into `out`. **The
@@ -653,7 +657,10 @@ void dstu_box384_secretkey_free(DstuBox384SecretKey *key);
  * `bytes` must be valid for reads of `DSTU_BOX384_PUBLICKEY_BYTES` bytes when non-null; `out`
  * must be a valid, non-null pointer to a `*mut DstuBox384PublicKey`.
  */
- DstuStatus dstu_box384_publickey_from_bytes(const uint8_t *bytes, DstuBox384PublicKey **out);
+
+DSTU_MUST_USE
+DstuStatus dstu_box384_publickey_from_bytes(const uint8_t *bytes,
+                                            DstuBox384PublicKey **out);
 
 /**
  * Copies the key's `DSTU_BOX384_PUBLICKEY_BYTES`-byte encoding into `out` - not secret, no
@@ -691,6 +698,7 @@ void dstu_box384_publickey_free(DstuBox384PublicKey *key);
  * of `sealed_out_cap` bytes when non-null.
  */
 
+DSTU_MUST_USE
 DstuStatus dstu_box384_seal(const DstuBox384PublicKey *recipient,
                             const uint8_t *message,
                             size_t message_len,
@@ -717,6 +725,7 @@ DstuStatus dstu_box384_seal(const DstuBox384PublicKey *recipient,
  * writes of `plaintext_out_cap` bytes when non-null.
  */
 
+DSTU_MUST_USE
 DstuStatus dstu_box384_open(const DstuBox384SecretKey *secret,
                             const uint8_t *sealed,
                             size_t sealed_len,
@@ -733,7 +742,7 @@ DstuStatus dstu_box384_open(const DstuBox384SecretKey *secret,
  *
  * `len_out` must be NULL or valid for a write.
  */
- DstuStatus dstu_box384_sealed_len(size_t message_len, size_t *len_out);
+ DSTU_MUST_USE DstuStatus dstu_box384_sealed_len(size_t message_len, size_t *len_out);
 
 /**
  * Starts sealing a message of any length to `recipient` with bounded memory (T-265): writes the
@@ -748,6 +757,7 @@ DstuStatus dstu_box384_open(const DstuBox384SecretKey *secret,
  * writes of `DSTU_BOX384_SEAL_STREAM_PREFIX_BYTES` bytes; `out` must be NULL or valid for a write.
  */
 
+DSTU_MUST_USE
 DstuStatus dstu_box384_seal_stream(const DstuBox384PublicKey *recipient,
                                    uint8_t *prefix_out,
                                    DstuFileEncryptor **out);
@@ -767,6 +777,7 @@ DstuStatus dstu_box384_seal_stream(const DstuBox384PublicKey *recipient,
  * `DSTU_BOX384_OPEN_STREAM_PREFIX_BYTES` bytes; `out` must be NULL or valid for a write.
  */
 
+DSTU_MUST_USE
 DstuStatus dstu_box384_open_stream(const DstuBox384SecretKey *secret,
                                    const uint8_t *prefix,
                                    DstuFileDecryptor **out);
@@ -779,7 +790,7 @@ DstuStatus dstu_box384_open_stream(const DstuBox384SecretKey *secret,
  *
  * `out` must be a valid, non-null pointer to a `*mut DstuBox512SecretKey`.
  */
- DstuStatus dstu_box512_secretkey_generate(DstuBox512SecretKey **out);
+ DSTU_MUST_USE DstuStatus dstu_box512_secretkey_generate(DstuBox512SecretKey **out);
 
 /**
  * Builds a secret key from a big-endian `DSTU_BOX512_SECRETKEY_BYTES`-byte scalar. Returns
@@ -791,7 +802,10 @@ DstuStatus dstu_box384_open_stream(const DstuBox384SecretKey *secret,
  * `bytes` must be valid for reads of `DSTU_BOX512_SECRETKEY_BYTES` bytes when non-null; `out`
  * must be a valid, non-null pointer to a `*mut DstuBox512SecretKey`.
  */
- DstuStatus dstu_box512_secretkey_from_bytes(const uint8_t *bytes, DstuBox512SecretKey **out);
+
+DSTU_MUST_USE
+DstuStatus dstu_box512_secretkey_from_bytes(const uint8_t *bytes,
+                                            DstuBox512SecretKey **out);
 
 /**
  * Copies the key's big-endian `DSTU_BOX512_SECRETKEY_BYTES`-byte encoding into `out`. **The
@@ -837,7 +851,10 @@ void dstu_box512_secretkey_free(DstuBox512SecretKey *key);
  * `bytes` must be valid for reads of `DSTU_BOX512_PUBLICKEY_BYTES` bytes when non-null; `out`
  * must be a valid, non-null pointer to a `*mut DstuBox512PublicKey`.
  */
- DstuStatus dstu_box512_publickey_from_bytes(const uint8_t *bytes, DstuBox512PublicKey **out);
+
+DSTU_MUST_USE
+DstuStatus dstu_box512_publickey_from_bytes(const uint8_t *bytes,
+                                            DstuBox512PublicKey **out);
 
 /**
  * Copies the key's `DSTU_BOX512_PUBLICKEY_BYTES`-byte encoding into `out` - not secret, no
@@ -875,6 +892,7 @@ void dstu_box512_publickey_free(DstuBox512PublicKey *key);
  * of `sealed_out_cap` bytes when non-null.
  */
 
+DSTU_MUST_USE
 DstuStatus dstu_box512_seal(const DstuBox512PublicKey *recipient,
                             const uint8_t *message,
                             size_t message_len,
@@ -901,6 +919,7 @@ DstuStatus dstu_box512_seal(const DstuBox512PublicKey *recipient,
  * writes of `plaintext_out_cap` bytes when non-null.
  */
 
+DSTU_MUST_USE
 DstuStatus dstu_box512_open(const DstuBox512SecretKey *secret,
                             const uint8_t *sealed,
                             size_t sealed_len,
@@ -917,7 +936,7 @@ DstuStatus dstu_box512_open(const DstuBox512SecretKey *secret,
  *
  * `len_out` must be NULL or valid for a write.
  */
- DstuStatus dstu_box512_sealed_len(size_t message_len, size_t *len_out);
+ DSTU_MUST_USE DstuStatus dstu_box512_sealed_len(size_t message_len, size_t *len_out);
 
 /**
  * Starts sealing a message of any length to `recipient` with bounded memory (T-265): writes the
@@ -932,6 +951,7 @@ DstuStatus dstu_box512_open(const DstuBox512SecretKey *secret,
  * writes of `DSTU_BOX512_SEAL_STREAM_PREFIX_BYTES` bytes; `out` must be NULL or valid for a write.
  */
 
+DSTU_MUST_USE
 DstuStatus dstu_box512_seal_stream(const DstuBox512PublicKey *recipient,
                                    uint8_t *prefix_out,
                                    DstuFileEncryptor **out);
@@ -951,6 +971,7 @@ DstuStatus dstu_box512_seal_stream(const DstuBox512PublicKey *recipient,
  * `DSTU_BOX512_OPEN_STREAM_PREFIX_BYTES` bytes; `out` must be NULL or valid for a write.
  */
 
+DSTU_MUST_USE
 DstuStatus dstu_box512_open_stream(const DstuBox512SecretKey *secret,
                                    const uint8_t *prefix,
                                    DstuFileDecryptor **out);
@@ -963,7 +984,7 @@ DstuStatus dstu_box512_open_stream(const DstuBox512SecretKey *secret,
  *
  * `out` must be a valid, non-null pointer to a `*mut DstuBoxSecretKey`.
  */
- DstuStatus dstu_box_secretkey_generate(DstuBoxSecretKey **out);
+ DSTU_MUST_USE DstuStatus dstu_box_secretkey_generate(DstuBoxSecretKey **out);
 
 /**
  * Builds a secret key from a big-endian `DSTU_BOX_SECRETKEY_BYTES`-byte scalar. Returns
@@ -975,7 +996,10 @@ DstuStatus dstu_box512_open_stream(const DstuBox512SecretKey *secret,
  * `bytes` must be valid for reads of `DSTU_BOX_SECRETKEY_BYTES` bytes when non-null; `out` must
  * be a valid, non-null pointer to a `*mut DstuBoxSecretKey`.
  */
- DstuStatus dstu_box_secretkey_from_bytes(const uint8_t *bytes, DstuBoxSecretKey **out);
+
+DSTU_MUST_USE
+DstuStatus dstu_box_secretkey_from_bytes(const uint8_t *bytes,
+                                         DstuBoxSecretKey **out);
 
 /**
  * Copies the key's big-endian `DSTU_BOX_SECRETKEY_BYTES`-byte encoding into `out`. **The caller
@@ -1023,7 +1047,10 @@ void dstu_box_secretkey_free(DstuBoxSecretKey *key);
  * `bytes` must be valid for reads of `DSTU_BOX_PUBLICKEY_BYTES` bytes when non-null; `out` must
  * be a valid, non-null pointer to a `*mut DstuBoxPublicKey`.
  */
- DstuStatus dstu_box_publickey_from_bytes(const uint8_t *bytes, DstuBoxPublicKey **out);
+
+DSTU_MUST_USE
+DstuStatus dstu_box_publickey_from_bytes(const uint8_t *bytes,
+                                         DstuBoxPublicKey **out);
 
 /**
  * Copies the key's `DSTU_BOX_PUBLICKEY_BYTES`-byte encoding into `out` - not secret, no
@@ -1061,6 +1088,7 @@ void dstu_box_publickey_free(DstuBoxPublicKey *key);
  * of `sealed_out_cap` bytes when non-null.
  */
 
+DSTU_MUST_USE
 DstuStatus dstu_box_seal(const DstuBoxPublicKey *recipient,
                          const uint8_t *message,
                          size_t message_len,
@@ -1087,6 +1115,7 @@ DstuStatus dstu_box_seal(const DstuBoxPublicKey *recipient,
  * writes of `plaintext_out_cap` bytes when non-null.
  */
 
+DSTU_MUST_USE
 DstuStatus dstu_box_open(const DstuBoxSecretKey *secret,
                          const uint8_t *sealed,
                          size_t sealed_len,
@@ -1103,7 +1132,7 @@ DstuStatus dstu_box_open(const DstuBoxSecretKey *secret,
  *
  * `len_out` must be NULL or valid for a write.
  */
- DstuStatus dstu_box_sealed_len(size_t message_len, size_t *len_out);
+ DSTU_MUST_USE DstuStatus dstu_box_sealed_len(size_t message_len, size_t *len_out);
 
 /**
  * Starts sealing a message of any length to `recipient` with bounded memory (T-265): writes the
@@ -1118,6 +1147,7 @@ DstuStatus dstu_box_open(const DstuBoxSecretKey *secret,
  * writes of `DSTU_BOX_SEAL_STREAM_PREFIX_BYTES` bytes; `out` must be NULL or valid for a write.
  */
 
+DSTU_MUST_USE
 DstuStatus dstu_box_seal_stream(const DstuBoxPublicKey *recipient,
                                 uint8_t *prefix_out,
                                 DstuFileEncryptor **out);
@@ -1137,6 +1167,7 @@ DstuStatus dstu_box_seal_stream(const DstuBoxPublicKey *recipient,
  * `DSTU_BOX_OPEN_STREAM_PREFIX_BYTES` bytes; `out` must be NULL or valid for a write.
  */
 
+DSTU_MUST_USE
 DstuStatus dstu_box_open_stream(const DstuBoxSecretKey *secret,
                                 const uint8_t *prefix,
                                 DstuFileDecryptor **out);
@@ -1320,7 +1351,7 @@ void dstu_kupyna512_hasher_free(DstuKupyna512Hasher *hasher);
  *
  * `out` must be a valid, non-null pointer to a `*mut DstuKdfMasterKey`.
  */
- DstuStatus dstu_kdf_master_key_generate(DstuKdfMasterKey **out);
+ DSTU_MUST_USE DstuStatus dstu_kdf_master_key_generate(DstuKdfMasterKey **out);
 
 /**
  * Builds a master key from exactly `DSTU_KDF_KEY_BYTES` bytes. Infallible for a correct call;
@@ -1392,6 +1423,7 @@ DstuStatus dstu_kdf_derive_subkey(const DstuKdfMasterKey *key,
  * or valid for a write.
  */
 
+DSTU_MUST_USE
 DstuStatus dstu_key_line_encode(const char *kind,
                                 const uint8_t *key,
                                 size_t key_len,
@@ -1413,6 +1445,7 @@ DstuStatus dstu_key_line_encode(const char *kind,
  * As for `dstu_key_line_encode`, with `line` in place of `key`.
  */
 
+DSTU_MUST_USE
 DstuStatus dstu_key_line_decode(const char *expected_kind,
                                 const uint8_t *line,
                                 size_t line_len,
@@ -1435,6 +1468,7 @@ DstuStatus dstu_key_line_decode(const char *expected_kind,
  * non-null.
  */
 
+DSTU_MUST_USE
 DstuStatus dstu_pwhash_hash_password(const uint8_t *password,
                                      size_t password_len,
                                      uint32_t strength,
@@ -1452,7 +1486,11 @@ DstuStatus dstu_pwhash_hash_password(const uint8_t *password,
  * `password` must be valid for reads of `password_len` bytes when non-null and
  * `password_len > 0`; `hash`, when non-null, must point to a valid NUL-terminated C string.
  */
- bool dstu_pwhash_verify_password(const uint8_t *password, size_t password_len, const char *hash);
+
+DSTU_MUST_USE
+bool dstu_pwhash_verify_password(const uint8_t *password,
+                                 size_t password_len,
+                                 const char *hash);
 
 /**
  * Derives a `DSTU_PWHASH_KEYBYTES`-byte key from `password` and a `DSTU_PWHASH_SALTBYTES`-byte
@@ -1469,6 +1507,7 @@ DstuStatus dstu_pwhash_hash_password(const uint8_t *password,
  * `out` must be NULL or valid for writes of `DSTU_PWHASH_KEYBYTES` bytes.
  */
 
+DSTU_MUST_USE
 DstuStatus dstu_pwhash_derive_key(const uint8_t *password,
                                   size_t password_len,
                                   const uint8_t *salt,
@@ -1485,7 +1524,7 @@ DstuStatus dstu_pwhash_derive_key(const uint8_t *password,
  *
  * `header` must be NULL or valid for reads of `DSTU_PASSPHRASE_FILE_HEADER_BYTES` bytes.
  */
- DstuStatus dstu_passphrase_file_check_header(const uint8_t *header);
+ DSTU_MUST_USE DstuStatus dstu_passphrase_file_check_header(const uint8_t *header);
 
 /**
  * Starts writing a passphrase file (D-240): draws a salt, runs Argon2 (256 MiB, t=3), writes the
@@ -1502,6 +1541,7 @@ DstuStatus dstu_pwhash_derive_key(const uint8_t *password,
  * `DSTU_PASSPHRASE_FILE_SEAL_STREAM_PREFIX_BYTES` bytes; `out` must be NULL or valid for a write.
  */
 
+DSTU_MUST_USE
 DstuStatus dstu_passphrase_file_seal_stream(const uint8_t *passphrase,
                                             size_t passphrase_len,
                                             uint8_t *prefix_out,
@@ -1524,6 +1564,7 @@ DstuStatus dstu_passphrase_file_seal_stream(const uint8_t *passphrase,
  * `passphrase_len > 0`; `out` must be NULL or valid for a write.
  */
 
+DSTU_MUST_USE
 DstuStatus dstu_passphrase_file_open_stream(const uint8_t *header,
                                             const uint8_t *passphrase,
                                             size_t passphrase_len,
@@ -1539,7 +1580,7 @@ DstuStatus dstu_passphrase_file_open_stream(const uint8_t *header,
  *
  * `buf` must be valid for writes of `len` bytes when non-null and `len > 0`.
  */
- DstuStatus dstu_randombytes_buf(uint8_t *buf, size_t len);
+ DSTU_MUST_USE DstuStatus dstu_randombytes_buf(uint8_t *buf, size_t len);
 
 /**
  * Generates a fresh key from the OS CSPRNG. Returns `DSTU_OK` (writing `*out`) or
@@ -1549,7 +1590,7 @@ DstuStatus dstu_passphrase_file_open_stream(const uint8_t *header,
  *
  * `out` must be a valid, non-null pointer to a `*mut DstuSecretboxKey`.
  */
- DstuStatus dstu_secretbox_key_generate(DstuSecretboxKey **out);
+ DSTU_MUST_USE DstuStatus dstu_secretbox_key_generate(DstuSecretboxKey **out);
 
 /**
  * Builds a key from exactly `DSTU_SECRETBOX_KEY_BYTES` bytes. Infallible for a correct call;
@@ -1595,6 +1636,7 @@ void dstu_secretbox_key_free(DstuSecretboxKey *key);
  * writes of `sealed_out_cap` bytes when non-null.
  */
 
+DSTU_MUST_USE
 DstuStatus dstu_secretbox_seal(const DstuSecretboxKey *key,
                                const uint8_t *plaintext,
                                size_t plaintext_len,
@@ -1618,6 +1660,7 @@ DstuStatus dstu_secretbox_seal(const DstuSecretboxKey *key,
  * `plaintext_out_cap` bytes when non-null.
  */
 
+DSTU_MUST_USE
 DstuStatus dstu_secretbox_open(const DstuSecretboxKey *key,
                                const uint8_t *sealed,
                                size_t sealed_len,
@@ -1633,7 +1676,7 @@ DstuStatus dstu_secretbox_open(const DstuSecretboxKey *key,
  *
  * `out` must be a valid, non-null pointer to a `*mut DstuSecretstreamKey`.
  */
- DstuStatus dstu_secretstream_key_generate(DstuSecretstreamKey **out);
+ DSTU_MUST_USE DstuStatus dstu_secretstream_key_generate(DstuSecretstreamKey **out);
 
 /**
  * Builds a key from exactly `DSTU_SECRETSTREAM_KEY_BYTES` bytes. Infallible for a correct call;
@@ -1677,6 +1720,7 @@ void dstu_secretstream_key_free(DstuSecretstreamKey *key);
  * `DSTU_SECRETSTREAM_HEADER_BYTES` bytes when non-null.
  */
 
+DSTU_MUST_USE
 DstuStatus dstu_secretstream_push_init(const DstuSecretstreamKey *key,
                                        DstuPushState **out,
                                        uint8_t *header_out);
@@ -1706,6 +1750,7 @@ DstuStatus dstu_secretstream_push_init(const DstuSecretstreamKey *key,
  * for writes of `DSTU_SECRETSTREAM_TAG_BYTES` bytes.
  */
 
+DSTU_MUST_USE
 DstuStatus dstu_secretstream_push(DstuPushState *state,
                                   uint32_t tag,
                                   const uint8_t *plaintext,
@@ -1760,6 +1805,7 @@ void dstu_secretstream_push_free(DstuPushState *state);
  * `plaintext_out_len` bytes when non-null and `plaintext_out_len > 0`.
  */
 
+DSTU_MUST_USE
 DstuStatus dstu_secretstream_pull(DstuPullState *state,
                                   uint8_t tag_byte,
                                   const uint8_t *ciphertext,
@@ -1791,6 +1837,7 @@ void dstu_secretstream_pull_free(DstuPullState *state);
  * `DSTU_SECRETSTREAM_FILE_PREFIX_BYTES` bytes when non-null.
  */
 
+DSTU_MUST_USE
 DstuStatus dstu_secretstream_file_encryptor_new(const DstuSecretstreamKey *key,
                                                 uint8_t *prefix_out,
                                                 DstuFileEncryptor **out);
@@ -1807,6 +1854,7 @@ DstuStatus dstu_secretstream_file_encryptor_new(const DstuSecretstreamKey *key,
  * `record_out` for writes of `record_out_cap` bytes when non-null and their lengths are nonzero.
  */
 
+DSTU_MUST_USE
 DstuStatus dstu_secretstream_file_encryptor_seal_chunk(DstuFileEncryptor *enc,
                                                        const uint8_t *chunk,
                                                        size_t chunk_len,
@@ -1825,6 +1873,7 @@ DstuStatus dstu_secretstream_file_encryptor_seal_chunk(DstuFileEncryptor *enc,
  * `record_out` for writes of `record_out_cap` bytes when non-null and their lengths are nonzero.
  */
 
+DSTU_MUST_USE
 DstuStatus dstu_secretstream_file_encryptor_seal_final(DstuFileEncryptor *enc,
                                                        const uint8_t *last,
                                                        size_t last_len,
@@ -1872,6 +1921,7 @@ DstuStatus dstu_secretstream_file_encryptor_seal_final(DstuFileEncryptor *enc,
  * and `plaintext_out` for writes of `plaintext_out_cap` bytes when non-null and nonzero.
  */
 
+DSTU_MUST_USE
 DstuStatus dstu_secretstream_file_decryptor_feed(DstuFileDecryptor *dec,
                                                  const uint8_t *input,
                                                  size_t input_len,
@@ -1889,6 +1939,7 @@ DstuStatus dstu_secretstream_file_decryptor_feed(DstuFileDecryptor *dec,
  * As `dstu_secretstream_file_decryptor_feed`.
  */
 
+DSTU_MUST_USE
 DstuStatus dstu_secretstream_file_decryptor_finish(DstuFileDecryptor *dec,
                                                    uint8_t *plaintext_out,
                                                    size_t plaintext_out_cap,
@@ -1919,7 +1970,7 @@ DstuStatus dstu_secretstream_file_decryptor_finish(DstuFileDecryptor *dec,
  * against the live compiled build. Returns `DSTU_OK` on success, `DSTU_ERR_SELFTEST_FAILED`
  * otherwise.
  */
- DstuStatus dstu_selftest(void);
+ DSTU_MUST_USE DstuStatus dstu_selftest(void);
 
 /**
  * Generates a fresh signing key from the OS CSPRNG. Returns `DSTU_OK` (writing `*out`) or
@@ -1932,7 +1983,7 @@ DstuStatus dstu_secretstream_file_decryptor_finish(DstuFileDecryptor *dec,
  *
  * `out` must be a valid, non-null pointer to a `*mut DstuSigningKey`.
  */
- DstuStatus dstu_sign_key_generate(DstuSigningKey **out);
+ DSTU_MUST_USE DstuStatus dstu_sign_key_generate(DstuSigningKey **out);
 
 /**
  * Builds a signing key from a big-endian `DSTU_SIGN_PRIVATE_KEY_BYTES`-byte scalar `d`. Returns
@@ -1944,7 +1995,7 @@ DstuStatus dstu_secretstream_file_decryptor_finish(DstuFileDecryptor *dec,
  * `d` must be valid for reads of `DSTU_SIGN_PRIVATE_KEY_BYTES` bytes when non-null; `out` must
  * be a valid, non-null pointer to a `*mut DstuSigningKey`.
  */
- DstuStatus dstu_sign_key_from_bytes(const uint8_t *d, DstuSigningKey **out);
+ DSTU_MUST_USE DstuStatus dstu_sign_key_from_bytes(const uint8_t *d, DstuSigningKey **out);
 
 /**
  * Copies `d`'s big-endian `DSTU_SIGN_PRIVATE_KEY_BYTES`-byte encoding into `out`. **The caller
@@ -2062,6 +2113,7 @@ DstuStatus dstu_sign_digest(const DstuSigningKey *key,
  * `sig` must be valid for reads of `DSTU_SIGN_SIGNATURE_BYTES` bytes when non-null.
  */
 
+DSTU_MUST_USE
 bool dstu_verify(const DstuVerifyingKey *key,
                  const uint8_t *message,
                  size_t message_len,
@@ -2077,6 +2129,7 @@ bool dstu_verify(const DstuVerifyingKey *key,
  * be valid for reads of `DSTU_SIGN_SIGNATURE_BYTES` bytes when non-null.
  */
 
+DSTU_MUST_USE
 bool dstu_verify_digest(const DstuVerifyingKey *key,
                         const uint8_t *digest,
                         const uint8_t *sig);
@@ -2089,7 +2142,7 @@ bool dstu_verify_digest(const DstuVerifyingKey *key,
  *
  * `out` must be a valid, non-null pointer to a `*mut DstuSigningKey257`.
  */
- DstuStatus dstu_sign257_key_generate(DstuSigningKey257 **out);
+ DSTU_MUST_USE DstuStatus dstu_sign257_key_generate(DstuSigningKey257 **out);
 
 /**
  * Builds a signing key from a big-endian `DSTU_SIGN257_PRIVATE_KEY_BYTES`-byte scalar `d`.
@@ -2101,7 +2154,7 @@ bool dstu_verify_digest(const DstuVerifyingKey *key,
  * `d` must be valid for reads of `DSTU_SIGN257_PRIVATE_KEY_BYTES` bytes when non-null; `out` must
  * be a valid, non-null pointer to a `*mut DstuSigningKey257`.
  */
- DstuStatus dstu_sign257_key_from_bytes(const uint8_t *d, DstuSigningKey257 **out);
+ DSTU_MUST_USE DstuStatus dstu_sign257_key_from_bytes(const uint8_t *d, DstuSigningKey257 **out);
 
 /**
  * Copies `d`'s big-endian `DSTU_SIGN257_PRIVATE_KEY_BYTES`-byte encoding into `out`. **The caller
@@ -2219,6 +2272,7 @@ DstuStatus dstu_sign257_digest(const DstuSigningKey257 *key,
  * `sig` must be valid for reads of `DSTU_SIGN257_SIGNATURE_BYTES` bytes when non-null.
  */
 
+DSTU_MUST_USE
 bool dstu_verify257(const DstuVerifyingKey257 *key,
                     const uint8_t *message,
                     size_t message_len,
@@ -2234,6 +2288,7 @@ bool dstu_verify257(const DstuVerifyingKey257 *key,
  * be valid for reads of `DSTU_SIGN257_SIGNATURE_BYTES` bytes when non-null.
  */
 
+DSTU_MUST_USE
 bool dstu_verify257_digest(const DstuVerifyingKey257 *key,
                            const uint8_t *digest,
                            const uint8_t *sig);
@@ -2246,7 +2301,7 @@ bool dstu_verify257_digest(const DstuVerifyingKey257 *key,
  *
  * `out` must be a valid, non-null pointer to a `*mut DstuSigningKey431`.
  */
- DstuStatus dstu_sign431_key_generate(DstuSigningKey431 **out);
+ DSTU_MUST_USE DstuStatus dstu_sign431_key_generate(DstuSigningKey431 **out);
 
 /**
  * Builds a signing key from a big-endian `DSTU_SIGN431_PRIVATE_KEY_BYTES`-byte scalar `d`.
@@ -2258,7 +2313,7 @@ bool dstu_verify257_digest(const DstuVerifyingKey257 *key,
  * `d` must be valid for reads of `DSTU_SIGN431_PRIVATE_KEY_BYTES` bytes when non-null; `out` must
  * be a valid, non-null pointer to a `*mut DstuSigningKey431`.
  */
- DstuStatus dstu_sign431_key_from_bytes(const uint8_t *d, DstuSigningKey431 **out);
+ DSTU_MUST_USE DstuStatus dstu_sign431_key_from_bytes(const uint8_t *d, DstuSigningKey431 **out);
 
 /**
  * Copies `d`'s big-endian `DSTU_SIGN431_PRIVATE_KEY_BYTES`-byte encoding into `out`. **The caller
@@ -2376,6 +2431,7 @@ DstuStatus dstu_sign431_digest(const DstuSigningKey431 *key,
  * `sig` must be valid for reads of `DSTU_SIGN431_SIGNATURE_BYTES` bytes when non-null.
  */
 
+DSTU_MUST_USE
 bool dstu_verify431(const DstuVerifyingKey431 *key,
                     const uint8_t *message,
                     size_t message_len,
@@ -2391,6 +2447,7 @@ bool dstu_verify431(const DstuVerifyingKey431 *key,
  * be valid for reads of `DSTU_SIGN431_SIGNATURE_BYTES` bytes when non-null.
  */
 
+DSTU_MUST_USE
 bool dstu_verify431_digest(const DstuVerifyingKey431 *key,
                            const uint8_t *digest,
                            const uint8_t *sig);
@@ -2403,7 +2460,7 @@ bool dstu_verify431_digest(const DstuVerifyingKey431 *key,
  *
  * `out` must be a valid, non-null pointer to a `*mut DstuStreamKey`.
  */
- DstuStatus dstu_stream_key_generate(DstuStreamKey **out);
+ DSTU_MUST_USE DstuStatus dstu_stream_key_generate(DstuStreamKey **out);
 
 /**
  * Builds a key from exactly `DSTU_STREAM_KEY_BYTES` bytes. Infallible for a correct call;
@@ -2448,6 +2505,7 @@ void dstu_stream_key_free(DstuStreamKey *key);
  * writes of `sealed_out_cap` bytes when non-null.
  */
 
+DSTU_MUST_USE
 DstuStatus dstu_stream_encrypt(const DstuStreamKey *key,
                                const uint8_t *plaintext,
                                size_t plaintext_len,
@@ -2469,6 +2527,7 @@ DstuStatus dstu_stream_encrypt(const DstuStreamKey *key,
  * `plaintext_out_cap` bytes when non-null.
  */
 
+DSTU_MUST_USE
 DstuStatus dstu_stream_decrypt(const DstuStreamKey *key,
                                const uint8_t *sealed,
                                size_t sealed_len,

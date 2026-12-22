@@ -43,6 +43,7 @@ pub struct DstuSigningKey257(SigningKey);
 /// # Safety
 ///
 /// `out` must be a valid, non-null pointer to a `*mut DstuSigningKey257`.
+#[must_use]
 #[no_mangle]
 pub unsafe extern "C" fn dstu_sign257_key_generate(out: *mut *mut DstuSigningKey257) -> DstuStatus {
     guard_status(|| {
@@ -67,6 +68,7 @@ pub unsafe extern "C" fn dstu_sign257_key_generate(out: *mut *mut DstuSigningKey
 ///
 /// `d` must be valid for reads of `DSTU_SIGN257_PRIVATE_KEY_BYTES` bytes when non-null; `out` must
 /// be a valid, non-null pointer to a `*mut DstuSigningKey257`.
+#[must_use]
 #[no_mangle]
 pub unsafe extern "C" fn dstu_sign257_key_from_bytes(
     d: *const u8,
@@ -310,6 +312,7 @@ pub unsafe extern "C" fn dstu_sign257_digest(
 ///
 /// `message` must be valid for reads of `message_len` bytes when non-null and `message_len > 0`;
 /// `sig` must be valid for reads of `DSTU_SIGN257_SIGNATURE_BYTES` bytes when non-null.
+#[must_use]
 #[no_mangle]
 pub unsafe extern "C" fn dstu_verify257(
     key: *const DstuVerifyingKey257,
@@ -341,6 +344,7 @@ pub unsafe extern "C" fn dstu_verify257(
 ///
 /// `digest` must be valid for reads of `DSTU_SIGN257_DIGEST_BYTES` bytes when non-null; `sig` must
 /// be valid for reads of `DSTU_SIGN257_SIGNATURE_BYTES` bytes when non-null.
+#[must_use]
 #[no_mangle]
 pub unsafe extern "C" fn dstu_verify257_digest(
     key: *const DstuVerifyingKey257,

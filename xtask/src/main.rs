@@ -964,7 +964,7 @@ fn capi() -> bool {
         return false;
     }
 
-    if !capi_no_silent_void() || !capi_ignored_status_is_refused() {
+    if !capi_results_must_be_read() || !capi_ignored_status_is_refused() {
         return false;
     }
 
@@ -1010,7 +1010,11 @@ fn capi_ignored_status_is_refused() -> bool {
         .collect();
     let unlisted: Vec<&str> = header
         .split("DSTU_MUST_USE")
-        .filter_map(|rest| rest.trim_start().strip_prefix("DstuStatus "))
+        .filter_map(|rest| {
+            let rest = rest.trim_start();
+            rest.strip_prefix("DstuStatus ")
+                .or_else(|| rest.strip_prefix("bool "))
+        })
         .filter_map(|rest| rest.split('(').next())
         .filter(|name| !calls.contains(name))
         .collect();
@@ -1086,25 +1090,41 @@ fn read_or_report(path: &str) -> Option<String> {
         .ok()
 }
 
-/// A `void` function cannot tell its caller that it did nothing, so only the ones without a result
-/// may be `void`: `dstu_*_free` and `dstu_memzero` (T-357).
-fn capi_no_silent_void() -> bool {
+/// Every C function that can fail says so, and says it where the compiler sees it (T-357, T-358):
+/// `void` is only for `dstu_*_free` and `dstu_memzero`, and a `DstuStatus` or the answer of a
+/// `verify` is marked `DSTU_MUST_USE`.
+fn capi_results_must_be_read() -> bool {
     let Some(header) = read_or_report(CAPI_HEADER) else {
         return false;
     };
-    let silent: Vec<&str> = header
-        .lines()
-        .map(|line| line.trim_start().trim_start_matches("DSTU_MUST_USE "))
-        .filter_map(|line| line.strip_prefix("void dstu_"))
-        .filter_map(|rest| rest.split('(').next())
-        .filter(|name| !name.ends_with("_free") && *name != "memzero")
-        .collect();
-    if !silent.is_empty() {
+    let words: Vec<&str> = header.split_whitespace().collect();
+    let mut wrong = Vec::new();
+    for window in words.windows(3) {
+        let [before, returns, rest] = window else {
+            continue;
+        };
+        let Some((name, _)) = rest.split_once('(') else {
+            continue;
+        };
+        if !name.starts_with("dstu_") {
+            continue;
+        }
+        let right = match *returns {
+            "void" => name.ends_with("_free") || name == "dstu_memzero",
+            "DstuStatus" => *before == "DSTU_MUST_USE",
+            "bool" => *before == "DSTU_MUST_USE" || !name.contains("_verify"),
+            _ => true,
+        };
+        if !right {
+            wrong.push(name);
+        }
+    }
+    if !wrong.is_empty() {
         eprintln!(
-            "xtask: {CAPI_HEADER}: return a DstuStatus instead of void from dstu_*: {silent:?}"
+            "xtask: {CAPI_HEADER}: these must return a DstuStatus and be #[must_use]: {wrong:?}"
         );
     }
-    silent.is_empty()
+    wrong.is_empty()
 }
 
 /// Regenerates `include/dstu_core.h` into a temp path and diffs it byte-for-byte against the

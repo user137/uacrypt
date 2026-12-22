@@ -83,6 +83,7 @@ unsafe fn run<T: AsRef<[u8]>>(
 /// `kind` must be NULL or a valid NUL-terminated string; `key` valid for reads of `key_len` bytes
 /// when non-null and `key_len > 0`; `out` NULL or valid for writes of `out_cap` bytes; `out_len` NULL
 /// or valid for a write.
+#[must_use]
 #[no_mangle]
 pub unsafe extern "C" fn dstu_key_line_encode(
     kind: *const c_char,
@@ -106,6 +107,7 @@ pub unsafe extern "C" fn dstu_key_line_encode(
 /// # Safety
 ///
 /// As for `dstu_key_line_encode`, with `line` in place of `key`.
+#[must_use]
 #[no_mangle]
 pub unsafe extern "C" fn dstu_key_line_decode(
     expected_kind: *const c_char,

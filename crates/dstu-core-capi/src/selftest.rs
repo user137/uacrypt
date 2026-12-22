@@ -8,6 +8,7 @@ use crate::util::guard_status;
 /// Re-verifies one official test vector per primitive (Kalyna, Kupyna, Strumok, DSTU 4145)
 /// against the live compiled build. Returns `DSTU_OK` on success, `DSTU_ERR_SELFTEST_FAILED`
 /// otherwise.
+#[must_use]
 #[no_mangle]
 pub extern "C" fn dstu_selftest() -> DstuStatus {
     guard_status(|| match dstu_core::selftest::run() {

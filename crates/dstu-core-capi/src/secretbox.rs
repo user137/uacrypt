@@ -23,6 +23,7 @@ pub struct DstuSecretboxKey(SecretKey);
 /// # Safety
 ///
 /// `out` must be a valid, non-null pointer to a `*mut DstuSecretboxKey`.
+#[must_use]
 #[no_mangle]
 pub unsafe extern "C" fn dstu_secretbox_key_generate(
     out: *mut *mut DstuSecretboxKey,
@@ -108,6 +109,7 @@ pub unsafe extern "C" fn dstu_secretbox_key_free(key: *mut DstuSecretboxKey) {
 /// `key`/`sealed_len_out` must be non-null; `plaintext` must be valid for reads of
 /// `plaintext_len` bytes when non-null and `plaintext_len > 0`; `sealed_out` must be valid for
 /// writes of `sealed_out_cap` bytes when non-null.
+#[must_use]
 #[no_mangle]
 pub unsafe extern "C" fn dstu_secretbox_seal(
     key: *const DstuSecretboxKey,
@@ -165,6 +167,7 @@ pub unsafe extern "C" fn dstu_secretbox_seal(
 /// `key`/`plaintext_len_out` must be non-null; `sealed` must be valid for reads of `sealed_len`
 /// bytes when non-null and `sealed_len > 0`; `plaintext_out` must be valid for writes of
 /// `plaintext_out_cap` bytes when non-null.
+#[must_use]
 #[no_mangle]
 pub unsafe extern "C" fn dstu_secretbox_open(
     key: *const DstuSecretboxKey,

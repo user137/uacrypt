@@ -96,9 +96,11 @@ All notable changes to this project are documented in this file. Format follows
   return without signing and without saying so. So do `dstu_auth`, `dstu_kdf_derive_subkey`,
   `dstu_generichash_256`/`_384`/`_512`, `dstu_kupyna*_hasher_update` (`DSTU_ERR_FINALIZED` after the
   finalize) and every function that copies a key out (`dstu_*_bytes`). Only `dstu_*_free` and
-  `dstu_memzero` still return nothing. GCC, Clang and C++17 warn when a program ignores the status of
-  these functions, `dstu_kupyna*_hasher_finalize` or `dstu_sign*` (`DSTU_MUST_USE` in the header; a `(void)` cast does not silence
-  GCC). MSVC has no such warning for plain C, so check your calls there by hand.
+  `dstu_memzero` still return nothing.
+- C ABI: GCC, Clang and C++17 now warn when a program ignores the result of a function that returns a
+  `DstuStatus`, or of a signature or password `verify` (`DSTU_MUST_USE` in the header). A build with `-Werror`
+  stops there: read the result; a `(void)` cast does not silence GCC. MSVC has no such warning for plain C,
+  so check your calls there by hand.
 - `uacrypt box-keygen` makes an E384/1 (`l(p)=384`, about 192-bit) key, at the level NSA's CNSA
   suite set with P-384; up to 0.9.0 it made an E256/1 key. **Upgrade note:** a script that needs
   an E256/1 key calls the new `box-keygen256`. Existing keys of every curve keep working:

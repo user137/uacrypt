@@ -76,10 +76,14 @@ static void demo_stream(void) {
   size_t sealed_cap = message_len + DSTU_STREAM_OVERHEAD;
   uint8_t *sealed = malloc(sealed_cap);
   size_t sealed_len = 0;
-  dstu_stream_encrypt(key, (const uint8_t *)message, message_len, sealed, sealed_cap, &sealed_len);
+  if (dstu_stream_encrypt(key, (const uint8_t *)message, message_len, sealed, sealed_cap, &sealed_len) != DSTU_OK) {
+    die("stream encryption failed");
+  }
   uint8_t *plaintext = malloc(message_len);
   size_t plaintext_len = 0;
-  dstu_stream_decrypt(key, sealed, sealed_len, plaintext, message_len, &plaintext_len);
+  if (dstu_stream_decrypt(key, sealed, sealed_len, plaintext, message_len, &plaintext_len) != DSTU_OK) {
+    die("stream decryption failed");
+  }
   printf("crypto_stream: round-tripped %zu bytes (confidentiality only, no authentication)\n",
          plaintext_len);
   free(sealed);

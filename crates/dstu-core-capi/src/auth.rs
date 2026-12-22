@@ -21,6 +21,7 @@ pub struct DstuAuthKey(Key);
 /// # Safety
 ///
 /// `out` must be a valid, non-null pointer to a `*mut DstuAuthKey`.
+#[must_use]
 #[no_mangle]
 pub unsafe extern "C" fn dstu_auth_key_generate(out: *mut *mut DstuAuthKey) -> DstuStatus {
     guard_status(|| {
@@ -140,6 +141,7 @@ pub unsafe extern "C" fn dstu_auth(
 ///
 /// `message` must be valid for reads of `message_len` bytes when non-null and `message_len > 0`;
 /// `tag`, when non-null, must be valid for reads of `DSTU_AUTH_TAG_BYTES` bytes.
+#[must_use]
 #[no_mangle]
 pub unsafe extern "C" fn dstu_auth_verify(
     key: *const DstuAuthKey,

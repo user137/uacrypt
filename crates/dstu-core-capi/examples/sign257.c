@@ -40,7 +40,9 @@ int main(void) {
   }
 
   DstuSigningKey257 *other_key = NULL;
-  dstu_sign257_key_generate(&other_key);
+  if (dstu_sign257_key_generate(&other_key) != DSTU_OK) {
+    die("key generation failed (OS CSPRNG unavailable)");
+  }
   DstuVerifyingKey257 *other_verifying_key = dstu_sign257_verifying_key(other_key);
   if (dstu_verify257(other_verifying_key, (const uint8_t *)message, message_len, signature)) {
     die("verify257 incorrectly accepted a signature from a different key");

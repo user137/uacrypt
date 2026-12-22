@@ -91,6 +91,7 @@ fn strength_from_raw(strength: u32) -> Option<Strength> {
 /// `password` must be valid for reads of `password_len` bytes when non-null and
 /// `password_len > 0`; `out` must be valid for writes of `DSTU_PWHASH_STRBYTES` bytes when
 /// non-null.
+#[must_use]
 #[no_mangle]
 pub unsafe extern "C" fn dstu_pwhash_hash_password(
     password: *const u8,
@@ -147,6 +148,7 @@ pub unsafe extern "C" fn dstu_pwhash_hash_password(
 ///
 /// `password` must be valid for reads of `password_len` bytes when non-null and
 /// `password_len > 0`; `hash`, when non-null, must point to a valid NUL-terminated C string.
+#[must_use]
 #[no_mangle]
 pub unsafe extern "C" fn dstu_pwhash_verify_password(
     password: *const u8,
@@ -179,6 +181,7 @@ pub unsafe extern "C" fn dstu_pwhash_verify_password(
 /// `password` must be valid for reads of `password_len` bytes when non-null and
 /// `password_len > 0`; `salt` must be NULL or valid for reads of `DSTU_PWHASH_SALTBYTES` bytes;
 /// `out` must be NULL or valid for writes of `DSTU_PWHASH_KEYBYTES` bytes.
+#[must_use]
 #[no_mangle]
 pub unsafe extern "C" fn dstu_pwhash_derive_key(
     password: *const u8,
@@ -222,6 +225,7 @@ pub unsafe extern "C" fn dstu_pwhash_derive_key(
 /// # Safety
 ///
 /// `header` must be NULL or valid for reads of `DSTU_PASSPHRASE_FILE_HEADER_BYTES` bytes.
+#[must_use]
 #[no_mangle]
 pub unsafe extern "C" fn dstu_passphrase_file_check_header(header: *const u8) -> DstuStatus {
     guard_status(|| {
@@ -258,6 +262,7 @@ unsafe fn read_header(header: *const u8) -> [u8; HEADER_BYTES] {
 /// `passphrase` must be valid for reads of `passphrase_len` bytes when non-null and
 /// `passphrase_len > 0`; `prefix_out` must be NULL or valid for writes of
 /// `DSTU_PASSPHRASE_FILE_SEAL_STREAM_PREFIX_BYTES` bytes; `out` must be NULL or valid for a write.
+#[must_use]
 #[no_mangle]
 pub unsafe extern "C" fn dstu_passphrase_file_seal_stream(
     passphrase: *const u8,
@@ -298,6 +303,7 @@ pub unsafe extern "C" fn dstu_passphrase_file_seal_stream(
 /// `header` must be NULL or valid for reads of `DSTU_PASSPHRASE_FILE_HEADER_BYTES` bytes;
 /// `passphrase` must be valid for reads of `passphrase_len` bytes when non-null and
 /// `passphrase_len > 0`; `out` must be NULL or valid for a write.
+#[must_use]
 #[no_mangle]
 pub unsafe extern "C" fn dstu_passphrase_file_open_stream(
     header: *const u8,

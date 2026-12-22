@@ -52,6 +52,7 @@ pub struct DstuBox512PublicKey(PublicKey);
 /// # Safety
 ///
 /// `out` must be a valid, non-null pointer to a `*mut DstuBox512SecretKey`.
+#[must_use]
 #[no_mangle]
 pub unsafe extern "C" fn dstu_box512_secretkey_generate(
     out: *mut *mut DstuBox512SecretKey,
@@ -78,6 +79,7 @@ pub unsafe extern "C" fn dstu_box512_secretkey_generate(
 ///
 /// `bytes` must be valid for reads of `DSTU_BOX512_SECRETKEY_BYTES` bytes when non-null; `out`
 /// must be a valid, non-null pointer to a `*mut DstuBox512SecretKey`.
+#[must_use]
 #[no_mangle]
 pub unsafe extern "C" fn dstu_box512_secretkey_from_bytes(
     bytes: *const u8,
@@ -171,6 +173,7 @@ pub unsafe extern "C" fn dstu_box512_secretkey_free(key: *mut DstuBox512SecretKe
 ///
 /// `bytes` must be valid for reads of `DSTU_BOX512_PUBLICKEY_BYTES` bytes when non-null; `out`
 /// must be a valid, non-null pointer to a `*mut DstuBox512PublicKey`.
+#[must_use]
 #[no_mangle]
 pub unsafe extern "C" fn dstu_box512_publickey_from_bytes(
     bytes: *const u8,
@@ -245,6 +248,7 @@ pub unsafe extern "C" fn dstu_box512_publickey_free(key: *mut DstuBox512PublicKe
 /// `recipient`/`sealed_len_out` must be non-null; `message` must be valid for reads of
 /// `message_len` bytes when non-null and `message_len > 0`; `sealed_out` must be valid for writes
 /// of `sealed_out_cap` bytes when non-null.
+#[must_use]
 #[no_mangle]
 pub unsafe extern "C" fn dstu_box512_seal(
     recipient: *const DstuBox512PublicKey,
@@ -306,6 +310,7 @@ pub unsafe extern "C" fn dstu_box512_seal(
 /// `secret`/`plaintext_len_out` must be non-null; `sealed` must be valid for reads of
 /// `sealed_len` bytes when non-null and `sealed_len > 0`; `plaintext_out` must be valid for
 /// writes of `plaintext_out_cap` bytes when non-null.
+#[must_use]
 #[no_mangle]
 pub unsafe extern "C" fn dstu_box512_open(
     secret: *const DstuBox512SecretKey,
@@ -362,6 +367,7 @@ pub unsafe extern "C" fn dstu_box512_open(
 /// # Safety
 ///
 /// `len_out` must be NULL or valid for a write.
+#[must_use]
 #[no_mangle]
 pub unsafe extern "C" fn dstu_box512_sealed_len(
     message_len: usize,
@@ -391,6 +397,7 @@ pub unsafe extern "C" fn dstu_box512_sealed_len(
 ///
 /// `recipient` must be NULL or a valid public-key handle; `prefix_out` must be NULL or valid for
 /// writes of `DSTU_BOX512_SEAL_STREAM_PREFIX_BYTES` bytes; `out` must be NULL or valid for a write.
+#[must_use]
 #[no_mangle]
 pub unsafe extern "C" fn dstu_box512_seal_stream(
     recipient: *const DstuBox512PublicKey,
@@ -425,6 +432,7 @@ pub unsafe extern "C" fn dstu_box512_seal_stream(
 ///
 /// `secret` must be NULL or a valid secret-key handle; `prefix` must be NULL or valid for reads of
 /// `DSTU_BOX512_OPEN_STREAM_PREFIX_BYTES` bytes; `out` must be NULL or valid for a write.
+#[must_use]
 #[no_mangle]
 pub unsafe extern "C" fn dstu_box512_open_stream(
     secret: *const DstuBox512SecretKey,

@@ -25,6 +25,7 @@ pub struct DstuStreamKey(Key);
 /// # Safety
 ///
 /// `out` must be a valid, non-null pointer to a `*mut DstuStreamKey`.
+#[must_use]
 #[no_mangle]
 pub unsafe extern "C" fn dstu_stream_key_generate(out: *mut *mut DstuStreamKey) -> DstuStatus {
     guard_status(|| {
@@ -107,6 +108,7 @@ pub unsafe extern "C" fn dstu_stream_key_free(key: *mut DstuStreamKey) {
 /// `key`/`sealed_len_out` must be non-null; `plaintext` must be valid for reads of
 /// `plaintext_len` bytes when non-null and `plaintext_len > 0`; `sealed_out` must be valid for
 /// writes of `sealed_out_cap` bytes when non-null.
+#[must_use]
 #[no_mangle]
 pub unsafe extern "C" fn dstu_stream_encrypt(
     key: *const DstuStreamKey,
@@ -162,6 +164,7 @@ pub unsafe extern "C" fn dstu_stream_encrypt(
 /// `key`/`plaintext_len_out` must be non-null; `sealed` must be valid for reads of `sealed_len`
 /// bytes when non-null and `sealed_len > 0`; `plaintext_out` must be valid for writes of
 /// `plaintext_out_cap` bytes when non-null.
+#[must_use]
 #[no_mangle]
 pub unsafe extern "C" fn dstu_stream_decrypt(
     key: *const DstuStreamKey,

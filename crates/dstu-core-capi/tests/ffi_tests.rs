@@ -645,7 +645,10 @@ fn sign_key_from_bytes_rejects_zero_scalar() {
 )]
 fn sign_digest_matches_sign_of_the_same_hash() {
     let mut key_ptr: *mut DstuSigningKey = ptr::null_mut();
-    unsafe { dstu_sign_key_generate(&mut key_ptr) };
+    assert_eq!(
+        unsafe { dstu_sign_key_generate(&mut key_ptr) },
+        DstuStatus::DSTU_OK
+    );
     let verifying_ptr = unsafe { dstu_sign_verifying_key(key_ptr) };
 
     let mut digest = [0u8; DSTU_SIGN_DIGEST_BYTES];
@@ -749,7 +752,10 @@ fn sign257_key_from_bytes_rejects_zero_scalar() {
 )]
 fn sign257_digest_matches_sign_of_the_same_hash() {
     let mut key_ptr: *mut DstuSigningKey257 = ptr::null_mut();
-    unsafe { dstu_sign257_key_generate(&mut key_ptr) };
+    assert_eq!(
+        unsafe { dstu_sign257_key_generate(&mut key_ptr) },
+        DstuStatus::DSTU_OK
+    );
     let verifying_ptr = unsafe { dstu_sign257_verifying_key(key_ptr) };
 
     let mut digest = [0u8; DSTU_SIGN257_DIGEST_BYTES];
@@ -853,7 +859,10 @@ fn sign431_key_from_bytes_rejects_zero_scalar() {
 )]
 fn sign431_digest_matches_sign_of_the_same_hash() {
     let mut key_ptr: *mut DstuSigningKey431 = ptr::null_mut();
-    unsafe { dstu_sign431_key_generate(&mut key_ptr) };
+    assert_eq!(
+        unsafe { dstu_sign431_key_generate(&mut key_ptr) },
+        DstuStatus::DSTU_OK
+    );
     let verifying_ptr = unsafe { dstu_sign431_verifying_key(key_ptr) };
 
     let message = b"a message";

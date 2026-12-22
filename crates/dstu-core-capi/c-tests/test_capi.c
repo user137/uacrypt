@@ -348,7 +348,7 @@ static void test_sign(void) {
         "verify should reject a different message");
 
   DstuSigningKey *other_key = NULL;
-  dstu_sign_key_generate(&other_key);
+  CHECK(dstu_sign_key_generate(&other_key) == DSTU_OK, "sign key generate should succeed");
   DstuVerifyingKey *other_verifying = dstu_sign_verifying_key(other_key);
   CHECK(!dstu_verify(other_verifying, (const uint8_t *)message, strlen(message), sig),
         "verify should reject a signature from a different key");
@@ -386,7 +386,7 @@ static void test_sign257(void) {
         "verify257 should reject a different message");
 
   DstuSigningKey257 *other_key = NULL;
-  dstu_sign257_key_generate(&other_key);
+  CHECK(dstu_sign257_key_generate(&other_key) == DSTU_OK, "sign257 key generate should succeed");
   DstuVerifyingKey257 *other_verifying = dstu_sign257_verifying_key(other_key);
   CHECK(!dstu_verify257(other_verifying, (const uint8_t *)message, strlen(message), sig),
         "verify257 should reject a signature from a different key");
@@ -431,7 +431,7 @@ static void test_sign431(void) {
         "verify431 should reject a different message");
 
   DstuSigningKey431 *other_key = NULL;
-  dstu_sign431_key_generate(&other_key);
+  CHECK(dstu_sign431_key_generate(&other_key) == DSTU_OK, "sign431 key generate should succeed");
   DstuVerifyingKey431 *other_verifying = dstu_sign431_verifying_key(other_key);
   CHECK(!dstu_verify431(other_verifying, (const uint8_t *)message, strlen(message), sig),
         "verify431 should reject a signature from a different key");

@@ -36,6 +36,7 @@ pub struct DstuSigningKey431(SigningKey);
 /// # Safety
 ///
 /// `out` must be a valid, non-null pointer to a `*mut DstuSigningKey431`.
+#[must_use]
 #[no_mangle]
 pub unsafe extern "C" fn dstu_sign431_key_generate(out: *mut *mut DstuSigningKey431) -> DstuStatus {
     guard_status(|| {
@@ -60,6 +61,7 @@ pub unsafe extern "C" fn dstu_sign431_key_generate(out: *mut *mut DstuSigningKey
 ///
 /// `d` must be valid for reads of `DSTU_SIGN431_PRIVATE_KEY_BYTES` bytes when non-null; `out` must
 /// be a valid, non-null pointer to a `*mut DstuSigningKey431`.
+#[must_use]
 #[no_mangle]
 pub unsafe extern "C" fn dstu_sign431_key_from_bytes(
     d: *const u8,
@@ -303,6 +305,7 @@ pub unsafe extern "C" fn dstu_sign431_digest(
 ///
 /// `message` must be valid for reads of `message_len` bytes when non-null and `message_len > 0`;
 /// `sig` must be valid for reads of `DSTU_SIGN431_SIGNATURE_BYTES` bytes when non-null.
+#[must_use]
 #[no_mangle]
 pub unsafe extern "C" fn dstu_verify431(
     key: *const DstuVerifyingKey431,
@@ -334,6 +337,7 @@ pub unsafe extern "C" fn dstu_verify431(
 ///
 /// `digest` must be valid for reads of `DSTU_SIGN431_DIGEST_BYTES` bytes when non-null; `sig` must
 /// be valid for reads of `DSTU_SIGN431_SIGNATURE_BYTES` bytes when non-null.
+#[must_use]
 #[no_mangle]
 pub unsafe extern "C" fn dstu_verify431_digest(
     key: *const DstuVerifyingKey431,

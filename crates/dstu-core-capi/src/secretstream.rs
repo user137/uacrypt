@@ -63,6 +63,7 @@ pub struct DstuSecretstreamKey(Key);
 /// # Safety
 ///
 /// `out` must be a valid, non-null pointer to a `*mut DstuSecretstreamKey`.
+#[must_use]
 #[no_mangle]
 pub unsafe extern "C" fn dstu_secretstream_key_generate(
     out: *mut *mut DstuSecretstreamKey,
@@ -153,6 +154,7 @@ pub struct DstuPushState(PushState);
 ///
 /// `key`/`out` must be non-null; `header_out` must be valid for writes of
 /// `DSTU_SECRETSTREAM_HEADER_BYTES` bytes when non-null.
+#[must_use]
 #[no_mangle]
 pub unsafe extern "C" fn dstu_secretstream_push_init(
     key: *const DstuSecretstreamKey,
@@ -207,6 +209,7 @@ pub unsafe extern "C" fn dstu_secretstream_push_is_finalized(state: *const DstuP
 /// bytes when non-null and `plaintext_len > 0`; `ciphertext_out` must be valid for writes of
 /// `ciphertext_out_len` bytes when non-null and `ciphertext_out_len > 0`; `tag_out` must be valid
 /// for writes of `DSTU_SECRETSTREAM_TAG_BYTES` bytes.
+#[must_use]
 #[no_mangle]
 pub unsafe extern "C" fn dstu_secretstream_push(
     state: *mut DstuPushState,
@@ -342,6 +345,7 @@ pub unsafe extern "C" fn dstu_secretstream_pull_is_finalized(state: *const DstuP
 /// `ciphertext_len` bytes when non-null and `ciphertext_len > 0`; `auth_tag` must be valid for
 /// reads of `DSTU_SECRETSTREAM_TAG_BYTES` bytes; `plaintext_out` must be valid for writes of
 /// `plaintext_out_len` bytes when non-null and `plaintext_out_len > 0`.
+#[must_use]
 #[no_mangle]
 pub unsafe extern "C" fn dstu_secretstream_pull(
     state: *mut DstuPullState,
@@ -455,6 +459,7 @@ impl DstuFileEncryptor {
 ///
 /// `key`/`out` must be valid and non-null; `prefix_out` must be valid for writes of
 /// `DSTU_SECRETSTREAM_FILE_PREFIX_BYTES` bytes when non-null.
+#[must_use]
 #[no_mangle]
 pub unsafe extern "C" fn dstu_secretstream_file_encryptor_new(
     key: *const DstuSecretstreamKey,
@@ -486,6 +491,7 @@ pub unsafe extern "C" fn dstu_secretstream_file_encryptor_new(
 ///
 /// `enc` must be a valid encryptor; `chunk` valid for reads of `chunk_len` bytes and
 /// `record_out` for writes of `record_out_cap` bytes when non-null and their lengths are nonzero.
+#[must_use]
 #[no_mangle]
 pub unsafe extern "C" fn dstu_secretstream_file_encryptor_seal_chunk(
     enc: *mut DstuFileEncryptor,
@@ -537,6 +543,7 @@ pub unsafe extern "C" fn dstu_secretstream_file_encryptor_seal_chunk(
 ///
 /// `enc`/`record_len` must be valid and non-null; `last` valid for reads of `last_len` bytes and
 /// `record_out` for writes of `record_out_cap` bytes when non-null and their lengths are nonzero.
+#[must_use]
 #[no_mangle]
 pub unsafe extern "C" fn dstu_secretstream_file_encryptor_seal_final(
     enc: *mut DstuFileEncryptor,
@@ -674,6 +681,7 @@ pub unsafe extern "C" fn dstu_secretstream_file_decryptor_next_len(
 ///
 /// `dec`/`plaintext_len` must be valid and non-null; `input` valid for reads of `input_len` bytes
 /// and `plaintext_out` for writes of `plaintext_out_cap` bytes when non-null and nonzero.
+#[must_use]
 #[no_mangle]
 pub unsafe extern "C" fn dstu_secretstream_file_decryptor_feed(
     dec: *mut DstuFileDecryptor,
@@ -718,6 +726,7 @@ pub unsafe extern "C" fn dstu_secretstream_file_decryptor_feed(
 /// # Safety
 ///
 /// As `dstu_secretstream_file_decryptor_feed`.
+#[must_use]
 #[no_mangle]
 pub unsafe extern "C" fn dstu_secretstream_file_decryptor_finish(
     dec: *mut DstuFileDecryptor,

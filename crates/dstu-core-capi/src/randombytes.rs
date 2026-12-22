@@ -11,6 +11,7 @@ use crate::util::{guard_status, slice_from_raw_mut};
 /// # Safety
 ///
 /// `buf` must be valid for writes of `len` bytes when non-null and `len > 0`.
+#[must_use]
 #[no_mangle]
 pub unsafe extern "C" fn dstu_randombytes_buf(buf: *mut u8, len: usize) -> DstuStatus {
     guard_status(|| {

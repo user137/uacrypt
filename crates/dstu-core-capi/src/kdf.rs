@@ -20,6 +20,7 @@ pub struct DstuKdfMasterKey(MasterKey);
 /// # Safety
 ///
 /// `out` must be a valid, non-null pointer to a `*mut DstuKdfMasterKey`.
+#[must_use]
 #[no_mangle]
 pub unsafe extern "C" fn dstu_kdf_master_key_generate(
     out: *mut *mut DstuKdfMasterKey,

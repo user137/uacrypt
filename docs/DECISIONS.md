@@ -17310,7 +17310,7 @@ while it ignored the status. Either way a program could send a signature that wa
 therefore stays silent, and the documentation says so.
 
 **Rejected.** `#[must_use]` on `DstuStatus` itself: it marks every status function at once, a wider change than
-the one decided.
+the one decided. (D-290 later marked them all, one by one.)
 
 **Verified.** `refused_signing*_is_reported` in `ffi_overlap.rs` for the three curves; returning
 `DSTU_OK` in place of either error turns all three red. `cargo xtask capi` compiles
@@ -17337,5 +17337,21 @@ caller's program. No binding's API changed.
 **Verified.** `ffi_refused_calls.rs`: `DSTU_OK` in place of each of the three errors turns it red.
 The key exporters also give back the key that went in. `c-tests/ignored_status.c` has all 34 functions, compiled as
 C11 and as C++17; `cargo xtask capi` fails when one of them loses `#[must_use]`, when the header marks a
-function that the file does not list, and on a new `void` function. It cannot tell that a new function
-with a status should have been marked.
+function that the file does not list, and on a new `void` function. D-290 widened both the marks
+and the check.
+
+## D-290: ignoring any status or `verify` in C is a compiler warning (2026-12-23)
+
+**Context.** T-358. After D-289, 34 functions carried `DSTU_MUST_USE`, and the other 57 with a `DstuStatus` did
+not, `dstu_auth_verify` among them: a program that ignores that one accepts a forged message.
+
+**Decision** (owner, 2026-12-23). All 91 functions with a `DstuStatus` are marked, and so are the seven that
+answer a `verify` with `bool` (`dstu_verify*`, `dstu_pwhash_verify_password`), for the same reason. The mark
+stays on each function: GCC in C has no such attribute for a type.
+
+**Not marked.** The two `*_is_finalized` questions and the constructors that return a pointer: ignoring
+them accepts nothing and reads nothing that was not written.
+
+**Verified.** `cargo xtask capi` reads the header and refuses an unmarked status or `verify`, and compiles
+`c-tests/ignored_status.c` with all 98. The first run found eight unread results in our own C examples and
+tests, two of them the stream encryption and decryption in `examples/misc.c`.

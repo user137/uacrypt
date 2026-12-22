@@ -48,6 +48,7 @@ pub struct DstuBox384PublicKey(PublicKey);
 /// # Safety
 ///
 /// `out` must be a valid, non-null pointer to a `*mut DstuBox384SecretKey`.
+#[must_use]
 #[no_mangle]
 pub unsafe extern "C" fn dstu_box384_secretkey_generate(
     out: *mut *mut DstuBox384SecretKey,
@@ -74,6 +75,7 @@ pub unsafe extern "C" fn dstu_box384_secretkey_generate(
 ///
 /// `bytes` must be valid for reads of `DSTU_BOX384_SECRETKEY_BYTES` bytes when non-null; `out`
 /// must be a valid, non-null pointer to a `*mut DstuBox384SecretKey`.
+#[must_use]
 #[no_mangle]
 pub unsafe extern "C" fn dstu_box384_secretkey_from_bytes(
     bytes: *const u8,
@@ -167,6 +169,7 @@ pub unsafe extern "C" fn dstu_box384_secretkey_free(key: *mut DstuBox384SecretKe
 ///
 /// `bytes` must be valid for reads of `DSTU_BOX384_PUBLICKEY_BYTES` bytes when non-null; `out`
 /// must be a valid, non-null pointer to a `*mut DstuBox384PublicKey`.
+#[must_use]
 #[no_mangle]
 pub unsafe extern "C" fn dstu_box384_publickey_from_bytes(
     bytes: *const u8,
@@ -241,6 +244,7 @@ pub unsafe extern "C" fn dstu_box384_publickey_free(key: *mut DstuBox384PublicKe
 /// `recipient`/`sealed_len_out` must be non-null; `message` must be valid for reads of
 /// `message_len` bytes when non-null and `message_len > 0`; `sealed_out` must be valid for writes
 /// of `sealed_out_cap` bytes when non-null.
+#[must_use]
 #[no_mangle]
 pub unsafe extern "C" fn dstu_box384_seal(
     recipient: *const DstuBox384PublicKey,
@@ -302,6 +306,7 @@ pub unsafe extern "C" fn dstu_box384_seal(
 /// `secret`/`plaintext_len_out` must be non-null; `sealed` must be valid for reads of
 /// `sealed_len` bytes when non-null and `sealed_len > 0`; `plaintext_out` must be valid for
 /// writes of `plaintext_out_cap` bytes when non-null.
+#[must_use]
 #[no_mangle]
 pub unsafe extern "C" fn dstu_box384_open(
     secret: *const DstuBox384SecretKey,
@@ -358,6 +363,7 @@ pub unsafe extern "C" fn dstu_box384_open(
 /// # Safety
 ///
 /// `len_out` must be NULL or valid for a write.
+#[must_use]
 #[no_mangle]
 pub unsafe extern "C" fn dstu_box384_sealed_len(
     message_len: usize,
@@ -387,6 +393,7 @@ pub unsafe extern "C" fn dstu_box384_sealed_len(
 ///
 /// `recipient` must be NULL or a valid public-key handle; `prefix_out` must be NULL or valid for
 /// writes of `DSTU_BOX384_SEAL_STREAM_PREFIX_BYTES` bytes; `out` must be NULL or valid for a write.
+#[must_use]
 #[no_mangle]
 pub unsafe extern "C" fn dstu_box384_seal_stream(
     recipient: *const DstuBox384PublicKey,
@@ -421,6 +428,7 @@ pub unsafe extern "C" fn dstu_box384_seal_stream(
 ///
 /// `secret` must be NULL or a valid secret-key handle; `prefix` must be NULL or valid for reads of
 /// `DSTU_BOX384_OPEN_STREAM_PREFIX_BYTES` bytes; `out` must be NULL or valid for a write.
+#[must_use]
 #[no_mangle]
 pub unsafe extern "C" fn dstu_box384_open_stream(
     secret: *const DstuBox384SecretKey,
