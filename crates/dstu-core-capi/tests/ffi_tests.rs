@@ -78,7 +78,10 @@ fn auth_round_trip_and_tamper_rejection() {
     let message = b"a message both parties want to confirm is unmodified";
     let mut tag = [0u8; DSTU_AUTH_TAG_BYTES];
     unsafe {
-        dstu_auth(key_ptr, message.as_ptr(), message.len(), tag.as_mut_ptr());
+        assert_eq!(
+            dstu_auth(key_ptr, message.as_ptr(), message.len(), tag.as_mut_ptr()),
+            DstuStatus::DSTU_OK
+        );
     }
 
     // correctness
@@ -113,7 +116,10 @@ fn auth_key_from_bytes_round_trips_and_rejects_null() {
     let key_ptr = unsafe { dstu_auth_key_from_bytes(bytes.as_ptr()) };
     assert!(!key_ptr.is_null());
     let mut out = [0u8; DSTU_AUTH_KEY_BYTES];
-    unsafe { dstu_auth_key_bytes(key_ptr, out.as_mut_ptr()) };
+    assert_eq!(
+        unsafe { dstu_auth_key_bytes(key_ptr, out.as_mut_ptr()) },
+        DstuStatus::DSTU_OK
+    );
     assert_eq!(out, bytes);
     unsafe { dstu_auth_key_free(key_ptr) };
 
@@ -137,9 +143,18 @@ fn kdf_derives_distinct_deterministic_subkeys() {
     let mut sub1 = [0u8; DSTU_KDF_SUBKEY_BYTES];
     let mut sub0_again = [0u8; DSTU_KDF_SUBKEY_BYTES];
     unsafe {
-        dstu_kdf_derive_subkey(key_ptr, 0, ctx.as_ptr(), sub0.as_mut_ptr());
-        dstu_kdf_derive_subkey(key_ptr, 1, ctx.as_ptr(), sub1.as_mut_ptr());
-        dstu_kdf_derive_subkey(key_ptr, 0, ctx.as_ptr(), sub0_again.as_mut_ptr());
+        assert_eq!(
+            dstu_kdf_derive_subkey(key_ptr, 0, ctx.as_ptr(), sub0.as_mut_ptr()),
+            DstuStatus::DSTU_OK
+        );
+        assert_eq!(
+            dstu_kdf_derive_subkey(key_ptr, 1, ctx.as_ptr(), sub1.as_mut_ptr()),
+            DstuStatus::DSTU_OK
+        );
+        assert_eq!(
+            dstu_kdf_derive_subkey(key_ptr, 0, ctx.as_ptr(), sub0_again.as_mut_ptr()),
+            DstuStatus::DSTU_OK
+        );
     }
     assert_ne!(sub0, sub1);
     assert_eq!(sub0, sub0_again);
@@ -154,13 +169,22 @@ fn kdf_derives_distinct_deterministic_subkeys() {
 #[test]
 fn generichash_one_shot_matches_streaming() {
     let mut whole = [0u8; DSTU_GENERICHASH_256_BYTES];
-    unsafe { dstu_generichash_256(b"hello world".as_ptr(), 11, whole.as_mut_ptr()) };
+    assert_eq!(
+        unsafe { dstu_generichash_256(b"hello world".as_ptr(), 11, whole.as_mut_ptr()) },
+        DstuStatus::DSTU_OK
+    );
 
     let hasher = dstu_kupyna256_hasher_new();
     assert!(!hasher.is_null());
     unsafe {
-        dstu_kupyna256_hasher_update(hasher, b"hello ".as_ptr(), 6);
-        dstu_kupyna256_hasher_update(hasher, b"world".as_ptr(), 5);
+        assert_eq!(
+            dstu_kupyna256_hasher_update(hasher, b"hello ".as_ptr(), 6),
+            DstuStatus::DSTU_OK
+        );
+        assert_eq!(
+            dstu_kupyna256_hasher_update(hasher, b"world".as_ptr(), 5),
+            DstuStatus::DSTU_OK
+        );
     }
     let mut streamed = [0u8; DSTU_GENERICHASH_256_BYTES];
     assert_eq!(
@@ -181,10 +205,16 @@ fn generichash_one_shot_matches_streaming() {
 #[test]
 fn generichash_384_one_shot_matches_streaming() {
     let mut whole = [0u8; DSTU_GENERICHASH_384_BYTES];
-    unsafe { dstu_generichash_384(b"hello world".as_ptr(), 11, whole.as_mut_ptr()) };
+    assert_eq!(
+        unsafe { dstu_generichash_384(b"hello world".as_ptr(), 11, whole.as_mut_ptr()) },
+        DstuStatus::DSTU_OK
+    );
 
     let hasher = dstu_kupyna384_hasher_new();
-    unsafe { dstu_kupyna384_hasher_update(hasher, b"hello world".as_ptr(), 11) };
+    assert_eq!(
+        unsafe { dstu_kupyna384_hasher_update(hasher, b"hello world".as_ptr(), 11) },
+        DstuStatus::DSTU_OK
+    );
     let mut streamed = [0u8; DSTU_GENERICHASH_384_BYTES];
     assert_eq!(
         unsafe { dstu_kupyna384_hasher_finalize(hasher, streamed.as_mut_ptr()) },
@@ -197,10 +227,16 @@ fn generichash_384_one_shot_matches_streaming() {
 #[test]
 fn generichash_512_one_shot_matches_streaming() {
     let mut whole = [0u8; DSTU_GENERICHASH_512_BYTES];
-    unsafe { dstu_generichash_512(b"hello world".as_ptr(), 11, whole.as_mut_ptr()) };
+    assert_eq!(
+        unsafe { dstu_generichash_512(b"hello world".as_ptr(), 11, whole.as_mut_ptr()) },
+        DstuStatus::DSTU_OK
+    );
 
     let hasher = dstu_kupyna512_hasher_new();
-    unsafe { dstu_kupyna512_hasher_update(hasher, b"hello world".as_ptr(), 11) };
+    assert_eq!(
+        unsafe { dstu_kupyna512_hasher_update(hasher, b"hello world".as_ptr(), 11) },
+        DstuStatus::DSTU_OK
+    );
     let mut streamed = [0u8; DSTU_GENERICHASH_512_BYTES];
     assert_eq!(
         unsafe { dstu_kupyna512_hasher_finalize(hasher, streamed.as_mut_ptr()) },
@@ -355,7 +391,10 @@ fn secretbox_key_from_bytes_round_trips_and_rejects_null() {
     let key_ptr = unsafe { dstu_secretbox_key_from_bytes(bytes.as_ptr()) };
     assert!(!key_ptr.is_null());
     let mut out = [0u8; DSTU_SECRETBOX_KEY_BYTES];
-    unsafe { dstu_secretbox_key_bytes(key_ptr, out.as_mut_ptr()) };
+    assert_eq!(
+        unsafe { dstu_secretbox_key_bytes(key_ptr, out.as_mut_ptr()) },
+        DstuStatus::DSTU_OK
+    );
     assert_eq!(out, bytes);
     unsafe { dstu_secretbox_key_free(key_ptr) };
 
@@ -610,7 +649,10 @@ fn sign_digest_matches_sign_of_the_same_hash() {
     let verifying_ptr = unsafe { dstu_sign_verifying_key(key_ptr) };
 
     let mut digest = [0u8; DSTU_SIGN_DIGEST_BYTES];
-    unsafe { dstu_generichash_256(b"a message".as_ptr(), 9, digest.as_mut_ptr()) };
+    assert_eq!(
+        unsafe { dstu_generichash_256(b"a message".as_ptr(), 9, digest.as_mut_ptr()) },
+        DstuStatus::DSTU_OK
+    );
 
     let mut sig = [0u8; DSTU_SIGN_SIGNATURE_BYTES];
     assert_eq!(
@@ -711,7 +753,10 @@ fn sign257_digest_matches_sign_of_the_same_hash() {
     let verifying_ptr = unsafe { dstu_sign257_verifying_key(key_ptr) };
 
     let mut digest = [0u8; DSTU_SIGN257_DIGEST_BYTES];
-    unsafe { dstu_generichash_256(b"a message".as_ptr(), 9, digest.as_mut_ptr()) };
+    assert_eq!(
+        unsafe { dstu_generichash_256(b"a message".as_ptr(), 9, digest.as_mut_ptr()) },
+        DstuStatus::DSTU_OK
+    );
 
     let mut sig = [0u8; DSTU_SIGN257_SIGNATURE_BYTES];
     assert_eq!(
@@ -814,7 +859,10 @@ fn sign431_digest_matches_sign_of_the_same_hash() {
     let message = b"a message";
     let mut digest = [0u8; DSTU_SIGN431_DIGEST_BYTES];
     assert_eq!(digest.len(), DSTU_GENERICHASH_384_BYTES);
-    unsafe { dstu_generichash_384(message.as_ptr(), message.len(), digest.as_mut_ptr()) };
+    assert_eq!(
+        unsafe { dstu_generichash_384(message.as_ptr(), message.len(), digest.as_mut_ptr()) },
+        DstuStatus::DSTU_OK
+    );
 
     let mut sig = [0u8; DSTU_SIGN431_SIGNATURE_BYTES];
     assert_eq!(
@@ -1188,7 +1236,10 @@ fn box_secretkey_from_bytes_round_trips() {
         DstuStatus::DSTU_OK
     );
     let mut bytes = [0u8; DSTU_BOX_SECRETKEY_BYTES];
-    unsafe { dstu_box_secretkey_bytes(secret_ptr, bytes.as_mut_ptr()) };
+    assert_eq!(
+        unsafe { dstu_box_secretkey_bytes(secret_ptr, bytes.as_mut_ptr()) },
+        DstuStatus::DSTU_OK
+    );
     unsafe { dstu_box_secretkey_free(secret_ptr) };
 
     let mut reloaded_ptr: *mut DstuBoxSecretKey = ptr::null_mut();
@@ -1197,7 +1248,10 @@ fn box_secretkey_from_bytes_round_trips() {
         DstuStatus::DSTU_OK
     );
     let mut reloaded_bytes = [0u8; DSTU_BOX_SECRETKEY_BYTES];
-    unsafe { dstu_box_secretkey_bytes(reloaded_ptr, reloaded_bytes.as_mut_ptr()) };
+    assert_eq!(
+        unsafe { dstu_box_secretkey_bytes(reloaded_ptr, reloaded_bytes.as_mut_ptr()) },
+        DstuStatus::DSTU_OK
+    );
     assert_eq!(reloaded_bytes, bytes);
     unsafe { dstu_box_secretkey_free(reloaded_ptr) };
 }
@@ -1223,7 +1277,10 @@ fn box_publickey_from_bytes_round_trips_and_rejects_degenerate_x() {
     );
     let public_ptr = unsafe { dstu_box_secretkey_public_key(secret_ptr) };
     let mut bytes = [0u8; DSTU_BOX_PUBLICKEY_BYTES];
-    unsafe { dstu_box_publickey_bytes(public_ptr, bytes.as_mut_ptr()) };
+    assert_eq!(
+        unsafe { dstu_box_publickey_bytes(public_ptr, bytes.as_mut_ptr()) },
+        DstuStatus::DSTU_OK
+    );
 
     let mut reloaded_ptr: *mut DstuBoxPublicKey = ptr::null_mut();
     assert_eq!(
@@ -1231,7 +1288,10 @@ fn box_publickey_from_bytes_round_trips_and_rejects_degenerate_x() {
         DstuStatus::DSTU_OK
     );
     let mut reloaded_bytes = [0u8; DSTU_BOX_PUBLICKEY_BYTES];
-    unsafe { dstu_box_publickey_bytes(reloaded_ptr, reloaded_bytes.as_mut_ptr()) };
+    assert_eq!(
+        unsafe { dstu_box_publickey_bytes(reloaded_ptr, reloaded_bytes.as_mut_ptr()) },
+        DstuStatus::DSTU_OK
+    );
     assert_eq!(reloaded_bytes, bytes);
     unsafe { dstu_box_publickey_free(reloaded_ptr) };
     unsafe { dstu_box_publickey_free(public_ptr) };
@@ -1430,7 +1490,10 @@ fn box512_secretkey_from_bytes_round_trips() {
         DstuStatus::DSTU_OK
     );
     let mut bytes = [0u8; DSTU_BOX512_SECRETKEY_BYTES];
-    unsafe { dstu_box512_secretkey_bytes(secret_ptr, bytes.as_mut_ptr()) };
+    assert_eq!(
+        unsafe { dstu_box512_secretkey_bytes(secret_ptr, bytes.as_mut_ptr()) },
+        DstuStatus::DSTU_OK
+    );
     unsafe { dstu_box512_secretkey_free(secret_ptr) };
 
     let mut reloaded_ptr: *mut DstuBox512SecretKey = ptr::null_mut();
@@ -1439,7 +1502,10 @@ fn box512_secretkey_from_bytes_round_trips() {
         DstuStatus::DSTU_OK
     );
     let mut reloaded_bytes = [0u8; DSTU_BOX512_SECRETKEY_BYTES];
-    unsafe { dstu_box512_secretkey_bytes(reloaded_ptr, reloaded_bytes.as_mut_ptr()) };
+    assert_eq!(
+        unsafe { dstu_box512_secretkey_bytes(reloaded_ptr, reloaded_bytes.as_mut_ptr()) },
+        DstuStatus::DSTU_OK
+    );
     assert_eq!(reloaded_bytes, bytes);
     unsafe { dstu_box512_secretkey_free(reloaded_ptr) };
 }
@@ -1469,7 +1535,10 @@ fn box512_publickey_from_bytes_round_trips_and_rejects_degenerate_x() {
     );
     let public_ptr = unsafe { dstu_box512_secretkey_public_key(secret_ptr) };
     let mut bytes = [0u8; DSTU_BOX512_PUBLICKEY_BYTES];
-    unsafe { dstu_box512_publickey_bytes(public_ptr, bytes.as_mut_ptr()) };
+    assert_eq!(
+        unsafe { dstu_box512_publickey_bytes(public_ptr, bytes.as_mut_ptr()) },
+        DstuStatus::DSTU_OK
+    );
 
     let mut reloaded_ptr: *mut DstuBox512PublicKey = ptr::null_mut();
     assert_eq!(
@@ -1477,7 +1546,10 @@ fn box512_publickey_from_bytes_round_trips_and_rejects_degenerate_x() {
         DstuStatus::DSTU_OK
     );
     let mut reloaded_bytes = [0u8; DSTU_BOX512_PUBLICKEY_BYTES];
-    unsafe { dstu_box512_publickey_bytes(reloaded_ptr, reloaded_bytes.as_mut_ptr()) };
+    assert_eq!(
+        unsafe { dstu_box512_publickey_bytes(reloaded_ptr, reloaded_bytes.as_mut_ptr()) },
+        DstuStatus::DSTU_OK
+    );
     assert_eq!(reloaded_bytes, bytes);
     unsafe { dstu_box512_publickey_free(reloaded_ptr) };
     unsafe { dstu_box512_publickey_free(public_ptr) };
@@ -1676,7 +1748,10 @@ fn box384_secretkey_from_bytes_round_trips() {
         DstuStatus::DSTU_OK
     );
     let mut bytes = [0u8; DSTU_BOX384_SECRETKEY_BYTES];
-    unsafe { dstu_box384_secretkey_bytes(secret_ptr, bytes.as_mut_ptr()) };
+    assert_eq!(
+        unsafe { dstu_box384_secretkey_bytes(secret_ptr, bytes.as_mut_ptr()) },
+        DstuStatus::DSTU_OK
+    );
     unsafe { dstu_box384_secretkey_free(secret_ptr) };
 
     let mut reloaded_ptr: *mut DstuBox384SecretKey = ptr::null_mut();
@@ -1685,7 +1760,10 @@ fn box384_secretkey_from_bytes_round_trips() {
         DstuStatus::DSTU_OK
     );
     let mut reloaded_bytes = [0u8; DSTU_BOX384_SECRETKEY_BYTES];
-    unsafe { dstu_box384_secretkey_bytes(reloaded_ptr, reloaded_bytes.as_mut_ptr()) };
+    assert_eq!(
+        unsafe { dstu_box384_secretkey_bytes(reloaded_ptr, reloaded_bytes.as_mut_ptr()) },
+        DstuStatus::DSTU_OK
+    );
     assert_eq!(reloaded_bytes, bytes);
     unsafe { dstu_box384_secretkey_free(reloaded_ptr) };
 }
@@ -1715,7 +1793,10 @@ fn box384_publickey_from_bytes_round_trips_and_rejects_degenerate_x() {
     );
     let public_ptr = unsafe { dstu_box384_secretkey_public_key(secret_ptr) };
     let mut bytes = [0u8; DSTU_BOX384_PUBLICKEY_BYTES];
-    unsafe { dstu_box384_publickey_bytes(public_ptr, bytes.as_mut_ptr()) };
+    assert_eq!(
+        unsafe { dstu_box384_publickey_bytes(public_ptr, bytes.as_mut_ptr()) },
+        DstuStatus::DSTU_OK
+    );
 
     let mut reloaded_ptr: *mut DstuBox384PublicKey = ptr::null_mut();
     assert_eq!(
@@ -1723,7 +1804,10 @@ fn box384_publickey_from_bytes_round_trips_and_rejects_degenerate_x() {
         DstuStatus::DSTU_OK
     );
     let mut reloaded_bytes = [0u8; DSTU_BOX384_PUBLICKEY_BYTES];
-    unsafe { dstu_box384_publickey_bytes(reloaded_ptr, reloaded_bytes.as_mut_ptr()) };
+    assert_eq!(
+        unsafe { dstu_box384_publickey_bytes(reloaded_ptr, reloaded_bytes.as_mut_ptr()) },
+        DstuStatus::DSTU_OK
+    );
     assert_eq!(reloaded_bytes, bytes);
     unsafe { dstu_box384_publickey_free(reloaded_ptr) };
     unsafe { dstu_box384_publickey_free(public_ptr) };

@@ -85,22 +85,27 @@ pub unsafe extern "C" fn dstu_sign_key_from_bytes(
 
 /// Copies `d`'s big-endian `DSTU_SIGN_PRIVATE_KEY_BYTES`-byte encoding into `out`. **The caller
 /// must `dstu_memzero()` this once done** - this function copies secret material into a
-/// caller-owned buffer the wrapped `SigningKey`'s own `Zeroize`-on-`Drop` impl cannot reach. A
-/// NULL `key`/`out` is a no-op.
+/// caller-owned buffer the wrapped `SigningKey`'s own `Zeroize`-on-`Drop` impl cannot reach.
+/// Returns `DSTU_OK`, or `DSTU_ERR_NULL_POINTER` for a NULL `key`/`out`.
 ///
 /// # Safety
 ///
 /// `out` must be valid for writes of `DSTU_SIGN_PRIVATE_KEY_BYTES` bytes when non-null.
+#[must_use]
 #[no_mangle]
-pub unsafe extern "C" fn dstu_sign_key_bytes(key: *const DstuSigningKey, out: *mut u8) {
-    guard_void(|| {
+pub unsafe extern "C" fn dstu_sign_key_bytes(
+    key: *const DstuSigningKey,
+    out: *mut u8,
+) -> DstuStatus {
+    guard_status(|| {
         if key.is_null() || out.is_null() {
-            return;
+            return DstuStatus::DSTU_ERR_NULL_POINTER;
         }
         let key = unsafe { &*key };
         let bytes = key.0.to_bytes();
         let out = unsafe { std::slice::from_raw_parts_mut(out, DSTU_SIGN_PRIVATE_KEY_BYTES) };
         out.copy_from_slice(&bytes[..]);
+        DstuStatus::DSTU_OK
     })
 }
 
@@ -143,21 +148,27 @@ pub unsafe extern "C" fn dstu_sign_verifying_key(
 
 /// Copies the key's plain `x || y` `DSTU_SIGN_PUBLIC_KEY_BYTES`-byte encoding into `out`
 /// (**not** the DSTU 4145 standard's own compressed point encoding - see the wrapped Rust
-/// module's own doc comment). A NULL `key`/`out` is a no-op.
+/// module's own doc comment).
+/// Returns `DSTU_OK`, or `DSTU_ERR_NULL_POINTER` for a NULL `key`/`out`.
 ///
 /// # Safety
 ///
 /// `out` must be valid for writes of `DSTU_SIGN_PUBLIC_KEY_BYTES` bytes when non-null.
+#[must_use]
 #[no_mangle]
-pub unsafe extern "C" fn dstu_verifying_key_to_bytes(key: *const DstuVerifyingKey, out: *mut u8) {
-    guard_void(|| {
+pub unsafe extern "C" fn dstu_verifying_key_to_bytes(
+    key: *const DstuVerifyingKey,
+    out: *mut u8,
+) -> DstuStatus {
+    guard_status(|| {
         if key.is_null() || out.is_null() {
-            return;
+            return DstuStatus::DSTU_ERR_NULL_POINTER;
         }
         let key = unsafe { &*key };
         let bytes = key.0.to_uncompressed_bytes();
         let out = unsafe { std::slice::from_raw_parts_mut(out, DSTU_SIGN_PUBLIC_KEY_BYTES) };
         out.copy_from_slice(&bytes);
+        DstuStatus::DSTU_OK
     })
 }
 

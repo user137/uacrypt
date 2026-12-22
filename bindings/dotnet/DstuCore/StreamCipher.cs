@@ -38,7 +38,7 @@ public sealed class StreamCipherKey : IDisposable
     public byte[] ToBytes()
     {
         var outBytes = new byte[DstuConstants.StreamKeyBytes];
-        NativeMethods.dstu_stream_key_bytes(_handle, outBytes);
+        NativeStatus.ThrowIfError(NativeMethods.dstu_stream_key_bytes(_handle, outBytes));
         return outBytes;
     }
 

@@ -39,14 +39,14 @@ class AuthKey {
   /// Copies out this key's raw kAuthKeyBytes-byte encoding.
   std::vector<std::uint8_t> Bytes() const {
     std::vector<std::uint8_t> out(kAuthKeyBytes);
-    dstu_auth_key_bytes(Live(ptr_), out.data());
+    CheckStatus(dstu_auth_key_bytes(Live(ptr_), out.data()));
     return out;
   }
 
   /// Computes the MAC of message under this key.
   std::vector<std::uint8_t> Compute(ByteView message) const {
     std::vector<std::uint8_t> tag(kAuthTagBytes);
-    dstu_auth(Live(ptr_), message.data(), message.size(), tag.data());
+    CheckStatus(dstu_auth(Live(ptr_), message.data(), message.size(), tag.data()));
     return tag;
   }
 

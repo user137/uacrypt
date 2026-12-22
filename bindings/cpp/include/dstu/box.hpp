@@ -47,7 +47,7 @@ class BoxSecretKey {
   /// reach.
   std::vector<std::uint8_t> Bytes() const {
     std::vector<std::uint8_t> out(kBoxSecretKeyBytes);
-    dstu_box_secretkey_bytes(Live(ptr_), out.data());
+    CheckStatus(dstu_box_secretkey_bytes(Live(ptr_), out.data()));
     return out;
   }
 
@@ -104,7 +104,7 @@ class BoxPublicKey {
   /// afterward.
   std::vector<std::uint8_t> Bytes() const {
     std::vector<std::uint8_t> out(kBoxPublicKeyBytes);
-    dstu_box_publickey_bytes(Live(ptr_), out.data());
+    CheckStatus(dstu_box_publickey_bytes(Live(ptr_), out.data()));
     return out;
   }
 

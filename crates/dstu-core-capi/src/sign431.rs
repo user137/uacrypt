@@ -85,22 +85,27 @@ pub unsafe extern "C" fn dstu_sign431_key_from_bytes(
 }
 
 /// Copies `d`'s big-endian `DSTU_SIGN431_PRIVATE_KEY_BYTES`-byte encoding into `out`. **The caller
-/// must `dstu_memzero()` this once done** - same gap `dstu_sign_key_bytes` has. A NULL `key`/`out`
-/// is a no-op.
+/// must `dstu_memzero()` this once done** - same gap `dstu_sign_key_bytes` has.
+/// Returns `DSTU_OK`, or `DSTU_ERR_NULL_POINTER` for a NULL `key`/`out`.
 ///
 /// # Safety
 ///
 /// `out` must be valid for writes of `DSTU_SIGN431_PRIVATE_KEY_BYTES` bytes when non-null.
+#[must_use]
 #[no_mangle]
-pub unsafe extern "C" fn dstu_sign431_key_bytes(key: *const DstuSigningKey431, out: *mut u8) {
-    guard_void(|| {
+pub unsafe extern "C" fn dstu_sign431_key_bytes(
+    key: *const DstuSigningKey431,
+    out: *mut u8,
+) -> DstuStatus {
+    guard_status(|| {
         if key.is_null() || out.is_null() {
-            return;
+            return DstuStatus::DSTU_ERR_NULL_POINTER;
         }
         let key = unsafe { &*key };
         let bytes = key.0.to_bytes();
         let out = unsafe { std::slice::from_raw_parts_mut(out, DSTU_SIGN431_PRIVATE_KEY_BYTES) };
         out.copy_from_slice(&bytes[..]);
+        DstuStatus::DSTU_OK
     })
 }
 
@@ -142,25 +147,27 @@ pub unsafe extern "C" fn dstu_sign431_verifying_key(
 }
 
 /// Copies the key's plain `x || y` `DSTU_SIGN431_PUBLIC_KEY_BYTES`-byte encoding into `out` (not
-/// the DSTU 4145 standard's own compressed point encoding - see `crypto_sign`'s own module doc). A
-/// NULL `key`/`out` is a no-op.
+/// the DSTU 4145 standard's own compressed point encoding - see `crypto_sign`'s own module doc).
+/// Returns `DSTU_OK`, or `DSTU_ERR_NULL_POINTER` for a NULL `key`/`out`.
 ///
 /// # Safety
 ///
 /// `out` must be valid for writes of `DSTU_SIGN431_PUBLIC_KEY_BYTES` bytes when non-null.
+#[must_use]
 #[no_mangle]
 pub unsafe extern "C" fn dstu_verifying_key431_to_bytes(
     key: *const DstuVerifyingKey431,
     out: *mut u8,
-) {
-    guard_void(|| {
+) -> DstuStatus {
+    guard_status(|| {
         if key.is_null() || out.is_null() {
-            return;
+            return DstuStatus::DSTU_ERR_NULL_POINTER;
         }
         let key = unsafe { &*key };
         let bytes = key.0.to_uncompressed_bytes();
         let out = unsafe { std::slice::from_raw_parts_mut(out, DSTU_SIGN431_PUBLIC_KEY_BYTES) };
         out.copy_from_slice(&bytes);
+        DstuStatus::DSTU_OK
     })
 }
 

@@ -74,8 +74,8 @@ func statusError(status C.DstuStatus) error {
 	}
 }
 
-// errClosed refuses a use after Close. The C functions do nothing on a NULL handle, so a method
-// that went on would return its own zeroed buffer as if it were a key, a subkey or a signature.
+// errClosed refuses a use after Close, before the C function sees a NULL handle: the caller gets
+// the reason, not an internal error.
 func errClosed(name string) error {
 	return &ArgumentError{"this " + name + " has been closed"}
 }
@@ -84,5 +84,13 @@ func errClosed(name string) error {
 func mustBeOpen(open bool, name string) {
 	if !open {
 		panic(errClosed(name))
+	}
+}
+
+// mustSucceed is statusError for the methods that return no error: they panic with it. Their
+// arguments are checked before the call, so a failure here is a bug in this package.
+func mustSucceed(status C.DstuStatus) {
+	if err := statusError(status); err != nil {
+		panic(err)
 	}
 }

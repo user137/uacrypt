@@ -7,8 +7,7 @@
  * status.
  *
  * Buffers: an input and an output buffer of one call must not overlap - no in-place use (T-244).
- * A function returning DstuStatus refuses overlap with DSTU_ERR_INVALID_ARGUMENT before reading
- * or writing anything; a void function returns without writing, as it does for NULL. */
+ * Overlap is refused with DSTU_ERR_INVALID_ARGUMENT before anything is read or written. */
 
 #ifndef DSTU_CORE_H
 #define DSTU_CORE_H
@@ -533,13 +532,14 @@ extern "C" {
  DstuAuthKey *dstu_auth_key_from_bytes(const uint8_t *key);
 
 /**
- * Copies the key's `DSTU_AUTH_KEY_BYTES`-byte encoding into `out`. A NULL `key`/`out` is a no-op.
+ * Copies the key's `DSTU_AUTH_KEY_BYTES`-byte encoding into `out`.
+ * Returns `DSTU_OK`, or `DSTU_ERR_NULL_POINTER` for a NULL `key`/`out`.
  *
  * # Safety
  *
  * `out` must be valid for writes of `DSTU_AUTH_KEY_BYTES` bytes when non-null.
  */
- void dstu_auth_key_bytes(const DstuAuthKey *key, uint8_t *out);
+ DSTU_MUST_USE DstuStatus dstu_auth_key_bytes(const DstuAuthKey *key, uint8_t *out);
 
 /**
  * Frees a key. NULL is a no-op, matching `free()`'s own convention.
@@ -553,8 +553,9 @@ extern "C" {
 void dstu_auth_key_free(DstuAuthKey *key);
 
 /**
- * Computes the MAC of `message` under `key` - infallible. A NULL `key`/`tag_out`, or a NULL
- * `message` with `message_len > 0`, is a no-op (leaves `tag_out` unwritten).
+ * Computes the MAC of `message` under `key`. Returns `DSTU_OK`, or without writing `tag_out`:
+ * `DSTU_ERR_NULL_POINTER` for a NULL `key`/`tag_out` or a NULL `message` with `message_len > 0`,
+ * `DSTU_ERR_INVALID_ARGUMENT` if `tag_out` overlaps the message.
  *
  * # Safety
  *
@@ -562,10 +563,11 @@ void dstu_auth_key_free(DstuAuthKey *key);
  * `tag_out` must be valid for writes of `DSTU_AUTH_TAG_BYTES` bytes when non-null.
  */
 
-void dstu_auth(const DstuAuthKey *key,
-               const uint8_t *message,
-               size_t message_len,
-               uint8_t *tag_out);
+DSTU_MUST_USE
+DstuStatus dstu_auth(const DstuAuthKey *key,
+                     const uint8_t *message,
+                     size_t message_len,
+                     uint8_t *tag_out);
 
 /**
  * Verifies `tag` against `message` under `key`. Returns `DSTU_OK` or `DSTU_ERR_TAG_MISMATCH` on
@@ -609,14 +611,14 @@ DstuStatus dstu_auth_verify(const DstuAuthKey *key,
 
 /**
  * Copies the key's big-endian `DSTU_BOX384_SECRETKEY_BYTES`-byte encoding into `out`. **The
- * caller must `dstu_memzero()` this once done** - same gap `dstu_box_secretkey_bytes` has. A NULL
- * `key`/`out` is a no-op.
+ * caller must `dstu_memzero()` this once done** - same gap `dstu_box_secretkey_bytes` has.
+ * Returns `DSTU_OK`, or `DSTU_ERR_NULL_POINTER` for a NULL `key`/`out`.
  *
  * # Safety
  *
  * `out` must be valid for writes of `DSTU_BOX384_SECRETKEY_BYTES` bytes when non-null.
  */
- void dstu_box384_secretkey_bytes(const DstuBox384SecretKey *key, uint8_t *out);
+ DSTU_MUST_USE DstuStatus dstu_box384_secretkey_bytes(const DstuBox384SecretKey *key, uint8_t *out);
 
 /**
  * Derives the public key for `key` - infallible. Returns NULL if `key` is NULL.
@@ -655,13 +657,14 @@ void dstu_box384_secretkey_free(DstuBox384SecretKey *key);
 
 /**
  * Copies the key's `DSTU_BOX384_PUBLICKEY_BYTES`-byte encoding into `out` - not secret, no
- * `dstu_memzero` needed afterward. A NULL `key`/`out` is a no-op.
+ * `dstu_memzero` needed afterward.
+ * Returns `DSTU_OK`, or `DSTU_ERR_NULL_POINTER` for a NULL `key`/`out`.
  *
  * # Safety
  *
  * `out` must be valid for writes of `DSTU_BOX384_PUBLICKEY_BYTES` bytes when non-null.
  */
- void dstu_box384_publickey_bytes(const DstuBox384PublicKey *key, uint8_t *out);
+ DSTU_MUST_USE DstuStatus dstu_box384_publickey_bytes(const DstuBox384PublicKey *key, uint8_t *out);
 
 /**
  * Frees a public key. NULL is a no-op.
@@ -792,14 +795,14 @@ DstuStatus dstu_box384_open_stream(const DstuBox384SecretKey *secret,
 
 /**
  * Copies the key's big-endian `DSTU_BOX512_SECRETKEY_BYTES`-byte encoding into `out`. **The
- * caller must `dstu_memzero()` this once done** - same gap `dstu_box_secretkey_bytes` has. A NULL
- * `key`/`out` is a no-op.
+ * caller must `dstu_memzero()` this once done** - same gap `dstu_box_secretkey_bytes` has.
+ * Returns `DSTU_OK`, or `DSTU_ERR_NULL_POINTER` for a NULL `key`/`out`.
  *
  * # Safety
  *
  * `out` must be valid for writes of `DSTU_BOX512_SECRETKEY_BYTES` bytes when non-null.
  */
- void dstu_box512_secretkey_bytes(const DstuBox512SecretKey *key, uint8_t *out);
+ DSTU_MUST_USE DstuStatus dstu_box512_secretkey_bytes(const DstuBox512SecretKey *key, uint8_t *out);
 
 /**
  * Derives the public key for `key` - infallible. Returns NULL if `key` is NULL.
@@ -838,13 +841,14 @@ void dstu_box512_secretkey_free(DstuBox512SecretKey *key);
 
 /**
  * Copies the key's `DSTU_BOX512_PUBLICKEY_BYTES`-byte encoding into `out` - not secret, no
- * `dstu_memzero` needed afterward. A NULL `key`/`out` is a no-op.
+ * `dstu_memzero` needed afterward.
+ * Returns `DSTU_OK`, or `DSTU_ERR_NULL_POINTER` for a NULL `key`/`out`.
  *
  * # Safety
  *
  * `out` must be valid for writes of `DSTU_BOX512_PUBLICKEY_BYTES` bytes when non-null.
  */
- void dstu_box512_publickey_bytes(const DstuBox512PublicKey *key, uint8_t *out);
+ DSTU_MUST_USE DstuStatus dstu_box512_publickey_bytes(const DstuBox512PublicKey *key, uint8_t *out);
 
 /**
  * Frees a public key. NULL is a no-op.
@@ -977,13 +981,14 @@ DstuStatus dstu_box512_open_stream(const DstuBox512SecretKey *secret,
  * Copies the key's big-endian `DSTU_BOX_SECRETKEY_BYTES`-byte encoding into `out`. **The caller
  * must `dstu_memzero()` this once done** - same gap `dstu_sign_key_bytes` has, this copies secret
  * material into a caller-owned buffer the wrapped `SecretKey`'s own `Zeroize`-on-`Drop` impl
- * cannot reach. A NULL `key`/`out` is a no-op.
+ * cannot reach.
+ * Returns `DSTU_OK`, or `DSTU_ERR_NULL_POINTER` for a NULL `key`/`out`.
  *
  * # Safety
  *
  * `out` must be valid for writes of `DSTU_BOX_SECRETKEY_BYTES` bytes when non-null.
  */
- void dstu_box_secretkey_bytes(const DstuBoxSecretKey *key, uint8_t *out);
+ DSTU_MUST_USE DstuStatus dstu_box_secretkey_bytes(const DstuBoxSecretKey *key, uint8_t *out);
 
 /**
  * Derives the public key for `key` - infallible. Returns NULL if `key` is NULL.
@@ -1022,13 +1027,14 @@ void dstu_box_secretkey_free(DstuBoxSecretKey *key);
 
 /**
  * Copies the key's `DSTU_BOX_PUBLICKEY_BYTES`-byte encoding into `out` - not secret, no
- * `dstu_memzero` needed afterward. A NULL `key`/`out` is a no-op.
+ * `dstu_memzero` needed afterward.
+ * Returns `DSTU_OK`, or `DSTU_ERR_NULL_POINTER` for a NULL `key`/`out`.
  *
  * # Safety
  *
  * `out` must be valid for writes of `DSTU_BOX_PUBLICKEY_BYTES` bytes when non-null.
  */
- void dstu_box_publickey_bytes(const DstuBoxPublicKey *key, uint8_t *out);
+ DSTU_MUST_USE DstuStatus dstu_box_publickey_bytes(const DstuBoxPublicKey *key, uint8_t *out);
 
 /**
  * Frees a public key. NULL is a no-op.
@@ -1136,15 +1142,20 @@ DstuStatus dstu_box_open_stream(const DstuBoxSecretKey *secret,
                                 DstuFileDecryptor **out);
 
 /**
- * One-shot Kupyna-256 digest of `message`. A NULL `message` with `message_len > 0`, or a NULL
- * `out`, is a no-op.
+ * One-shot Kupyna-256 digest of `message`. Returns `DSTU_OK`, or without writing `out`:
+ * `DSTU_ERR_NULL_POINTER` for a NULL `out` or a NULL `message` with `message_len > 0`,
+ * `DSTU_ERR_INVALID_ARGUMENT` if `out` overlaps the message.
  *
  * # Safety
  *
  * `message` must be valid for reads of `message_len` bytes when non-null and `message_len > 0`;
  * `out` must be valid for writes of `DSTU_GENERICHASH_256_BYTES` bytes when non-null.
  */
- void dstu_generichash_256(const uint8_t *message, size_t message_len, uint8_t *out);
+
+DSTU_MUST_USE
+DstuStatus dstu_generichash_256(const uint8_t *message,
+                                size_t message_len,
+                                uint8_t *out);
 
 /**
  * One-shot Kupyna-384 digest of `message`. Same null/zero-length convention as
@@ -1155,7 +1166,11 @@ DstuStatus dstu_box_open_stream(const DstuBoxSecretKey *secret,
  * `message` must be valid for reads of `message_len` bytes when non-null and `message_len > 0`;
  * `out` must be valid for writes of `DSTU_GENERICHASH_384_BYTES` bytes when non-null.
  */
- void dstu_generichash_384(const uint8_t *message, size_t message_len, uint8_t *out);
+
+DSTU_MUST_USE
+DstuStatus dstu_generichash_384(const uint8_t *message,
+                                size_t message_len,
+                                uint8_t *out);
 
 /**
  * One-shot Kupyna-512 digest of `message`. Same null/zero-length convention as
@@ -1166,7 +1181,11 @@ DstuStatus dstu_box_open_stream(const DstuBoxSecretKey *secret,
  * `message` must be valid for reads of `message_len` bytes when non-null and `message_len > 0`;
  * `out` must be valid for writes of `DSTU_GENERICHASH_512_BYTES` bytes when non-null.
  */
- void dstu_generichash_512(const uint8_t *message, size_t message_len, uint8_t *out);
+
+DSTU_MUST_USE
+DstuStatus dstu_generichash_512(const uint8_t *message,
+                                size_t message_len,
+                                uint8_t *out);
 
 /**
  * Creates a new streaming hasher - infallible.
@@ -1174,15 +1193,20 @@ DstuStatus dstu_box_open_stream(const DstuBoxSecretKey *secret,
  DstuKupyna256Hasher *dstu_kupyna256_hasher_new(void);
 
 /**
- * Feeds `data` into the hasher. A no-op if `hasher` is NULL, already finalized, or `data` is NULL
- * with `len > 0`.
+ * Feeds `data` into the hasher. Returns `DSTU_OK`, or without hashing anything:
+ * `DSTU_ERR_NULL_POINTER` for a NULL `hasher` or a NULL `data` with `len > 0`, `DSTU_ERR_FINALIZED`
+ * if already finalized.
  *
  * # Safety
  *
  * `hasher` must be a valid, non-null pointer from `dstu_kupyna256_hasher_new`; `data` must be
  * valid for reads of `len` bytes when non-null and `len > 0`.
  */
- void dstu_kupyna256_hasher_update(DstuKupyna256Hasher *hasher, const uint8_t *data, size_t len);
+
+DSTU_MUST_USE
+DstuStatus dstu_kupyna256_hasher_update(DstuKupyna256Hasher *hasher,
+                                        const uint8_t *data,
+                                        size_t len);
 
 /**
  * Consumes the hasher's accumulated state into `out`. Returns `DSTU_OK`, `DSTU_ERR_FINALIZED` if
@@ -1219,7 +1243,11 @@ void dstu_kupyna256_hasher_free(DstuKupyna256Hasher *hasher);
  * `hasher` must be a valid, non-null pointer from `dstu_kupyna384_hasher_new`; `data` must be
  * valid for reads of `len` bytes when non-null and `len > 0`.
  */
- void dstu_kupyna384_hasher_update(DstuKupyna384Hasher *hasher, const uint8_t *data, size_t len);
+
+DSTU_MUST_USE
+DstuStatus dstu_kupyna384_hasher_update(DstuKupyna384Hasher *hasher,
+                                        const uint8_t *data,
+                                        size_t len);
 
 /**
  * Consumes the hasher's accumulated state into `out`. Same convention as
@@ -1256,7 +1284,11 @@ void dstu_kupyna384_hasher_free(DstuKupyna384Hasher *hasher);
  * `hasher` must be a valid, non-null pointer from `dstu_kupyna512_hasher_new`; `data` must be
  * valid for reads of `len` bytes when non-null and `len > 0`.
  */
- void dstu_kupyna512_hasher_update(DstuKupyna512Hasher *hasher, const uint8_t *data, size_t len);
+
+DSTU_MUST_USE
+DstuStatus dstu_kupyna512_hasher_update(DstuKupyna512Hasher *hasher,
+                                        const uint8_t *data,
+                                        size_t len);
 
 /**
  * Consumes the hasher's accumulated state into `out`. Same convention as
@@ -1301,14 +1333,14 @@ void dstu_kupyna512_hasher_free(DstuKupyna512Hasher *hasher);
  DstuKdfMasterKey *dstu_kdf_master_key_from_bytes(const uint8_t *key);
 
 /**
- * Copies the master key's `DSTU_KDF_KEY_BYTES`-byte encoding into `out`. A NULL `key`/`out` is a
- * no-op.
+ * Copies the master key's `DSTU_KDF_KEY_BYTES`-byte encoding into `out`.
+ * Returns `DSTU_OK`, or `DSTU_ERR_NULL_POINTER` for a NULL `key`/`out`.
  *
  * # Safety
  *
  * `out` must be valid for writes of `DSTU_KDF_KEY_BYTES` bytes when non-null.
  */
- void dstu_kdf_master_key_bytes(const DstuKdfMasterKey *key, uint8_t *out);
+ DSTU_MUST_USE DstuStatus dstu_kdf_master_key_bytes(const DstuKdfMasterKey *key, uint8_t *out);
 
 /**
  * Frees a master key. NULL is a no-op.
@@ -1322,8 +1354,9 @@ void dstu_kupyna512_hasher_free(DstuKupyna512Hasher *hasher);
 void dstu_kdf_master_key_free(DstuKdfMasterKey *key);
 
 /**
- * Derives a subkey from `key`/`subkey_id`/`context` - infallible. A NULL `key`/`context`/`out` is
- * a no-op (leaves `out` unwritten).
+ * Derives a subkey from `key`/`subkey_id`/`context`. Returns `DSTU_OK`, or without writing `out`:
+ * `DSTU_ERR_NULL_POINTER` for a NULL `key`/`context`/`out`, `DSTU_ERR_INVALID_ARGUMENT` if `out`
+ * overlaps the context.
  *
  * # Safety
  *
@@ -1331,10 +1364,11 @@ void dstu_kdf_master_key_free(DstuKdfMasterKey *key);
  * be valid for writes of `DSTU_KDF_SUBKEY_BYTES` bytes when non-null.
  */
 
-void dstu_kdf_derive_subkey(const DstuKdfMasterKey *key,
-                            uint64_t subkey_id,
-                            const uint8_t *context,
-                            uint8_t *out);
+DSTU_MUST_USE
+DstuStatus dstu_kdf_derive_subkey(const DstuKdfMasterKey *key,
+                                  uint64_t subkey_id,
+                                  const uint8_t *context,
+                                  uint8_t *out);
 
 /**
  * Writes the key line for a raw key, a final `\n` included, to `out` and its length to `*out_len`.
@@ -1528,14 +1562,14 @@ DstuStatus dstu_passphrase_file_open_stream(const uint8_t *header,
  DstuSecretboxKey *dstu_secretbox_key_from_bytes(const uint8_t *key);
 
 /**
- * Copies the key's `DSTU_SECRETBOX_KEY_BYTES`-byte encoding into `out`. A NULL `key`/`out` is a
- * no-op.
+ * Copies the key's `DSTU_SECRETBOX_KEY_BYTES`-byte encoding into `out`.
+ * Returns `DSTU_OK`, or `DSTU_ERR_NULL_POINTER` for a NULL `key`/`out`.
  *
  * # Safety
  *
  * `out` must be valid for writes of `DSTU_SECRETBOX_KEY_BYTES` bytes when non-null.
  */
- void dstu_secretbox_key_bytes(const DstuSecretboxKey *key, uint8_t *out);
+ DSTU_MUST_USE DstuStatus dstu_secretbox_key_bytes(const DstuSecretboxKey *key, uint8_t *out);
 
 /**
  * Frees a key. NULL is a no-op.
@@ -1612,14 +1646,14 @@ DstuStatus dstu_secretbox_open(const DstuSecretboxKey *key,
  DstuSecretstreamKey *dstu_secretstream_key_from_bytes(const uint8_t *key);
 
 /**
- * Copies the key's `DSTU_SECRETSTREAM_KEY_BYTES`-byte encoding into `out`. A NULL `key`/`out` is
- * a no-op.
+ * Copies the key's `DSTU_SECRETSTREAM_KEY_BYTES`-byte encoding into `out`.
+ * Returns `DSTU_OK`, or `DSTU_ERR_NULL_POINTER` for a NULL `key`/`out`.
  *
  * # Safety
  *
  * `out` must be valid for writes of `DSTU_SECRETSTREAM_KEY_BYTES` bytes when non-null.
  */
- void dstu_secretstream_key_bytes(const DstuSecretstreamKey *key, uint8_t *out);
+ DSTU_MUST_USE DstuStatus dstu_secretstream_key_bytes(const DstuSecretstreamKey *key, uint8_t *out);
 
 /**
  * Frees a key. NULL is a no-op.
@@ -1915,14 +1949,14 @@ DstuStatus dstu_secretstream_file_decryptor_finish(DstuFileDecryptor *dec,
 /**
  * Copies `d`'s big-endian `DSTU_SIGN_PRIVATE_KEY_BYTES`-byte encoding into `out`. **The caller
  * must `dstu_memzero()` this once done** - this function copies secret material into a
- * caller-owned buffer the wrapped `SigningKey`'s own `Zeroize`-on-`Drop` impl cannot reach. A
- * NULL `key`/`out` is a no-op.
+ * caller-owned buffer the wrapped `SigningKey`'s own `Zeroize`-on-`Drop` impl cannot reach.
+ * Returns `DSTU_OK`, or `DSTU_ERR_NULL_POINTER` for a NULL `key`/`out`.
  *
  * # Safety
  *
  * `out` must be valid for writes of `DSTU_SIGN_PRIVATE_KEY_BYTES` bytes when non-null.
  */
- void dstu_sign_key_bytes(const DstuSigningKey *key, uint8_t *out);
+ DSTU_MUST_USE DstuStatus dstu_sign_key_bytes(const DstuSigningKey *key, uint8_t *out);
 
 /**
  * Frees a signing key. NULL is a no-op.
@@ -1948,13 +1982,14 @@ void dstu_sign_key_free(DstuSigningKey *key);
 /**
  * Copies the key's plain `x || y` `DSTU_SIGN_PUBLIC_KEY_BYTES`-byte encoding into `out`
  * (**not** the DSTU 4145 standard's own compressed point encoding - see the wrapped Rust
- * module's own doc comment). A NULL `key`/`out` is a no-op.
+ * module's own doc comment).
+ * Returns `DSTU_OK`, or `DSTU_ERR_NULL_POINTER` for a NULL `key`/`out`.
  *
  * # Safety
  *
  * `out` must be valid for writes of `DSTU_SIGN_PUBLIC_KEY_BYTES` bytes when non-null.
  */
- void dstu_verifying_key_to_bytes(const DstuVerifyingKey *key, uint8_t *out);
+ DSTU_MUST_USE DstuStatus dstu_verifying_key_to_bytes(const DstuVerifyingKey *key, uint8_t *out);
 
 /**
  * Builds a verifying key from `DSTU_SIGN_PUBLIC_KEY_BYTES` bytes of plain `x || y` encoding -
@@ -2070,14 +2105,14 @@ bool dstu_verify_digest(const DstuVerifyingKey *key,
 
 /**
  * Copies `d`'s big-endian `DSTU_SIGN257_PRIVATE_KEY_BYTES`-byte encoding into `out`. **The caller
- * must `dstu_memzero()` this once done** - same gap `dstu_sign_key_bytes` has. A NULL `key`/`out`
- * is a no-op.
+ * must `dstu_memzero()` this once done** - same gap `dstu_sign_key_bytes` has.
+ * Returns `DSTU_OK`, or `DSTU_ERR_NULL_POINTER` for a NULL `key`/`out`.
  *
  * # Safety
  *
  * `out` must be valid for writes of `DSTU_SIGN257_PRIVATE_KEY_BYTES` bytes when non-null.
  */
- void dstu_sign257_key_bytes(const DstuSigningKey257 *key, uint8_t *out);
+ DSTU_MUST_USE DstuStatus dstu_sign257_key_bytes(const DstuSigningKey257 *key, uint8_t *out);
 
 /**
  * Frees a signing key. NULL is a no-op.
@@ -2102,14 +2137,17 @@ void dstu_sign257_key_free(DstuSigningKey257 *key);
 
 /**
  * Copies the key's plain `x || y` `DSTU_SIGN257_PUBLIC_KEY_BYTES`-byte encoding into `out` (not
- * the DSTU 4145 standard's own compressed point encoding - see `crypto_sign`'s own module doc). A
- * NULL `key`/`out` is a no-op.
+ * the DSTU 4145 standard's own compressed point encoding - see `crypto_sign`'s own module doc).
+ * Returns `DSTU_OK`, or `DSTU_ERR_NULL_POINTER` for a NULL `key`/`out`.
  *
  * # Safety
  *
  * `out` must be valid for writes of `DSTU_SIGN257_PUBLIC_KEY_BYTES` bytes when non-null.
  */
- void dstu_verifying_key257_to_bytes(const DstuVerifyingKey257 *key, uint8_t *out);
+
+DSTU_MUST_USE
+DstuStatus dstu_verifying_key257_to_bytes(const DstuVerifyingKey257 *key,
+                                          uint8_t *out);
 
 /**
  * Builds a verifying key from `DSTU_SIGN257_PUBLIC_KEY_BYTES` bytes of plain `x || y` encoding -
@@ -2224,14 +2262,14 @@ bool dstu_verify257_digest(const DstuVerifyingKey257 *key,
 
 /**
  * Copies `d`'s big-endian `DSTU_SIGN431_PRIVATE_KEY_BYTES`-byte encoding into `out`. **The caller
- * must `dstu_memzero()` this once done** - same gap `dstu_sign_key_bytes` has. A NULL `key`/`out`
- * is a no-op.
+ * must `dstu_memzero()` this once done** - same gap `dstu_sign_key_bytes` has.
+ * Returns `DSTU_OK`, or `DSTU_ERR_NULL_POINTER` for a NULL `key`/`out`.
  *
  * # Safety
  *
  * `out` must be valid for writes of `DSTU_SIGN431_PRIVATE_KEY_BYTES` bytes when non-null.
  */
- void dstu_sign431_key_bytes(const DstuSigningKey431 *key, uint8_t *out);
+ DSTU_MUST_USE DstuStatus dstu_sign431_key_bytes(const DstuSigningKey431 *key, uint8_t *out);
 
 /**
  * Frees a signing key. NULL is a no-op.
@@ -2256,14 +2294,17 @@ void dstu_sign431_key_free(DstuSigningKey431 *key);
 
 /**
  * Copies the key's plain `x || y` `DSTU_SIGN431_PUBLIC_KEY_BYTES`-byte encoding into `out` (not
- * the DSTU 4145 standard's own compressed point encoding - see `crypto_sign`'s own module doc). A
- * NULL `key`/`out` is a no-op.
+ * the DSTU 4145 standard's own compressed point encoding - see `crypto_sign`'s own module doc).
+ * Returns `DSTU_OK`, or `DSTU_ERR_NULL_POINTER` for a NULL `key`/`out`.
  *
  * # Safety
  *
  * `out` must be valid for writes of `DSTU_SIGN431_PUBLIC_KEY_BYTES` bytes when non-null.
  */
- void dstu_verifying_key431_to_bytes(const DstuVerifyingKey431 *key, uint8_t *out);
+
+DSTU_MUST_USE
+DstuStatus dstu_verifying_key431_to_bytes(const DstuVerifyingKey431 *key,
+                                          uint8_t *out);
 
 /**
  * Builds a verifying key from `DSTU_SIGN431_PUBLIC_KEY_BYTES` bytes of plain `x || y` encoding -
@@ -2375,14 +2416,14 @@ bool dstu_verify431_digest(const DstuVerifyingKey431 *key,
  DstuStreamKey *dstu_stream_key_from_bytes(const uint8_t *key);
 
 /**
- * Copies the key's `DSTU_STREAM_KEY_BYTES`-byte encoding into `out`. A NULL `key`/`out` is a
- * no-op.
+ * Copies the key's `DSTU_STREAM_KEY_BYTES`-byte encoding into `out`.
+ * Returns `DSTU_OK`, or `DSTU_ERR_NULL_POINTER` for a NULL `key`/`out`.
  *
  * # Safety
  *
  * `out` must be valid for writes of `DSTU_STREAM_KEY_BYTES` bytes when non-null.
  */
- void dstu_stream_key_bytes(const DstuStreamKey *key, uint8_t *out);
+ DSTU_MUST_USE DstuStatus dstu_stream_key_bytes(const DstuStreamKey *key, uint8_t *out);
 
 /**
  * Frees a key. NULL is a no-op.

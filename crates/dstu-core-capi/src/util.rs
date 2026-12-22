@@ -44,8 +44,8 @@ pub(crate) unsafe fn slice_from_raw_mut<'a>(ptr: *mut u8, len: usize) -> Option<
 /// addresses only and never dereferences, so it is safe on any pointers; an empty or NULL range
 /// never overlaps. Every function taking both an input and an output buffer checks this before
 /// forming any slice - a `&[u8]` and a `&mut [u8]` over the same bytes is undefined behaviour in
-/// Rust, and libsodium users expect in-place calls to work. A status-returning function returns
-/// `DSTU_ERR_INVALID_ARGUMENT`; a `void` one returns without writing, as it does for NULL.
+/// Rust, and libsodium users expect in-place calls to work. The function then returns
+/// `DSTU_ERR_INVALID_ARGUMENT`.
 pub(crate) fn overlaps(a: *const u8, a_len: usize, b: *const u8, b_len: usize) -> bool {
     if a.is_null() || b.is_null() || a_len == 0 || b_len == 0 {
         return false;
@@ -83,9 +83,8 @@ pub(crate) fn guard_const_ptr<T>(f: impl FnOnce() -> *const T) -> *const T {
     panic::catch_unwind(AssertUnwindSafe(f)).unwrap_or(std::ptr::null())
 }
 
-/// Same as [`guard_status`] for a `void`-returning function - a caught panic leaves whatever
-/// output buffer the function was about to write untouched; there is no channel to report
-/// anything through.
+/// Same as [`guard_status`] for a `void` function: only the `dstu_*_free` ones and `dstu_memzero`,
+/// which have no result to report. Anything else returns a status (T-357).
 pub(crate) fn guard_void(f: impl FnOnce()) {
     let _ = panic::catch_unwind(AssertUnwindSafe(f));
 }

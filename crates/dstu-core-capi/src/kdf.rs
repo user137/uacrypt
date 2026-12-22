@@ -56,21 +56,26 @@ pub unsafe extern "C" fn dstu_kdf_master_key_from_bytes(key: *const u8) -> *mut 
     })
 }
 
-/// Copies the master key's `DSTU_KDF_KEY_BYTES`-byte encoding into `out`. A NULL `key`/`out` is a
-/// no-op.
+/// Copies the master key's `DSTU_KDF_KEY_BYTES`-byte encoding into `out`.
+/// Returns `DSTU_OK`, or `DSTU_ERR_NULL_POINTER` for a NULL `key`/`out`.
 ///
 /// # Safety
 ///
 /// `out` must be valid for writes of `DSTU_KDF_KEY_BYTES` bytes when non-null.
+#[must_use]
 #[no_mangle]
-pub unsafe extern "C" fn dstu_kdf_master_key_bytes(key: *const DstuKdfMasterKey, out: *mut u8) {
-    guard_void(|| {
+pub unsafe extern "C" fn dstu_kdf_master_key_bytes(
+    key: *const DstuKdfMasterKey,
+    out: *mut u8,
+) -> DstuStatus {
+    guard_status(|| {
         if key.is_null() || out.is_null() {
-            return;
+            return DstuStatus::DSTU_ERR_NULL_POINTER;
         }
         let key = unsafe { &*key };
         let out = unsafe { std::slice::from_raw_parts_mut(out, DSTU_KDF_KEY_BYTES) };
         out.copy_from_slice(key.0.as_bytes());
+        DstuStatus::DSTU_OK
     })
 }
 
@@ -89,31 +94,33 @@ pub unsafe extern "C" fn dstu_kdf_master_key_free(key: *mut DstuKdfMasterKey) {
     })
 }
 
-/// Derives a subkey from `key`/`subkey_id`/`context` - infallible. A NULL `key`/`context`/`out` is
-/// a no-op (leaves `out` unwritten).
+/// Derives a subkey from `key`/`subkey_id`/`context`. Returns `DSTU_OK`, or without writing `out`:
+/// `DSTU_ERR_NULL_POINTER` for a NULL `key`/`context`/`out`, `DSTU_ERR_INVALID_ARGUMENT` if `out`
+/// overlaps the context.
 ///
 /// # Safety
 ///
 /// `context` must be valid for reads of `DSTU_KDF_CONTEXT_BYTES` bytes when non-null; `out` must
 /// be valid for writes of `DSTU_KDF_SUBKEY_BYTES` bytes when non-null.
+#[must_use]
 #[no_mangle]
 pub unsafe extern "C" fn dstu_kdf_derive_subkey(
     key: *const DstuKdfMasterKey,
     subkey_id: u64,
     context: *const u8,
     out: *mut u8,
-) {
-    guard_void(|| {
+) -> DstuStatus {
+    guard_status(|| {
         if overlaps(
             context.cast::<u8>(),
             DSTU_KDF_CONTEXT_BYTES,
             out.cast_const().cast::<u8>(),
             DSTU_KDF_SUBKEY_BYTES,
         ) {
-            return;
+            return DstuStatus::DSTU_ERR_INVALID_ARGUMENT;
         }
         if key.is_null() || context.is_null() || out.is_null() {
-            return;
+            return DstuStatus::DSTU_ERR_NULL_POINTER;
         }
         let key = unsafe { &*key };
         let mut ctx = [0u8; DSTU_KDF_CONTEXT_BYTES];
@@ -121,5 +128,6 @@ pub unsafe extern "C" fn dstu_kdf_derive_subkey(
         let subkey = key.0.derive_subkey(subkey_id, &ctx);
         let out = unsafe { std::slice::from_raw_parts_mut(out, DSTU_KDF_SUBKEY_BYTES) };
         out.copy_from_slice(&subkey);
+        DstuStatus::DSTU_OK
     })
 }

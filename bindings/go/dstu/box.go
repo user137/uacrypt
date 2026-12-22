@@ -41,7 +41,7 @@ func (k *BoxSecretKey) Bytes() []byte {
 	mustBeOpen(k.ptr != nil, "BoxSecretKey")
 	out := make([]byte, BoxSecretKeyBytes)
 	outPtr, _ := cBytes(out)
-	C.dstu_box_secretkey_bytes(k.ptr, outPtr)
+	mustSucceed(C.dstu_box_secretkey_bytes(k.ptr, outPtr))
 	return out
 }
 
@@ -110,7 +110,7 @@ func (k *BoxPublicKey) Bytes() []byte {
 	mustBeOpen(k.ptr != nil, "BoxPublicKey")
 	out := make([]byte, BoxPublicKeyBytes)
 	outPtr, _ := cBytes(out)
-	C.dstu_box_publickey_bytes(k.ptr, outPtr)
+	mustSucceed(C.dstu_box_publickey_bytes(k.ptr, outPtr))
 	return out
 }
 

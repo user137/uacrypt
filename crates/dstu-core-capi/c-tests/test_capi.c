@@ -68,7 +68,7 @@ static void test_auth(void) {
 
   const char *message = "a message both parties want to confirm is unmodified";
   uint8_t tag[DSTU_AUTH_TAG_BYTES];
-  dstu_auth(key, (const uint8_t *)message, strlen(message), tag);
+  CHECK(dstu_auth(key, (const uint8_t *)message, strlen(message), tag) == DSTU_OK, "dstu_auth should succeed");
 
   CHECK(dstu_auth_verify(key, (const uint8_t *)message, strlen(message), tag) == DSTU_OK,
         "auth_verify should accept its own tag");
@@ -97,7 +97,7 @@ static void test_auth(void) {
   DstuAuthKey *from_bytes = dstu_auth_key_from_bytes(bytes);
   CHECK(from_bytes != NULL, "auth_key_from_bytes should succeed for a valid pointer");
   uint8_t round_tripped[DSTU_AUTH_KEY_BYTES];
-  dstu_auth_key_bytes(from_bytes, round_tripped);
+  CHECK(dstu_auth_key_bytes(from_bytes, round_tripped) == DSTU_OK, "dstu_auth_key_bytes should succeed");
   CHECK(memcmp(bytes, round_tripped, sizeof(bytes)) == 0, "auth_key_bytes should round-trip from_bytes");
   dstu_auth_key_free(from_bytes);
 }
@@ -110,9 +110,9 @@ static void test_kdf(void) {
   uint8_t sub0[DSTU_KDF_SUBKEY_BYTES];
   uint8_t sub1[DSTU_KDF_SUBKEY_BYTES];
   uint8_t sub0_again[DSTU_KDF_SUBKEY_BYTES];
-  dstu_kdf_derive_subkey(key, 0, ctx, sub0);
-  dstu_kdf_derive_subkey(key, 1, ctx, sub1);
-  dstu_kdf_derive_subkey(key, 0, ctx, sub0_again);
+  CHECK(dstu_kdf_derive_subkey(key, 0, ctx, sub0) == DSTU_OK, "dstu_kdf_derive_subkey should succeed");
+  CHECK(dstu_kdf_derive_subkey(key, 1, ctx, sub1) == DSTU_OK, "dstu_kdf_derive_subkey should succeed");
+  CHECK(dstu_kdf_derive_subkey(key, 0, ctx, sub0_again) == DSTU_OK, "dstu_kdf_derive_subkey should succeed");
 
   CHECK(memcmp(sub0, sub1, sizeof(sub0)) != 0, "different subkey_id should derive distinct subkeys");
   CHECK(memcmp(sub0, sub0_again, sizeof(sub0)) == 0, "the same subkey_id/context should be deterministic");
@@ -133,7 +133,7 @@ static void test_generichash_official_vector(void) {
       0xEA, 0x76, 0x77, 0xCA, 0x45, 0x26, 0x55, 0x56, 0x80, 0x44, 0x1C, 0x11, 0x79, 0x82, 0xEA, 0x14,
       0x05, 0x9E, 0xA6, 0xD0, 0xD7, 0x12, 0x4D, 0x6E, 0xCD, 0xB3, 0xDE, 0xEC, 0x49, 0xE8, 0x90, 0xF4};
   uint8_t actual[DSTU_GENERICHASH_256_BYTES];
-  dstu_generichash_256(message, sizeof(message), actual);
+  CHECK(dstu_generichash_256(message, sizeof(message), actual) == DSTU_OK, "dstu_generichash_256 should succeed");
   CHECK(memcmp(expected, actual, sizeof(expected)) == 0,
         "dstu_generichash_256(0xFF) should match the official DSTU 7564:2014 Kupyna-256 vector");
 }
@@ -141,12 +141,12 @@ static void test_generichash_official_vector(void) {
 static void test_generichash(void) {
   const char *message = "hello world";
   uint8_t whole[DSTU_GENERICHASH_256_BYTES];
-  dstu_generichash_256((const uint8_t *)message, strlen(message), whole);
+  CHECK(dstu_generichash_256((const uint8_t *)message, strlen(message), whole) == DSTU_OK, "dstu_generichash_256 should succeed");
 
   DstuKupyna256Hasher *hasher = dstu_kupyna256_hasher_new();
   CHECK(hasher != NULL, "hasher_new should be infallible");
-  dstu_kupyna256_hasher_update(hasher, (const uint8_t *)"hello ", 6);
-  dstu_kupyna256_hasher_update(hasher, (const uint8_t *)"world", 5);
+  CHECK(dstu_kupyna256_hasher_update(hasher, (const uint8_t *)"hello ", 6) == DSTU_OK, "dstu_kupyna256_hasher_update should succeed");
+  CHECK(dstu_kupyna256_hasher_update(hasher, (const uint8_t *)"world", 5) == DSTU_OK, "dstu_kupyna256_hasher_update should succeed");
   uint8_t streamed[DSTU_GENERICHASH_256_BYTES];
   CHECK(dstu_kupyna256_hasher_finalize(hasher, streamed) == DSTU_OK, "finalize should succeed the first time");
   CHECK(memcmp(whole, streamed, sizeof(whole)) == 0, "one-shot and streaming should agree");
@@ -158,9 +158,9 @@ static void test_generichash(void) {
   dstu_kupyna256_hasher_free(hasher);
 
   uint8_t whole384[DSTU_GENERICHASH_384_BYTES];
-  dstu_generichash_384((const uint8_t *)message, strlen(message), whole384);
+  CHECK(dstu_generichash_384((const uint8_t *)message, strlen(message), whole384) == DSTU_OK, "dstu_generichash_384 should succeed");
   DstuKupyna384Hasher *hasher384 = dstu_kupyna384_hasher_new();
-  dstu_kupyna384_hasher_update(hasher384, (const uint8_t *)message, strlen(message));
+  CHECK(dstu_kupyna384_hasher_update(hasher384, (const uint8_t *)message, strlen(message)) == DSTU_OK, "dstu_kupyna384_hasher_update should succeed");
   uint8_t streamed384[DSTU_GENERICHASH_384_BYTES];
   CHECK(dstu_kupyna384_hasher_finalize(hasher384, streamed384) == DSTU_OK, "384 finalize should succeed");
   CHECK(memcmp(whole384, streamed384, sizeof(whole384)) == 0, "384 one-shot and streaming should agree");
@@ -169,9 +169,9 @@ static void test_generichash(void) {
         "384: a second finalize() should report DSTU_ERR_FINALIZED");
   dstu_kupyna384_hasher_free(hasher384);
   uint8_t whole512[DSTU_GENERICHASH_512_BYTES];
-  dstu_generichash_512((const uint8_t *)message, strlen(message), whole512);
+  CHECK(dstu_generichash_512((const uint8_t *)message, strlen(message), whole512) == DSTU_OK, "dstu_generichash_512 should succeed");
   DstuKupyna512Hasher *hasher512 = dstu_kupyna512_hasher_new();
-  dstu_kupyna512_hasher_update(hasher512, (const uint8_t *)message, strlen(message));
+  CHECK(dstu_kupyna512_hasher_update(hasher512, (const uint8_t *)message, strlen(message)) == DSTU_OK, "dstu_kupyna512_hasher_update should succeed");
   uint8_t streamed512[DSTU_GENERICHASH_512_BYTES];
   CHECK(dstu_kupyna512_hasher_finalize(hasher512, streamed512) == DSTU_OK, "512 finalize should succeed");
   CHECK(memcmp(whole512, streamed512, sizeof(whole512)) == 0, "512 one-shot and streaming should agree");
@@ -420,7 +420,7 @@ static void test_sign431(void) {
         "verify431 should accept its own signature");
 
   uint8_t digest[DSTU_GENERICHASH_384_BYTES];
-  dstu_generichash_384((const uint8_t *)message, strlen(message), digest);
+  CHECK(dstu_generichash_384((const uint8_t *)message, strlen(message), digest) == DSTU_OK, "dstu_generichash_384 should succeed");
   uint8_t digest_sig[DSTU_SIGN431_SIGNATURE_BYTES];
   CHECK(dstu_sign431_digest(key, digest, digest_sig) == DSTU_OK, "sign431_digest should succeed");
   CHECK(memcmp(digest_sig, sig, sizeof(sig)) == 0, "sign431_digest(generichash_384(m)) should equal sign431(m)");

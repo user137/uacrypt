@@ -15430,6 +15430,8 @@ regressions.
 
 ## D-236: The C ABI refuses overlapping input and output buffers (T-244, 2026-10-11)
 
+> Superseded in part by D-289 (2026-12-23): the `void` functions named here return a `DstuStatus` now.
+
 **Decision (owner, 2026-10-11, of three options).** Every capi function that takes both an input
 and an output buffer checks, before forming any slice, whether they share a byte
 (`util::overlaps`, an address comparison that never dereferences). A function returning
@@ -17315,3 +17317,22 @@ the one decided.
 `c-tests/ignored_status.c` once as it is, and once per function with its status dropped, which must fail; an
 empty macro turns that red. It has to be a real compilation: GCC does not report this in C with
 `-fsyntax-only`. The header diff alone would not notice an empty macro.
+
+## D-289: no C function fails without saying so (2026-12-23)
+
+**Context.** T-357. D-288 covered signing. Twenty-five more functions returned nothing for a NULL or an
+overlap: `dstu_auth`, `dstu_kdf_derive_subkey`, `dstu_generichash_*`, `dstu_kupyna*_hasher_update` (also
+after the finalize) and the functions that copy a key out.
+
+**Decision** (owner, 2026-12-23). All of them return a `DstuStatus` with `DSTU_MUST_USE`. A function may be
+`void` only if it has no result: `dstu_*_free` and `dstu_memzero`; `cargo xtask capi` checks the header for
+that. This replaces the `void` half of the T-244 rule: overlap is now always `DSTU_ERR_INVALID_ARGUMENT`.
+For a finalized hasher a NULL is reported first (argument before state, `docs/api-spec.md`).
+
+**Bindings.** Go, .NET and C++ check the status. The Go methods without an error result panic, as they do
+after `Close`; their arguments are checked before the call, so that is a defect in the binding, not in the
+caller's program. No binding's API changed.
+
+**Verified.** `ffi_refused_calls.rs`: `DSTU_OK` in place of each of the three errors turns it red.
+`c-tests/ignored_status.c` now has all 31 functions; one without `#[must_use]`, or a new `void` one, fails
+`cargo xtask capi`.

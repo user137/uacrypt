@@ -48,7 +48,7 @@ class Box512SecretKey {
   /// reach.
   std::vector<std::uint8_t> Bytes() const {
     std::vector<std::uint8_t> out(kBox512SecretKeyBytes);
-    dstu_box512_secretkey_bytes(Live(ptr_), out.data());
+    CheckStatus(dstu_box512_secretkey_bytes(Live(ptr_), out.data()));
     return out;
   }
 
@@ -105,7 +105,7 @@ class Box512PublicKey {
   /// afterward.
   std::vector<std::uint8_t> Bytes() const {
     std::vector<std::uint8_t> out(kBox512PublicKeyBytes);
-    dstu_box512_publickey_bytes(Live(ptr_), out.data());
+    CheckStatus(dstu_box512_publickey_bytes(Live(ptr_), out.data()));
     return out;
   }
 

@@ -220,7 +220,7 @@ macro_rules! box_key_is_wiped {
             let mut ptr: *mut $handle = std::ptr::null_mut();
             assert_eq!(unsafe { $generate(&mut ptr) }, DstuStatus::DSTU_OK);
             let mut secret = [0u8; $len];
-            unsafe { $bytes(ptr, secret.as_mut_ptr()) };
+            assert_eq!(unsafe { $bytes(ptr, secret.as_mut_ptr()) }, DstuStatus::DSTU_OK);
             assert!(!secret_survives_free(stringify!($name), ptr, &secret, $free));
         }
     )*};

@@ -47,7 +47,7 @@ public sealed class Box384SecretKey : IDisposable
     public byte[] ToBytes()
     {
         var outBytes = new byte[DstuConstants.Box384SecretKeyBytes];
-        NativeMethods.dstu_box384_secretkey_bytes(_handle, outBytes);
+        NativeStatus.ThrowIfError(NativeMethods.dstu_box384_secretkey_bytes(_handle, outBytes));
         return outBytes;
     }
 
@@ -112,7 +112,7 @@ public sealed class Box384PublicKey : IDisposable
     public byte[] ToBytes()
     {
         var outBytes = new byte[DstuConstants.Box384PublicKeyBytes];
-        NativeMethods.dstu_box384_publickey_bytes(_handle, outBytes);
+        NativeStatus.ThrowIfError(NativeMethods.dstu_box384_publickey_bytes(_handle, outBytes));
         return outBytes;
     }
 

@@ -14,21 +14,21 @@ namespace dstu {
 /// Computes the one-shot Kupyna-256 digest of message.
 inline std::vector<std::uint8_t> GenericHash256(ByteView message) {
   std::vector<std::uint8_t> out(kGenericHash256Bytes);
-  dstu_generichash_256(message.data(), message.size(), out.data());
+  CheckStatus(dstu_generichash_256(message.data(), message.size(), out.data()));
   return out;
 }
 
 /// Computes the one-shot Kupyna-384 digest of message.
 inline std::vector<std::uint8_t> GenericHash384(ByteView message) {
   std::vector<std::uint8_t> out(kGenericHash384Bytes);
-  dstu_generichash_384(message.data(), message.size(), out.data());
+  CheckStatus(dstu_generichash_384(message.data(), message.size(), out.data()));
   return out;
 }
 
 /// Computes the one-shot Kupyna-512 digest of message.
 inline std::vector<std::uint8_t> GenericHash512(ByteView message) {
   std::vector<std::uint8_t> out(kGenericHash512Bytes);
-  dstu_generichash_512(message.data(), message.size(), out.data());
+  CheckStatus(dstu_generichash_512(message.data(), message.size(), out.data()));
   return out;
 }
 
@@ -49,7 +49,7 @@ class Kupyna256Hasher {
     if (finalized_) {
       throw ArgumentError("this hasher has already been finalized");
     }
-    dstu_kupyna256_hasher_update(Live(ptr_), data.data(), data.size());
+    CheckStatus(dstu_kupyna256_hasher_update(Live(ptr_), data.data(), data.size()));
   }
 
   /// Consumes the hasher's accumulated state into a kGenericHash256Bytes-byte digest. May only be
@@ -84,7 +84,7 @@ class Kupyna384Hasher {
     if (finalized_) {
       throw ArgumentError("this hasher has already been finalized");
     }
-    dstu_kupyna384_hasher_update(Live(ptr_), data.data(), data.size());
+    CheckStatus(dstu_kupyna384_hasher_update(Live(ptr_), data.data(), data.size()));
   }
 
   std::vector<std::uint8_t> Finalize() {
@@ -117,7 +117,7 @@ class Kupyna512Hasher {
     if (finalized_) {
       throw ArgumentError("this hasher has already been finalized");
     }
-    dstu_kupyna512_hasher_update(Live(ptr_), data.data(), data.size());
+    CheckStatus(dstu_kupyna512_hasher_update(Live(ptr_), data.data(), data.size()));
   }
 
   std::vector<std::uint8_t> Finalize() {

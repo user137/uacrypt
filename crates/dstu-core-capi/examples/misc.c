@@ -27,7 +27,9 @@ static void demo_auth(void) {
   }
   const char *message = "a message both parties want to confirm is unmodified";
   uint8_t tag[DSTU_AUTH_TAG_BYTES];
-  dstu_auth(key, (const uint8_t *)message, strlen(message), tag);
+  if (dstu_auth(key, (const uint8_t *)message, strlen(message), tag) != DSTU_OK) {
+    die("MAC computation failed");
+  }
   int ok = dstu_auth_verify(key, (const uint8_t *)message, strlen(message), tag) == DSTU_OK;
   printf("crypto_auth: tag verified = %s\n", ok ? "true" : "false");
   dstu_auth_key_free(key);
@@ -42,15 +44,21 @@ static void demo_kdf(void) {
   uint8_t mac_ctx[DSTU_KDF_CONTEXT_BYTES] = {'m', 'a', 'c', '_', 'k', 'e', 'y', '_'};
   uint8_t encrypt_subkey[DSTU_KDF_SUBKEY_BYTES];
   uint8_t mac_subkey[DSTU_KDF_SUBKEY_BYTES];
-  dstu_kdf_derive_subkey(key, 0, encrypt_ctx, encrypt_subkey);
-  dstu_kdf_derive_subkey(key, 1, mac_ctx, mac_subkey);
+  if (dstu_kdf_derive_subkey(key, 0, encrypt_ctx, encrypt_subkey) != DSTU_OK) {
+    die("subkey derivation failed");
+  }
+  if (dstu_kdf_derive_subkey(key, 1, mac_ctx, mac_subkey) != DSTU_OK) {
+    die("subkey derivation failed");
+  }
   printf("crypto_kdf: derived two distinct %d-byte subkeys from one master key\n", DSTU_KDF_SUBKEY_BYTES);
   dstu_kdf_master_key_free(key);
 }
 
 static void demo_generichash(void) {
   uint8_t digest[DSTU_GENERICHASH_256_BYTES];
-  dstu_generichash_256((const uint8_t *)"hello world", 11, digest);
+  if (dstu_generichash_256((const uint8_t *)"hello world", 11, digest) != DSTU_OK) {
+    die("hashing failed");
+  }
   printf("crypto_generichash: Kupyna-256(\"hello world\") = ");
   for (size_t i = 0; i < sizeof(digest); i++) {
     printf("%02x", digest[i]);

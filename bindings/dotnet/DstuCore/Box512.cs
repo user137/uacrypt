@@ -47,7 +47,7 @@ public sealed class Box512SecretKey : IDisposable
     public byte[] ToBytes()
     {
         var outBytes = new byte[DstuConstants.Box512SecretKeyBytes];
-        NativeMethods.dstu_box512_secretkey_bytes(_handle, outBytes);
+        NativeStatus.ThrowIfError(NativeMethods.dstu_box512_secretkey_bytes(_handle, outBytes));
         return outBytes;
     }
 
@@ -112,7 +112,7 @@ public sealed class Box512PublicKey : IDisposable
     public byte[] ToBytes()
     {
         var outBytes = new byte[DstuConstants.Box512PublicKeyBytes];
-        NativeMethods.dstu_box512_publickey_bytes(_handle, outBytes);
+        NativeStatus.ThrowIfError(NativeMethods.dstu_box512_publickey_bytes(_handle, outBytes));
         return outBytes;
     }
 

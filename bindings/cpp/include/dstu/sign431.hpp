@@ -49,7 +49,7 @@ class SigningKey431 {
   /// reach.
   std::vector<std::uint8_t> Bytes() const {
     std::vector<std::uint8_t> out(kSign431PrivateKeyBytes);
-    dstu_sign431_key_bytes(Live(ptr_), out.data());
+    CheckStatus(dstu_sign431_key_bytes(Live(ptr_), out.data()));
     return out;
   }
 
@@ -113,7 +113,7 @@ class VerifyingKey431 {
   /// standard's own compressed point encoding).
   std::vector<std::uint8_t> Bytes() const {
     std::vector<std::uint8_t> out(kSign431PublicKeyBytes);
-    dstu_verifying_key431_to_bytes(Live(ptr_), out.data());
+    CheckStatus(dstu_verifying_key431_to_bytes(Live(ptr_), out.data()));
     return out;
   }
 

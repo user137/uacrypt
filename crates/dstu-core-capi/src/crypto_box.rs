@@ -105,21 +105,27 @@ pub unsafe extern "C" fn dstu_box_secretkey_from_bytes(
 /// Copies the key's big-endian `DSTU_BOX_SECRETKEY_BYTES`-byte encoding into `out`. **The caller
 /// must `dstu_memzero()` this once done** - same gap `dstu_sign_key_bytes` has, this copies secret
 /// material into a caller-owned buffer the wrapped `SecretKey`'s own `Zeroize`-on-`Drop` impl
-/// cannot reach. A NULL `key`/`out` is a no-op.
+/// cannot reach.
+/// Returns `DSTU_OK`, or `DSTU_ERR_NULL_POINTER` for a NULL `key`/`out`.
 ///
 /// # Safety
 ///
 /// `out` must be valid for writes of `DSTU_BOX_SECRETKEY_BYTES` bytes when non-null.
+#[must_use]
 #[no_mangle]
-pub unsafe extern "C" fn dstu_box_secretkey_bytes(key: *const DstuBoxSecretKey, out: *mut u8) {
-    guard_void(|| {
+pub unsafe extern "C" fn dstu_box_secretkey_bytes(
+    key: *const DstuBoxSecretKey,
+    out: *mut u8,
+) -> DstuStatus {
+    guard_status(|| {
         if key.is_null() || out.is_null() {
-            return;
+            return DstuStatus::DSTU_ERR_NULL_POINTER;
         }
         let key = unsafe { &*key };
         let bytes = key.0.to_bytes();
         let out = unsafe { std::slice::from_raw_parts_mut(out, DSTU_BOX_SECRETKEY_BYTES) };
         out.copy_from_slice(&bytes[..]);
+        DstuStatus::DSTU_OK
     })
 }
 
@@ -189,21 +195,27 @@ pub unsafe extern "C" fn dstu_box_publickey_from_bytes(
 }
 
 /// Copies the key's `DSTU_BOX_PUBLICKEY_BYTES`-byte encoding into `out` - not secret, no
-/// `dstu_memzero` needed afterward. A NULL `key`/`out` is a no-op.
+/// `dstu_memzero` needed afterward.
+/// Returns `DSTU_OK`, or `DSTU_ERR_NULL_POINTER` for a NULL `key`/`out`.
 ///
 /// # Safety
 ///
 /// `out` must be valid for writes of `DSTU_BOX_PUBLICKEY_BYTES` bytes when non-null.
+#[must_use]
 #[no_mangle]
-pub unsafe extern "C" fn dstu_box_publickey_bytes(key: *const DstuBoxPublicKey, out: *mut u8) {
-    guard_void(|| {
+pub unsafe extern "C" fn dstu_box_publickey_bytes(
+    key: *const DstuBoxPublicKey,
+    out: *mut u8,
+) -> DstuStatus {
+    guard_status(|| {
         if key.is_null() || out.is_null() {
-            return;
+            return DstuStatus::DSTU_ERR_NULL_POINTER;
         }
         let key = unsafe { &*key };
         let bytes = key.0.to_bytes();
         let out = unsafe { std::slice::from_raw_parts_mut(out, DSTU_BOX_PUBLICKEY_BYTES) };
         out.copy_from_slice(&bytes);
+        DstuStatus::DSTU_OK
     })
 }
 

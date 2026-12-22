@@ -56,20 +56,23 @@ pub unsafe extern "C" fn dstu_auth_key_from_bytes(key: *const u8) -> *mut DstuAu
     })
 }
 
-/// Copies the key's `DSTU_AUTH_KEY_BYTES`-byte encoding into `out`. A NULL `key`/`out` is a no-op.
+/// Copies the key's `DSTU_AUTH_KEY_BYTES`-byte encoding into `out`.
+/// Returns `DSTU_OK`, or `DSTU_ERR_NULL_POINTER` for a NULL `key`/`out`.
 ///
 /// # Safety
 ///
 /// `out` must be valid for writes of `DSTU_AUTH_KEY_BYTES` bytes when non-null.
+#[must_use]
 #[no_mangle]
-pub unsafe extern "C" fn dstu_auth_key_bytes(key: *const DstuAuthKey, out: *mut u8) {
-    guard_void(|| {
+pub unsafe extern "C" fn dstu_auth_key_bytes(key: *const DstuAuthKey, out: *mut u8) -> DstuStatus {
+    guard_status(|| {
         if key.is_null() || out.is_null() {
-            return;
+            return DstuStatus::DSTU_ERR_NULL_POINTER;
         }
         let key = unsafe { &*key };
         let out = unsafe { std::slice::from_raw_parts_mut(out, DSTU_AUTH_KEY_BYTES) };
         out.copy_from_slice(key.0.as_bytes());
+        DstuStatus::DSTU_OK
     })
 }
 
@@ -88,39 +91,42 @@ pub unsafe extern "C" fn dstu_auth_key_free(key: *mut DstuAuthKey) {
     })
 }
 
-/// Computes the MAC of `message` under `key` - infallible. A NULL `key`/`tag_out`, or a NULL
-/// `message` with `message_len > 0`, is a no-op (leaves `tag_out` unwritten).
+/// Computes the MAC of `message` under `key`. Returns `DSTU_OK`, or without writing `tag_out`:
+/// `DSTU_ERR_NULL_POINTER` for a NULL `key`/`tag_out` or a NULL `message` with `message_len > 0`,
+/// `DSTU_ERR_INVALID_ARGUMENT` if `tag_out` overlaps the message.
 ///
 /// # Safety
 ///
 /// `message` must be valid for reads of `message_len` bytes when non-null and `message_len > 0`;
 /// `tag_out` must be valid for writes of `DSTU_AUTH_TAG_BYTES` bytes when non-null.
+#[must_use]
 #[no_mangle]
 pub unsafe extern "C" fn dstu_auth(
     key: *const DstuAuthKey,
     message: *const u8,
     message_len: usize,
     tag_out: *mut u8,
-) {
-    guard_void(|| {
+) -> DstuStatus {
+    guard_status(|| {
         if overlaps(
             message.cast::<u8>(),
             message_len,
             tag_out.cast_const().cast::<u8>(),
             DSTU_AUTH_TAG_BYTES,
         ) {
-            return;
+            return DstuStatus::DSTU_ERR_INVALID_ARGUMENT;
         }
         if key.is_null() || tag_out.is_null() {
-            return;
+            return DstuStatus::DSTU_ERR_NULL_POINTER;
         }
         let Some(message) = (unsafe { slice_from_raw(message, message_len) }) else {
-            return;
+            return DstuStatus::DSTU_ERR_NULL_POINTER;
         };
         let key = unsafe { &*key };
         let tag = dstu_core::crypto_auth::auth(&key.0, message);
         let tag_out = unsafe { std::slice::from_raw_parts_mut(tag_out, DSTU_AUTH_TAG_BYTES) };
         tag_out.copy_from_slice(&tag);
+        DstuStatus::DSTU_OK
     })
 }
 

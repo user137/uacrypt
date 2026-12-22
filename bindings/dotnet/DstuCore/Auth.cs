@@ -36,7 +36,7 @@ public sealed class AuthKey : IDisposable
     public byte[] ToBytes()
     {
         var outBytes = new byte[DstuConstants.AuthKeyBytes];
-        NativeMethods.dstu_auth_key_bytes(_handle, outBytes);
+        NativeStatus.ThrowIfError(NativeMethods.dstu_auth_key_bytes(_handle, outBytes));
         return outBytes;
     }
 
@@ -45,7 +45,7 @@ public sealed class AuthKey : IDisposable
     {
         ArgumentNullException.ThrowIfNull(message);
         var tag = new byte[DstuConstants.AuthTagBytes];
-        NativeMethods.dstu_auth(_handle, message, (nuint)message.Length, tag);
+        NativeStatus.ThrowIfError(NativeMethods.dstu_auth(_handle, message, (nuint)message.Length, tag));
         return tag;
     }
 

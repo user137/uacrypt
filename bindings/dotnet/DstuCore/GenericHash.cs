@@ -12,7 +12,7 @@ public static class GenericHash
     {
         ArgumentNullException.ThrowIfNull(message);
         var outBytes = new byte[DstuConstants.GenericHash256Bytes];
-        NativeMethods.dstu_generichash_256(message, (nuint)message.Length, outBytes);
+        NativeStatus.ThrowIfError(NativeMethods.dstu_generichash_256(message, (nuint)message.Length, outBytes));
         return outBytes;
     }
 
@@ -21,7 +21,7 @@ public static class GenericHash
     {
         ArgumentNullException.ThrowIfNull(message);
         var outBytes = new byte[DstuConstants.GenericHash384Bytes];
-        NativeMethods.dstu_generichash_384(message, (nuint)message.Length, outBytes);
+        NativeStatus.ThrowIfError(NativeMethods.dstu_generichash_384(message, (nuint)message.Length, outBytes));
         return outBytes;
     }
 
@@ -30,7 +30,7 @@ public static class GenericHash
     {
         ArgumentNullException.ThrowIfNull(message);
         var outBytes = new byte[DstuConstants.GenericHash512Bytes];
-        NativeMethods.dstu_generichash_512(message, (nuint)message.Length, outBytes);
+        NativeStatus.ThrowIfError(NativeMethods.dstu_generichash_512(message, (nuint)message.Length, outBytes));
         return outBytes;
     }
 }
@@ -55,7 +55,7 @@ public sealed class Kupyna256Hasher : IDisposable
             throw new InvalidOperationException("this hasher has already been finalized");
         }
 
-        NativeMethods.dstu_kupyna256_hasher_update(_handle, data, (nuint)data.Length);
+        NativeStatus.ThrowIfError(NativeMethods.dstu_kupyna256_hasher_update(_handle, data, (nuint)data.Length));
     }
 
     /// <summary>Consumes the hasher's accumulated state into a
@@ -95,7 +95,7 @@ public sealed class Kupyna384Hasher : IDisposable
             throw new InvalidOperationException("this hasher has already been finalized");
         }
 
-        NativeMethods.dstu_kupyna384_hasher_update(_handle, data, (nuint)data.Length);
+        NativeStatus.ThrowIfError(NativeMethods.dstu_kupyna384_hasher_update(_handle, data, (nuint)data.Length));
     }
 
     public byte[] Finalize()
@@ -133,7 +133,7 @@ public sealed class Kupyna512Hasher : IDisposable
             throw new InvalidOperationException("this hasher has already been finalized");
         }
 
-        NativeMethods.dstu_kupyna512_hasher_update(_handle, data, (nuint)data.Length);
+        NativeStatus.ThrowIfError(NativeMethods.dstu_kupyna512_hasher_update(_handle, data, (nuint)data.Length));
     }
 
     public byte[] Finalize()

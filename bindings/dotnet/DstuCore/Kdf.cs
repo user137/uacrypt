@@ -35,7 +35,7 @@ public sealed class KdfMasterKey : IDisposable
     public byte[] ToBytes()
     {
         var outBytes = new byte[DstuConstants.KdfKeyBytes];
-        NativeMethods.dstu_kdf_master_key_bytes(_handle, outBytes);
+        NativeStatus.ThrowIfError(NativeMethods.dstu_kdf_master_key_bytes(_handle, outBytes));
         return outBytes;
     }
 
@@ -51,7 +51,7 @@ public sealed class KdfMasterKey : IDisposable
         }
 
         var outBytes = new byte[DstuConstants.KdfSubkeyBytes];
-        NativeMethods.dstu_kdf_derive_subkey(_handle, subkeyId, context, outBytes);
+        NativeStatus.ThrowIfError(NativeMethods.dstu_kdf_derive_subkey(_handle, subkeyId, context, outBytes));
         return outBytes;
     }
 

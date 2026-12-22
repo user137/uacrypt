@@ -14,37 +14,40 @@ pub const DSTU_GENERICHASH_256_BYTES: usize = 32;
 pub const DSTU_GENERICHASH_384_BYTES: usize = 48;
 pub const DSTU_GENERICHASH_512_BYTES: usize = 64;
 
-/// One-shot Kupyna-256 digest of `message`. A NULL `message` with `message_len > 0`, or a NULL
-/// `out`, is a no-op.
+/// One-shot Kupyna-256 digest of `message`. Returns `DSTU_OK`, or without writing `out`:
+/// `DSTU_ERR_NULL_POINTER` for a NULL `out` or a NULL `message` with `message_len > 0`,
+/// `DSTU_ERR_INVALID_ARGUMENT` if `out` overlaps the message.
 ///
 /// # Safety
 ///
 /// `message` must be valid for reads of `message_len` bytes when non-null and `message_len > 0`;
 /// `out` must be valid for writes of `DSTU_GENERICHASH_256_BYTES` bytes when non-null.
+#[must_use]
 #[no_mangle]
 pub unsafe extern "C" fn dstu_generichash_256(
     message: *const u8,
     message_len: usize,
     out: *mut u8,
-) {
-    guard_void(|| {
+) -> DstuStatus {
+    guard_status(|| {
         if overlaps(
             message.cast::<u8>(),
             message_len,
             out.cast_const().cast::<u8>(),
             DSTU_GENERICHASH_256_BYTES,
         ) {
-            return;
+            return DstuStatus::DSTU_ERR_INVALID_ARGUMENT;
         }
         if out.is_null() {
-            return;
+            return DstuStatus::DSTU_ERR_NULL_POINTER;
         }
         let Some(message) = (unsafe { slice_from_raw(message, message_len) }) else {
-            return;
+            return DstuStatus::DSTU_ERR_NULL_POINTER;
         };
         let digest = Kupyna256::digest(message);
         let out = unsafe { std::slice::from_raw_parts_mut(out, DSTU_GENERICHASH_256_BYTES) };
         out.copy_from_slice(&digest);
+        DstuStatus::DSTU_OK
     })
 }
 
@@ -55,30 +58,32 @@ pub unsafe extern "C" fn dstu_generichash_256(
 ///
 /// `message` must be valid for reads of `message_len` bytes when non-null and `message_len > 0`;
 /// `out` must be valid for writes of `DSTU_GENERICHASH_384_BYTES` bytes when non-null.
+#[must_use]
 #[no_mangle]
 pub unsafe extern "C" fn dstu_generichash_384(
     message: *const u8,
     message_len: usize,
     out: *mut u8,
-) {
-    guard_void(|| {
+) -> DstuStatus {
+    guard_status(|| {
         if overlaps(
             message.cast::<u8>(),
             message_len,
             out.cast_const().cast::<u8>(),
             DSTU_GENERICHASH_384_BYTES,
         ) {
-            return;
+            return DstuStatus::DSTU_ERR_INVALID_ARGUMENT;
         }
         if out.is_null() {
-            return;
+            return DstuStatus::DSTU_ERR_NULL_POINTER;
         }
         let Some(message) = (unsafe { slice_from_raw(message, message_len) }) else {
-            return;
+            return DstuStatus::DSTU_ERR_NULL_POINTER;
         };
         let digest = Kupyna384::digest(message);
         let out = unsafe { std::slice::from_raw_parts_mut(out, DSTU_GENERICHASH_384_BYTES) };
         out.copy_from_slice(&digest);
+        DstuStatus::DSTU_OK
     })
 }
 
@@ -89,30 +94,32 @@ pub unsafe extern "C" fn dstu_generichash_384(
 ///
 /// `message` must be valid for reads of `message_len` bytes when non-null and `message_len > 0`;
 /// `out` must be valid for writes of `DSTU_GENERICHASH_512_BYTES` bytes when non-null.
+#[must_use]
 #[no_mangle]
 pub unsafe extern "C" fn dstu_generichash_512(
     message: *const u8,
     message_len: usize,
     out: *mut u8,
-) {
-    guard_void(|| {
+) -> DstuStatus {
+    guard_status(|| {
         if overlaps(
             message.cast::<u8>(),
             message_len,
             out.cast_const().cast::<u8>(),
             DSTU_GENERICHASH_512_BYTES,
         ) {
-            return;
+            return DstuStatus::DSTU_ERR_INVALID_ARGUMENT;
         }
         if out.is_null() {
-            return;
+            return DstuStatus::DSTU_ERR_NULL_POINTER;
         }
         let Some(message) = (unsafe { slice_from_raw(message, message_len) }) else {
-            return;
+            return DstuStatus::DSTU_ERR_NULL_POINTER;
         };
         let digest = Kupyna512::digest(message);
         let out = unsafe { std::slice::from_raw_parts_mut(out, DSTU_GENERICHASH_512_BYTES) };
         out.copy_from_slice(&digest);
+        DstuStatus::DSTU_OK
     })
 }
 
@@ -125,30 +132,34 @@ pub extern "C" fn dstu_kupyna256_hasher_new() -> *mut DstuKupyna256Hasher {
     guard_ptr(|| Box::into_raw(Box::new(DstuKupyna256Hasher(Some(Kupyna256Hasher::new())))))
 }
 
-/// Feeds `data` into the hasher. A no-op if `hasher` is NULL, already finalized, or `data` is NULL
-/// with `len > 0`.
+/// Feeds `data` into the hasher. Returns `DSTU_OK`, or without hashing anything:
+/// `DSTU_ERR_NULL_POINTER` for a NULL `hasher` or a NULL `data` with `len > 0`, `DSTU_ERR_FINALIZED`
+/// if already finalized.
 ///
 /// # Safety
 ///
 /// `hasher` must be a valid, non-null pointer from `dstu_kupyna256_hasher_new`; `data` must be
 /// valid for reads of `len` bytes when non-null and `len > 0`.
+#[must_use]
 #[no_mangle]
 pub unsafe extern "C" fn dstu_kupyna256_hasher_update(
     hasher: *mut DstuKupyna256Hasher,
     data: *const u8,
     len: usize,
-) {
-    guard_void(|| {
+) -> DstuStatus {
+    guard_status(|| {
         if hasher.is_null() {
-            return;
+            return DstuStatus::DSTU_ERR_NULL_POINTER;
         }
         let Some(data) = (unsafe { slice_from_raw(data, len) }) else {
-            return;
+            return DstuStatus::DSTU_ERR_NULL_POINTER;
         };
         let hasher = unsafe { &mut *hasher };
-        if let Some(inner) = hasher.0.as_mut() {
-            inner.update(data);
-        }
+        let Some(inner) = hasher.0.as_mut() else {
+            return DstuStatus::DSTU_ERR_FINALIZED;
+        };
+        inner.update(data);
+        DstuStatus::DSTU_OK
     })
 }
 
@@ -209,23 +220,26 @@ pub extern "C" fn dstu_kupyna384_hasher_new() -> *mut DstuKupyna384Hasher {
 ///
 /// `hasher` must be a valid, non-null pointer from `dstu_kupyna384_hasher_new`; `data` must be
 /// valid for reads of `len` bytes when non-null and `len > 0`.
+#[must_use]
 #[no_mangle]
 pub unsafe extern "C" fn dstu_kupyna384_hasher_update(
     hasher: *mut DstuKupyna384Hasher,
     data: *const u8,
     len: usize,
-) {
-    guard_void(|| {
+) -> DstuStatus {
+    guard_status(|| {
         if hasher.is_null() {
-            return;
+            return DstuStatus::DSTU_ERR_NULL_POINTER;
         }
         let Some(data) = (unsafe { slice_from_raw(data, len) }) else {
-            return;
+            return DstuStatus::DSTU_ERR_NULL_POINTER;
         };
         let hasher = unsafe { &mut *hasher };
-        if let Some(inner) = hasher.0.as_mut() {
-            inner.update(data);
-        }
+        let Some(inner) = hasher.0.as_mut() else {
+            return DstuStatus::DSTU_ERR_FINALIZED;
+        };
+        inner.update(data);
+        DstuStatus::DSTU_OK
     })
 }
 
@@ -286,23 +300,26 @@ pub extern "C" fn dstu_kupyna512_hasher_new() -> *mut DstuKupyna512Hasher {
 ///
 /// `hasher` must be a valid, non-null pointer from `dstu_kupyna512_hasher_new`; `data` must be
 /// valid for reads of `len` bytes when non-null and `len > 0`.
+#[must_use]
 #[no_mangle]
 pub unsafe extern "C" fn dstu_kupyna512_hasher_update(
     hasher: *mut DstuKupyna512Hasher,
     data: *const u8,
     len: usize,
-) {
-    guard_void(|| {
+) -> DstuStatus {
+    guard_status(|| {
         if hasher.is_null() {
-            return;
+            return DstuStatus::DSTU_ERR_NULL_POINTER;
         }
         let Some(data) = (unsafe { slice_from_raw(data, len) }) else {
-            return;
+            return DstuStatus::DSTU_ERR_NULL_POINTER;
         };
         let hasher = unsafe { &mut *hasher };
-        if let Some(inner) = hasher.0.as_mut() {
-            inner.update(data);
-        }
+        let Some(inner) = hasher.0.as_mut() else {
+            return DstuStatus::DSTU_ERR_FINALIZED;
+        };
+        inner.update(data);
+        DstuStatus::DSTU_OK
     })
 }
 

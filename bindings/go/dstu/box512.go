@@ -42,7 +42,7 @@ func (k *Box512SecretKey) Bytes() []byte {
 	mustBeOpen(k.ptr != nil, "Box512SecretKey")
 	out := make([]byte, Box512SecretKeyBytes)
 	outPtr, _ := cBytes(out)
-	C.dstu_box512_secretkey_bytes(k.ptr, outPtr)
+	mustSucceed(C.dstu_box512_secretkey_bytes(k.ptr, outPtr))
 	return out
 }
 
@@ -112,7 +112,7 @@ func (k *Box512PublicKey) Bytes() []byte {
 	mustBeOpen(k.ptr != nil, "Box512PublicKey")
 	out := make([]byte, Box512PublicKeyBytes)
 	outPtr, _ := cBytes(out)
-	C.dstu_box512_publickey_bytes(k.ptr, outPtr)
+	mustSucceed(C.dstu_box512_publickey_bytes(k.ptr, outPtr))
 	return out
 }
 

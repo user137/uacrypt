@@ -52,7 +52,7 @@ class SecretstreamKey {
   /// Copies out this key's raw kSecretstreamKeyBytes-byte encoding.
   std::vector<std::uint8_t> Bytes() const {
     std::vector<std::uint8_t> out(kSecretstreamKeyBytes);
-    dstu_secretstream_key_bytes(Live(ptr_), out.data());
+    CheckStatus(dstu_secretstream_key_bytes(Live(ptr_), out.data()));
     return out;
   }
 

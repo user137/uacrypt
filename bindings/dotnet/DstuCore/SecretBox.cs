@@ -36,7 +36,7 @@ public sealed class SecretboxKey : IDisposable
     public byte[] ToBytes()
     {
         var outBytes = new byte[DstuConstants.SecretboxKeyBytes];
-        NativeMethods.dstu_secretbox_key_bytes(_handle, outBytes);
+        NativeStatus.ThrowIfError(NativeMethods.dstu_secretbox_key_bytes(_handle, outBytes));
         return outBytes;
     }
 

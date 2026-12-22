@@ -34,7 +34,7 @@ func (k *KdfMasterKey) Bytes() []byte {
 	mustBeOpen(k.ptr != nil, "KdfMasterKey")
 	out := make([]byte, KdfKeyBytes)
 	outPtr, _ := cBytes(out)
-	C.dstu_kdf_master_key_bytes(k.ptr, outPtr)
+	mustSucceed(C.dstu_kdf_master_key_bytes(k.ptr, outPtr))
 	return out
 }
 
@@ -50,7 +50,9 @@ func (k *KdfMasterKey) DeriveSubkey(subkeyID uint64, context []byte) ([]byte, er
 	out := make([]byte, KdfSubkeyBytes)
 	ctxPtr, _ := cBytes(context)
 	outPtr, _ := cBytes(out)
-	C.dstu_kdf_derive_subkey(k.ptr, C.uint64_t(subkeyID), ctxPtr, outPtr)
+	if err := statusError(C.dstu_kdf_derive_subkey(k.ptr, C.uint64_t(subkeyID), ctxPtr, outPtr)); err != nil {
+		return nil, err
+	}
 	return out, nil
 }
 

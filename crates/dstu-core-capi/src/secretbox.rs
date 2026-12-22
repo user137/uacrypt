@@ -60,21 +60,26 @@ pub unsafe extern "C" fn dstu_secretbox_key_from_bytes(key: *const u8) -> *mut D
     })
 }
 
-/// Copies the key's `DSTU_SECRETBOX_KEY_BYTES`-byte encoding into `out`. A NULL `key`/`out` is a
-/// no-op.
+/// Copies the key's `DSTU_SECRETBOX_KEY_BYTES`-byte encoding into `out`.
+/// Returns `DSTU_OK`, or `DSTU_ERR_NULL_POINTER` for a NULL `key`/`out`.
 ///
 /// # Safety
 ///
 /// `out` must be valid for writes of `DSTU_SECRETBOX_KEY_BYTES` bytes when non-null.
+#[must_use]
 #[no_mangle]
-pub unsafe extern "C" fn dstu_secretbox_key_bytes(key: *const DstuSecretboxKey, out: *mut u8) {
-    guard_void(|| {
+pub unsafe extern "C" fn dstu_secretbox_key_bytes(
+    key: *const DstuSecretboxKey,
+    out: *mut u8,
+) -> DstuStatus {
+    guard_status(|| {
         if key.is_null() || out.is_null() {
-            return;
+            return DstuStatus::DSTU_ERR_NULL_POINTER;
         }
         let key = unsafe { &*key };
         let out = unsafe { std::slice::from_raw_parts_mut(out, DSTU_SECRETBOX_KEY_BYTES) };
         out.copy_from_slice(key.0.as_bytes());
+        DstuStatus::DSTU_OK
     })
 }
 

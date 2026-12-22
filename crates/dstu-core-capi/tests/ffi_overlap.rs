@@ -1,9 +1,8 @@
 //! T-244(b): an input and an output buffer that share bytes are refused before any slice is formed
-//! (a `&[u8]` and a `&mut [u8]` over the same memory is undefined behaviour). Status-returning
-//! functions give `DSTU_ERR_INVALID_ARGUMENT`; `void` ones return without writing. Run under Miri:
+//! (a `&[u8]` and a `&mut [u8]` over the same memory is undefined behaviour), with
+//! `DSTU_ERR_INVALID_ARGUMENT` (the hash, MAC and KDF: `ffi_refused_calls.rs`). Run under Miri:
 //! these calls must not form an aliasing pair even on the refused path.
 
-use dstu_core_capi::generichash::*;
 use dstu_core_capi::secretbox::*;
 use dstu_core_capi::secretstream::*;
 use dstu_core_capi::sign::*;
@@ -74,13 +73,6 @@ fn overlapping_codec_feed_is_refused() {
     );
     unsafe { dstu_secretstream_file_decryptor_free(dec) };
     unsafe { dstu_secretstream_key_free(key) };
-}
-
-#[test]
-fn overlapping_void_hash_leaves_the_output_untouched() {
-    let mut buf = vec![9u8; DSTU_GENERICHASH_256_BYTES + 8];
-    unsafe { dstu_generichash_256(buf.as_ptr(), 8, buf.as_mut_ptr().add(4)) };
-    assert!(buf.iter().all(|&b| b == 9));
 }
 
 /// T-356: every signing function says why it did not sign, and leaves `sig_out` as it was.

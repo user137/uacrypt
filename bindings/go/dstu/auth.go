@@ -37,7 +37,7 @@ func (k *AuthKey) Bytes() []byte {
 	mustBeOpen(k.ptr != nil, "AuthKey")
 	out := make([]byte, AuthKeyBytes)
 	outPtr, _ := cBytes(out)
-	C.dstu_auth_key_bytes(k.ptr, outPtr)
+	mustSucceed(C.dstu_auth_key_bytes(k.ptr, outPtr))
 	return out
 }
 
@@ -47,7 +47,7 @@ func (k *AuthKey) Compute(message []byte) []byte {
 	tag := make([]byte, AuthTagBytes)
 	msgPtr, msgLen := cBytes(message)
 	tagPtr, _ := cBytes(tag)
-	C.dstu_auth(k.ptr, msgPtr, msgLen, tagPtr)
+	mustSucceed(C.dstu_auth(k.ptr, msgPtr, msgLen, tagPtr))
 	return tag
 }
 

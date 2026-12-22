@@ -47,8 +47,10 @@ LD_LIBRARY_PATH=target/release ./your_program
 - Fallible functions return `DstuStatus` (`DSTU_OK` on success); a `verify`-shaped function
   mirroring a Rust `bool` return (`dstu_verify`/`dstu_verify_digest`) returns plain C `bool`
   instead — a signature either verifies or it doesn't, that's the actual answer, not an error code.
-- The signing functions carry `DSTU_MUST_USE`: GCC, Clang and C++17 warn if a program ignores their
-  status, because then it could send a signature that was never written. MSVC does not warn in plain C.
+- Only `dstu_*_free` and `dstu_memzero` return nothing.
+- The functions that write a signature, a MAC, a subkey, a hash or a raw key, and the hasher updates,
+  carry `DSTU_MUST_USE`: GCC, Clang and C++17 warn if a program ignores their status, because the output
+  is not written on an error. MSVC does not warn in plain C.
 - **Caller-allocates**: this library never allocates or frees a Rust-owned buffer C could free with
   `free()`. Variable-length outputs (`crypto_secretbox`/`crypto_stream`'s sealed blobs) take an
   explicit `_cap` parameter, checked against the exact required length *before* any crypto work

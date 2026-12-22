@@ -35,7 +35,7 @@ public sealed class SecretstreamKey : IDisposable
     public byte[] ToBytes()
     {
         var outBytes = new byte[DstuConstants.SecretstreamKeyBytes];
-        NativeMethods.dstu_secretstream_key_bytes(Handle, outBytes);
+        NativeStatus.ThrowIfError(NativeMethods.dstu_secretstream_key_bytes(Handle, outBytes));
         return outBytes;
     }
 

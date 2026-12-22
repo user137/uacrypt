@@ -35,7 +35,7 @@ func (k *SecretboxKey) Bytes() []byte {
 	mustBeOpen(k.ptr != nil, "SecretboxKey")
 	out := make([]byte, SecretboxKeyBytes)
 	outPtr, _ := cBytes(out)
-	C.dstu_secretbox_key_bytes(k.ptr, outPtr)
+	mustSucceed(C.dstu_secretbox_key_bytes(k.ptr, outPtr))
 	return out
 }
 

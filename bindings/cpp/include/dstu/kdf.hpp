@@ -39,7 +39,7 @@ class KdfMasterKey {
   /// Copies out this key's raw kKdfKeyBytes-byte encoding.
   std::vector<std::uint8_t> Bytes() const {
     std::vector<std::uint8_t> out(kKdfKeyBytes);
-    dstu_kdf_master_key_bytes(Live(ptr_), out.data());
+    CheckStatus(dstu_kdf_master_key_bytes(Live(ptr_), out.data()));
     return out;
   }
 
@@ -49,7 +49,7 @@ class KdfMasterKey {
       throw ArgumentError("context must be exactly kKdfContextBytes bytes");
     }
     std::vector<std::uint8_t> out(kKdfSubkeyBytes);
-    dstu_kdf_derive_subkey(Live(ptr_), subkeyId, context.data(), out.data());
+    CheckStatus(dstu_kdf_derive_subkey(Live(ptr_), subkeyId, context.data(), out.data()));
     return out;
   }
 

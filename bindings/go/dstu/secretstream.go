@@ -43,7 +43,7 @@ func (k *SecretstreamKey) Bytes() []byte {
 	mustBeOpen(k.ptr != nil, "SecretstreamKey")
 	out := make([]byte, SecretstreamKeyBytes)
 	outPtr, _ := cBytes(out)
-	C.dstu_secretstream_key_bytes(k.ptr, outPtr)
+	mustSucceed(C.dstu_secretstream_key_bytes(k.ptr, outPtr))
 	return out
 }
 

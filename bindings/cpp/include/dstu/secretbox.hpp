@@ -39,7 +39,7 @@ class SecretboxKey {
   /// Copies out this key's raw kSecretboxKeyBytes-byte encoding.
   std::vector<std::uint8_t> Bytes() const {
     std::vector<std::uint8_t> out(kSecretboxKeyBytes);
-    dstu_secretbox_key_bytes(Live(ptr_), out.data());
+    CheckStatus(dstu_secretbox_key_bytes(Live(ptr_), out.data()));
     return out;
   }
 

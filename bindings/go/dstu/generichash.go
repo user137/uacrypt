@@ -8,7 +8,7 @@ func GenericHash256(message []byte) []byte {
 	out := make([]byte, GenericHash256Bytes)
 	msgPtr, msgLen := cBytes(message)
 	outPtr, _ := cBytes(out)
-	C.dstu_generichash_256(msgPtr, msgLen, outPtr)
+	mustSucceed(C.dstu_generichash_256(msgPtr, msgLen, outPtr))
 	return out
 }
 
@@ -17,7 +17,7 @@ func GenericHash384(message []byte) []byte {
 	out := make([]byte, GenericHash384Bytes)
 	msgPtr, msgLen := cBytes(message)
 	outPtr, _ := cBytes(out)
-	C.dstu_generichash_384(msgPtr, msgLen, outPtr)
+	mustSucceed(C.dstu_generichash_384(msgPtr, msgLen, outPtr))
 	return out
 }
 
@@ -26,7 +26,7 @@ func GenericHash512(message []byte) []byte {
 	out := make([]byte, GenericHash512Bytes)
 	msgPtr, msgLen := cBytes(message)
 	outPtr, _ := cBytes(out)
-	C.dstu_generichash_512(msgPtr, msgLen, outPtr)
+	mustSucceed(C.dstu_generichash_512(msgPtr, msgLen, outPtr))
 	return out
 }
 
@@ -54,8 +54,7 @@ func (h *Kupyna256Hasher) Update(data []byte) error {
 		return &ArgumentError{"this hasher has already been finalized"}
 	}
 	ptr, length := cBytes(data)
-	C.dstu_kupyna256_hasher_update(h.ptr, ptr, length)
-	return nil
+	return statusError(C.dstu_kupyna256_hasher_update(h.ptr, ptr, length))
 }
 
 // Finalize consumes the hasher's accumulated state into a GenericHash256Bytes-byte digest. May
@@ -105,8 +104,7 @@ func (h *Kupyna384Hasher) Update(data []byte) error {
 		return &ArgumentError{"this hasher has already been finalized"}
 	}
 	ptr, length := cBytes(data)
-	C.dstu_kupyna384_hasher_update(h.ptr, ptr, length)
-	return nil
+	return statusError(C.dstu_kupyna384_hasher_update(h.ptr, ptr, length))
 }
 
 // Finalize consumes the hasher's accumulated state into a GenericHash384Bytes-byte digest. May
@@ -156,8 +154,7 @@ func (h *Kupyna512Hasher) Update(data []byte) error {
 		return &ArgumentError{"this hasher has already been finalized"}
 	}
 	ptr, length := cBytes(data)
-	C.dstu_kupyna512_hasher_update(h.ptr, ptr, length)
-	return nil
+	return statusError(C.dstu_kupyna512_hasher_update(h.ptr, ptr, length))
 }
 
 // Finalize consumes the hasher's accumulated state into a GenericHash512Bytes-byte digest. May

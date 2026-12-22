@@ -34,13 +34,13 @@ internal static partial class NativeMethods
     internal static partial AuthKeyHandle dstu_auth_key_from_bytes(byte[] key);
 
     [LibraryImport(LibName)]
-    internal static partial void dstu_auth_key_bytes(AuthKeyHandle key, byte[] outBytes);
+    internal static partial DstuStatus dstu_auth_key_bytes(AuthKeyHandle key, byte[] outBytes);
 
     [LibraryImport(LibName)]
     internal static partial void dstu_auth_key_free(IntPtr key);
 
     [LibraryImport(LibName)]
-    internal static partial void dstu_auth(AuthKeyHandle key, byte[]? message, nuint messageLen, byte[] tagOut);
+    internal static partial DstuStatus dstu_auth(AuthKeyHandle key, byte[]? message, nuint messageLen, byte[] tagOut);
 
     [LibraryImport(LibName)]
     internal static partial DstuStatus dstu_auth_verify(AuthKeyHandle key, byte[]? message, nuint messageLen, byte[] tag);
@@ -54,7 +54,7 @@ internal static partial class NativeMethods
     internal static partial DstuStatus dstu_box_secretkey_from_bytes(byte[] bytes, out BoxSecretKeyHandle handle);
 
     [LibraryImport(LibName)]
-    internal static partial void dstu_box_secretkey_bytes(BoxSecretKeyHandle key, byte[] outBytes);
+    internal static partial DstuStatus dstu_box_secretkey_bytes(BoxSecretKeyHandle key, byte[] outBytes);
 
     [LibraryImport(LibName)]
     internal static partial BoxPublicKeyHandle dstu_box_secretkey_public_key(BoxSecretKeyHandle key);
@@ -66,7 +66,7 @@ internal static partial class NativeMethods
     internal static partial DstuStatus dstu_box_publickey_from_bytes(byte[] bytes, out BoxPublicKeyHandle handle);
 
     [LibraryImport(LibName)]
-    internal static partial void dstu_box_publickey_bytes(BoxPublicKeyHandle key, byte[] outBytes);
+    internal static partial DstuStatus dstu_box_publickey_bytes(BoxPublicKeyHandle key, byte[] outBytes);
 
     [LibraryImport(LibName)]
     internal static partial void dstu_box_publickey_free(IntPtr key);
@@ -101,7 +101,7 @@ internal static partial class NativeMethods
     internal static partial DstuStatus dstu_box384_secretkey_from_bytes(byte[] bytes, out Box384SecretKeyHandle handle);
 
     [LibraryImport(LibName)]
-    internal static partial void dstu_box384_secretkey_bytes(Box384SecretKeyHandle key, byte[] outBytes);
+    internal static partial DstuStatus dstu_box384_secretkey_bytes(Box384SecretKeyHandle key, byte[] outBytes);
 
     [LibraryImport(LibName)]
     internal static partial Box384PublicKeyHandle dstu_box384_secretkey_public_key(Box384SecretKeyHandle key);
@@ -113,7 +113,7 @@ internal static partial class NativeMethods
     internal static partial DstuStatus dstu_box384_publickey_from_bytes(byte[] bytes, out Box384PublicKeyHandle handle);
 
     [LibraryImport(LibName)]
-    internal static partial void dstu_box384_publickey_bytes(Box384PublicKeyHandle key, byte[] outBytes);
+    internal static partial DstuStatus dstu_box384_publickey_bytes(Box384PublicKeyHandle key, byte[] outBytes);
 
     [LibraryImport(LibName)]
     internal static partial void dstu_box384_publickey_free(IntPtr key);
@@ -148,7 +148,7 @@ internal static partial class NativeMethods
     internal static partial DstuStatus dstu_box512_secretkey_from_bytes(byte[] bytes, out Box512SecretKeyHandle handle);
 
     [LibraryImport(LibName)]
-    internal static partial void dstu_box512_secretkey_bytes(Box512SecretKeyHandle key, byte[] outBytes);
+    internal static partial DstuStatus dstu_box512_secretkey_bytes(Box512SecretKeyHandle key, byte[] outBytes);
 
     [LibraryImport(LibName)]
     internal static partial Box512PublicKeyHandle dstu_box512_secretkey_public_key(Box512SecretKeyHandle key);
@@ -160,7 +160,7 @@ internal static partial class NativeMethods
     internal static partial DstuStatus dstu_box512_publickey_from_bytes(byte[] bytes, out Box512PublicKeyHandle handle);
 
     [LibraryImport(LibName)]
-    internal static partial void dstu_box512_publickey_bytes(Box512PublicKeyHandle key, byte[] outBytes);
+    internal static partial DstuStatus dstu_box512_publickey_bytes(Box512PublicKeyHandle key, byte[] outBytes);
 
     [LibraryImport(LibName)]
     internal static partial void dstu_box512_publickey_free(IntPtr key);
@@ -189,19 +189,19 @@ internal static partial class NativeMethods
     // ---- crypto_generichash ----
 
     [LibraryImport(LibName)]
-    internal static partial void dstu_generichash_256(byte[]? message, nuint messageLen, byte[] outBytes);
+    internal static partial DstuStatus dstu_generichash_256(byte[]? message, nuint messageLen, byte[] outBytes);
 
     [LibraryImport(LibName)]
-    internal static partial void dstu_generichash_384(byte[]? message, nuint messageLen, byte[] outBytes);
+    internal static partial DstuStatus dstu_generichash_384(byte[]? message, nuint messageLen, byte[] outBytes);
 
     [LibraryImport(LibName)]
-    internal static partial void dstu_generichash_512(byte[]? message, nuint messageLen, byte[] outBytes);
+    internal static partial DstuStatus dstu_generichash_512(byte[]? message, nuint messageLen, byte[] outBytes);
 
     [LibraryImport(LibName)]
     internal static partial Kupyna256HasherHandle dstu_kupyna256_hasher_new();
 
     [LibraryImport(LibName)]
-    internal static partial void dstu_kupyna256_hasher_update(Kupyna256HasherHandle hasher, byte[]? data, nuint len);
+    internal static partial DstuStatus dstu_kupyna256_hasher_update(Kupyna256HasherHandle hasher, byte[]? data, nuint len);
 
     [LibraryImport(LibName)]
     internal static partial DstuStatus dstu_kupyna256_hasher_finalize(Kupyna256HasherHandle hasher, byte[] outBytes);
@@ -213,7 +213,7 @@ internal static partial class NativeMethods
     internal static partial Kupyna384HasherHandle dstu_kupyna384_hasher_new();
 
     [LibraryImport(LibName)]
-    internal static partial void dstu_kupyna384_hasher_update(Kupyna384HasherHandle hasher, byte[]? data, nuint len);
+    internal static partial DstuStatus dstu_kupyna384_hasher_update(Kupyna384HasherHandle hasher, byte[]? data, nuint len);
 
     [LibraryImport(LibName)]
     internal static partial DstuStatus dstu_kupyna384_hasher_finalize(Kupyna384HasherHandle hasher, byte[] outBytes);
@@ -225,7 +225,7 @@ internal static partial class NativeMethods
     internal static partial Kupyna512HasherHandle dstu_kupyna512_hasher_new();
 
     [LibraryImport(LibName)]
-    internal static partial void dstu_kupyna512_hasher_update(Kupyna512HasherHandle hasher, byte[]? data, nuint len);
+    internal static partial DstuStatus dstu_kupyna512_hasher_update(Kupyna512HasherHandle hasher, byte[]? data, nuint len);
 
     [LibraryImport(LibName)]
     internal static partial DstuStatus dstu_kupyna512_hasher_finalize(Kupyna512HasherHandle hasher, byte[] outBytes);
@@ -242,13 +242,13 @@ internal static partial class NativeMethods
     internal static partial KdfMasterKeyHandle dstu_kdf_master_key_from_bytes(byte[] key);
 
     [LibraryImport(LibName)]
-    internal static partial void dstu_kdf_master_key_bytes(KdfMasterKeyHandle key, byte[] outBytes);
+    internal static partial DstuStatus dstu_kdf_master_key_bytes(KdfMasterKeyHandle key, byte[] outBytes);
 
     [LibraryImport(LibName)]
     internal static partial void dstu_kdf_master_key_free(IntPtr key);
 
     [LibraryImport(LibName)]
-    internal static partial void dstu_kdf_derive_subkey(KdfMasterKeyHandle key, ulong subkeyId, byte[] context, byte[] outBytes);
+    internal static partial DstuStatus dstu_kdf_derive_subkey(KdfMasterKeyHandle key, ulong subkeyId, byte[] context, byte[] outBytes);
 
     // ---- crypto_pwhash ----
 
@@ -273,7 +273,7 @@ internal static partial class NativeMethods
     internal static partial SecretboxKeyHandle dstu_secretbox_key_from_bytes(byte[] key);
 
     [LibraryImport(LibName)]
-    internal static partial void dstu_secretbox_key_bytes(SecretboxKeyHandle key, byte[] outBytes);
+    internal static partial DstuStatus dstu_secretbox_key_bytes(SecretboxKeyHandle key, byte[] outBytes);
 
     [LibraryImport(LibName)]
     internal static partial void dstu_secretbox_key_free(IntPtr key);
@@ -305,7 +305,7 @@ internal static partial class NativeMethods
     internal static partial SecretstreamKeyHandle dstu_secretstream_key_from_bytes(byte[] key);
 
     [LibraryImport(LibName)]
-    internal static partial void dstu_secretstream_key_bytes(SecretstreamKeyHandle key, byte[] outBytes);
+    internal static partial DstuStatus dstu_secretstream_key_bytes(SecretstreamKeyHandle key, byte[] outBytes);
 
     [LibraryImport(LibName)]
     internal static partial void dstu_secretstream_key_free(IntPtr key);
@@ -460,7 +460,7 @@ internal static partial class NativeMethods
     internal static partial DstuStatus dstu_sign_key_from_bytes(byte[] d, out SigningKeyHandle handle);
 
     [LibraryImport(LibName)]
-    internal static partial void dstu_sign_key_bytes(SigningKeyHandle key, byte[] outBytes);
+    internal static partial DstuStatus dstu_sign_key_bytes(SigningKeyHandle key, byte[] outBytes);
 
     [LibraryImport(LibName)]
     internal static partial void dstu_sign_key_free(IntPtr key);
@@ -469,7 +469,7 @@ internal static partial class NativeMethods
     internal static partial VerifyingKeyHandle dstu_sign_verifying_key(SigningKeyHandle key);
 
     [LibraryImport(LibName)]
-    internal static partial void dstu_verifying_key_to_bytes(VerifyingKeyHandle key, byte[] outBytes);
+    internal static partial DstuStatus dstu_verifying_key_to_bytes(VerifyingKeyHandle key, byte[] outBytes);
 
     [LibraryImport(LibName)]
     internal static partial VerifyingKeyHandle dstu_verifying_key_from_bytes(byte[] bytes);
@@ -500,7 +500,7 @@ internal static partial class NativeMethods
     internal static partial DstuStatus dstu_sign257_key_from_bytes(byte[] d, out SigningKey257Handle handle);
 
     [LibraryImport(LibName)]
-    internal static partial void dstu_sign257_key_bytes(SigningKey257Handle key, byte[] outBytes);
+    internal static partial DstuStatus dstu_sign257_key_bytes(SigningKey257Handle key, byte[] outBytes);
 
     [LibraryImport(LibName)]
     internal static partial void dstu_sign257_key_free(IntPtr key);
@@ -509,7 +509,7 @@ internal static partial class NativeMethods
     internal static partial VerifyingKey257Handle dstu_sign257_verifying_key(SigningKey257Handle key);
 
     [LibraryImport(LibName)]
-    internal static partial void dstu_verifying_key257_to_bytes(VerifyingKey257Handle key, byte[] outBytes);
+    internal static partial DstuStatus dstu_verifying_key257_to_bytes(VerifyingKey257Handle key, byte[] outBytes);
 
     [LibraryImport(LibName)]
     internal static partial VerifyingKey257Handle dstu_verifying_key257_from_bytes(byte[] bytes);
@@ -540,7 +540,7 @@ internal static partial class NativeMethods
     internal static partial DstuStatus dstu_sign431_key_from_bytes(byte[] d, out SigningKey431Handle handle);
 
     [LibraryImport(LibName)]
-    internal static partial void dstu_sign431_key_bytes(SigningKey431Handle key, byte[] outBytes);
+    internal static partial DstuStatus dstu_sign431_key_bytes(SigningKey431Handle key, byte[] outBytes);
 
     [LibraryImport(LibName)]
     internal static partial void dstu_sign431_key_free(IntPtr key);
@@ -549,7 +549,7 @@ internal static partial class NativeMethods
     internal static partial VerifyingKey431Handle dstu_sign431_verifying_key(SigningKey431Handle key);
 
     [LibraryImport(LibName)]
-    internal static partial void dstu_verifying_key431_to_bytes(VerifyingKey431Handle key, byte[] outBytes);
+    internal static partial DstuStatus dstu_verifying_key431_to_bytes(VerifyingKey431Handle key, byte[] outBytes);
 
     [LibraryImport(LibName)]
     internal static partial VerifyingKey431Handle dstu_verifying_key431_from_bytes(byte[] bytes);
@@ -580,7 +580,7 @@ internal static partial class NativeMethods
     internal static partial StreamKeyHandle dstu_stream_key_from_bytes(byte[] key);
 
     [LibraryImport(LibName)]
-    internal static partial void dstu_stream_key_bytes(StreamKeyHandle key, byte[] outBytes);
+    internal static partial DstuStatus dstu_stream_key_bytes(StreamKeyHandle key, byte[] outBytes);
 
     [LibraryImport(LibName)]
     internal static partial void dstu_stream_key_free(IntPtr key);

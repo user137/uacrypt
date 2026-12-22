@@ -48,7 +48,7 @@ func (k *SigningKey) Bytes() []byte {
 	mustBeOpen(k.ptr != nil, "SigningKey")
 	out := make([]byte, SignPrivateKeyBytes)
 	outPtr, _ := cBytes(out)
-	C.dstu_sign_key_bytes(k.ptr, outPtr)
+	mustSucceed(C.dstu_sign_key_bytes(k.ptr, outPtr))
 	return out
 }
 
@@ -134,7 +134,7 @@ func (k *VerifyingKey) Bytes() []byte {
 	mustBeOpen(k.ptr != nil, "VerifyingKey")
 	out := make([]byte, SignPublicKeyBytes)
 	outPtr, _ := cBytes(out)
-	C.dstu_verifying_key_to_bytes(k.ptr, outPtr)
+	mustSucceed(C.dstu_verifying_key_to_bytes(k.ptr, outPtr))
 	return out
 }
 

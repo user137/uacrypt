@@ -44,7 +44,7 @@ public sealed class SigningKey257 : IDisposable
     public byte[] ToBytes()
     {
         var outBytes = new byte[DstuConstants.Sign257PrivateKeyBytes];
-        NativeMethods.dstu_sign257_key_bytes(_handle, outBytes);
+        NativeStatus.ThrowIfError(NativeMethods.dstu_sign257_key_bytes(_handle, outBytes));
         return outBytes;
     }
 
@@ -117,7 +117,7 @@ public sealed class VerifyingKey257 : IDisposable
     public byte[] ToBytes()
     {
         var outBytes = new byte[DstuConstants.Sign257PublicKeyBytes];
-        NativeMethods.dstu_verifying_key257_to_bytes(_handle, outBytes);
+        NativeStatus.ThrowIfError(NativeMethods.dstu_verifying_key257_to_bytes(_handle, outBytes));
         return outBytes;
     }
 

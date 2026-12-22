@@ -36,7 +36,7 @@ func (k *StreamCipherKey) Bytes() []byte {
 	mustBeOpen(k.ptr != nil, "StreamCipherKey")
 	out := make([]byte, StreamKeyBytes)
 	outPtr, _ := cBytes(out)
-	C.dstu_stream_key_bytes(k.ptr, outPtr)
+	mustSucceed(C.dstu_stream_key_bytes(k.ptr, outPtr))
 	return out
 }
 

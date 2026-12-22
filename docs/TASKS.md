@@ -11157,11 +11157,9 @@ bounds"; picked items 1-2 now, item 3 as a draft (D-274). Facts and module map:
   sees the hardware multiplication (PCLMULQDQ, PMULL) that a hosted x86-64 or ARM64 build uses for DSTU 4145.
   The reviewer read that code on x86-64 at O3: no conditional jump except one fixed loop counter. Add a `std`
   build and rows for the `poly_mul_wide_hw` functions.
-- [ ] **T-357** (S-M; found in T-356, 2026-12-23; owner decision, best before 0.10.0) **The other C functions that
-  return nothing for a NULL or an overlap.** `dstu_auth`, `dstu_kdf_derive_subkey`, `dstu_generichash_*` (3),
-  `dstu_kupyna*_hasher_update` (3) and the key exporters (`*_bytes`) return nothing in that
-  case, as the header says. Proposal: a `DstuStatus` with
-  `DSTU_MUST_USE`, as D-288 did for signing, at least for the first four groups.
+- [x] **T-357** (S-M; done 2026-12-23, D-289) **The other C functions that returned nothing for a NULL or an
+  overlap.** All 25 return a `DstuStatus` with `DSTU_MUST_USE`, and `cargo xtask capi` refuses a new `void`
+  function that is not `dstu_*_free` or `dstu_memzero`.
 - [x] **T-356** (S; done 2026-12-23, D-288) **C signing functions that could fail without saying so.**
   `dstu_sign*_digest` return a `DstuStatus`, and ignoring the status of any of the six signing functions is a
   compiler warning.

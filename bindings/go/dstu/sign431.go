@@ -44,7 +44,7 @@ func (k *SigningKey431) Bytes() []byte {
 	mustBeOpen(k.ptr != nil, "SigningKey431")
 	out := make([]byte, Sign431PrivateKeyBytes)
 	outPtr, _ := cBytes(out)
-	C.dstu_sign431_key_bytes(k.ptr, outPtr)
+	mustSucceed(C.dstu_sign431_key_bytes(k.ptr, outPtr))
 	return out
 }
 
@@ -128,7 +128,7 @@ func (k *VerifyingKey431) Bytes() []byte {
 	mustBeOpen(k.ptr != nil, "VerifyingKey431")
 	out := make([]byte, Sign431PublicKeyBytes)
 	outPtr, _ := cBytes(out)
-	C.dstu_verifying_key431_to_bytes(k.ptr, outPtr)
+	mustSucceed(C.dstu_verifying_key431_to_bytes(k.ptr, outPtr))
 	return out
 }
 
