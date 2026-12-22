@@ -1326,8 +1326,8 @@ void CheckBoxVectors(const Curve &curve, long bits, const std::string &v3, const
       const auto reasons = V3Reasons(name);
       const auto oneShot = CryptoMessage([&] { curve.OneShotOpen(sealedMessage); });
       const auto streaming = CryptoMessage([&] { curve.StreamOpen(sealedMessage); });
-      CHECK(oneShot.find(reasons.first) != std::string::npos, (name + ", one-shot: " + oneShot).c_str());
-      CHECK(streaming.find(reasons.second) != std::string::npos, (name + ", streaming: " + streaming).c_str());
+      CHECK(oneShot.find(reasons.first) != std::string::npos, std::string(name).append(", one-shot: ").append(oneShot).c_str());
+      CHECK(streaming.find(reasons.second) != std::string::npos, std::string(name).append(", streaming: ").append(streaming).c_str());
     }
     seen++;
   }
@@ -1489,12 +1489,12 @@ void TestDeriveKey() {
         "a 15-byte salt should be refused");
 }
 
-// A moved-from key must refuse every use, never return its zeroed buffer as a key or signature.
+// A moved-from key must refuse every use, never return its zeroed buffer as a key or signature. The
+// use after the move is the point of these tests.
+// NOLINTBEGIN(bugprone-use-after-move,clang-analyzer-cplusplus.Move)
 template <typename Key, typename... Uses>
 void CheckMovedFrom(Key key, const char *what, Uses... uses) {
   const Key taken = std::move(key);
-  // The use after the move is the point of the test.
-  // NOLINTNEXTLINE(bugprone-use-after-move,clang-analyzer-cplusplus.Move)
   const bool allRefused = (Throws<dstu::ArgumentError>([&] { uses(key); }) && ...);
   CHECK(allRefused, what);
 }
@@ -1508,6 +1508,7 @@ void CheckMovedFrom(Key key, const char *what, Uses... uses) {
 #pragma GCC diagnostic ignored "-Wdeprecated-declarations"
 #endif
 template <typename Signing>
+// NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
 void CheckMovedFromSigning(std::size_t digestLen, std::size_t signatureLen, const char *what) {
   const std::vector<std::uint8_t> message(32);
   const std::vector<std::uint8_t> digest(digestLen);
@@ -1588,6 +1589,7 @@ void TestMovedFromHandlesAreRefused() {
   CheckMovedFromHasher<dstu::Kupyna384Hasher>("moved-from Kupyna384Hasher");
   CheckMovedFromHasher<dstu::Kupyna512Hasher>("moved-from Kupyna512Hasher");
 }
+// NOLINTEND(bugprone-use-after-move,clang-analyzer-cplusplus.Move)
 
 #ifdef DSTU_UACRYPT_EXE
 void TestPassphraseFileUacryptInterop() {
