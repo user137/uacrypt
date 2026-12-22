@@ -1,5 +1,6 @@
 package ua.dstucrypto.dstucore;
 
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
@@ -162,7 +163,8 @@ class PassphraseFileTest {
     @Test
     void interoperatesWithUacryptInBothDirections() throws Exception {
         Path uacrypt = findUacrypt();
-        Assumptions.assumeTrue(uacrypt != null, "uacrypt binary not built (cargo build -p uacrypt)");
+        Assumptions.assumeTrue(uacrypt != null || System.getenv("CI") != null, "uacrypt binary not built (cargo build -p uacrypt)");
+        Assertions.assertNotNull(uacrypt, "CI must build uacrypt first");
         Path dir = Files.createTempDirectory("dstu-pf-");
         byte[] message = pattern(8 * 1024 + 9);
         byte[] passphrase = "спільний пароль".getBytes(StandardCharsets.UTF_8);

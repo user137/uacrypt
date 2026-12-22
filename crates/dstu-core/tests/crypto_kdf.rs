@@ -55,4 +55,6 @@ fn generate_produces_a_usable_key() {
     let context = *b"generatd";
     let subkey = key.derive_subkey(0, &context);
     assert_eq!(subkey, key.derive_subkey(0, &context));
+    let other = MasterKey::generate().expect("OS CSPRNG available in tests");
+    assert_ne!(subkey, other.derive_subkey(0, &context), "a constant key");
 }

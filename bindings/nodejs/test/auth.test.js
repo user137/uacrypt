@@ -21,21 +21,21 @@ test('auth/verify round-trips', () => {
 test('tampered message is rejected', () => {
   const key = dstu.authKeygen();
   const tag = dstu.auth(key, Buffer.from('original message'));
-  assert.throws(() => dstu.authVerify(key, Buffer.from('a different message'), tag));
+  assert.throws(() => dstu.authVerify(key, Buffer.from('a different message'), tag), { code: 'ERR_DSTU_CRYPTO' });
 });
 
 test('wrong key is rejected', () => {
   const key = dstu.authKeygen();
   const otherKey = dstu.authKeygen();
   const tag = dstu.auth(key, Buffer.from('message'));
-  assert.throws(() => dstu.authVerify(otherKey, Buffer.from('message'), tag));
+  assert.throws(() => dstu.authVerify(otherKey, Buffer.from('message'), tag), { code: 'ERR_DSTU_CRYPTO' });
 });
 
 test('wrong-length key is rejected', () => {
-  assert.throws(() => dstu.auth(Buffer.from('too short'), Buffer.from('message')));
+  assert.throws(() => dstu.auth(Buffer.from('too short'), Buffer.from('message')), { code: 'ERR_DSTU_ARGUMENT' });
 });
 
 test('wrong-length tag is rejected', () => {
   const key = dstu.authKeygen();
-  assert.throws(() => dstu.authVerify(key, Buffer.from('message'), Buffer.from('too short')));
+  assert.throws(() => dstu.authVerify(key, Buffer.from('message'), Buffer.from('too short')), { code: 'ERR_DSTU_ARGUMENT' });
 });

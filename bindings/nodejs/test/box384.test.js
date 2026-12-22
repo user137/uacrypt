@@ -38,7 +38,7 @@ test('tampered ciphertext is rejected', () => {
   const publicKey = dstu.box384PublicKey(secretKey);
   const sealed = Buffer.from(dstu.box384Seal(publicKey, Buffer.from('message')));
   sealed[sealed.length - 1] ^= 1;
-  assert.throws(() => dstu.box384Open(secretKey, sealed));
+  assert.throws(() => dstu.box384Open(secretKey, sealed), { code: 'ERR_DSTU_CRYPTO' });
 });
 
 test('wrong secret key is rejected', () => {
@@ -46,19 +46,19 @@ test('wrong secret key is rejected', () => {
   const publicKey = dstu.box384PublicKey(secretKey);
   const otherSecretKey = dstu.box384Keygen();
   const sealed = dstu.box384Seal(publicKey, Buffer.from('message'));
-  assert.throws(() => dstu.box384Open(otherSecretKey, sealed));
+  assert.throws(() => dstu.box384Open(otherSecretKey, sealed), { code: 'ERR_DSTU_CRYPTO' });
 });
 
 test('wrong-length secret key is rejected', () => {
-  assert.throws(() => dstu.box384PublicKey(Buffer.from('too short')));
+  assert.throws(() => dstu.box384PublicKey(Buffer.from('too short')), { code: 'ERR_DSTU_ARGUMENT' });
 });
 
 test('zero secret key is rejected', () => {
-  assert.throws(() => dstu.box384PublicKey(Buffer.alloc(48)));
+  assert.throws(() => dstu.box384PublicKey(Buffer.alloc(48)), { code: 'ERR_DSTU_ARGUMENT' });
 });
 
 test('wrong-length public key is rejected', () => {
-  assert.throws(() => dstu.box384Seal(Buffer.from('too short'), Buffer.from('message')));
+  assert.throws(() => dstu.box384Seal(Buffer.from('too short'), Buffer.from('message')), { code: 'ERR_DSTU_ARGUMENT' });
 });
 
 test('degenerate public key x is rejected', () => {
@@ -67,5 +67,5 @@ test('degenerate public key x is rejected', () => {
 
 test('truncated sealed input is rejected', () => {
   const secretKey = dstu.box384Keygen();
-  assert.throws(() => dstu.box384Open(secretKey, Buffer.from('short')));
+  assert.throws(() => dstu.box384Open(secretKey, Buffer.from('short')), { code: 'ERR_DSTU_CRYPTO' });
 });

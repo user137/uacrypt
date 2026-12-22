@@ -255,30 +255,31 @@ fn point_from_x_rejects_zero_one_and_p_minus_1() {
     assert!(point_from_x(p_minus_1).is_none());
 }
 
-/// `docs/TASKS.md` T-183 ("twist attack" item): `point_from_x` rejects a non-residue `v` via
-/// `euler_criterion` *before* `sqrt` is ever used to build a candidate point (source order in
-/// `curve256.rs`) - `dstu9041_field.rs`'s `sqrt_of_non_residue_does_not_square_back` proves *why*
-/// this order is load-bearing (`sqrt` never self-validates its input, so a reordered/skipped check
-/// would silently accept a wrong point rather than fail loudly). This test closes the other half:
-/// confirming the real call site, `point_from_x`, actually rejects a genuine non-residue `x` end
-/// to end - not just the four specifically-excluded values (`x in {0, 1, p-1}`, `x^2=a*d^-1`)
-/// `point_from_x_rejects_zero_one_and_p_minus_1` already covers. A sequential search starting at
-/// `x=2` has a negligible chance of ever landing on one of those four specific excluded values by
-/// coincidence (four fixed field elements out of `~p`), so any `None` result found this way is the
-/// `euler_criterion` rejection, not a different one - about half of all `x` are expected to hit it
-/// (`~2n` valid `x` out of `p`, `p ≈ 4n`), so this finds one within a handful of tries.
+/// `docs/TASKS.md` T-183 ("twist attack"): an `x` with no point on the curve is refused. The search
+/// starts at a small `x` and stops at the first refusal; which of the two checks refuses it
+/// (`euler_criterion` or `n*Q`, which `sqrt`'s meaningless output also fails) is not observable, so
+/// this test cannot tell them apart (T-344). The subgroup check has its own test below.
 #[cfg_attr(
     miri,
     ignore = "point_from_x's rejection path still runs a 256-iteration invert() and euler_criterion() pow_mod every call - too slow to interpret under Miri, same T-100/T-156 class as the EC-ladder exclusions elsewhere in this file, up to 16x here"
 )]
 #[test]
 fn point_from_x_rejects_a_non_residue_x() {
-    let mut candidate_x = FieldElement::from_be_bytes(&decode_hex_padded("02"));
+    let mut candidate_x = FieldElement::from_be_bytes(&decode_hex_padded("03"));
     for _ in 0..16u32 {
         if point_from_x(candidate_x).is_none() {
             return; // found a non-residue rejection (see doc comment for why this must be one)
         }
         candidate_x = candidate_x.add(FieldElement::from_be_bytes(&decode_hex_padded("01")));
     }
-    panic!("no non-residue x found in 16 sequential tries starting at x=2 - unexpectedly unlucky");
+    panic!("no non-residue x found in 16 sequential tries starting at x=3 - unexpectedly unlucky");
+}
+
+/// `P + (p-1, 0)` has `x = -x_P`: on the curve, a residue, of order `2n` (D-248). Only the `n*Q`
+/// check refuses it, and no smaller `x` reaches that check on every curve size (T-344).
+#[cfg_attr(miri, ignore = "slow field arithmetic under Miri, docs/TASKS.md T-100")]
+#[test]
+fn point_from_x_rejects_a_point_outside_the_prime_order_subgroup() {
+    assert!(point_from_x(base_point().x).is_some());
+    assert!(point_from_x(FieldElement::ZERO.sub(base_point().x)).is_none());
 }

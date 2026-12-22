@@ -5,7 +5,7 @@
 
 use dstu_core::hazmat::dstu9041::message::{
     build_m_prime, encode_l_m_tilde, format_m_tilde, kw_plaintext_from_m_prime, parse_m_prime,
-    L_MAX_P,
+    MessageError, L_MAX_P,
 };
 use proptest::prelude::*;
 
@@ -124,6 +124,51 @@ fn parse_m_prime_recovers_worked_example_message() {
         recovered_message,
         decode_hex(extract(VECTOR, "message_M_hex"))
     );
+}
+
+#[test]
+fn format_m_tilde_rejects_length_mismatch() {
+    assert!(format_m_tilde(&[0u8; 2], 8).is_err()); // message_bits says 1 byte, slice has 2
+}
+
+#[test]
+fn parse_m_prime_rejects_tampered_hash() {
+    let m_tilde = format_m_tilde(&[0x77u8; 25], L_MAX_P).expect("in range");
+    let mut m_prime = build_m_prime(0x01, &m_tilde, &encode_l_m_tilde(L_MAX_P));
+    m_prime[1] ^= 0xFF;
+    assert_eq!(
+        parse_m_prime(&m_prime).err(),
+        Some(MessageError::HashMismatch)
+    );
+}
+
+/// The hash is computed over the bad value, as a sender would, so only the check named here can
+/// refuse it (T-344).
+#[test]
+fn parse_m_prime_rejects_nonzero_padding() {
+    let mut m_tilde = format_m_tilde(&[0xFFu8; 10], 80).expect("in range");
+    for position in [0, 14] {
+        m_tilde[position] = 0x01;
+        let m_prime = build_m_prime(0x01, &m_tilde, &encode_l_m_tilde(80));
+        assert_eq!(
+            parse_m_prime(&m_prime).err(),
+            Some(MessageError::PaddingNotZero)
+        );
+        m_tilde[position] = 0;
+    }
+}
+
+#[test]
+fn parse_m_prime_rejects_a_bad_length() {
+    let m_tilde = format_m_tilde(&[0x01u8; 25], L_MAX_P).expect("in range");
+    for (bits, expected) in [
+        (0, MessageError::ZeroLength),
+        (L_MAX_P + 1, MessageError::MessageTooLong),
+        (0xFFFF, MessageError::MessageTooLong),
+    ] {
+        let m_prime = build_m_prime(0x01, &m_tilde, &encode_l_m_tilde(bits));
+        assert_eq!(parse_m_prime(&m_prime).err(), Some(expected), "{bits} bits");
+    }
 }
 
 proptest! {

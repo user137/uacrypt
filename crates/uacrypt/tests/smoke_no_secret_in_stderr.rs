@@ -449,7 +449,7 @@ fn sign_wrong_key_length_does_not_leak_key() {
     let sk = dir.file("sk.bin");
     let msg = dir.file("msg.bin");
     let sig = dir.file("sig.bin");
-    write_bytes(&sk, &SECRET[..7]); // not a valid 21-byte m=163 signing key
+    support::write_key(&sk, "UACRYPT-SECRET-SIGN163", &SECRET[..7]); // 21 bytes expected
     write_bytes(&msg, b"sign no-secret-leak test message");
 
     let args = [
@@ -462,7 +462,7 @@ fn sign_wrong_key_length_does_not_leak_key() {
         sig.to_str().unwrap(),
     ];
     let r = uacrypt(args);
-    assert!(r.failure(), "expected a signing-key error, got success");
+    assert_eq!(r.code, Some(3), "not a key error: {}", r.stderr);
     assert_no_secret_leak("sign", &raw_stderr(args), &SECRET[..7]);
 }
 
@@ -476,7 +476,7 @@ fn sign_wrong_m257_key_length_does_not_leak_key() {
     let sk = dir.file("sk.bin");
     let msg = dir.file("msg.bin");
     let sig = dir.file("sig.bin");
-    write_bytes(&sk, &SECRET[..11]); // not a valid 33-byte m=257 signing key
+    support::write_key(&sk, "UACRYPT-SECRET-SIGN257", &SECRET[..11]); // 33 bytes expected
     write_bytes(&msg, b"m=257 sign no-secret-leak test message");
 
     let args = [
@@ -489,7 +489,7 @@ fn sign_wrong_m257_key_length_does_not_leak_key() {
         sig.to_str().unwrap(),
     ];
     let r = uacrypt(args);
-    assert!(r.failure(), "expected a signing-key error, got success");
+    assert_eq!(r.code, Some(3), "not a key error: {}", r.stderr);
     assert_no_secret_leak("sign", &raw_stderr(args), &SECRET[..11]);
 }
 
@@ -530,7 +530,9 @@ fn box_open_wrong_key_does_not_leak_key() {
 
     // A distinctive, wrong 32-byte secret key - box-open must fail (mismatched keypair) without
     // ever printing this key's bytes.
-    write_bytes(&sk_wrong, &SECRET);
+    let mut wrong = SECRET;
+    wrong[0] &= 0x0f; // below the group order, so the key loads and the tag check is what fails
+    support::write_key(&sk_wrong, "UACRYPT-SECRET-BOX256", &wrong);
     let args = [
         "box-open",
         "--key",
@@ -541,8 +543,13 @@ fn box_open_wrong_key_does_not_leak_key() {
         opened.to_str().unwrap(),
     ];
     let r = uacrypt(args);
-    assert!(r.failure(), "expected BoxOpenFailed, got success");
-    assert_no_secret_leak("box-open", &raw_stderr(args), &SECRET);
+    assert_eq!(
+        r.code,
+        Some(1),
+        "not an authentication failure: {}",
+        r.stderr
+    );
+    assert_no_secret_leak("box-open", &raw_stderr(args), &wrong);
 }
 
 #[test]
@@ -581,8 +588,9 @@ fn box_open512_wrong_key_does_not_leak_key() {
     .success());
 
     // 64-byte wrong secret key for an l(p)=512 box-open - reuse SECRET twice for the required length.
-    let wrong64: Vec<u8> = SECRET.iter().chain(SECRET.iter()).copied().collect();
-    write_bytes(&sk_wrong, &wrong64);
+    let mut wrong64: Vec<u8> = SECRET.iter().chain(SECRET.iter()).copied().collect();
+    wrong64[0] &= 0x0f; // below the group order, as above
+    support::write_key(&sk_wrong, "UACRYPT-SECRET-BOX512", &wrong64);
     let args = [
         "box-open",
         "--key",
@@ -593,7 +601,12 @@ fn box_open512_wrong_key_does_not_leak_key() {
         opened.to_str().unwrap(),
     ];
     let r = uacrypt(args);
-    assert!(r.failure(), "expected BoxOpenFailed, got success");
+    assert_eq!(
+        r.code,
+        Some(1),
+        "not an authentication failure: {}",
+        r.stderr
+    );
     assert_no_secret_leak("box-open", &raw_stderr(args), &wrong64);
 }
 
@@ -622,6 +635,6 @@ fn sign_wrong_length_m431_key_line_does_not_leak_key() {
         sig.to_str().unwrap(),
     ];
     let r = uacrypt(args);
-    assert!(r.failure(), "expected a signing-key error, got success");
+    assert_eq!(r.code, Some(3), "not a key error: {}", r.stderr);
     assert_no_secret_leak("sign", &raw_stderr(args), &SECRET[..20]);
 }

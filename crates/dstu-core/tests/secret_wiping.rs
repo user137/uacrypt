@@ -69,19 +69,21 @@ fn zeroize_clears_scalars() {
     assert_eq!(c.to_be_bytes(), [0; 54]);
 }
 
+/// The value fills every limb, so a `zeroize` that clears only the first one fails.
 macro_rules! field_clears {
-    ($name:ident, $field:ident) => {
+    ($name:ident, $field:ident, $n:literal) => {
         #[test]
         fn $name() {
-            let mut one = $field::FieldElement::ONE;
-            one.zeroize();
-            assert_eq!(one, $field::FieldElement::ZERO);
+            let mut value = $field::FieldElement::from_be_bytes(&[0x5a; $n]);
+            assert_eq!(value.to_be_bytes()[1..], [0x5a; $n][1..]);
+            value.zeroize();
+            assert_eq!(value, $field::FieldElement::ZERO);
         }
     };
 }
-field_clears!(zeroize_clears_gf2m163, gf2m163);
-field_clears!(zeroize_clears_gf2m257, gf2m257);
-field_clears!(zeroize_clears_gf2m431, gf2m431);
-field_clears!(zeroize_clears_fp256, fp256);
-field_clears!(zeroize_clears_fp384, fp384);
-field_clears!(zeroize_clears_fp512, fp512);
+field_clears!(zeroize_clears_gf2m163, gf2m163, 21);
+field_clears!(zeroize_clears_gf2m257, gf2m257, 33);
+field_clears!(zeroize_clears_gf2m431, gf2m431, 54);
+field_clears!(zeroize_clears_fp256, fp256, 32);
+field_clears!(zeroize_clears_fp384, fp384, 48);
+field_clears!(zeroize_clears_fp512, fp512, 64);

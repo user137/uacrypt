@@ -42,19 +42,19 @@ test('wrong key is rejected', () => {
 });
 
 test('zero signing key is rejected', () => {
-  assert.throws(() => dstu.signVerifyingKey(Buffer.alloc(21)));
+  assert.throws(() => dstu.signVerifyingKey(Buffer.alloc(21)), { code: 'ERR_DSTU_ARGUMENT' });
 });
 
 test('wrong-length signing key is rejected', () => {
-  assert.throws(() => dstu.signMessage(Buffer.from('too short'), Buffer.from('message')));
+  assert.throws(() => dstu.signMessage(Buffer.from('too short'), Buffer.from('message')), { code: 'ERR_DSTU_ARGUMENT' });
 });
 
 test('wrong-length verifying key is rejected', () => {
-  assert.throws(() => dstu.signVerify(Buffer.from('too short'), Buffer.from('message'), Buffer.alloc(42)));
+  assert.throws(() => dstu.signVerify(Buffer.from('too short'), Buffer.from('message'), Buffer.alloc(42)), { code: 'ERR_DSTU_ARGUMENT' });
 });
 
 test('wrong-length signature is rejected', () => {
   const signingKey = dstu.signKeygen();
   const verifyingKey = dstu.signVerifyingKey(signingKey);
-  assert.throws(() => dstu.signVerify(verifyingKey, Buffer.from('message'), Buffer.from('too short')));
+  assert.throws(() => dstu.signVerify(verifyingKey, Buffer.from('message'), Buffer.from('too short')), { code: 'ERR_DSTU_ARGUMENT' });
 });

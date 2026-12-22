@@ -75,4 +75,6 @@ fn generate_produces_a_usable_key() {
     let message = b"generated key roundtrip";
     let tag = auth(&key, message);
     assert_eq!(verify(&key, message, &tag), Ok(()));
+    let other = Key::generate().expect("OS CSPRNG available in tests");
+    assert_ne!(tag, auth(&other, message), "a constant key");
 }

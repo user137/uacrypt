@@ -79,8 +79,9 @@ test('round trip across chunk boundary sizes', async () => {
   }
 });
 
-test('interop with the uacrypt CLI', { skip: findUacrypt() === null ? 'uacrypt binary not built (cargo build -p uacrypt)' : false }, async () => {
+test('interop with the uacrypt CLI', { skip: findUacrypt() === null && !process.env.CI ? 'uacrypt binary not built (cargo build -p uacrypt)' : false }, async () => {
   const uacrypt = findUacrypt();
+  assert.ok(uacrypt, 'CI must build uacrypt first');
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'dstu-node-test-'));
   try {
     const key = dstu.secretstreamKeygen();
@@ -113,14 +114,14 @@ test('tampered chunk is rejected', async () => {
   const key = dstu.secretstreamKeygen();
   const ciphertext = Buffer.from(await encryptAll(key, Buffer.from('secret message')));
   ciphertext[ciphertext.length - 1] ^= 1; // last byte of the Final chunk's auth tag
-  await assert.rejects(() => decryptAll(key, ciphertext));
+  await assert.rejects(() => decryptAll(key, ciphertext), { code: 'ERR_DSTU_CRYPTO' });
 });
 
 test('truncated stream is rejected', async () => {
   const key = dstu.secretstreamKeygen();
   const ciphertext = await encryptAll(key, Buffer.from('x'.repeat(20000)));
   const truncated = ciphertext.subarray(0, 100);
-  await assert.rejects(() => decryptAll(key, truncated));
+  await assert.rejects(() => decryptAll(key, truncated), { code: 'ERR_DSTU_CRYPTO' });
 });
 
 // T-224: values a signed 32-bit read would see as negative must be refused too.
@@ -155,7 +156,7 @@ test('an error mid-write leaves the stream unfinalized (D-118 pitfall #1)', asyn
 });
 
 test('wrong-length key is rejected', () => {
-  assert.throws(() => new dstu.SecretStreamPushState(Buffer.from('too short')));
+  assert.throws(() => new dstu.SecretStreamPushState(Buffer.from('too short')), { code: 'ERR_DSTU_ARGUMENT' });
 });
 
 test('write after end is rejected', async () => {
@@ -214,7 +215,7 @@ test('a truncated 8-byte auth tag is rejected (T-238)', () => {
   const push = new dstu.SecretStreamPushState(key);
   const { ciphertext, authTag } = push.push(dstu.SECRETSTREAM_TAG_FINAL, Buffer.from('secret'));
   const pull = new dstu.SecretStreamPullState(key, push.header);
-  assert.throws(() => pull.pull(dstu.SECRETSTREAM_TAG_FINAL, ciphertext, authTag.subarray(0, 8)));
+  assert.throws(() => pull.pull(dstu.SECRETSTREAM_TAG_FINAL, ciphertext, authTag.subarray(0, 8)), { code: 'ERR_DSTU_ARGUMENT' });
 });
 
 test('one large write equals many small writes (T-276 shape)', async () => {

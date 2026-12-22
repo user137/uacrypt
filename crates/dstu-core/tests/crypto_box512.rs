@@ -11,9 +11,12 @@ use dstu_core::crypto_box512::{
 };
 use dstu_core::crypto_secretstream::{FileDecryptor, FileError, CHUNK_BYTES, MAX_RECORD_BYTES};
 use dstu_core::hazmat::dstu9041::curve512::order;
+use dstu_core::hazmat::dstu9041::encryption512::decrypt;
 use proptest::prelude::*;
 
 const KEM_CIPHERTEXT_LEN: usize = 256;
+/// The KEM ciphertext starts with `r`, the ephemeral public key.
+const R_LEN: usize = 64;
 const HEADER_LEN: usize = 32;
 const TAG_LEN: usize = 16;
 const VERSION: u8 = 3;
@@ -81,12 +84,18 @@ fn two_calls_use_different_ephemeral_material() {
     let public = secret.public_key();
     let a = seal(b"same message", &public).expect("OS CSPRNG available in test environment");
     let b = seal(b"same message", &public).expect("OS CSPRNG available in test environment");
+    // One check per value: the whole prefix would differ if either of the two were fresh.
     assert_ne!(
-        &a[1..PREFIX_LEN],
-        &b[1..PREFIX_LEN],
-        "a fresh random seed/epsilon must be drawn per call"
+        a[1..=R_LEN],
+        b[1..=R_LEN],
+        "a fresh epsilon must be drawn per call"
     );
-    assert_ne!(a, b);
+    let seed = |sealed: &[u8]| {
+        let kem = sealed[1..PREFIX_LEN].try_into().expect("prefix length");
+        let (seed, _) = decrypt(kem, &secret.to_bytes()).expect("sealed to this key");
+        seed
+    };
+    assert_ne!(seed(&a), seed(&b), "a fresh seed must be drawn per call");
 }
 
 #[test]

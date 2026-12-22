@@ -112,17 +112,40 @@ impl std::error::Error for Report {}
 /// A non-empty [`Report`] means this exact compiled binary is producing wrong cryptographic output
 /// and must not be trusted with real data.
 pub fn run() -> Result<(), Report> {
-    type Check = (Primitive, fn() -> Result<(), FailureKind>);
-    let checks: [Check; 4] = [
-        (Primitive::Kalyna, check_kalyna),
-        (Primitive::Kupyna, check_kupyna),
-        (Primitive::Strumok, check_strumok),
-        (Primitive::Dstu4145, check_dstu4145),
-    ];
+    run_checks(&CHECKS)
+}
 
+type Check = (Primitive, fn(&str) -> Result<(), FailureKind>, &'static str);
+
+const CHECKS: [Check; 4] = [
+    (
+        Primitive::Kalyna,
+        check_kalyna,
+        include_str!("../tests/vectors/kalyna/128-128.json"),
+    ),
+    (
+        Primitive::Kupyna,
+        check_kupyna,
+        include_str!("../tests/vectors/kupyna/kupyna-256.json"),
+    ),
+    (
+        Primitive::Strumok,
+        check_strumok,
+        include_str!("../tests/vectors/strumok/keystream-256.json"),
+    ),
+    (
+        Primitive::Dstu4145,
+        check_dstu4145,
+        include_str!("../tests/vectors/dstu4145/gf2m163.json"),
+    ),
+];
+
+fn run_checks(checks: &[Check]) -> Result<(), Report> {
     let failures: Vec<Failure> = checks
-        .into_iter()
-        .filter_map(|(primitive, check)| check().err().map(|kind| Failure { primitive, kind }))
+        .iter()
+        .filter_map(|&(primitive, check, json)| {
+            check(json).err().map(|kind| Failure { primitive, kind })
+        })
         .collect();
 
     if failures.is_empty() {
@@ -199,14 +222,13 @@ fn decode_hex_padded<const N: usize>(hex: &str) -> Option<[u8; N]> {
     Some(out)
 }
 
-fn check_kalyna() -> Result<(), FailureKind> {
-    const JSON: &str = include_str!("../tests/vectors/kalyna/128-128.json");
+fn check_kalyna(json: &str) -> Result<(), FailureKind> {
     let (key_hex, at) =
-        find_str_value(JSON, "key_hex", 0).ok_or(FailureKind::MalformedEmbeddedVector)?;
+        find_str_value(json, "key_hex", 0).ok_or(FailureKind::MalformedEmbeddedVector)?;
     let (pt_hex, at) =
-        find_str_value(JSON, "plaintext_hex", at).ok_or(FailureKind::MalformedEmbeddedVector)?;
+        find_str_value(json, "plaintext_hex", at).ok_or(FailureKind::MalformedEmbeddedVector)?;
     let (ct_hex, _) =
-        find_str_value(JSON, "ciphertext_hex", at).ok_or(FailureKind::MalformedEmbeddedVector)?;
+        find_str_value(json, "ciphertext_hex", at).ok_or(FailureKind::MalformedEmbeddedVector)?;
 
     let key: [u8; 16] = decode_hex_fixed(key_hex).ok_or(FailureKind::MalformedEmbeddedVector)?;
     let plaintext: [u8; 16] =
@@ -218,12 +240,11 @@ fn check_kalyna() -> Result<(), FailureKind> {
     check_equal(&Kalyna128_128::decrypt(&key, &ciphertext), &plaintext)
 }
 
-fn check_kupyna() -> Result<(), FailureKind> {
-    const JSON: &str = include_str!("../tests/vectors/kupyna/kupyna-256.json");
+fn check_kupyna(json: &str) -> Result<(), FailureKind> {
     let (msg_hex, at) =
-        find_str_value(JSON, "message_hex", 0).ok_or(FailureKind::MalformedEmbeddedVector)?;
+        find_str_value(json, "message_hex", 0).ok_or(FailureKind::MalformedEmbeddedVector)?;
     let (hash_hex, _) =
-        find_str_value(JSON, "hash_hex", at).ok_or(FailureKind::MalformedEmbeddedVector)?;
+        find_str_value(json, "hash_hex", at).ok_or(FailureKind::MalformedEmbeddedVector)?;
 
     let message = decode_hex(msg_hex).ok_or(FailureKind::MalformedEmbeddedVector)?;
     let expected: [u8; 32] =
@@ -232,14 +253,13 @@ fn check_kupyna() -> Result<(), FailureKind> {
     check_equal(&Kupyna256::digest(&message), &expected)
 }
 
-fn check_strumok() -> Result<(), FailureKind> {
-    const JSON: &str = include_str!("../tests/vectors/strumok/keystream-256.json");
+fn check_strumok(json: &str) -> Result<(), FailureKind> {
     let (key_hex, at) =
-        find_str_value(JSON, "key_hex", 0).ok_or(FailureKind::MalformedEmbeddedVector)?;
+        find_str_value(json, "key_hex", 0).ok_or(FailureKind::MalformedEmbeddedVector)?;
     let (iv_hex, at) =
-        find_str_value(JSON, "iv_hex", at).ok_or(FailureKind::MalformedEmbeddedVector)?;
+        find_str_value(json, "iv_hex", at).ok_or(FailureKind::MalformedEmbeddedVector)?;
     let (ks_hex, _) =
-        find_str_value(JSON, "keystream_hex", at).ok_or(FailureKind::MalformedEmbeddedVector)?;
+        find_str_value(json, "keystream_hex", at).ok_or(FailureKind::MalformedEmbeddedVector)?;
 
     let key: [u8; 32] = decode_hex_fixed(key_hex).ok_or(FailureKind::MalformedEmbeddedVector)?;
     let iv: [u8; 32] = decode_hex_fixed(iv_hex).ok_or(FailureKind::MalformedEmbeddedVector)?;
@@ -256,17 +276,16 @@ fn check_strumok() -> Result<(), FailureKind> {
 // readability problem, same class of documented `#[allow]` CLAUDE.md's agent-discipline notes
 // already record for `needless_range_loop`.
 #[allow(clippy::similar_names)]
-fn check_dstu4145() -> Result<(), FailureKind> {
-    const JSON: &str = include_str!("../tests/vectors/dstu4145/gf2m163.json");
+fn check_dstu4145(json: &str) -> Result<(), FailureKind> {
     // "x"/"y" appear twice: base_point.{x,y} first, then public_key_q.{x,y} - skip the first pair.
-    let (_bp_x, at) = find_str_value(JSON, "x", 0).ok_or(FailureKind::MalformedEmbeddedVector)?;
-    let (_bp_y, at) = find_str_value(JSON, "y", at).ok_or(FailureKind::MalformedEmbeddedVector)?;
-    let (qx_hex, at) = find_str_value(JSON, "x", at).ok_or(FailureKind::MalformedEmbeddedVector)?;
-    let (qy_hex, at) = find_str_value(JSON, "y", at).ok_or(FailureKind::MalformedEmbeddedVector)?;
+    let (_bp_x, at) = find_str_value(json, "x", 0).ok_or(FailureKind::MalformedEmbeddedVector)?;
+    let (_bp_y, at) = find_str_value(json, "y", at).ok_or(FailureKind::MalformedEmbeddedVector)?;
+    let (qx_hex, at) = find_str_value(json, "x", at).ok_or(FailureKind::MalformedEmbeddedVector)?;
+    let (qy_hex, at) = find_str_value(json, "y", at).ok_or(FailureKind::MalformedEmbeddedVector)?;
     let (hash_hex, at) =
-        find_str_value(JSON, "hash_h_of_t", at).ok_or(FailureKind::MalformedEmbeddedVector)?;
-    let (r_hex, at) = find_str_value(JSON, "r", at).ok_or(FailureKind::MalformedEmbeddedVector)?;
-    let (s_hex, _) = find_str_value(JSON, "s", at).ok_or(FailureKind::MalformedEmbeddedVector)?;
+        find_str_value(json, "hash_h_of_t", at).ok_or(FailureKind::MalformedEmbeddedVector)?;
+    let (r_hex, at) = find_str_value(json, "r", at).ok_or(FailureKind::MalformedEmbeddedVector)?;
+    let (s_hex, _) = find_str_value(json, "s", at).ok_or(FailureKind::MalformedEmbeddedVector)?;
 
     let qx = decode_hex(qx_hex).ok_or(FailureKind::MalformedEmbeddedVector)?;
     let qy = decode_hex(qy_hex).ok_or(FailureKind::MalformedEmbeddedVector)?;
@@ -290,9 +309,47 @@ fn check_dstu4145() -> Result<(), FailureKind> {
 #[cfg(test)]
 mod tests {
     use super::{
-        check_equal, decode_hex, decode_hex_fixed, decode_hex_padded, find_str_value, Failure,
-        FailureKind, Primitive, Report,
+        check_equal, decode_hex, decode_hex_fixed, decode_hex_padded, find_str_value, run_checks,
+        Failure, FailureKind, Primitive, Report, CHECKS,
     };
+
+    /// Every check compares the live output with its vector: one changed digit in the last field it
+    /// reads is reported as a mismatch of that primitive, and of no other.
+    #[test]
+    fn every_check_reports_a_wrong_vector_under_its_own_name() {
+        for (i, last_field) in ["ciphertext_hex", "hash_hex", "keystream_hex", "s"]
+            .into_iter()
+            .enumerate()
+        {
+            let (primitive, _, json) = CHECKS[i];
+            let from = if primitive == Primitive::Dstu4145 {
+                json.find("\"hash_h_of_t\"").expect("the vector's digest")
+            } else {
+                0
+            };
+            let (_, end) = find_str_value(json, last_field, from).expect("the field exists");
+            let digit = end - 2;
+            let other = if json.as_bytes()[digit] == b'0' {
+                "1"
+            } else {
+                "0"
+            };
+            let broken = [&json[..digit], other, &json[digit + 1..]].concat();
+
+            let mut checks = CHECKS;
+            checks[i].2 = Box::leak(broken.into_boxed_str());
+            assert_eq!(
+                run_checks(&checks),
+                Err(Report {
+                    failures: std::vec![Failure {
+                        primitive,
+                        kind: FailureKind::Mismatch
+                    }]
+                }),
+                "{primitive}"
+            );
+        }
+    }
 
     #[test]
     fn check_equal_detects_a_real_mismatch() {

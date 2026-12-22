@@ -20,6 +20,21 @@ fn fills_a_nonzero_length_buffer() {
     );
 }
 
+/// Every position gets random bytes, not only the first ones: 16 draws leave a given byte at zero
+/// each time with probability 2^-128.
+#[test]
+fn every_byte_of_the_buffer_is_filled() {
+    let mut seen = [0u8; 1000];
+    for _ in 0..16 {
+        let mut buf = [0u8; 1000];
+        randombytes_buf(&mut buf).expect("OS CSPRNG available in test environment");
+        for (s, b) in seen.iter_mut().zip(buf) {
+            *s |= b;
+        }
+    }
+    assert_eq!(seen.iter().position(|&s| s == 0), None);
+}
+
 #[test]
 fn two_calls_produce_different_output() {
     let mut a = [0u8; 32];

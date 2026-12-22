@@ -57,11 +57,11 @@ test('finalize twice is rejected', () => {
   const hasher = new dstu.Kupyna256Hasher();
   hasher.update(Buffer.from('data'));
   hasher.finalize();
-  assert.throws(() => hasher.finalize());
+  assert.throws(() => hasher.finalize(), { code: 'ERR_DSTU_STATE' });
 });
 
 test('update after finalize is rejected', () => {
   const hasher = new dstu.Kupyna256Hasher();
   hasher.finalize();
-  assert.throws(() => hasher.update(Buffer.from('more data')));
+  assert.throws(() => hasher.update(Buffer.from('more data')), { code: 'ERR_DSTU_STATE' });
 });

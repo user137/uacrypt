@@ -13,9 +13,12 @@ use dstu_core::crypto_box::{
 };
 use dstu_core::crypto_secretstream::{FileDecryptor, FileError, CHUNK_BYTES, MAX_RECORD_BYTES};
 use dstu_core::hazmat::dstu9041::curve256::order;
+use dstu_core::hazmat::dstu9041::encryption::decrypt;
 use proptest::prelude::*;
 
 const KEM_CIPHERTEXT_LEN: usize = 128;
+/// The KEM ciphertext starts with `r`, the ephemeral public key.
+const R_LEN: usize = 32;
 const HEADER_LEN: usize = 32;
 const TAG_LEN: usize = 16;
 const VERSION: u8 = 3;
@@ -82,12 +85,18 @@ fn two_calls_use_different_ephemeral_material() {
     let public = secret.public_key();
     let a = seal(b"same message", &public).expect("OS CSPRNG available in test environment");
     let b = seal(b"same message", &public).expect("OS CSPRNG available in test environment");
+    // One check per value: the whole prefix would differ if either of the two were fresh.
     assert_ne!(
-        &a[1..PREFIX_LEN],
-        &b[1..PREFIX_LEN],
-        "a fresh random seed/epsilon must be drawn per call"
+        a[1..=R_LEN],
+        b[1..=R_LEN],
+        "a fresh epsilon must be drawn per call"
     );
-    assert_ne!(a, b);
+    let seed = |sealed: &[u8]| {
+        let kem = sealed[1..PREFIX_LEN].try_into().expect("prefix length");
+        let (seed, _) = decrypt(kem, &secret.to_bytes()).expect("sealed to this key");
+        seed
+    };
+    assert_ne!(seed(&a), seed(&b), "a fresh seed must be drawn per call");
 }
 
 #[test]
@@ -209,13 +218,8 @@ fn tampered_tag_is_rejected() {
 /// padding-oracle-shaped regression, the exact risk D-169/D-171 flag) would break this
 /// immediately.
 ///
-/// The third failure mode T-183 names - a KEM-internal success with a wrong-*length* recovered
-/// seed (`crypto_box.rs`'s own `if bit_len != L_MAX_P` defense-in-depth check) - is not
-/// constructed here: `hazmat::dstu9041::decrypt`'s own `DecryptError` is already collapsed to one
-/// variant for the same padding-oracle reason (D-167), so black-box-forging a ciphertext that
-/// passes KEM decryption yet yields a wrong `bit_len` may not be reachable at all without breaking
-/// the KEM's own hash check first - the same "foreclosed by contract, document rather than force a
-/// test" posture as D-111's `dstu4145` findings, not a gap being silently skipped.
+/// The third failure mode T-183 names, a seed of the wrong length, is a unit test in
+/// `crypto_box.rs`: `a_kem_message_that_is_not_a_full_seed_is_refused`.
 #[test]
 #[cfg_attr(
     miri,

@@ -4,9 +4,9 @@
 //! of what's already spec'd from reading lib.rs alone") - implemented once the construction turned
 //! out tractable: both DSTU 4145 curves reject a small-subgroup public key via an explicit
 //! upfront `x == 0` check in `hazmat::dstu4145::signature{,257}::verify` (`docs/DECISIONS.md`
-//! D-186's "general check" for m=257; T-189's original `x != 0` shortcut for m=163), reached before
-//! `r`/`s` are ever examined - so any syntactically-valid signature bytes trigger the same
-//! rejection path. This file constructs the curve's own order-2 point (`x = 0`, `y = sqrt(b)`) the
+//! D-186's "general check" for m=257; T-189's original `x != 0` shortcut for m=163), and the
+//! signature here is a real forgery: under an order-2 key `r*Q` vanishes for every even `r`, so
+//! without the check `verify` would accept it (T-344). This file constructs the curve's own order-2 point (`x = 0`, `y = sqrt(b)`) the
 //! same way `crates/dstu-core/tests/dstu4145_signature{,257}.rs` already do at the library level,
 //! encodes it into the typed verifying-key file `verify --key` reads (a correct check value, so it
 //! reaches the curve checks - `docs/DECISIONS.md` D-212), and confirms the real binary rejects it.
@@ -22,6 +22,7 @@ mod support;
 use support::{uacrypt, write_bytes, write_key, TempDir};
 
 use dstu_core::hazmat::dstu4145::{curve163, curve257, curve431, gf2m163, gf2m257, gf2m431};
+use dstu_core::hazmat::kupyna::{Kupyna256, Kupyna384};
 
 /// Left-pads an odd-length hex string with one `0` nibble first - the vector files store field
 /// elements as plain big-integer hex with no fixed-width zero-padding, so a value whose top nibble
@@ -52,15 +53,29 @@ const B_M163_HEX: &str = "5FF6108462A2DC8210AB403925E638A19C1455D21";
 /// `crates/dstu-core/tests/vectors/dstu4145/gf2m257_arith.json`'s own `"curve": { "b": ... }`.
 const B_M257_HEX: &str = "01CEF494720115657E18F938D7A7942394FF9425C1458C57861F9EEA6ADBE3BE10";
 
-/// One byte short of a 21-byte big-endian scalar equal to 1 - used for both `r` and `s`, since the
-/// order-2 rejection fires before either is examined for real (same construction
-/// `dstu4145_signature.rs`'s own `t189_public_key_validation` module documents: "any nonzero r/s
-/// that passes the basic length/range check reaches the x==0 rejection").
-fn scalar_one_be(len: usize) -> Vec<u8> {
-    let mut v = vec![0u8; len];
-    v[len - 1] = 1;
-    v
+/// A signature over [`MESSAGE`] that satisfies the verification equation under any key of order 2:
+/// `s*G + r*Q == s*G` for an even `r`, so take `r` from `s*G` and try `s = 1, 2, ..`.
+macro_rules! forge {
+    ($curve:ident, $signature:ident, $n:literal, $hash:expr, $top_byte:literal, $top_bits:literal) => {{
+        let h = dstu_core::hazmat::dstu4145::$signature::hash_to_field(&$hash);
+        (1..=u8::MAX)
+            .find_map(|k| {
+                let mut s = [0u8; $n];
+                s[$n - 1] = k;
+                let $curve::Point::Affine(x, _) = $curve::Point::generator().scalar_multiply(&s)
+                else {
+                    return None;
+                };
+                let mut r = h.multiply(x).to_be_bytes();
+                r[..$top_byte].fill(0);
+                r[$top_byte] &= $top_bits;
+                (r[$n - 1] & 1 == 0).then(|| [r, s].concat())
+            })
+            .expect("half of all r are even")
+    }};
 }
+
+const MESSAGE: &[u8] = b"a message its signer never saw";
 
 #[test]
 #[cfg_attr(
@@ -93,13 +108,9 @@ fn verify_rejects_order_two_public_key_m163() {
     write_key(&key_path, "uacrypt-sign163-public", &key_bytes);
 
     let msg_path = dir.file("msg.bin");
-    write_bytes(
-        &msg_path,
-        b"arbitrary message - rejection does not depend on it",
-    );
+    write_bytes(&msg_path, MESSAGE);
     let sig_path = dir.file("sig.bin");
-    let mut sig = scalar_one_be(21);
-    sig.extend(scalar_one_be(21));
+    let sig = forge!(curve163, signature, 21, Kupyna256::digest(MESSAGE), 0, 0x03);
     assert_eq!(sig.len(), 42);
     write_bytes(&sig_path, &sig);
 
@@ -158,13 +169,16 @@ fn verify_rejects_order_two_public_key_m257() {
     write_key(&key_path, "uacrypt-sign257-public", &key_bytes);
 
     let msg_path = dir.file("msg.bin");
-    write_bytes(
-        &msg_path,
-        b"arbitrary message - rejection does not depend on it",
-    );
+    write_bytes(&msg_path, MESSAGE);
     let sig_path = dir.file("sig.bin");
-    let mut sig = scalar_one_be(33);
-    sig.extend(scalar_one_be(33));
+    let sig = forge!(
+        curve257,
+        signature257,
+        33,
+        Kupyna256::digest(MESSAGE),
+        1,
+        0x7F
+    );
     assert_eq!(sig.len(), 66);
     write_bytes(&sig_path, &sig);
 
@@ -228,13 +242,16 @@ fn verify_rejects_order_two_public_key_m431() {
     write_key(&key_path, "uacrypt-sign431-public", &key_bytes);
 
     let msg_path = dir.file("msg.bin");
-    write_bytes(
-        &msg_path,
-        b"arbitrary message - rejection does not depend on it",
-    );
+    write_bytes(&msg_path, MESSAGE);
     let sig_path = dir.file("sig.bin");
-    let mut sig = scalar_one_be(54);
-    sig.extend(scalar_one_be(54));
+    let sig = forge!(
+        curve431,
+        signature431,
+        54,
+        Kupyna384::digest(MESSAGE),
+        0,
+        0x1F
+    );
     assert_eq!(sig.len(), 108);
     write_bytes(&sig_path, &sig);
 

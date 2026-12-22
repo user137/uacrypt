@@ -103,6 +103,7 @@ test('a key-encrypted stream is not a passphrase file', async () => {
 test('interop with uacrypt both ways', async (t) => {
   const uacrypt = UACRYPT_CANDIDATES.find((p) => fs.existsSync(p));
   if (!uacrypt) {
+    assert.ok(!process.env.CI, 'CI must build uacrypt first');
     t.skip('uacrypt binary not built (cargo build -p uacrypt)');
     return;
   }

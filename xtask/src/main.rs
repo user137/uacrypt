@@ -1291,9 +1291,17 @@ fn go() -> bool {
     if !require("go", "https://go.dev/dl/ (Go 1.21+)") {
         return false;
     }
+    // `uacrypt` too: the interop tests run the real binary.
     if !run(
         "cargo",
-        &["build", "-p", "dstu-core-capi", "--release"],
+        &[
+            "build",
+            "-p",
+            "dstu-core-capi",
+            "-p",
+            "uacrypt",
+            "--release",
+        ],
         None,
     ) {
         return false;

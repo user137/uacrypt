@@ -41,19 +41,19 @@ test('wrong key is rejected', () => {
 });
 
 test('zero signing key is rejected', () => {
-  assert.throws(() => dstu.sign431VerifyingKey(Buffer.alloc(54)));
+  assert.throws(() => dstu.sign431VerifyingKey(Buffer.alloc(54)), { code: 'ERR_DSTU_ARGUMENT' });
 });
 
 test('wrong-length signing key is rejected', () => {
-  assert.throws(() => dstu.sign431Message(Buffer.from('too short'), Buffer.from('message')));
+  assert.throws(() => dstu.sign431Message(Buffer.from('too short'), Buffer.from('message')), { code: 'ERR_DSTU_ARGUMENT' });
 });
 
 test('wrong-length verifying key is rejected', () => {
-  assert.throws(() => dstu.sign431Verify(Buffer.from('too short'), Buffer.from('message'), Buffer.alloc(108)));
+  assert.throws(() => dstu.sign431Verify(Buffer.from('too short'), Buffer.from('message'), Buffer.alloc(108)), { code: 'ERR_DSTU_ARGUMENT' });
 });
 
 test('wrong-length signature is rejected', () => {
   const signingKey = dstu.sign431Keygen();
   const verifyingKey = dstu.sign431VerifyingKey(signingKey);
-  assert.throws(() => dstu.sign431Verify(verifyingKey, Buffer.from('message'), Buffer.from('too short')));
+  assert.throws(() => dstu.sign431Verify(verifyingKey, Buffer.from('message'), Buffer.from('too short')), { code: 'ERR_DSTU_ARGUMENT' });
 });

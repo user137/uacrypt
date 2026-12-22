@@ -298,9 +298,8 @@ fn decapsulate(
 ) -> Result<Key, OpenError> {
     let (mut m_tilde, bit_len) =
         dstu9041_decrypt(kem_ciphertext, &secret.e).map_err(|_| OpenError::InvalidCiphertext)?;
-    // Defense in depth: an honestly-sealed ciphertext always has bit_len == SEED_BITS (the hash
-    // check inside `decrypt` already makes forging a different-but-valid bit_length as hard as a
-    // Kupyna-256 preimage), but this is never trusted blindly.
+    // The sender chooses `bit_len`: a KEM ciphertext made by hand for a shorter message passes
+    // every check inside `decrypt`. Only the one length `seal` uses is accepted.
     if bit_len != SEED_BITS {
         m_tilde.zeroize();
         return Err(OpenError::InvalidCiphertext);
@@ -435,6 +434,26 @@ pub fn open(sealed: &[u8], secret: &SecretKey) -> Result<Vec<u8>, OpenError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A sender can wrap a message of any length in a valid KEM ciphertext; only a full seed is
+    /// taken as one.
+    #[test]
+    #[cfg_attr(miri, ignore = "slow ladder under Miri, docs/TASKS.md T-100")]
+    fn a_kem_message_that_is_not_a_full_seed_is_refused() {
+        let secret = SecretKey::generate().unwrap();
+        let kem = |bits: usize| {
+            let epsilon = random_valid_scalar().unwrap();
+            let message = std::vec![0x5a; bits / 8];
+            dstu9041_encrypt(&message, bits, secret.public_key().0, &epsilon).unwrap()
+        };
+        assert!(decapsulate(&kem(SEED_BITS), &secret, FORMAT_VERSION).is_ok());
+        for bits in [8, SEED_BITS - 8] {
+            assert!(matches!(
+                decapsulate(&kem(bits), &secret, FORMAT_VERSION),
+                Err(OpenError::InvalidCiphertext)
+            ));
+        }
+    }
 
     /// T-287: the public key cached at construction is `e * P`, for a loaded and a generated key.
     #[test]

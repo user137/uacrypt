@@ -183,11 +183,10 @@ fn kupyna_digest_in_place_does_not_corrupt_before_reading() {
         data.to_str().unwrap(),
         "--force",
     ]));
-    let out = support::read_bytes(&data);
     assert_eq!(
-        out.len(),
-        32,
-        "must be a genuine 32-byte digest, not garbage"
+        support::read_bytes(&data),
+        dstu_core::hazmat::kupyna::Kupyna256::digest(&plaintext),
+        "the digest of the original content"
     );
 }
 

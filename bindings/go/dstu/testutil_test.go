@@ -62,8 +62,8 @@ func mustHex(t *testing.T, s string) []byte {
 }
 
 // findUacrypt locates a real, already-built uacrypt binary for the secretstream interop test.
-// Returns "" if not built - the caller skips rather than fails, matching bindings/python's own
-// skipif and bindings/dotnet's own FindUacrypt.
+// Returns "" if not built, and the caller skips; in CI the test fails instead, as a skipped
+// interop test there would go unnoticed.
 func findUacrypt(t *testing.T) string {
 	t.Helper()
 	root := repoRoot(t)
@@ -77,6 +77,9 @@ func findUacrypt(t *testing.T) string {
 		if _, err := os.Stat(c); err == nil {
 			return c
 		}
+	}
+	if os.Getenv("CI") != "" {
+		t.Fatal("uacrypt binary not built (cargo build -p uacrypt)")
 	}
 	return ""
 }

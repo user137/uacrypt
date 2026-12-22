@@ -27,28 +27,28 @@ test('tampered ciphertext is rejected', () => {
   const key = dstu.secretboxKeygen();
   const sealed = Buffer.from(dstu.secretboxSeal(key, Buffer.from('message')));
   sealed[sealed.length - 1] ^= 1;
-  assert.throws(() => dstu.secretboxOpen(key, sealed));
+  assert.throws(() => dstu.secretboxOpen(key, sealed), { code: 'ERR_DSTU_CRYPTO' });
 });
 
 test('tampered nonce is rejected', () => {
   const key = dstu.secretboxKeygen();
   const sealed = Buffer.from(dstu.secretboxSeal(key, Buffer.from('message')));
   sealed[1] ^= 1; // first byte of the nonce
-  assert.throws(() => dstu.secretboxOpen(key, sealed));
+  assert.throws(() => dstu.secretboxOpen(key, sealed), { code: 'ERR_DSTU_CRYPTO' });
 });
 
 test('wrong key is rejected', () => {
   const key = dstu.secretboxKeygen();
   const otherKey = dstu.secretboxKeygen();
   const sealed = dstu.secretboxSeal(key, Buffer.from('message'));
-  assert.throws(() => dstu.secretboxOpen(otherKey, sealed));
+  assert.throws(() => dstu.secretboxOpen(otherKey, sealed), { code: 'ERR_DSTU_CRYPTO' });
 });
 
 test('wrong-length key is rejected', () => {
-  assert.throws(() => dstu.secretboxSeal(Buffer.from('too short'), Buffer.from('message')));
+  assert.throws(() => dstu.secretboxSeal(Buffer.from('too short'), Buffer.from('message')), { code: 'ERR_DSTU_ARGUMENT' });
 });
 
 test('truncated sealed input is rejected', () => {
   const key = dstu.secretboxKeygen();
-  assert.throws(() => dstu.secretboxOpen(key, Buffer.from('short')));
+  assert.throws(() => dstu.secretboxOpen(key, Buffer.from('short')), { code: 'ERR_DSTU_CRYPTO' });
 });

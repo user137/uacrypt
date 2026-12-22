@@ -40,19 +40,69 @@
 #![cfg(not(all(miri, windows)))]
 
 use std::alloc::{GlobalAlloc, Layout, System};
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU8, AtomicUsize, Ordering};
 use std::sync::Mutex;
 
+use dstu_core::hazmat::kupyna_kmac::Kupyna256Kmac;
 use dstu_core_capi::auth::{dstu_auth_key_free, dstu_auth_key_generate, DstuAuthKey};
 use dstu_core_capi::error::DstuStatus;
 use dstu_core_capi::secretbox::{
     dstu_secretbox_key_free, dstu_secretbox_key_generate, DstuSecretboxKey,
 };
 use dstu_core_capi::secretstream::{
-    dstu_secretstream_key_free, dstu_secretstream_key_generate, DstuSecretstreamKey,
+    dstu_secretstream_file_decryptor_free, dstu_secretstream_file_decryptor_new,
+    dstu_secretstream_file_encryptor_free, dstu_secretstream_file_encryptor_new,
+    dstu_secretstream_key_free, dstu_secretstream_key_from_bytes, dstu_secretstream_key_generate,
+    dstu_secretstream_pull_free, dstu_secretstream_pull_init, dstu_secretstream_push_free,
+    dstu_secretstream_push_init, DstuFileEncryptor, DstuPushState, DstuSecretstreamKey,
 };
 use dstu_core_capi::sign::{dstu_sign_key_free, dstu_sign_key_generate, DstuSigningKey};
 use dstu_core_capi::stream::{dstu_stream_key_free, dstu_stream_key_generate, DstuStreamKey};
+
+use dstu_core_capi::box384::{
+    dstu_box384_secretkey_bytes, dstu_box384_secretkey_free, dstu_box384_secretkey_generate,
+    DstuBox384SecretKey,
+};
+use dstu_core_capi::box512::{
+    dstu_box512_secretkey_bytes, dstu_box512_secretkey_free, dstu_box512_secretkey_generate,
+    DstuBox512SecretKey,
+};
+use dstu_core_capi::crypto_box::{
+    dstu_box_secretkey_bytes, dstu_box_secretkey_free, dstu_box_secretkey_generate,
+    DstuBoxSecretKey,
+};
+use dstu_core_capi::kdf::{
+    dstu_kdf_master_key_free, dstu_kdf_master_key_generate, DstuKdfMasterKey,
+};
+use dstu_core_capi::sign257::{
+    dstu_sign257_key_free, dstu_sign257_key_generate, DstuSigningKey257,
+};
+use dstu_core_capi::sign431::{
+    dstu_sign431_key_free, dstu_sign431_key_generate, DstuSigningKey431,
+};
+
+/// The secret a freed handle must not hold any more, for handles that also hold public data and so
+/// are never all-zero. A window of `WINDOW` bytes is enough to call it a leftover.
+static SECRET: [AtomicU8; 64] = [const { AtomicU8::new(0) }; 64];
+static SECRET_LEN: AtomicUsize = AtomicUsize::new(0);
+static CAPTURED_SECRET: AtomicBool = AtomicBool::new(false);
+const WINDOW: usize = 8;
+
+/// Whether `size` bytes at `ptr` contain any `WINDOW` consecutive bytes of `SECRET`.
+///
+/// # Safety
+/// `ptr` must be valid for reading `size` bytes.
+unsafe fn holds_secret(ptr: *const u8, size: usize) -> bool {
+    let len = SECRET_LEN.load(Ordering::SeqCst);
+    (0..(len + 1).saturating_sub(WINDOW)).any(|from| {
+        (0..(size + 1).saturating_sub(WINDOW)).any(|at| {
+            (0..WINDOW).all(|i| {
+                let byte = unsafe { ptr.add(at + i).read() };
+                byte == SECRET[from + i].load(Ordering::Relaxed)
+            })
+        })
+    })
+}
 
 struct CapturingAllocator;
 
@@ -81,6 +131,7 @@ unsafe impl GlobalAlloc for CapturingAllocator {
             let all_zero = (0..layout.size()).all(|i| unsafe { ptr.add(i).read() } == 0);
             CAPTURED_ALL_ZERO.store(all_zero, Ordering::SeqCst);
             CAPTURED_LEN.store(layout.size(), Ordering::SeqCst);
+            CAPTURED_SECRET.store(holds_secret(ptr, layout.size()), Ordering::SeqCst);
             CAPTURE_FIRED.store(true, Ordering::SeqCst);
         }
         unsafe { System.dealloc(ptr, layout) };
@@ -127,6 +178,134 @@ fn assert_free_zeroizes<T>(label: &str, ptr: *mut T, free_fn: unsafe extern "C" 
         CAPTURED_ALL_ZERO.load(Ordering::SeqCst),
         "{label}: freed key handle's backing memory was NOT all-zero"
     );
+}
+
+/// Frees `ptr` with the capture armed and returns whether its memory still held part of `secret`.
+/// Asserts first that the live handle does hold it, so a wrong `secret` cannot pass.
+fn secret_survives_free<T>(
+    label: &str,
+    ptr: *mut T,
+    secret: &[u8],
+    free_fn: unsafe extern "C" fn(*mut T),
+) -> bool {
+    let _guard = CAPTURE_WINDOW.lock().unwrap_or_else(|e| e.into_inner());
+    for (slot, &byte) in SECRET.iter().zip(secret) {
+        slot.store(byte, Ordering::Relaxed);
+    }
+    SECRET_LEN.store(secret.len(), Ordering::SeqCst);
+    assert!(
+        unsafe { holds_secret(ptr.cast::<u8>(), std::mem::size_of::<T>()) },
+        "{label}: the live handle does not hold the secret, this test proves nothing"
+    );
+    CAPTURE_FIRED.store(false, Ordering::SeqCst);
+    CAPTURED_SECRET.store(true, Ordering::SeqCst);
+    TARGET_PTR.store(ptr as usize, Ordering::SeqCst);
+
+    unsafe { free_fn(ptr) };
+
+    TARGET_PTR.store(0, Ordering::SeqCst);
+    SECRET_LEN.store(0, Ordering::SeqCst);
+    assert!(
+        CAPTURE_FIRED.load(Ordering::SeqCst),
+        "{label}: never observed the dealloc"
+    );
+    CAPTURED_SECRET.load(Ordering::SeqCst)
+}
+
+macro_rules! box_key_is_wiped {
+    ($($name:ident, $handle:ty, $len:expr, $generate:ident, $bytes:ident, $free:ident;)*) => {$(
+        #[cfg_attr(miri, ignore = "slow ladder under Miri, docs/TASKS.md T-100")]
+        #[test]
+        fn $name() {
+            let mut ptr: *mut $handle = std::ptr::null_mut();
+            assert_eq!(unsafe { $generate(&mut ptr) }, DstuStatus::DSTU_OK);
+            let mut secret = [0u8; $len];
+            unsafe { $bytes(ptr, secret.as_mut_ptr()) };
+            assert!(!secret_survives_free(stringify!($name), ptr, &secret, $free));
+        }
+    )*};
+}
+
+box_key_is_wiped! {
+    box_secret_key_is_wiped, DstuBoxSecretKey, 32,
+        dstu_box_secretkey_generate, dstu_box_secretkey_bytes, dstu_box_secretkey_free;
+    box384_secret_key_is_wiped, DstuBox384SecretKey, 48,
+        dstu_box384_secretkey_generate, dstu_box384_secretkey_bytes, dstu_box384_secretkey_free;
+    box512_secret_key_is_wiped, DstuBox512SecretKey, 64,
+        dstu_box512_secretkey_generate, dstu_box512_secretkey_bytes, dstu_box512_secretkey_free;
+}
+
+/// `Kupyna256Kmac(key, "DSTU-secretstream-v2" || header)`, as `crypto_secretstream` derives it.
+fn initial_subkey(key: &[u8; 32], header: &[u8; 32]) -> [u8; 32] {
+    let message = [&b"DSTU-secretstream-v2"[..], header].concat();
+    Kupyna256Kmac::mac(key, &message).expect("a 32-byte key")
+}
+
+/// The stream states hold the subkey derived from the key and the header, not the key itself.
+#[cfg_attr(
+    miri,
+    ignore = "reads the struct's padding, which Miri calls uninitialized"
+)]
+#[test]
+fn stream_states_are_wiped() {
+    let key_bytes = [7u8; 32];
+    let key = unsafe { dstu_secretstream_key_from_bytes(key_bytes.as_ptr()) };
+    let mut header = [0u8; 32];
+    let mut push: *mut DstuPushState = std::ptr::null_mut();
+    assert_eq!(
+        unsafe { dstu_secretstream_push_init(key, &mut push, header.as_mut_ptr()) },
+        DstuStatus::DSTU_OK
+    );
+    let pull = unsafe { dstu_secretstream_pull_init(key, header.as_ptr()) };
+    let subkey = initial_subkey(&key_bytes, &header);
+    assert!(!secret_survives_free(
+        "push state",
+        push,
+        &subkey,
+        dstu_secretstream_push_free
+    ));
+    assert!(!secret_survives_free(
+        "pull state",
+        pull,
+        &subkey,
+        dstu_secretstream_pull_free
+    ));
+
+    let mut prefix = [0u8; 33];
+    let mut enc: *mut DstuFileEncryptor = std::ptr::null_mut();
+    assert_eq!(
+        unsafe { dstu_secretstream_file_encryptor_new(key, prefix.as_mut_ptr(), &mut enc) },
+        DstuStatus::DSTU_OK
+    );
+    header.copy_from_slice(&prefix[1..]);
+    let subkey = initial_subkey(&key_bytes, &header);
+    assert!(!secret_survives_free(
+        "file encryptor",
+        enc,
+        &subkey,
+        dstu_secretstream_file_encryptor_free
+    ));
+    let dec = unsafe { dstu_secretstream_file_decryptor_new(key) };
+    assert!(!secret_survives_free(
+        "file decryptor",
+        dec,
+        &key_bytes,
+        dstu_secretstream_file_decryptor_free
+    ));
+    unsafe { dstu_secretstream_key_free(key) };
+}
+
+/// Negative control for `secret_survives_free`: a plain box keeps its bytes.
+#[test]
+fn negative_control_a_plain_box_keeps_its_secret() {
+    unsafe extern "C" fn free_plain(ptr: *mut [u8; 40]) {
+        drop(unsafe { Box::from_raw(ptr) });
+    }
+    let secret: [u8; 32] = std::array::from_fn(|i| i.to_le_bytes()[0] + 1);
+    let mut plain = [0u8; 40];
+    plain[5..37].copy_from_slice(&secret);
+    let ptr = Box::into_raw(Box::new(plain));
+    assert!(secret_survives_free("plain box", ptr, &secret, free_plain));
 }
 
 #[test]
@@ -177,6 +356,36 @@ fn secretstream_key_free_zeroizes_backing_memory() {
         DstuStatus::DSTU_OK
     );
     assert_free_zeroizes("secretstream_key", ptr, dstu_secretstream_key_free);
+}
+
+#[test]
+fn sign257_key_free_zeroizes_backing_memory() {
+    let mut ptr: *mut DstuSigningKey257 = std::ptr::null_mut();
+    assert_eq!(
+        unsafe { dstu_sign257_key_generate(&mut ptr) },
+        DstuStatus::DSTU_OK
+    );
+    assert_free_zeroizes("sign257", ptr, dstu_sign257_key_free);
+}
+
+#[test]
+fn sign431_key_free_zeroizes_backing_memory() {
+    let mut ptr: *mut DstuSigningKey431 = std::ptr::null_mut();
+    assert_eq!(
+        unsafe { dstu_sign431_key_generate(&mut ptr) },
+        DstuStatus::DSTU_OK
+    );
+    assert_free_zeroizes("sign431", ptr, dstu_sign431_key_free);
+}
+
+#[test]
+fn kdf_master_key_free_zeroizes_backing_memory() {
+    let mut ptr: *mut DstuKdfMasterKey = std::ptr::null_mut();
+    assert_eq!(
+        unsafe { dstu_kdf_master_key_generate(&mut ptr) },
+        DstuStatus::DSTU_OK
+    );
+    assert_free_zeroizes("kdf_master", ptr, dstu_kdf_master_key_free);
 }
 
 /// Negative control (proves this harness can actually detect a non-zeroized free, not just that

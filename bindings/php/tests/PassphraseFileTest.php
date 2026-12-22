@@ -122,6 +122,7 @@ final class PassphraseFileTest extends TestCase
             }
         }
         if ($uacrypt === null) {
+            self::assertFalse(getenv('CI'), 'CI must build uacrypt first');
             $this->markTestSkipped('uacrypt binary not built (cargo build -p uacrypt --release)');
         }
 

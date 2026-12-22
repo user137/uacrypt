@@ -280,6 +280,40 @@ fn verify_rejects_small_subgroup_and_off_curve_keys() {
     ] {
         assert!(!signature431::verify(&h, &r, &s, bad, g), "{name}");
     }
+
+    // The signature above is wrong for those keys anyway. These satisfy the equation itself, as
+    // `r*Q` adds nothing: any `r` for infinity, an even one for the order-2 part of the others.
+    let forged = (1..=u8::MAX).find_map(|k| {
+        let mut s = [0u8; 54];
+        s[53] = k;
+        let Point::Affine(x, _) = g.scalar_multiply(&s) else {
+            return None;
+        };
+        let mut r = signature431::hash_to_field(&h).multiply(x).to_be_bytes();
+        r[0] &= 0x1F;
+        (r[53] & 1 == 0).then_some((r, s))
+    });
+    let (r, s) = forged.expect("half of all r are even");
+    assert!(!signature431::verify(&h, &r, &s, t2, g), "forged, order 2");
+    assert!(
+        !signature431::verify(&h, &r, &s, Point::Infinity, g),
+        "forged, infinity"
+    );
+    let case = objects("signature_cases")
+        .into_iter()
+        .find(|c| be54(get(c, "r"))[53] & 1 == 0)
+        .expect("a genuine signature with an even r");
+    let (h, r, s) = (
+        be54(get(case, "h")),
+        be54(get(case, "r")),
+        be54(get(case, "s")),
+    );
+    let q = point(get(case, "qx"), get(case, "qy"));
+    assert!(signature431::verify(&h, &r, &s, q, g));
+    assert!(
+        !signature431::verify(&h, &r, &s, q + t2, g),
+        "genuine even r, order 2n"
+    );
 }
 
 #[cfg_attr(miri, ignore = "slow ladder under Miri, docs/TASKS.md T-100")]

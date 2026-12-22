@@ -28,7 +28,7 @@ test('malformed hash string is rejected', () => {
 });
 
 test('invalid strength is rejected', () => {
-  assert.throws(() => dstu.pwhashHashPassword(Buffer.from('password'), 255));
+  assert.throws(() => dstu.pwhashHashPassword(Buffer.from('password'), 255), { code: 'ERR_DSTU_ARGUMENT' });
 });
 
 // T-272/D-222: a crafted hash string returns false instead of aborting the Node process.

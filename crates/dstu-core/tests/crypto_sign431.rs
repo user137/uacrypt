@@ -5,10 +5,12 @@
 //! is checked against Bouncy Castle in `tests/dstu4145_m431.rs`.
 
 use dstu_core::crypto_sign431::{Signature, SigningKey, VerifyingKey};
-use dstu_core::hazmat::dstu4145::curve431::Point;
+use dstu_core::hazmat::dstu4145::curve431::{order, Point};
 use dstu_core::hazmat::dstu4145::gf2m431::FieldElement;
+use dstu_core::hazmat::dstu4145::scalar431::Scalar;
 use dstu_core::hazmat::dstu4145::signature431;
 use dstu_core::hazmat::kupyna::{Kupyna384, Kupyna384Hasher};
+use dstu_core::hazmat::kupyna_kmac::Kupyna512Kmac;
 use proptest::prelude::*;
 
 /// A small, obviously-below-`n` test scalar, distinguished only by its low byte.
@@ -395,4 +397,82 @@ fn t299_non_canonical_verifying_key_is_rejected() {
             "coordinate at byte {hi} + f accepted"
         );
     }
+}
+
+/// `bytes` as a big-endian integer mod `n`, by Horner's rule over the public scalar arithmetic -
+/// not the reduction `derive_nonce` itself uses.
+fn wide_mod_n(bytes: &[u8]) -> Scalar {
+    let base = Scalar::from_be_bytes(&[1, 0]);
+    bytes
+        .iter()
+        .fold(Scalar::from_be_bytes(&[0]), |acc, &byte| {
+            &acc.multiply(&base) + &Scalar::from_be_bytes(&[byte])
+        })
+}
+
+/// The nonce is `Kupyna512Kmac(d, digest || counter) mod n` (D-46). A nonce that ignored the message
+/// would still sign and verify, and be deterministic, while two signatures revealed the key (T-344).
+#[cfg_attr(miri, ignore = "slow ladder under Miri - see docs/TASKS.md T-100")]
+#[test]
+fn nonce_is_derived_from_the_key_and_the_message() {
+    let d = small_scalar(0x2A);
+    let signing_key = SigningKey::from_bytes(&d).expect("nonzero, below n");
+    let mut mac_key = [0u8; 64];
+    mac_key[10..].copy_from_slice(&d);
+    let mut r_halves = Vec::new();
+    for message in [&b"first message"[..], b"second message"] {
+        let digest = Kupyna384::digest(message);
+        let mut mac_input = digest.to_vec();
+        mac_input.push(0);
+        let mac = Kupyna512Kmac::mac(&mac_key, &mac_input).expect("key has the required length");
+        let (r, s) = signature431::sign(
+            &digest,
+            &Scalar::from_be_bytes(&d),
+            &wide_mod_n(&mac),
+            Point::generator(),
+        )
+        .expect("not a degenerate nonce");
+        assert_eq!(signing_key.sign(message).to_bytes()[..], [r, s].concat());
+        r_halves.push(r);
+    }
+    assert_ne!(
+        r_halves[0], r_halves[1],
+        "two messages must not share a nonce"
+    );
+}
+
+/// `s + n` names the same scalar as `s`, so only the range check stops a second valid signature
+/// for the same message (T-344).
+#[cfg_attr(miri, ignore = "slow ladder under Miri - see docs/TASKS.md T-100")]
+#[test]
+fn verify_rejects_s_plus_the_group_order() {
+    let d = small_scalar(0x2A);
+    let signing_key = SigningKey::from_bytes(&d).expect("nonzero, below n");
+    let Point::Affine(x, y) = Point::generator().scalar_multiply(&d) else {
+        panic!("d*G is not the point at infinity");
+    };
+    let q = Point::Affine(x, x + y); // Q = -d*G
+    let message = b"malleability";
+    let digest = Kupyna384::digest(message);
+    let sig = signing_key.sign(message).to_bytes();
+    let mut r = [0u8; 54];
+    let mut s = [0u8; 54];
+    r.copy_from_slice(&sig[..54]);
+    s.copy_from_slice(&sig[54..]);
+    assert!(signature431::verify(&digest, &r, &s, q, Point::generator()));
+
+    let mut carry = 0u16;
+    for (byte, order) in s.iter_mut().zip(order()).rev() {
+        let sum = u16::from(*byte) + u16::from(order) + carry;
+        *byte = sum.to_le_bytes()[0];
+        carry = sum >> 8;
+    }
+    assert_eq!(carry, 0, "s + n must still fit the encoding");
+    assert!(!signature431::verify(
+        &digest,
+        &r,
+        &s,
+        q,
+        Point::generator()
+    ));
 }

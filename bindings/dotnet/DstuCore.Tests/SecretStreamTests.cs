@@ -61,6 +61,7 @@ public sealed class SecretStreamTests
         var uacrypt = FindUacrypt();
         if (uacrypt is null)
         {
+            Assert.Null(Environment.GetEnvironmentVariable("CI")); // CI must build uacrypt first
             return; // uacrypt binary not built (cargo build -p uacrypt) - skip, matching bindings/python's own skipif
         }
 

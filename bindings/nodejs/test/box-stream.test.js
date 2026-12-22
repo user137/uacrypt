@@ -78,8 +78,8 @@ for (const curve of [256, 384, 512]) {
         assert.deepStrictEqual(c.open(secret, sealed), expected, v.name);
         assert.deepStrictEqual(await runThrough(c.Dec(secret), [sealed]), expected, v.name);
       } else {
-        assert.throws(() => c.open(secret, sealed), undefined, v.name);
-        await assert.rejects(runThrough(c.Dec(secret), [sealed]), undefined, v.name);
+        assert.throws(() => c.open(secret, sealed), { code: 'ERR_DSTU_CRYPTO' }, v.name);
+        await assert.rejects(runThrough(c.Dec(secret), [sealed]), { code: 'ERR_DSTU_CRYPTO' }, v.name);
       }
       seen++;
     }
@@ -119,19 +119,19 @@ for (const curve of [256, 384, 512]) {
   test(`box${curve}: tampering, a wrong key and trailing data fail closed`, async () => {
     const secret = c.keygen();
     const sealed = await runThrough(c.Enc(c.publicKey(secret)), [pattern(100)]);
-    await assert.rejects(runThrough(c.Dec(c.keygen()), [sealed]));
+    await assert.rejects(runThrough(c.Dec(c.keygen()), [sealed]), { code: 'ERR_DSTU_CRYPTO' });
     for (const index of [1, sealed.length >> 1, sealed.length - 1]) {
       const bad = Buffer.from(sealed);
       bad[index] ^= 0x01;
-      await assert.rejects(runThrough(c.Dec(secret), [bad]));
+      await assert.rejects(runThrough(c.Dec(secret), [bad]), { code: 'ERR_DSTU_CRYPTO' });
     }
-    await assert.rejects(runThrough(c.Dec(secret), [Buffer.concat([sealed, Buffer.from([0])])]));
+    await assert.rejects(runThrough(c.Dec(secret), [Buffer.concat([sealed, Buffer.from([0])])]), { code: 'ERR_DSTU_CRYPTO' });
   });
 
   test(`box${curve}: misuse is refused`, async () => {
     const secret = c.keygen();
-    assert.throws(() => c.Enc(Buffer.alloc(3, 1)));
-    assert.throws(() => c.Dec(Buffer.alloc(3, 1)));
+    assert.throws(() => c.Enc(Buffer.alloc(3, 1)), { code: 'ERR_DSTU_ARGUMENT' });
+    assert.throws(() => c.Dec(Buffer.alloc(3, 1)), { code: 'ERR_DSTU_ARGUMENT' });
     const sealed = await runThrough(c.Enc(c.publicKey(secret)), [pattern(10)]);
     for (const cut of [0, 1, 50]) {
       await assert.rejects(runThrough(c.Dec(secret), [sealed.subarray(0, cut)]));
@@ -148,6 +148,6 @@ for (const curve of [256, 384, 512]) {
     await new Promise((resolve) => setImmediate(resolve));
     enc.destroy(new Error('upstream failed'));
     await new Promise((resolve) => enc.once('close', resolve));
-    await assert.rejects(runThrough(c.Dec(secret), [Buffer.concat(chunks)]));
+    await assert.rejects(runThrough(c.Dec(secret), [Buffer.concat(chunks)]), { code: 'ERR_DSTU_CRYPTO' });
   });
 }

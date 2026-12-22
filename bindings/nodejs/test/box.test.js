@@ -47,7 +47,7 @@ test('tampered KEM prefix is rejected', () => {
   const publicKey = dstu.boxPublicKey(secretKey);
   const sealed = Buffer.from(dstu.boxSeal(publicKey, Buffer.from('message')));
   sealed[1] ^= 1;
-  assert.throws(() => dstu.boxOpen(secretKey, sealed));
+  assert.throws(() => dstu.boxOpen(secretKey, sealed), { code: 'ERR_DSTU_CRYPTO' });
 });
 
 test('tampered ciphertext is rejected', () => {
@@ -55,7 +55,7 @@ test('tampered ciphertext is rejected', () => {
   const publicKey = dstu.boxPublicKey(secretKey);
   const sealed = Buffer.from(dstu.boxSeal(publicKey, Buffer.from('message')));
   sealed[sealed.length - 1] ^= 1;
-  assert.throws(() => dstu.boxOpen(secretKey, sealed));
+  assert.throws(() => dstu.boxOpen(secretKey, sealed), { code: 'ERR_DSTU_CRYPTO' });
 });
 
 test('wrong secret key is rejected', () => {
@@ -63,19 +63,19 @@ test('wrong secret key is rejected', () => {
   const publicKey = dstu.boxPublicKey(secretKey);
   const otherSecretKey = dstu.boxKeygen();
   const sealed = dstu.boxSeal(publicKey, Buffer.from('message'));
-  assert.throws(() => dstu.boxOpen(otherSecretKey, sealed));
+  assert.throws(() => dstu.boxOpen(otherSecretKey, sealed), { code: 'ERR_DSTU_CRYPTO' });
 });
 
 test('wrong-length secret key is rejected', () => {
-  assert.throws(() => dstu.boxPublicKey(Buffer.from('too short')));
+  assert.throws(() => dstu.boxPublicKey(Buffer.from('too short')), { code: 'ERR_DSTU_ARGUMENT' });
 });
 
 test('zero secret key is rejected', () => {
-  assert.throws(() => dstu.boxPublicKey(Buffer.alloc(32)));
+  assert.throws(() => dstu.boxPublicKey(Buffer.alloc(32)), { code: 'ERR_DSTU_ARGUMENT' });
 });
 
 test('wrong-length public key is rejected', () => {
-  assert.throws(() => dstu.boxSeal(Buffer.from('too short'), Buffer.from('message')));
+  assert.throws(() => dstu.boxSeal(Buffer.from('too short'), Buffer.from('message')), { code: 'ERR_DSTU_ARGUMENT' });
 });
 
 test('degenerate public key x is rejected', () => {
@@ -84,5 +84,5 @@ test('degenerate public key x is rejected', () => {
 
 test('truncated sealed input is rejected', () => {
   const secretKey = dstu.boxKeygen();
-  assert.throws(() => dstu.boxOpen(secretKey, Buffer.from('short')));
+  assert.throws(() => dstu.boxOpen(secretKey, Buffer.from('short')), { code: 'ERR_DSTU_CRYPTO' });
 });

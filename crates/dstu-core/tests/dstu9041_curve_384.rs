@@ -183,8 +183,10 @@ fn point_from_x_rejects_zero_one_and_p_minus_1() {
     assert!(point_from_x(p_minus_1).is_none());
 }
 
-/// Same reasoning as `dstu9041_curve.rs`'s own `point_from_x_rejects_a_non_residue_x` (T-183
-/// "twist attack" item) - re-checked for E384/1's own `p` rather than assumed to carry over.
+/// `docs/TASKS.md` T-183 ("twist attack"): an `x` with no point on the curve is refused. The search
+/// starts at a small `x` and stops at the first refusal; which of the two checks refuses it
+/// (`euler_criterion` or `n*Q`, which `sqrt`'s meaningless output also fails) is not observable, so
+/// this test cannot tell them apart (T-344). The subgroup check has its own test below.
 #[cfg_attr(
     miri,
     ignore = "point_from_x's rejection path still runs a 384-iteration invert() and euler_criterion() pow_mod every call - too slow to interpret under Miri, same T-100/T-156/T-177 class"
@@ -257,4 +259,13 @@ fn g2_points_are_on_curve() {
     for block in ["public_key_Q", "R_point", "T_point"] {
         assert!(g2_point(block).is_on_curve(), "{block}");
     }
+}
+
+/// `P + (p-1, 0)` has `x = -x_P`: on the curve, a residue, of order `2n` (D-248). Only the `n*Q`
+/// check refuses it, and no smaller `x` reaches that check on every curve size (T-344).
+#[cfg_attr(miri, ignore = "slow field arithmetic under Miri, docs/TASKS.md T-100")]
+#[test]
+fn point_from_x_rejects_a_point_outside_the_prime_order_subgroup() {
+    assert!(point_from_x(base_point().x).is_some());
+    assert!(point_from_x(FieldElement::ZERO.sub(base_point().x)).is_none());
 }

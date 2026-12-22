@@ -613,6 +613,10 @@ fn sign_digest_matches_sign_of_the_same_hash() {
     unsafe { dstu_sign_digest(key_ptr, digest.as_ptr(), sig.as_mut_ptr()) };
     assert!(unsafe { dstu_verify_digest(verifying_ptr, digest.as_ptr(), sig.as_ptr()) });
 
+    let mut message_sig = [0u8; DSTU_SIGN_SIGNATURE_BYTES];
+    unsafe { dstu_sign(key_ptr, b"a message".as_ptr(), 9, message_sig.as_mut_ptr()) };
+    assert_eq!(sig, message_sig);
+
     unsafe {
         dstu_sign_key_free(key_ptr);
         dstu_verifying_key_free(verifying_ptr);
@@ -700,6 +704,10 @@ fn sign257_digest_matches_sign_of_the_same_hash() {
     let mut sig = [0u8; DSTU_SIGN257_SIGNATURE_BYTES];
     unsafe { dstu_sign257_digest(key_ptr, digest.as_ptr(), sig.as_mut_ptr()) };
     assert!(unsafe { dstu_verify257_digest(verifying_ptr, digest.as_ptr(), sig.as_ptr()) });
+
+    let mut message_sig = [0u8; DSTU_SIGN257_SIGNATURE_BYTES];
+    unsafe { dstu_sign257(key_ptr, b"a message".as_ptr(), 9, message_sig.as_mut_ptr()) };
+    assert_eq!(sig, message_sig);
 
     unsafe {
         dstu_sign257_key_free(key_ptr);

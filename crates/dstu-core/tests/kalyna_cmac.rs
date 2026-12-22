@@ -179,6 +179,14 @@ macro_rules! roundtrip_proptest {
                         <$variant>::verify(&key_arr, &message, &tampered),
                         Err(CmacError::TagMismatch)
                     );
+
+                    let mut other = message.clone();
+                    let at = flip_index % other.len();
+                    other[at] ^= 0x01;
+                    prop_assert_eq!(
+                        <$variant>::verify(&key_arr, &other, &mac),
+                        Err(CmacError::TagMismatch)
+                    );
                 }
             }
         }

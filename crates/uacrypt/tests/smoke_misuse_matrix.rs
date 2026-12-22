@@ -63,6 +63,29 @@ const CASES: &[Case] = &[
         required: &["--out"],
     },
     Case {
+        name: "box-keygen256",
+        args: &["box-keygen256", "--out", "o"],
+        required: &["--out"],
+    },
+    Case {
+        name: "box-keygen384",
+        args: &["box-keygen384", "--out", "o"],
+        required: &["--out"],
+    },
+    Case {
+        name: "key-import",
+        args: &[
+            "key-import",
+            "--kind",
+            "symmetric",
+            "--in",
+            "i",
+            "--out",
+            "o",
+        ],
+        required: &["--kind", "--in", "--out"],
+    },
+    Case {
         name: "box-keygen512",
         args: &["box-keygen512", "--out", "o"],
         required: &["--out"],
@@ -283,19 +306,19 @@ const CASES: &[Case] = &[
         required: &["--variant", "--key", "--in"],
     },
     Case {
-        name: "kalyna-gmac compute (parse-time flags)",
+        name: "kalyna-gmac verify (parse-time flags)",
         args: &[
             "hazmat",
             "kalyna-gmac",
-            "compute",
+            "verify",
             "--variant",
             "128-128",
             "--key",
             "k",
             "--in",
             "i",
-            "--out",
-            "o",
+            "--tag",
+            "t",
         ],
         required: &["--variant", "--key", "--in"],
     },
@@ -538,7 +561,7 @@ fn directory_as_out_is_rejected_across_representative_commands() {
     let out_str = out_dir.to_str().unwrap();
 
     let key = dir.file("key.bin");
-    write_bytes(&key, &[0x11; 32]);
+    support::write_key(&key, "UACRYPT-SECRET-SYMMETRIC", &[0x11; 32]);
     let input = dir.file("in.bin");
     write_bytes(&input, b"some input");
 
@@ -557,6 +580,11 @@ fn directory_as_out_is_rejected_across_representative_commands() {
     for args in cases {
         let r = uacrypt(*args);
         assert!(r.failure(), "args={args:?}");
+        assert!(
+            r.stderr.contains("a_directory"),
+            "args={args:?}: {}",
+            r.stderr
+        );
         assert!(
             !out_dir
                 .read_dir()

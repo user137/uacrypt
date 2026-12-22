@@ -30,10 +30,10 @@ test('tampering is not detected but produces wrong plaintext', () => {
 });
 
 test('wrong-length key is rejected', () => {
-  assert.throws(() => dstu.streamEncrypt(Buffer.from('too short'), Buffer.from('message')));
+  assert.throws(() => dstu.streamEncrypt(Buffer.from('too short'), Buffer.from('message')), { code: 'ERR_DSTU_ARGUMENT' });
 });
 
 test('truncated sealed input is rejected', () => {
   const key = dstu.streamKeygen();
-  assert.throws(() => dstu.streamDecrypt(key, Buffer.from('short')));
+  assert.throws(() => dstu.streamDecrypt(key, Buffer.from('short')), { code: 'ERR_DSTU_CRYPTO' });
 });

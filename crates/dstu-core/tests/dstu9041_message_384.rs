@@ -3,7 +3,7 @@
 //! the printed `H` exactly); the rest mirrors `dstu9041_message_512.rs`.
 
 use dstu_core::hazmat::dstu9041::message384::{
-    build_m_prime, encode_l_m_tilde, format_m_tilde, parse_m_prime, L_MAX_P,
+    build_m_prime, encode_l_m_tilde, format_m_tilde, parse_m_prime, MessageError, L_MAX_P,
 };
 use proptest::prelude::*;
 
@@ -78,24 +78,39 @@ fn parse_m_prime_rejects_tampered_hash() {
     let m_tilde = format_m_tilde(&[0x77u8; 37], L_MAX_P).expect("in range");
     let mut m_prime = build_m_prime(0x01, &m_tilde, &encode_l_m_tilde(L_MAX_P));
     m_prime[1] ^= 0xFF;
-    assert!(parse_m_prime(&m_prime).is_err());
+    assert_eq!(
+        parse_m_prime(&m_prime).err(),
+        Some(MessageError::HashMismatch)
+    );
 }
 
+/// The hash is computed over the bad value, as a sender would, so only the check named here can
+/// refuse it (T-344).
 #[test]
 fn parse_m_prime_rejects_nonzero_padding() {
-    let m_tilde = format_m_tilde(&[0xFFu8; 10], 80).expect("in range");
-    let mut m_prime = build_m_prime(0x01, &m_tilde, &encode_l_m_tilde(80));
-    // index 11 = 1 (hash id) + 8 (hash) + 2 (length): the first M~ byte, zero padding at 80 bits
-    m_prime[11] = 0x01;
-    assert!(parse_m_prime(&m_prime).is_err());
+    let mut m_tilde = format_m_tilde(&[0xFFu8; 10], 80).expect("in range");
+    for position in [0, 26] {
+        m_tilde[position] = 0x01;
+        let m_prime = build_m_prime(0x01, &m_tilde, &encode_l_m_tilde(80));
+        assert_eq!(
+            parse_m_prime(&m_prime).err(),
+            Some(MessageError::PaddingNotZero)
+        );
+        m_tilde[position] = 0;
+    }
 }
 
 #[test]
-fn parse_m_prime_rejects_length_over_l_max_p() {
+fn parse_m_prime_rejects_a_bad_length() {
     let m_tilde = format_m_tilde(&[0x01u8; 37], L_MAX_P).expect("in range");
-    let mut m_prime = build_m_prime(0x01, &m_tilde, &encode_l_m_tilde(L_MAX_P));
-    m_prime[9..11].copy_from_slice(&304u16.to_be_bytes());
-    assert!(parse_m_prime(&m_prime).is_err());
+    for (bits, expected) in [
+        (0, MessageError::ZeroLength),
+        (L_MAX_P + 1, MessageError::MessageTooLong),
+        (0xFFFF, MessageError::MessageTooLong),
+    ] {
+        let m_prime = build_m_prime(0x01, &m_tilde, &encode_l_m_tilde(bits));
+        assert_eq!(parse_m_prime(&m_prime).err(), Some(expected), "{bits} bits");
+    }
 }
 
 proptest! {

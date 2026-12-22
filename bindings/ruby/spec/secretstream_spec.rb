@@ -90,6 +90,8 @@ RSpec.describe "DstuCore secretstream" do
   # pipeline that actually matters this never skips; a bare local `bundle exec rspec` without that
   # build step is the only case where it does, and RSpec's own output makes that visible.
   it "documents the uacrypt-missing case explicitly", if: uacrypt.nil? do
+    raise "CI must build uacrypt first" if ENV["CI"]
+
     skip "uacrypt binary not built (cargo build -p uacrypt --release)"
   end
 

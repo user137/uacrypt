@@ -35,15 +35,15 @@ test('different context gives a different subkey', () => {
 });
 
 test('wrong-length master key is rejected', () => {
-  assert.throws(() => dstu.kdfDeriveSubkey(Buffer.from('too short'), 0, Buffer.from('context1')));
+  assert.throws(() => dstu.kdfDeriveSubkey(Buffer.from('too short'), 0, Buffer.from('context1')), { code: 'ERR_DSTU_ARGUMENT' });
 });
 
 test('wrong-length context is rejected', () => {
   const masterKey = dstu.kdfKeygen();
-  assert.throws(() => dstu.kdfDeriveSubkey(masterKey, 0, Buffer.from('short')));
+  assert.throws(() => dstu.kdfDeriveSubkey(masterKey, 0, Buffer.from('short')), { code: 'ERR_DSTU_ARGUMENT' });
 });
 
 test('negative subkeyId is rejected', () => {
   const masterKey = dstu.kdfKeygen();
-  assert.throws(() => dstu.kdfDeriveSubkey(masterKey, -1, Buffer.from('context1')));
+  assert.throws(() => dstu.kdfDeriveSubkey(masterKey, -1, Buffer.from('context1')), { code: 'ERR_DSTU_ARGUMENT' });
 });

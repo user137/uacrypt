@@ -498,6 +498,28 @@ impl PullState {
 mod tests {
     use super::*;
 
+    // T-344: push and pull share `rekey`, so a round trip cannot tell a rekey from doing nothing.
+    #[cfg(any(feature = "std", feature = "getrandom"))]
+    #[test]
+    fn a_rekey_chunk_replaces_the_subkey_on_both_sides() {
+        let key = Key::from_bytes([7u8; 32]);
+        let (mut push, header) = PushState::init(&key).expect("OS CSPRNG available");
+        let mut pull = PullState::init(&key, &header);
+        let old = push.subkey;
+        let expected =
+            Kupyna256Kmac::mac(&old, b"DSTU-secretstream-rekey").expect("a 32-byte subkey");
+        let mut ciphertext = [0u8; 3];
+        let auth_tag = push
+            .push(Tag::Rekey, b"abc", &mut ciphertext)
+            .expect("a first chunk");
+        assert_ne!(push.subkey, old);
+        assert_eq!(push.subkey, expected);
+        assert_eq!(pull.subkey, old);
+        pull.pull(Tag::Rekey.to_byte(), &ciphertext, &auth_tag, &mut [0u8; 3])
+            .expect("a genuine chunk");
+        assert_eq!(pull.subkey, expected);
+    }
+
     // T-245a: the chunk counter is the IV, so it must never wrap. Once it is exhausted, push and
     // pull must refuse before touching their output buffer.
     #[cfg(any(feature = "std", feature = "getrandom"))]

@@ -7,6 +7,7 @@
 use dstu_core::hazmat::dstu9041::curve512::{base_point, order, Point};
 use dstu_core::hazmat::dstu9041::encryption512::{decrypt, encrypt, EncryptError};
 use dstu_core::hazmat::dstu9041::fp512::FieldElement;
+use dstu_core::hazmat::kalyna_kw::Kalyna512_512Kw;
 use proptest::prelude::*;
 
 fn decode_hex_padded(s: &str) -> [u8; 64] {
@@ -311,4 +312,43 @@ fn t307_degenerate_recipient_point_is_rejected() {
             Err(EncryptError::InvalidPublicKey)
         );
     }
+}
+
+fn even_private_key() -> [u8; 64] {
+    scalar("2a")
+}
+
+/// Replacing `r` by `p - r` moves `R` to `R + (p-1, 0)`, outside the prime-order subgroup. Under an
+/// even private key that term vanishes, `kappa` does not change, and everything after `r` is
+/// genuine: only the subgroup check in `decrypt` stops a second ciphertext for the same message
+/// that also reveals the private key's lowest bit (T-344).
+#[cfg_attr(miri, ignore = "slow ladder under Miri, docs/TASKS.md T-100")]
+#[test]
+fn negated_r_is_rejected_under_an_even_private_key() {
+    let e = even_private_key();
+    let q = base_point().scalar_multiply(&e);
+    let mut c = encrypt(&message(), MESSAGE_BITS, q, &epsilon()).expect("valid inputs");
+    decrypt(&c, &e).expect("the genuine ciphertext opens");
+    let r = FieldElement::from_be_bytes(c[..64].try_into().expect("r is 64 bytes"));
+    c[..64].copy_from_slice(&FieldElement::ZERO.sub(r).to_be_bytes());
+    assert!(decrypt(&c, &e).is_err());
+}
+
+/// A sender knows `kappa`, so it can wrap anything: a block after `M'` that is not all zero is
+/// refused although the key-wrap check value and the message hash are right.
+#[cfg_attr(miri, ignore = "slow ladder under Miri, docs/TASKS.md T-100")]
+#[test]
+fn a_nonzero_block_after_the_message_is_rejected() {
+    let q = base_point().scalar_multiply(&private_key_e());
+    let mut c = encrypt(&message(), MESSAGE_BITS, q, &epsilon()).expect("valid inputs");
+    let kappa = q.scalar_multiply(&epsilon()).x.to_be_bytes();
+    let mut wrapped = [0u8; 128];
+    Kalyna512_512Kw::unwrap(&kappa, &c[64..], &mut wrapped).expect("kappa is the wrapping key");
+    let mut rewrap = |block: &[u8; 128]| {
+        Kalyna512_512Kw::wrap(&kappa, block, &mut c[64..]).expect("the lengths match");
+        decrypt(&c, &private_key_e())
+    };
+    assert!(rewrap(&wrapped).is_ok());
+    wrapped[127] = 1;
+    assert!(rewrap(&wrapped).is_err());
 }

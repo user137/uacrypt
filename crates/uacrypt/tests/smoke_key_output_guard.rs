@@ -5,7 +5,7 @@
 mod support;
 use support::{read_bytes, uacrypt, write_bytes, write_key, TempDir};
 
-const KINDS: [(&str, usize); 11] = [
+const KINDS: [(&str, usize); 13] = [
     ("UACRYPT-SECRET-SYMMETRIC", 32),
     ("UACRYPT-SECRET-SIGN163", 21),
     ("uacrypt-sign163-public", 42),
@@ -15,6 +15,8 @@ const KINDS: [(&str, usize); 11] = [
     ("uacrypt-sign431-public", 108),
     ("UACRYPT-SECRET-BOX256", 32),
     ("uacrypt-box256-public", 32),
+    ("UACRYPT-SECRET-BOX384", 48),
+    ("uacrypt-box384-public", 48),
     ("UACRYPT-SECRET-BOX512", 64),
     ("uacrypt-box512-public", 64),
 ];

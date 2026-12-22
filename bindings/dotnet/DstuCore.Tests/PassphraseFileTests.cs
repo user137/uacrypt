@@ -121,6 +121,7 @@ public class PassphraseFileTests
         var uacrypt = UacryptCandidates.FirstOrDefault(File.Exists);
         if (uacrypt is null)
         {
+            Assert.Null(Environment.GetEnvironmentVariable("CI")); // CI must build uacrypt first
             return; // uacrypt binary not built (cargo build -p uacrypt) - skip, as SecretStreamTests does
         }
 

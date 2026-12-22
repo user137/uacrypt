@@ -10121,6 +10121,14 @@ mod tests {
                 Box::new(|out_path| run_box256_keygen_command(&BoxKeygenArgs { out_path })),
             ),
             (
+                "sign-keygen431",
+                Box::new(|out_path| run_sign_keygen431_command(&SignKeygenArgs { out_path })),
+            ),
+            (
+                "box-keygen384",
+                Box::new(|out_path| run_box384_keygen_command(&BoxKeygenArgs { out_path })),
+            ),
+            (
                 "box-keygen512",
                 Box::new(|out_path| run_box512_keygen_command(&BoxKeygenArgs { out_path })),
             ),
@@ -10254,6 +10262,8 @@ mod tests {
             LengthOf::VerifyingKey,
             LengthOf::BoxSecretKey,
             LengthOf::BoxPublicKey,
+            LengthOf::Box384SecretKey,
+            LengthOf::Box384PublicKey,
             LengthOf::Box512SecretKey,
             LengthOf::Box512PublicKey,
         ] {
@@ -10377,26 +10387,7 @@ mod tests {
                 .any(|w| (w[0] == b'D' || w[0] == b'T') && w[1] == b'-' && w[2].is_ascii_digit())
         };
         assert!(!has_ref(TOP_LEVEL_HELP));
-        for help in [
-            KEYGEN_HELP,
-            ENCRYPT_HELP,
-            DECRYPT_HELP,
-            HASH_HELP,
-            SIGN_KEYGEN_HELP,
-            SIGN_PUBKEY_HELP,
-            SIGN_HELP,
-            VERIFY_HELP,
-            SIGN_KEYGEN257_HELP,
-            SIGN_KEYGEN163_HELP,
-            SIGN_KEYGEN431_HELP,
-            BOX_KEYGEN_HELP,
-            BOX_PUBKEY_HELP,
-            BOX_SEAL_HELP,
-            BOX_OPEN_HELP,
-            BOX_KEYGEN256_HELP,
-            BOX_KEYGEN512_HELP,
-            HAZMAT_HELP,
-        ] {
+        for help in COMMANDS.iter().map(|c| c.help) {
             assert!(!has_ref(help), "{help}");
             assert!(!help.contains("--iterations"), "{help}");
         }

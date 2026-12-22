@@ -1,5 +1,6 @@
 package ua.dstucrypto.dstucore;
 
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -91,7 +92,8 @@ class SecretStreamTest {
     @Test
     void interopWithUacryptCli() throws Exception {
         Path uacrypt = findUacrypt();
-        Assumptions.assumeTrue(uacrypt != null, "uacrypt binary not built (cargo build -p uacrypt)");
+        Assumptions.assumeTrue(uacrypt != null || System.getenv("CI") != null, "uacrypt binary not built (cargo build -p uacrypt)");
+        Assertions.assertNotNull(uacrypt, "CI must build uacrypt first");
 
         Path tmpDir = Files.createTempDirectory("dstu-java-secretstream-interop");
         byte[] key = SecretStream.keygen();

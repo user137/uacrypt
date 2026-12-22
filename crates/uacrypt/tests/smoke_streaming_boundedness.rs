@@ -25,6 +25,9 @@ const LARGE_FILE_BYTES: usize = 200 * 1024 * 1024; // 200 MiB
 /// nowhere near it if the whole 200 MiB file were buffered either (that would show up as ~200 MiB).
 const BOUNDED_THRESHOLD_BYTES: u64 = 60 * 1024 * 1024;
 
+/// A run whose memory was never sampled proves nothing, so it fails.
+const NOT_SAMPLED: &str = "the process memory was never sampled";
+
 fn ok(r: &support::Run) {
     assert!(
         r.success(),
@@ -54,12 +57,11 @@ fn kupyna_digest_stays_memory_bounded_on_a_large_file() {
         out.to_str().unwrap(),
     ]);
     ok(&r);
-    if let Some(peak) = peak {
-        assert!(
-            peak < BOUNDED_THRESHOLD_BYTES,
-            "peak RSS {peak} bytes for a {LARGE_FILE_BYTES}-byte input - D-42 claims bounded streaming"
-        );
-    }
+    let peak = peak.expect(NOT_SAMPLED);
+    assert!(
+        peak < BOUNDED_THRESHOLD_BYTES,
+        "peak RSS {peak} bytes for a {LARGE_FILE_BYTES}-byte input - D-42 claims bounded streaming"
+    );
 }
 
 #[test]
@@ -89,12 +91,11 @@ fn strumok_crypt_stays_memory_bounded_on_a_large_file() {
         out.to_str().unwrap(),
     ]);
     ok(&r);
-    if let Some(peak) = peak {
-        assert!(
-            peak < BOUNDED_THRESHOLD_BYTES,
-            "peak RSS {peak} bytes for a {LARGE_FILE_BYTES}-byte input - D-42 claims bounded streaming"
-        );
-    }
+    let peak = peak.expect(NOT_SAMPLED);
+    assert!(
+        peak < BOUNDED_THRESHOLD_BYTES,
+        "peak RSS {peak} bytes for a {LARGE_FILE_BYTES}-byte input - D-42 claims bounded streaming"
+    );
 }
 
 #[test]
@@ -118,12 +119,11 @@ fn encrypt_and_decrypt_stay_memory_bounded_on_a_large_file() {
         ciphertext.to_str().unwrap(),
     ]);
     ok(&r);
-    if let Some(peak) = peak {
-        assert!(
-            peak < BOUNDED_THRESHOLD_BYTES,
-            "encrypt: peak RSS {peak} bytes for a {LARGE_FILE_BYTES}-byte input"
-        );
-    }
+    let peak = peak.expect(NOT_SAMPLED);
+    assert!(
+        peak < BOUNDED_THRESHOLD_BYTES,
+        "encrypt: peak RSS {peak} bytes for a {LARGE_FILE_BYTES}-byte input"
+    );
 
     let (r, peak) = uacrypt_with_peak_rss([
         "decrypt",
@@ -135,12 +135,11 @@ fn encrypt_and_decrypt_stay_memory_bounded_on_a_large_file() {
         recovered.to_str().unwrap(),
     ]);
     ok(&r);
-    if let Some(peak) = peak {
-        assert!(
-            peak < BOUNDED_THRESHOLD_BYTES,
-            "decrypt: peak RSS {peak} bytes for a {LARGE_FILE_BYTES}-byte input"
-        );
-    }
+    let peak = peak.expect(NOT_SAMPLED);
+    assert!(
+        peak < BOUNDED_THRESHOLD_BYTES,
+        "decrypt: peak RSS {peak} bytes for a {LARGE_FILE_BYTES}-byte input"
+    );
 }
 
 /// T-260 (D-217): the same bound when `--in -`/`--out -` read stdin and write stdout.
@@ -166,12 +165,11 @@ fn encrypt_and_decrypt_stay_memory_bounded_through_stdin_and_stdout() {
             stdout,
         );
         ok(&r);
-        if let Some(peak) = peak {
-            assert!(
-                peak < BOUNDED_THRESHOLD_BYTES,
-                "{command}: peak RSS {peak} bytes for a {LARGE_FILE_BYTES}-byte stdin"
-            );
-        }
+        let peak = peak.expect(NOT_SAMPLED);
+        assert!(
+            peak < BOUNDED_THRESHOLD_BYTES,
+            "{command}: peak RSS {peak} bytes for a {LARGE_FILE_BYTES}-byte stdin"
+        );
     }
     assert_eq!(
         std::fs::metadata(&recovered).unwrap().len(),
@@ -244,12 +242,11 @@ fn box_seal_and_box_open_stay_memory_bounded_on_a_large_file() {
                 to.to_str().unwrap(),
             ]);
             ok(&r);
-            if let Some(peak) = peak {
-                assert!(
-                    peak < BOUNDED_THRESHOLD_BYTES,
-                    "{keygen} {command}: peak RSS {peak} bytes for a {LARGE_FILE_BYTES}-byte input"
-                );
-            }
+            let peak = peak.expect(NOT_SAMPLED);
+            assert!(
+                peak < BOUNDED_THRESHOLD_BYTES,
+                "{keygen} {command}: peak RSS {peak} bytes for a {LARGE_FILE_BYTES}-byte input"
+            );
         }
         assert_eq!(
             std::fs::metadata(&opened).unwrap().len(),
@@ -312,12 +309,8 @@ fn box_seal_benchmark_is_not_memory_bounded_control_case() {
     ]);
     ok(&r);
 
-    let (Some(small_peak), Some(large_peak)) = (small_peak, large_peak) else {
-        // Neither run's memory was successfully sampled (both finished faster than the sampling
-        // interval) - not evidence either way, so this control case can't confirm or refute
-        // anything this run. Do not fail the build on an unmeasurable environment.
-        return;
-    };
+    let small_peak = small_peak.expect(NOT_SAMPLED);
+    let large_peak = large_peak.expect(NOT_SAMPLED);
     assert!(
         large_peak > small_peak,
         "box-seal --iterations's peak RSS did not grow with --in's size (small={small_peak}, large={large_peak}) \
@@ -366,10 +359,9 @@ fn verify_reads_a_bounded_prefix_of_sig() {
         "{}",
         r.stderr
     );
-    if let Some(peak) = peak {
-        assert!(
-            peak < BOUNDED_THRESHOLD_BYTES,
-            "verify: peak RSS {peak} bytes for a {LARGE_FILE_BYTES}-byte --sig"
-        );
-    }
+    let peak = peak.expect(NOT_SAMPLED);
+    assert!(
+        peak < BOUNDED_THRESHOLD_BYTES,
+        "verify: peak RSS {peak} bytes for a {LARGE_FILE_BYTES}-byte --sig"
+    );
 }
