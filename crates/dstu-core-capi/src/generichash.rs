@@ -170,6 +170,7 @@ pub unsafe extern "C" fn dstu_kupyna256_hasher_update(
 ///
 /// `hasher` must be a valid, non-null pointer from `dstu_kupyna256_hasher_new`; `out` must be
 /// valid for writes of `DSTU_GENERICHASH_256_BYTES` bytes when non-null.
+#[must_use]
 #[no_mangle]
 pub unsafe extern "C" fn dstu_kupyna256_hasher_finalize(
     hasher: *mut DstuKupyna256Hasher,
@@ -250,6 +251,7 @@ pub unsafe extern "C" fn dstu_kupyna384_hasher_update(
 ///
 /// `hasher` must be a valid, non-null pointer from `dstu_kupyna384_hasher_new`; `out` must be
 /// valid for writes of `DSTU_GENERICHASH_384_BYTES` bytes when non-null.
+#[must_use]
 #[no_mangle]
 pub unsafe extern "C" fn dstu_kupyna384_hasher_finalize(
     hasher: *mut DstuKupyna384Hasher,
@@ -330,6 +332,7 @@ pub unsafe extern "C" fn dstu_kupyna512_hasher_update(
 ///
 /// `hasher` must be a valid, non-null pointer from `dstu_kupyna512_hasher_new`; `out` must be
 /// valid for writes of `DSTU_GENERICHASH_512_BYTES` bytes when non-null.
+#[must_use]
 #[no_mangle]
 pub unsafe extern "C" fn dstu_kupyna512_hasher_finalize(
     hasher: *mut DstuKupyna512Hasher,

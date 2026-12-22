@@ -1,7 +1,7 @@
 //! `crypto_auth` C ABI (`dstu_core::crypto_auth`) - MAC compute/verify under a 32-byte key.
-//! `dstu_auth` is infallible (the key's fixed length forecloses `hazmat`'s `WrongKeyLength` case,
-//! see the wrapped module's own doc comment); `dstu_auth_verify` fails only on tag mismatch, so it
-//! keeps a `DstuStatus` return rather than plain `bool` (matches D-148's own "verify" naming
+//! `dstu_auth` fails only on a NULL or an overlap (the key's fixed length forecloses `hazmat`'s
+//! `WrongKeyLength` case, see the wrapped module's own doc comment); `dstu_auth_verify` also fails
+//! on a tag mismatch, so it keeps a `DstuStatus` return rather than plain `bool` (matches D-148's own "verify" naming
 //! carve-out).
 
 use crate::error::DstuStatus;

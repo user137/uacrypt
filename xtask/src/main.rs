@@ -996,26 +996,32 @@ const CAPI_EXAMPLES: [&str; 9] = [
     "misc",
 ];
 
-/// Dropping a status marked `DSTU_MUST_USE` must be a compiler warning (T-356, T-357). The header
-/// diff cannot show that: it is as green when the macro expands to nothing.
+/// Dropping a status marked `DSTU_MUST_USE` must be a compiler warning, in C and in C++ (T-356,
+/// T-357). The header diff cannot show that: it is as green when the macro expands to nothing.
 fn capi_ignored_status_is_refused() -> bool {
     const SOURCE: &str = "crates/dstu-core-capi/c-tests/ignored_status.c";
-    if cfg!(all(windows, target_env = "msvc")) {
-        println!("xtask: MSVC has no unused-result warning for C - not checking {SOURCE}");
-        return true;
-    }
-    let source = match std::fs::read_to_string(SOURCE) {
-        Ok(source) => source,
-        Err(e) => {
-            eprintln!("xtask: could not read {SOURCE}: {e}");
-            return false;
-        }
+    let (Some(source), Some(header)) = (read_or_report(SOURCE), read_or_report(CAPI_HEADER)) else {
+        return false;
     };
     let calls: Vec<&str> = source
         .lines()
-        .filter_map(|line| line.trim_start().strip_prefix("CALL(dstu_"))
+        .filter_map(|line| line.trim_start().strip_prefix("CALL("))
         .filter_map(|rest| rest.split('(').next())
         .collect();
+    let unlisted: Vec<&str> = header
+        .split("DSTU_MUST_USE")
+        .filter_map(|rest| rest.trim_start().strip_prefix("DstuStatus "))
+        .filter_map(|rest| rest.split('(').next())
+        .filter(|name| !calls.contains(name))
+        .collect();
+    if calls.is_empty() || !unlisted.is_empty() {
+        eprintln!("xtask: {SOURCE} has no call of these DSTU_MUST_USE functions: {unlisted:?}");
+        return false;
+    }
+    if cfg!(all(windows, target_env = "msvc")) {
+        println!("xtask: MSVC has no unused-result warning for C - not compiling {SOURCE}");
+        return true;
+    }
     let compiler = if cfg!(windows) { "gcc" } else { "cc" };
     let out_dir = Path::new("target/capi-c");
     if let Err(e) = std::fs::create_dir_all(out_dir) {
@@ -1024,10 +1030,10 @@ fn capi_ignored_status_is_refused() -> bool {
     }
     // A real compilation: GCC reports an unused result of a C call only then, not with
     // `-fsyntax-only`.
-    let warnings = |define: Option<&str>| -> Option<String> {
+    let warnings = |language: &[&str], define: Option<&str>| -> Option<String> {
         let output = Command::new(compiler)
-            .args(["-std=c11", "-c", "-Wall"])
-            .args(["-I", "crates/dstu-core-capi/include"])
+            .args(language)
+            .args(["-c", "-Wall", "-I", "crates/dstu-core-capi/include"])
             .args(define)
             .arg("-o")
             .arg(out_dir.join("ignored_status.o"))
@@ -1039,53 +1045,64 @@ fn capi_ignored_status_is_refused() -> bool {
                 if output.status.success() {
                     return Some(stderr);
                 }
-                eprintln!("xtask: {SOURCE} does not compile:\n{stderr}");
+                eprintln!("xtask: {SOURCE} does not compile with {language:?}:\n{stderr}");
             }
             Err(e) => eprintln!("xtask: could not run {compiler}: {e}"),
         }
         None
     };
-    let (Some(used), Some(ignored)) = (warnings(None), warnings(Some("-DIGNORE"))) else {
-        return false;
-    };
-    if calls.is_empty() || !used.is_empty() {
-        eprintln!("xtask: {SOURCE} has no calls, or a warning when every status is read:\n{used}");
-        return false;
-    }
-    let silent: Vec<&&str> = calls
-        .iter()
-        .filter(|name| !ignored.contains(&format!("CALL(dstu_{name}(")))
-        .collect();
-    if !silent.is_empty() {
-        eprintln!("xtask: {compiler} accepts an ignored status of dstu_*: {silent:?}");
-        return false;
+    for language in [&["-std=c11"][..], &["-x", "c++", "-std=c++17"][..]] {
+        let (Some(used), Some(ignored)) = (
+            warnings(language, None),
+            warnings(language, Some("-DIGNORE")),
+        ) else {
+            return false;
+        };
+        if !used.is_empty() {
+            eprintln!("xtask: a warning in {SOURCE} when every status is read:\n{used}");
+            return false;
+        }
+        let silent: Vec<&&str> = calls
+            .iter()
+            .filter(|name| !ignored.contains(&format!("CALL({name}(")))
+            .collect();
+        if !silent.is_empty() {
+            eprintln!("xtask: {compiler} {language:?} accepts an ignored status of {silent:?}");
+            return false;
+        }
     }
     println!(
-        "xtask: {compiler} warns about an ignored status of all {} functions in {SOURCE}",
+        "xtask: {compiler} warns about an ignored status of all {} functions in {SOURCE}, in C and C++",
         calls.len()
     );
     true
 }
 
+const CAPI_HEADER: &str = "crates/dstu-core-capi/include/dstu_core.h";
+
+fn read_or_report(path: &str) -> Option<String> {
+    std::fs::read_to_string(path)
+        .map_err(|e| eprintln!("xtask: could not read {path}: {e}"))
+        .ok()
+}
+
 /// A `void` function cannot tell its caller that it did nothing, so only the ones without a result
 /// may be `void`: `dstu_*_free` and `dstu_memzero` (T-357).
 fn capi_no_silent_void() -> bool {
-    const HEADER: &str = "crates/dstu-core-capi/include/dstu_core.h";
-    let header = match std::fs::read_to_string(HEADER) {
-        Ok(header) => header,
-        Err(e) => {
-            eprintln!("xtask: could not read {HEADER}: {e}");
-            return false;
-        }
+    let Some(header) = read_or_report(CAPI_HEADER) else {
+        return false;
     };
     let silent: Vec<&str> = header
         .lines()
-        .filter_map(|line| line.trim_start().strip_prefix("void dstu_"))
+        .map(|line| line.trim_start().trim_start_matches("DSTU_MUST_USE "))
+        .filter_map(|line| line.strip_prefix("void dstu_"))
         .filter_map(|rest| rest.split('(').next())
         .filter(|name| !name.ends_with("_free") && *name != "memzero")
         .collect();
     if !silent.is_empty() {
-        eprintln!("xtask: {HEADER}: return a DstuStatus instead of void from dstu_*: {silent:?}");
+        eprintln!(
+            "xtask: {CAPI_HEADER}: return a DstuStatus instead of void from dstu_*: {silent:?}"
+        );
     }
     silent.is_empty()
 }

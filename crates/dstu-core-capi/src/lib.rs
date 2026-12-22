@@ -17,8 +17,8 @@
 //! - A fallible constructor is `DstuStatus dstu_xxx(..., DstuXxx **out)` (only writes `*out` on
 //!   `DSTU_OK`); an infallible constructor returns `DstuXxx *` directly (never NULL for a correct
 //!   call - a NULL input is a documented misuse-case exception, see each such function's own doc
-//!   comment); an infallible operation with a fixed-size output is `void dstu_xxx(..., out)`; a
-//!   fallible one is `DstuStatus dstu_xxx(..., out)`; a `verify`-shaped function mirroring a Rust
+//!   comment); an operation with an output is `DstuStatus dstu_xxx(..., out)`, and only
+//!   `dstu_*_free` and `dstu_memzero` are `void` (D-289); a `verify`-shaped function mirroring a Rust
 //!   `bool` return (`crypto_sign`'s `verify`/`verify_digest`) returns plain `bool`, not
 //!   `DstuStatus` - a signature either verifies or it doesn't, that is the actual answer, not an
 //!   error condition (`crypto_auth`'s own `verify` is the one exception, kept as `DstuStatus`

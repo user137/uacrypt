@@ -1,5 +1,6 @@
 //! `crypto_kdf` C ABI (`dstu_core::crypto_kdf`) - derives subkeys from a 32-byte master key.
-//! `dstu_kdf_derive_subkey` is infallible (fixed-length arrays in, fixed-length array out).
+//! `dstu_kdf_derive_subkey` fails only on a NULL or an overlap (fixed-length arrays in,
+//! fixed-length array out).
 
 use crate::error::DstuStatus;
 use crate::util::{guard_ptr, guard_status, guard_void, overlaps};

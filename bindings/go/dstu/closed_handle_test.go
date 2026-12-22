@@ -6,8 +6,8 @@ import (
 	"testing"
 )
 
-// A closed key must refuse every use. The C functions do nothing on a NULL key, so without a check
-// of its own a method would hand back its zeroed buffer as a key, a subkey or a signature.
+// A closed key must refuse every use. The C functions refuse a NULL key too, but with a status that
+// is an internal error here, so each method checks first and says that the handle is closed.
 func TestEveryUseOfAClosedHandleIsRefused(t *testing.T) {
 	must := func(err error) {
 		t.Helper()

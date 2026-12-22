@@ -17314,8 +17314,8 @@ the one decided.
 
 **Verified.** `refused_signing*_is_reported` in `ffi_overlap.rs` for the three curves; returning
 `DSTU_OK` in place of either error turns all three red. `cargo xtask capi` compiles
-`c-tests/ignored_status.c` once as it is, and once per function with its status dropped, which must fail; an
-empty macro turns that red. It has to be a real compilation: GCC does not report this in C with
+`c-tests/ignored_status.c` once as it is, without a warning, and once with every status dropped, when each
+call must be warned about; an empty macro turns that red. It has to be a real compilation: GCC does not report this in C with
 `-fsyntax-only`. The header diff alone would not notice an empty macro.
 
 ## D-289: no C function fails without saying so (2026-12-23)
@@ -17324,7 +17324,8 @@ empty macro turns that red. It has to be a real compilation: GCC does not report
 overlap: `dstu_auth`, `dstu_kdf_derive_subkey`, `dstu_generichash_*`, `dstu_kupyna*_hasher_update` (also
 after the finalize) and the functions that copy a key out.
 
-**Decision** (owner, 2026-12-23). All of them return a `DstuStatus` with `DSTU_MUST_USE`. A function may be
+**Decision** (owner, 2026-12-23). All of them return a `DstuStatus` with `DSTU_MUST_USE`, and so do the three
+`dstu_kupyna*_hasher_finalize`, which had a status already but no mark. A function may be
 `void` only if it has no result: `dstu_*_free` and `dstu_memzero`; `cargo xtask capi` checks the header for
 that. This replaces the `void` half of the T-244 rule: overlap is now always `DSTU_ERR_INVALID_ARGUMENT`.
 For a finalized hasher a NULL is reported first (argument before state, `docs/api-spec.md`).
@@ -17334,5 +17335,7 @@ after `Close`; their arguments are checked before the call, so that is a defect 
 caller's program. No binding's API changed.
 
 **Verified.** `ffi_refused_calls.rs`: `DSTU_OK` in place of each of the three errors turns it red.
-`c-tests/ignored_status.c` now has all 31 functions; one without `#[must_use]`, or a new `void` one, fails
-`cargo xtask capi`.
+The key exporters also give back the key that went in. `c-tests/ignored_status.c` has all 34 functions, compiled as
+C11 and as C++17; `cargo xtask capi` fails when one of them loses `#[must_use]`, when the header marks a
+function that the file does not list, and on a new `void` function. It cannot tell that a new function
+with a status should have been marked.

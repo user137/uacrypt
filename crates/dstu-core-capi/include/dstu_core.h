@@ -19,7 +19,7 @@
  * and C++17 or later. MSVC has no such warning for plain C. */
 #if defined(__cplusplus) && (__cplusplus >= 201703L || (defined(_MSVC_LANG) && _MSVC_LANG >= 201703L))
 #define DSTU_MUST_USE [[nodiscard]]
-#elif defined(__GNUC__)
+#elif defined(__GNUC__) || defined(__clang__)
 #define DSTU_MUST_USE __attribute__((warn_unused_result))
 #else
 #define DSTU_MUST_USE
@@ -321,7 +321,7 @@ typedef enum {
   DSTU_ERR_UNSUPPORTED_VERSION = 13,
   /**
    * An integer argument that stands for one of this header's enum constants (a `DSTU_TAG_*` or
-   * `DSTU_PWHASH_*` value) is outside that enum's range.
+   * `DSTU_PWHASH_*` value) is outside that enum's range, or an input and an output buffer overlap.
    */
   DSTU_ERR_INVALID_ARGUMENT = 14,
   /**
@@ -1217,7 +1217,7 @@ DstuStatus dstu_kupyna256_hasher_update(DstuKupyna256Hasher *hasher,
  * `hasher` must be a valid, non-null pointer from `dstu_kupyna256_hasher_new`; `out` must be
  * valid for writes of `DSTU_GENERICHASH_256_BYTES` bytes when non-null.
  */
- DstuStatus dstu_kupyna256_hasher_finalize(DstuKupyna256Hasher *hasher, uint8_t *out);
+ DSTU_MUST_USE DstuStatus dstu_kupyna256_hasher_finalize(DstuKupyna256Hasher *hasher, uint8_t *out);
 
 /**
  * Frees a hasher (finalized or not). NULL is a no-op.
@@ -1258,7 +1258,7 @@ DstuStatus dstu_kupyna384_hasher_update(DstuKupyna384Hasher *hasher,
  * `hasher` must be a valid, non-null pointer from `dstu_kupyna384_hasher_new`; `out` must be
  * valid for writes of `DSTU_GENERICHASH_384_BYTES` bytes when non-null.
  */
- DstuStatus dstu_kupyna384_hasher_finalize(DstuKupyna384Hasher *hasher, uint8_t *out);
+ DSTU_MUST_USE DstuStatus dstu_kupyna384_hasher_finalize(DstuKupyna384Hasher *hasher, uint8_t *out);
 
 /**
  * Frees a hasher (finalized or not). NULL is a no-op.
@@ -1299,7 +1299,7 @@ DstuStatus dstu_kupyna512_hasher_update(DstuKupyna512Hasher *hasher,
  * `hasher` must be a valid, non-null pointer from `dstu_kupyna512_hasher_new`; `out` must be
  * valid for writes of `DSTU_GENERICHASH_512_BYTES` bytes when non-null.
  */
- DstuStatus dstu_kupyna512_hasher_finalize(DstuKupyna512Hasher *hasher, uint8_t *out);
+ DSTU_MUST_USE DstuStatus dstu_kupyna512_hasher_finalize(DstuKupyna512Hasher *hasher, uint8_t *out);
 
 /**
  * Frees a hasher (finalized or not). NULL is a no-op.

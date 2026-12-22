@@ -48,7 +48,7 @@ pub enum DstuStatus {
     /// version byte this build does not read - written by an older or newer release, not tampered.
     DSTU_ERR_UNSUPPORTED_VERSION = 13,
     /// An integer argument that stands for one of this header's enum constants (a `DSTU_TAG_*` or
-    /// `DSTU_PWHASH_*` value) is outside that enum's range.
+    /// `DSTU_PWHASH_*` value) is outside that enum's range, or an input and an output buffer overlap.
     DSTU_ERR_INVALID_ARGUMENT = 14,
     /// Stream file (T-284): a record declares more than `DSTU_SECRETSTREAM_CHUNK_BYTES` bytes.
     DSTU_ERR_CHUNK_TOO_LARGE = 15,

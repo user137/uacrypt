@@ -23,8 +23,11 @@ int call_all(void) {
   CALL(dstu_generichash_384(0, 0, 0));
   CALL(dstu_generichash_512(0, 0, 0));
   CALL(dstu_kupyna256_hasher_update(0, 0, 0));
+  CALL(dstu_kupyna256_hasher_finalize(0, 0));
   CALL(dstu_kupyna384_hasher_update(0, 0, 0));
+  CALL(dstu_kupyna384_hasher_finalize(0, 0));
   CALL(dstu_kupyna512_hasher_update(0, 0, 0));
+  CALL(dstu_kupyna512_hasher_finalize(0, 0));
   CALL(dstu_kdf_master_key_bytes(0, 0));
   CALL(dstu_kdf_derive_subkey(0, 0, 0, 0));
   CALL(dstu_secretbox_key_bytes(0, 0));

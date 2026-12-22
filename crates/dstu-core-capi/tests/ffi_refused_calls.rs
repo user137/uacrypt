@@ -19,7 +19,7 @@ use std::ptr;
 const NULL_POINTER: DstuStatus = DstuStatus::DSTU_ERR_NULL_POINTER;
 const OVERLAP: DstuStatus = DstuStatus::DSTU_ERR_INVALID_ARGUMENT;
 
-/// `$key` is a live handle; it is freed here.
+/// `$key` is a live handle; it is freed here. The result is what the exporter wrote for it.
 macro_rules! assert_exporter_refuses_null {
     ($export:ident, $len:ident, $free:ident, $key:expr) => {{
         let mut out = [9u8; $len];
@@ -36,7 +36,12 @@ macro_rules! assert_exporter_refuses_null {
             NULL_POINTER,
             concat!(stringify!($export), " without an output")
         );
+        assert_eq!(
+            unsafe { $export(key, out.as_mut_ptr()) },
+            DstuStatus::DSTU_OK
+        );
         unsafe { $free(key) };
+        out
     }};
 }
 
@@ -60,30 +65,41 @@ fn scalar_one<const N: usize>() -> [u8; N] {
 
 #[test]
 #[rustfmt::skip]
-fn key_exporters_report_null() {
-    assert_exporter_refuses_null!(dstu_auth_key_bytes, DSTU_AUTH_KEY_BYTES, dstu_auth_key_free,
+fn key_exporters_write_the_key_or_report_null() {
+    let written = assert_exporter_refuses_null!(dstu_auth_key_bytes, DSTU_AUTH_KEY_BYTES, dstu_auth_key_free,
         unsafe { dstu_auth_key_from_bytes([1u8; DSTU_AUTH_KEY_BYTES].as_ptr()) });
-    assert_exporter_refuses_null!(dstu_kdf_master_key_bytes, DSTU_KDF_KEY_BYTES, dstu_kdf_master_key_free,
+    assert_eq!(written, [1u8; DSTU_AUTH_KEY_BYTES]);
+    let written = assert_exporter_refuses_null!(dstu_kdf_master_key_bytes, DSTU_KDF_KEY_BYTES, dstu_kdf_master_key_free,
         unsafe { dstu_kdf_master_key_from_bytes([1u8; DSTU_KDF_KEY_BYTES].as_ptr()) });
-    assert_exporter_refuses_null!(dstu_secretbox_key_bytes, DSTU_SECRETBOX_KEY_BYTES, dstu_secretbox_key_free,
+    assert_eq!(written, [1u8; DSTU_KDF_KEY_BYTES]);
+    let written = assert_exporter_refuses_null!(dstu_secretbox_key_bytes, DSTU_SECRETBOX_KEY_BYTES, dstu_secretbox_key_free,
         unsafe { dstu_secretbox_key_from_bytes([1u8; DSTU_SECRETBOX_KEY_BYTES].as_ptr()) });
-    assert_exporter_refuses_null!(dstu_secretstream_key_bytes, DSTU_SECRETSTREAM_KEY_BYTES, dstu_secretstream_key_free,
+    assert_eq!(written, [1u8; DSTU_SECRETBOX_KEY_BYTES]);
+    let written = assert_exporter_refuses_null!(dstu_secretstream_key_bytes, DSTU_SECRETSTREAM_KEY_BYTES, dstu_secretstream_key_free,
         unsafe { dstu_secretstream_key_from_bytes([1u8; DSTU_SECRETSTREAM_KEY_BYTES].as_ptr()) });
-    assert_exporter_refuses_null!(dstu_stream_key_bytes, DSTU_STREAM_KEY_BYTES, dstu_stream_key_free,
+    assert_eq!(written, [1u8; DSTU_SECRETSTREAM_KEY_BYTES]);
+    let written = assert_exporter_refuses_null!(dstu_stream_key_bytes, DSTU_STREAM_KEY_BYTES, dstu_stream_key_free,
         unsafe { dstu_stream_key_from_bytes([1u8; DSTU_STREAM_KEY_BYTES].as_ptr()) });
+    assert_eq!(written, [1u8; DSTU_STREAM_KEY_BYTES]);
 
-    assert_exporter_refuses_null!(dstu_sign_key_bytes, DSTU_SIGN_PRIVATE_KEY_BYTES, dstu_sign_key_free,
+    let written = assert_exporter_refuses_null!(dstu_sign_key_bytes, DSTU_SIGN_PRIVATE_KEY_BYTES, dstu_sign_key_free,
         made_by!(dstu_sign_key_from_bytes, scalar_one::<DSTU_SIGN_PRIVATE_KEY_BYTES>()));
-    assert_exporter_refuses_null!(dstu_sign257_key_bytes, DSTU_SIGN257_PRIVATE_KEY_BYTES, dstu_sign257_key_free,
+    assert_eq!(written, scalar_one::<DSTU_SIGN_PRIVATE_KEY_BYTES>());
+    let written = assert_exporter_refuses_null!(dstu_sign257_key_bytes, DSTU_SIGN257_PRIVATE_KEY_BYTES, dstu_sign257_key_free,
         made_by!(dstu_sign257_key_from_bytes, scalar_one::<DSTU_SIGN257_PRIVATE_KEY_BYTES>()));
-    assert_exporter_refuses_null!(dstu_sign431_key_bytes, DSTU_SIGN431_PRIVATE_KEY_BYTES, dstu_sign431_key_free,
+    assert_eq!(written, scalar_one::<DSTU_SIGN257_PRIVATE_KEY_BYTES>());
+    let written = assert_exporter_refuses_null!(dstu_sign431_key_bytes, DSTU_SIGN431_PRIVATE_KEY_BYTES, dstu_sign431_key_free,
         made_by!(dstu_sign431_key_from_bytes, scalar_one::<DSTU_SIGN431_PRIVATE_KEY_BYTES>()));
-    assert_exporter_refuses_null!(dstu_verifying_key_to_bytes, DSTU_SIGN_PUBLIC_KEY_BYTES, dstu_verifying_key_free,
+    assert_eq!(written, scalar_one::<DSTU_SIGN431_PRIVATE_KEY_BYTES>());
+    let written = assert_exporter_refuses_null!(dstu_verifying_key_to_bytes, DSTU_SIGN_PUBLIC_KEY_BYTES, dstu_verifying_key_free,
         unsafe { dstu_verifying_key_from_bytes([1u8; DSTU_SIGN_PUBLIC_KEY_BYTES].as_ptr()) });
-    assert_exporter_refuses_null!(dstu_verifying_key257_to_bytes, DSTU_SIGN257_PUBLIC_KEY_BYTES, dstu_verifying_key257_free,
+    assert_eq!(written, [1u8; DSTU_SIGN_PUBLIC_KEY_BYTES]);
+    let written = assert_exporter_refuses_null!(dstu_verifying_key257_to_bytes, DSTU_SIGN257_PUBLIC_KEY_BYTES, dstu_verifying_key257_free,
         unsafe { dstu_verifying_key257_from_bytes([1u8; DSTU_SIGN257_PUBLIC_KEY_BYTES].as_ptr()) });
-    assert_exporter_refuses_null!(dstu_verifying_key431_to_bytes, DSTU_SIGN431_PUBLIC_KEY_BYTES, dstu_verifying_key431_free,
+    assert_eq!(written, [1u8; DSTU_SIGN257_PUBLIC_KEY_BYTES]);
+    let written = assert_exporter_refuses_null!(dstu_verifying_key431_to_bytes, DSTU_SIGN431_PUBLIC_KEY_BYTES, dstu_verifying_key431_free,
         unsafe { dstu_verifying_key431_from_bytes([1u8; DSTU_SIGN431_PUBLIC_KEY_BYTES].as_ptr()) });
+    assert_eq!(written, [1u8; DSTU_SIGN431_PUBLIC_KEY_BYTES]);
 }
 
 /// A box public key is derived from the secret one here.
@@ -97,8 +113,12 @@ macro_rules! box_key_exporters_report_null {
         fn $test() {
             let secret = made_by!($generate);
             let public = unsafe { $public_key(secret) };
-            assert_exporter_refuses_null!($public_bytes, $public_len, $public_free, public);
-            assert_exporter_refuses_null!($secret_bytes, $secret_len, $secret_free, secret);
+            let public =
+                assert_exporter_refuses_null!($public_bytes, $public_len, $public_free, public);
+            let secret =
+                assert_exporter_refuses_null!($secret_bytes, $secret_len, $secret_free, secret);
+            assert_ne!(public, [9u8; $public_len]);
+            assert_ne!(secret, [9u8; $secret_len]);
         }
     };
 }
