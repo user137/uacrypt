@@ -26,7 +26,9 @@ fn clause_counter(s0: &[u8], i: u8) -> Vec<u8> {
 /// Starting values that carry out of the low half, and out of each 64-bit word below it, on the
 /// second block.
 fn starts(block_len: usize) -> Vec<Vec<u8>> {
-    (8..=block_len / 2)
+    // Miri looks for undefined behaviour, not for values: the longest carry is enough there.
+    let first = if cfg!(miri) { block_len / 2 } else { 8 };
+    (first..=block_len / 2)
         .step_by(8)
         .map(|full_bytes| {
             let mut s0 = vec![0x5A; block_len];
