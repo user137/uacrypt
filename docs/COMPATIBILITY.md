@@ -39,6 +39,9 @@ Compared against:
 | CCM | `AAD mod l > l/8 − N_Б` (e.g. 13–15 bytes for a 128-bit block) | G2 per §13.2 | shorter G2 | same as dstu-core | different G2 layout |
 | CCM | AAD not block-aligned, otherwise | standard | same | same | differs (`len‖AAD‖0`, not `len‖0‖AAD`) |
 | CCM | empty plaintext | rejected (outside §13.1's domain) | accepted | rejected | accepted |
+| CTR | the low half of the counter wraps, probability about blocks / 2^(l/2) per message | high half kept (§7.2, D-282) | carry goes on into the high half (read) | same as ≤ 2.0.2 (read) | same as UAPKI (read) |
+| GCM | the counter carries out of its low 64 bits, about blocks / 2^64 | carry through the low half (§12.3, D-282) | carry dropped at 64 bits, right for a 128-bit block only (read) | same as dstu-core (read) | carry through the whole block (read) |
+| CCM | the low half of the counter wraps | high half kept (§13.3, D-282) | carry goes on into the high half (read) | same as dstu-core (read) | carry through the whole block (read) |
 | CMAC | message not block-aligned (annex В.5.2) | standard | same | same | throws |
 | CMAC | security (any input) | not EUF-CMA: `MAC(0^l ‖ Y) = E_K(Y)`; `hazmat` only, removed from `uacrypt` (T-298, D-247) | same | same | same (aligned branch) |
 | CMAC | empty message | rejected (outside §9's domain) | `MAC(ε) = MAC(0^l)` | rejected (`62a1bdf`, 2026-10-06) | `MAC(ε) = MAC(0^l)` |

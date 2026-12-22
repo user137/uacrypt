@@ -1954,7 +1954,8 @@ one:
    stateful alternative would.
 
 **One caveat that makes the safety claim actually hold, not just the bare birthday bound**:
-`increment_counter` (`kalyna_ccm.rs`) carries over the *full* block width - there is no reserved,
+`increment_counter` (`kalyna_ccm.rs`) carries over the *full* block width (only its low half since
+D-282) - there is no reserved,
 zeroed counter suffix the way classical CCM's `L`-parameter framing implies. Two independently-
 random nonces that happen to land numerically close therefore produce keystreams that *overlap*
 partway through, not just collide outright on an exact match. What keeps this safe in practice is
@@ -3221,7 +3222,8 @@ the same source, all transcribed as found rather than completed from familiar-co
 1. **Double-encrypted counter.** `gamma_old = E_K(iv)` once; each keystream block is
    `E_K(gamma_old_incremented)`, not `E_K(iv_incremented)` directly the way NIST GCM's `J0`-based
    counter works. The increment touches only the low 64 bits of `gamma_old` (as a little-endian
-   integer), never the rest of the block. Independent implementation from `hazmat::kalyna_ctr`'s own
+   integer), never the rest of the block (**corrected by D-282**: §12.3 covers the low half of the
+   block, wider than 64 bits for a 256- or 512-bit block). Independent implementation from `hazmat::kalyna_ctr`'s own
    counter logic - not shared code, same "three similar lines beats a premature abstraction across an
    already-verified boundary" reasoning applied to every prior mode's counter in this roadmap.
 2. **Horner-accumulate over AAD then ciphertext, with an asymmetric padding scheme, and no length
@@ -13734,7 +13736,9 @@ Neither is the code under test. Plus injectivity regressions (`ct` vs `ct||80..`
 - (f) The standard requires uniqueness only of the nonce prefix `L_{l/8-(N_B+1)}(S)` (11 bytes for a
   128-bit block): D-40's "128-bit nonce, ~2^48 messages" figure overstated the margin.
 - (g) §13.3 increments only the low half of the counter; the port carries across the block. Differs
-  only after `2^(l/2)` blocks, unreachable under the 255-byte cap - left as is.
+  only after `2^(l/2)` blocks, unreachable under the 255-byte cap - left as is. **Superseded by
+  D-282**: `s0 = E_K(S)` is a random value, so a short message can wrap too, with probability about
+  blocks / `2^(l/2)`.
 - BC 1.85 `KCCMBlockCipher` fails annex В.9.2 (AAD 12, M 15: ciphertext right, tag wrong): its own
   tests cover only block-aligned CCM, so D-41's BC cross-check was aligned-only. Not an oracle for
   partial-block CCM.
@@ -17101,3 +17105,36 @@ also hold on 1.100.0. `AUDITED_RUSTC` stays 1.97.1 for the older rows, as in D-2
 **What the counts can and cannot catch.** Control: `cswap` rewritten as `if swap == 1` changes the
 count in 7 of the 8 cells. On thumb `z` it does not, because one secret branch replaces one loop
 jump. A count is a tripwire, not a proof.
+
+## D-282: CTR, GCM and CCM count in the low half of the block, as the standard says (T-344, 2026-12-22)
+
+**Found** by asking which test covers Wycheproof's `CounterCarry`/`CounterWrap` class: none did.
+
+**The text.** DSTU 7624:2014 (draft) §7.2, §12.3 and §13.3/§13.4 give one formula for the counter:
+`L_{l,l/2}(s0 + i) || R_{l,l/2}(s0)`, `s0 = T(S)`. By §4, `L` is the low bits, `R` the high bits,
+`+` is addition mod `2^l`. So the low half of the block counts and the high half never changes.
+
+**What the code did.** CTR and CCM carried across the whole block (`gamma_gen` of the UAPKI port).
+GCM dropped the carry at 64 bits, which is the low half only for a 128-bit block. 13 of the 15
+mode/variant pairs were wrong; GCM with a 128-bit block was right. D-205 (g) had seen the CCM case and
+left it as unreachable below `2^(l/2)` blocks. That argument was wrong: `s0` is a cipher output, so
+the wrap can fall in any message, with probability about blocks / `2^(l/2)` (/ `2^64` for GCM).
+
+**Decision.** One function, `limb::increment_low_half`, for all three modes. It walks every word: the
+old early return branched on a value derived from the key. UAPKI's current `half_ctr_crypt` (GCM and
+CCM) implements the same reading; its CTR and Bouncy Castle's three modes still carry across the block
+(`docs/COMPATIBILITY.md`).
+
+**Compatibility.** `crypto_secretbox`, `crypto_secretstream` and `crypto_box` use GCM with a 256-bit
+block. A message sealed by an earlier version decrypts to the same bytes unless its counter crossed a
+64-bit boundary, about `2^-53` per 64 KiB chunk. Such a chunk would pass its tag, which covers the
+ciphertext, and give wrong bytes. That does not justify a format version.
+
+**Tests.** `tests/kalyna_counter_wrap.rs`: chosen `s0`, `S = U(s0)`, the expected keystream computed in
+the test from the formula. Before the fix 13 of its 15 tests failed.
+
+**Siblings.** Invariant: a mode computes what its clause's formula says for every value of the
+internal state, not only for those an example reaches. CBC (§10), CFB (§8), OFB (§11), XTS (§14), KW
+(§15.2, §15.3) and CMAC (§9) were read against the clause text line by line and hold. An oracle
+agreeing on the examples says nothing here: UAPKI <= 2.0.2 and Bouncy Castle had the same slip in CTR
+and CCM, and the port came from UAPKI.

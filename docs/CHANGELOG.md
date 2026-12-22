@@ -22,6 +22,10 @@ All notable changes to this project are documented in this file. Format follows
 
 ### Fixed
 
+- Kalyna CTR, GCM and CCM: the block counter covers the low half of the block, as DSTU 7624:2014
+  §7.2, §12.3 and §13.3 say. It carried across the whole block in CTR and CCM, and stopped at 64 bits
+  in GCM with a 256- or 512-bit block. Output changes only for a message whose counter crosses that
+  boundary: about 1 in 2^53 for a 64 KiB chunk, about 1 in 2^52 for 64 KiB of CTR with a 128-bit block.
 - `uacrypt` names a file it cannot use: `decrypt` on a ZIP-based file (`.asice`, `.docx`) or a `.p7s`,
   `verify` on a KEP signature and `sign` with a KEP key file no longer blame a passphrase, an old
   version or a missing `key-import`. An unquoted file name with a lone `-` gets the quotes hint.

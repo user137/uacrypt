@@ -82,9 +82,9 @@ used = block_len                  # forces regeneration before the first real by
 # state, the raw tag — see "Overall construction" below):
 for each byte position in buf, in order:
     if `used` has reached block_len:
-        counter = increment_little_endian(counter)   # byte 0 is least-significant; carries forward
-                                                     # (§13.3 increments the low half only - equal
-                                                     # below 2^(l/2) blocks, i.e. always here)
+        counter = increment_low_half(counter)        # §13.3: L_{l,l/2}(s0+i) || R_{l,l/2}(s0),
+                                                     # little-endian; no carry into the high half
+                                                     # (gamma_gen carries across the block, D-282)
         keystream = encrypt_block(counter)
         used = 0
     buf[position] ^= keystream[used]

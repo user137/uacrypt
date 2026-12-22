@@ -13,7 +13,10 @@
 //! dual-oracle-verified, miri-clean AEAD code, and a shared abstraction across that boundary would
 //! be a regression risk in already-verified code for a DRY win not worth it (`CLAUDE.md`'s "three
 //! similar lines beats a premature abstraction" rule, applied literally here). This module has its
-//! own independent implementation and its own tests.
+//! own independent implementation and its own tests. Only the counter step is shared
+//! (`limb::increment_low_half`): §7.2 and §13.3 give one formula, and three copies of it had drifted
+//! into two wrong ones (D-282). `encrypt_ctr` carries across the whole block instead, where the
+//! standard keeps the high half of `s0`.
 //!
 //! # No integrity, and the same IV-reuse failure mode as [`super::kalyna_ofb`]
 //!
@@ -73,7 +76,7 @@ macro_rules! kalyna_ctr_variant {
                         offset += 1;
                     }
                     if offset == $block_bytes {
-                        Self::increment_counter(&mut self.feed);
+                        super::limb::increment_low_half(&mut self.feed);
                         self.gamma = self.key.encrypt_block(&self.feed);
                         offset = 0;
                     }
@@ -86,7 +89,7 @@ macro_rules! kalyna_ctr_variant {
                     {
                         *b ^= *g;
                     }
-                    Self::increment_counter(&mut self.feed);
+                    super::limb::increment_low_half(&mut self.feed);
                     self.gamma = self.key.encrypt_block(&self.feed);
                     data_off += $block_bytes;
                 }
@@ -97,17 +100,6 @@ macro_rules! kalyna_ctr_variant {
                 }
 
                 self.used_gamma_len = offset;
-            }
-
-            /// `gamma_gen` (`dstu7624.c:2730`): little-endian increment-with-carry, byte 0 is
-            /// least-significant - matching the oracle's own indexing.
-            fn increment_counter(counter: &mut [u8; $block_bytes]) {
-                for byte in counter.iter_mut() {
-                    *byte = byte.wrapping_add(1);
-                    if *byte != 0 {
-                        return;
-                    }
-                }
             }
         }
     };

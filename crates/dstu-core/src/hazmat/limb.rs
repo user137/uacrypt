@@ -1,5 +1,5 @@
 //! 64-bit limb carry arithmetic for the prime-field and scalar code (`dstu9041::fp256`/`fp512`,
-//! `dstu4145::scalar`/`scalar257`), written so no target has a compare to lower (T-291, D-227).
+//! `dstu4145::scalar`/`scalar257`) and for the CTR/GCM/CCM block counter, written so no target has a compare to lower (T-291, D-227).
 //!
 //! `overflowing_add`/`overflowing_sub` and `u128` sums are an `i64` compare on a 32-bit target.
 //! RV32 has no conditional select, so LLVM lowers that compare to `beq hi,hi` around an `sltu`: a
@@ -25,6 +25,23 @@ pub(crate) fn sbb(a: u64, b: u64, borrow_in: u64) -> (u64, u64) {
     debug_assert!(borrow_in <= 1, "borrow_in must be 0 or 1");
     let d = a.wrapping_sub(b).wrapping_sub(borrow_in);
     (d, ((!a & b) | ((!a | b) & d)) >> 63)
+}
+
+/// Adds 1 to the low half of a cipher block, a little-endian integer; a carry out of it is dropped
+/// and the high half stays as it is: the counter of DSTU 7624:2014 (draft) §7.2, §12.3 and §13.3,
+/// `L_{l,l/2}(s0 + i) || R_{l,l/2}(s0)` (`docs/DECISIONS.md` D-282). Every word is walked whatever
+/// the value, since the counter starts from `E_K(S)`.
+#[inline]
+pub(crate) fn increment_low_half(block: &mut [u8]) {
+    let half = block.len() / 2;
+    let mut carry = 1;
+    for word in block[..half].chunks_exact_mut(8) {
+        let mut bytes = [0u8; 8];
+        bytes.copy_from_slice(word);
+        let (sum, carry_out) = adc(u64::from_le_bytes(bytes), 0, carry);
+        word.copy_from_slice(&sum.to_le_bytes());
+        carry = carry_out;
+    }
 }
 
 /// `r + a * b + carry` as `(low, high)`, for any `u64` inputs. The `u128` product alone is

@@ -11151,6 +11151,21 @@ bounds"; picked items 1-2 now, item 3 as a draft (D-274). Facts and module map:
 - [ ] **T-351** (S-M, from T-343; CI change approved by the owner 2026-12-22, before 0.10.0) **Python
   wheels for Linux ARM64 and Alpine, and an sdist.** Today `pip install` fails there. No wheel for
   Intel Macs (owner): the sdist covers them, with a Rust toolchain.
+- [ ] **T-352** (M-L, owner request 2026-12-22, after D-282; proposed before 0.10.0) **Read the core against the text of the
+  standards, clause by clause.** Much of `hazmat` was ported from UAPKI or Bouncy Castle before the
+  texts were here, so a slip both share passes every example. For each formula: the clause, our code,
+  the values of the internal state where a wrong reading would differ, and a test there whose
+  expected value comes from the formula, not from an oracle.
+  - DSTU 7624: the modes are done (D-282, D-204, D-205, D-243). Left: the cipher and its key schedule
+    (§5, §6) and the padding of annex Б.
+  - DSTU 7564: the hash (padding, the length field, the two permutations), the KMAC of annex В;
+    `kupyna.md` comes from the designers' paper and `kupyna-kmac.md` from UAPKI and Bouncy Castle.
+  - DSTU 8845: the FSM, initialization and the output step; the tables are done (D-263).
+  - DSTU 4145: hash-to-field, truncation of `r`, key and point checks, encodings; ported from BC.
+  - DSTU 9041: clauses 6 to 12 for all three sizes.
+  - `docs/pseudocode/*.md` moves to the clause text in the same pass, with the clause number on each
+    step; "provisional" labels go where the text now confirms the code (`kalyna-ccm/*.json`,
+    `tests/kupyna_kmac.rs`).
 
 - [x] **T-343** (M, done 2026-12-22; owner request 2026-12-12; first task of the post-T-338 wave; run only when
   the owner says go, it spends tokens) **What a real user wants vs. what we have, from three
@@ -11294,6 +11309,7 @@ step 7.
 5b. **T-344** (M-L, run on the owner's word): audit of the existing tests for ones that pass
    without checking what they claim; mutation testing first, then QA, security and senior-dev
    reviewers.
+5b1. **T-352** (M-L, after T-344): the core read against the text of the standards, clause by clause.
 5c. **T-339** (M): Kupyna-384 `generichash` in the core, the C ABI and all eight bindings, so
    `sign431_digest` is usable (owner, 2026-12-12: the full fix, not a patch, before the release).
 5d. **T-340** (M; done 2026-12-22): wipe secret temporaries in DSTU 4145 (all curves) and the same pattern in

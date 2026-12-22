@@ -10,11 +10,10 @@
 //! Three real divergences from the familiar NIST construction, all deliberate transcriptions:
 //!
 //! 1. **Double-encrypted counter.** `gamma_old = E_K(iv)` once; each keystream block is
-//!    `E_K(gamma_old_incremented)`, not `E_K(iv_incremented)` directly. The increment touches only
-//!    the low 64 bits of `gamma_old` (as a little-endian integer), never the rest of the block -
-//!    independent of [`super::kalyna_ctr`]'s own counter convention, not shared code with it (same
-//!    "three similar lines beats a premature abstraction across an already-verified boundary"
-//!    reasoning applied to every other mode in this roadmap).
+//!    `E_K(gamma_old_incremented)`, not `E_K(iv_incremented)` directly. The increment covers the
+//!    low half of the block and never the high half: `L_{l,l/2}(s0 + i) || R_{l,l/2}(s0)`, §12.3,
+//!    the rule CTR and CCM share (D-282). `dstu7624.c` increments the low 64 bits only, which is
+//!    the same thing for a 128-bit block and not for a wider one.
 //! 2. **Horner-accumulate over AAD then ciphertext, no length block folded into the multiply
 //!    chain.** `H = E_K(0)` once; `B = 0`, then for each AAD block and then each ciphertext block,
 //!    `B = (B XOR block) * H`. A partial last block of either is padded per annex Б.2 (`0x80` then
@@ -100,9 +99,7 @@ macro_rules! kalyna_gcm_variant {
 
                 let mut off = 0usize;
                 while off < data.len() {
-                    let mut low = u64::from_le_bytes(gamma_old[..8].try_into().unwrap());
-                    low = low.wrapping_add(1);
-                    gamma_old[..8].copy_from_slice(&low.to_le_bytes());
+                    super::limb::increment_low_half(&mut gamma_old);
 
                     let gamma = self.key.encrypt_block(&gamma_old);
                     let end = (off + $block_bytes).min(data.len());

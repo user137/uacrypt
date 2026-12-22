@@ -40,13 +40,13 @@
 //! uniqueness guarantee needs durable cross-reboot state this project can't assume for its
 //! embedded targets). For the narrowest variants (128-bit block) a random nonce's 88-bit prefix
 //! gives a birthday bound of roughly 2^44 messages under one key, not the 2^48 D-40 first stated
-//! for the full 128-bit block (D-205). `increment_counter` carries across the whole block, where
-//! §13.3 increments only its low half; the two differ only after 2^64 blocks, unreachable under the
-//! 255-byte cap. `uacrypt kalyna-ccm encrypt` (the CLI
+//! for the full 128-bit block (D-205). The counter covers the low half of the block only (§13.3,
+//! D-282). `uacrypt kalyna-ccm encrypt` (the CLI
 //! layer) implements this recommendation by generating the nonce itself via `getrandom` rather
 //! than accepting one - the five `(ccm_nb, q)` pairs used here remain exactly what the cross-oracle
 //! vectors confirm, not a new choice made by this module.
 
+use super::limb::increment_low_half;
 use subtle::ConstantTimeEq;
 use zeroize::Zeroize;
 
@@ -72,17 +72,6 @@ pub enum CcmError {
     PlaintextTooLong,
     AadTooLong,
     TagMismatch,
-}
-
-/// `gamma_gen` (`dstu7624.c:2730`): little-endian increment-with-carry over the first `block_len`
-/// bytes only - byte 0 is least-significant, matching the oracle's own indexing.
-fn increment_counter(counter: &mut [u8], block_len: usize) {
-    for byte in counter.iter_mut().take(block_len) {
-        *byte = byte.wrapping_add(1);
-        if *byte != 0 {
-            return;
-        }
-    }
 }
 
 #[allow(clippy::cast_possible_truncation)] // q is always one of {8,16,32,48,64}, never truncated
@@ -215,7 +204,7 @@ impl Gamma {
                 offset += 1;
             }
             if offset == block_len {
-                increment_counter(&mut self.counter, block_len);
+                increment_low_half(&mut self.counter[..block_len]);
                 self.keystream = encrypt_block(&self.counter);
                 offset = 0;
             }
@@ -226,7 +215,7 @@ impl Gamma {
                 buf[data_off + i] ^= self.keystream[i];
             }
             data_off += block_len;
-            increment_counter(&mut self.counter, block_len);
+            increment_low_half(&mut self.counter[..block_len]);
             self.keystream = encrypt_block(&self.counter);
         }
 
