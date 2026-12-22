@@ -2002,7 +2002,7 @@ DstuStatus dstu_sign(const DstuSigningKey *key,
 /**
  * Verifies `sig` over `message` under `key`. Returns `false` for a NULL `key`/`sig` (a misuse
  * case with no distinct code to report through a plain `bool`), a NULL `message` with
- * `message_len > 0`, or an actual verification failure - a signature either verifies or it
+ * `message_len > 0`, an empty message, or an actual verification failure - a signature either verifies or it
  * doesn't, this is the answer either way.
  *
  * # Safety
@@ -2018,14 +2018,17 @@ bool dstu_verify(const DstuVerifyingKey *key,
 
 /**
  * Verifies `sig` over an already-computed `DSTU_SIGN_DIGEST_BYTES`-byte digest directly. Same
- * null-handling convention as [`dstu_verify`].
+ * null-handling convention as [`dstu_verify`]. An empty message cannot be noticed here: check its length first.
  *
  * # Safety
  *
  * `digest` must be valid for reads of `DSTU_SIGN_DIGEST_BYTES` bytes when non-null; `sig` must
  * be valid for reads of `DSTU_SIGN_SIGNATURE_BYTES` bytes when non-null.
  */
- bool dstu_verify_digest(const DstuVerifyingKey *key, const uint8_t *digest, const uint8_t *sig);
+
+bool dstu_verify_digest(const DstuVerifyingKey *key,
+                        const uint8_t *digest,
+                        const uint8_t *sig);
 
 /**
  * Generates a fresh signing key from the OS CSPRNG. Returns `DSTU_OK` (writing `*out`) or
@@ -2147,7 +2150,7 @@ DstuStatus dstu_sign257(const DstuSigningKey257 *key,
 /**
  * Verifies `sig` over `message` under `key`. Returns `false` for a NULL `key`/`sig` (a misuse
  * case with no distinct code to report through a plain `bool`), a NULL `message` with
- * `message_len > 0`, or an actual verification failure.
+ * `message_len > 0`, an empty message, or an actual verification failure.
  *
  * # Safety
  *
@@ -2162,7 +2165,7 @@ bool dstu_verify257(const DstuVerifyingKey257 *key,
 
 /**
  * Verifies `sig` over an already-computed `DSTU_SIGN257_DIGEST_BYTES`-byte digest directly. Same
- * null-handling convention as [`dstu_verify257`].
+ * null-handling convention as [`dstu_verify257`]. An empty message cannot be noticed here: check its length first.
  *
  * # Safety
  *
@@ -2294,7 +2297,7 @@ DstuStatus dstu_sign431(const DstuSigningKey431 *key,
 /**
  * Verifies `sig` over `message` under `key`. Returns `false` for a NULL `key`/`sig` (a misuse
  * case with no distinct code to report through a plain `bool`), a NULL `message` with
- * `message_len > 0`, or an actual verification failure.
+ * `message_len > 0`, an empty message, or an actual verification failure.
  *
  * # Safety
  *
@@ -2309,7 +2312,7 @@ bool dstu_verify431(const DstuVerifyingKey431 *key,
 
 /**
  * Verifies `sig` over an already-computed `DSTU_SIGN431_DIGEST_BYTES`-byte digest directly. Same
- * null-handling convention as [`dstu_verify431`].
+ * null-handling convention as [`dstu_verify431`]. An empty message cannot be noticed here: check its length first.
  *
  * # Safety
  *

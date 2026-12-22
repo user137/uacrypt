@@ -1,7 +1,7 @@
 //! Shared harness for `uacrypt`'s binary-level (subprocess) smoke tests - `docs/TASKS.md` T-200.
 //!
 //! Deliberately hand-rolled `std::process::Command`, not `assert_cmd`: `crates/uacrypt/Cargo.toml`
-//! has zero `[dev-dependencies]` today, and this project's own `xtask` is documented as
+//! has no `[dev-dependencies]` that add a crate, and this project's own `xtask` is documented as
 //! "deliberately zero dependencies" for exactly this kind of harness code (T-200's own harness
 //! decision). `env!("CARGO_BIN_EXE_uacrypt")` gives the exact built-binary path with no
 //! `target/debug`-vs-`release`/`.exe`-suffix guessing - confirmed populated for this crate's own

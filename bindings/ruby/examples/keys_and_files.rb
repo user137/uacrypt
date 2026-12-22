@@ -45,8 +45,11 @@ def save_decrypted(decryptor, target)
     out.close
     File.rename(part, target)
   ensure
-    out.close
-    FileUtils.rm_f(part)
+    begin
+      out.close
+    ensure
+      FileUtils.rm_f(part)
+    end
   end
 end
 

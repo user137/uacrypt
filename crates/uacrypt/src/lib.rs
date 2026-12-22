@@ -3545,8 +3545,7 @@ fn stream_source(source: &Source, mut update: impl FnMut(&[u8])) -> Result<(), C
     }
 }
 
-/// Hashes a file or stdin with Kupyna-256 in bounded chunks, for `hash` and m=163/m=257
-/// `sign`/`verify`.
+/// Hashes a file or stdin with Kupyna-256 in bounded chunks, for `hash`.
 fn hash_file_streamed(source: &Source) -> Result<[u8; 32], CliError> {
     let mut hasher = Kupyna256Hasher::new();
     stream_source(source, |chunk| hasher.update(chunk))?;
@@ -3843,8 +3842,8 @@ pub fn parse_sign_args(args: &[String]) -> Result<SignArgs, CliError> {
 ///
 /// # Errors
 ///
-/// Returns [`CliError::Io`]/[`CliError::WrongLength`] for file problems, or
-/// [`CliError::SignKeyInvalid`] if `--key` isn't a valid signing key.
+/// Returns [`CliError::Io`]/[`CliError::WrongLength`] for file problems, [`CliError::SignKeyInvalid`]
+/// if `--key` isn't a valid signing key, or [`CliError::SignEmptyMessage`] for an empty message.
 #[allow(clippy::cast_precision_loss)] // human-readable ops/s diagnostic, not exact at any realistic count
 pub fn run_sign_command(args: &SignArgs) -> Result<(), CliError> {
     let signing_key = read_signing_key(&args.key_path, "sign")?;

@@ -34,6 +34,7 @@ pub fn sign257_verifying_key(signing_key: &[u8]) -> PyResult<Vec<u8>> {
 
 /// Signs `message` under `signing_key`, hashing it with Kupyna-256 and deriving the ephemeral
 /// nonce deterministically. Returns a 66-byte signature.
+/// An empty message is refused with an argument error.
 #[pyfunction]
 pub fn sign257_message(signing_key: &[u8], message: &[u8]) -> PyResult<Vec<u8>> {
     let key = signing_key_from_bytes(signing_key)?;
@@ -46,6 +47,7 @@ pub fn sign257_message(signing_key: &[u8], message: &[u8]) -> PyResult<Vec<u8>> 
 
 /// Verifies `signature` against `message` under the 66-byte `verifying_key`. Returns `True`/
 /// `False` rather than raising - matches the wrapped `dstu_core::crypto_sign257` API.
+/// An empty message never verifies.
 #[pyfunction]
 pub fn sign257_verify(verifying_key: &[u8], message: &[u8], signature: &[u8]) -> PyResult<bool> {
     let verifying_key_bytes = to_array::<66>(verifying_key, "verifying_key")?;
@@ -56,6 +58,8 @@ pub fn sign257_verify(verifying_key: &[u8], message: &[u8], signature: &[u8]) ->
 
 /// Signs a precomputed 32-byte Kupyna-256 `digest` instead of a message - for a caller that
 /// hashed the data itself (a large file, streamed). Returns a 66-byte signature.
+/// Never pass the digest of an empty message: DSTU 4145 excludes it, and a digest
+/// does not show it (D-287).
 #[pyfunction]
 pub fn sign257_digest(signing_key: &[u8], digest: &[u8]) -> PyResult<Vec<u8>> {
     let key = signing_key_from_bytes(signing_key)?;
@@ -65,6 +69,8 @@ pub fn sign257_digest(signing_key: &[u8], digest: &[u8]) -> PyResult<Vec<u8>> {
 
 /// Verifies `signature` over a precomputed 32-byte `digest`. Returns `True`/`False`, as
 /// `sign257_verify` does.
+/// A digest does not show that the message was empty, which DSTU 4145 excludes: check
+/// that first (D-287).
 #[pyfunction]
 pub fn sign257_verify_digest(
     verifying_key: &[u8],

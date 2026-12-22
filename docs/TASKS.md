@@ -11157,6 +11157,10 @@ bounds"; picked items 1-2 now, item 3 as a draft (D-274). Facts and module map:
   sees the hardware multiplication (PCLMULQDQ, PMULL) that a hosted x86-64 or ARM64 build uses for DSTU 4145.
   The reviewer read that code on x86-64 at O3: no conditional jump except one fixed loop counter. Add a `std`
   build and rows for the `poly_mul_wide_hw` functions.
+- [ ] **T-356** (S; from the review of 2026-12-22; owner decision, best before 0.10.0) **C functions that can fail
+  without saying so.** `dstu_sign*_digest` return nothing for a NULL or an overlap and leave `sig_out` as it was.
+  And C code written for the old `dstu_sign*` compiles without a warning while it ignores the new status.
+  Proposal: return a `DstuStatus` there too, and mark both groups `nodiscard`/`warn_unused_result`.
 - [ ] **T-355** (S) **The peak-memory test on macOS can miss a fast command.** `peak_rss_of` starts a `ps` watcher
   there, as it did on Windows, where the command ended before the first sample on a hosted runner. Windows
   now reads the kernel's own counter after the exit. Read the first macOS run, and do the same there if it

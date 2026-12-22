@@ -171,7 +171,7 @@
 | `... already exists - pass --force to replace it` | Файл з ім'ям із `--out` уже існує | Виберіть інше ім'я або спершу видаліть старий файл |
 | `... cannot find the file specified` / `No such file or directory` | У цій теці немає файлу з такою назвою | Перевірте назву; файл має лежати в теці, де відкрито термінал |
 | `... is a box secret key ... but box-seal needs a box public key` | Ви дали таємний ключ там, де потрібен відкритий | Для `box-seal` використовуйте файл `.pub` |
-| `signature does not verify` | Файл змінено після підпису, або підпис чи ключ не той | Попросіть у відправника свіжу копію файлу й підпису; перевірте, що ключ — його `.pub` |
+| `signature does not verify` | Файл змінено після підпису, або підпис чи ключ не той, або підпис зроблено `uacrypt` 0.9.0 чи старішим | Попросіть у відправника свіжу копію файлу й підпису; перевірте, що ключ — його `.pub` |
 | `... is a signing key ... but verify needs a verifying key` | Ви дали таємний ключ підпису там, де потрібен відкритий | Для `verify` використовуйте файл `.pub` |
 | `cannot ask for the passphrase inside mintty` / `no terminal to ask for the passphrase on` | Програма не може тут спитати пароль (наприклад, у Git Bash) | Відкрийте Windows Terminal, PowerShell або cmd |
 | `'uacrypt' is not recognized` / `command not found` | Термінал відкрито не в теці з програмою, або бракує `.\` / `./` | Поверніться до кроку 2 |

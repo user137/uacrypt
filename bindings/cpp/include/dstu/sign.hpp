@@ -60,6 +60,7 @@ class SigningKey {
   ::dstu::VerifyingKey VerifyingKey() const;
 
   /// Signs message, hashing it with Kupyna-256 internally.
+  /// An empty message is refused with an argument error.
   std::vector<std::uint8_t> Sign(ByteView message) const {
     if (message.size() == 0) {
       throw ArgumentError("the message is empty: DSTU 4145 signs only a non-empty message");
@@ -71,6 +72,8 @@ class SigningKey {
 
   /// Signs an already-computed kSignDigestBytes-byte Kupyna-256 digest directly - for a message
   /// hashed incrementally rather than held whole in memory.
+  /// Never pass the digest of an empty message: DSTU 4145 excludes it, and a digest
+  /// does not show it (D-287).
   std::vector<std::uint8_t> SignDigest(ByteView digest) const {
     if (digest.size() != kSignDigestBytes) {
       throw ArgumentError("digest must be exactly kSignDigestBytes bytes");
@@ -117,6 +120,7 @@ class VerifyingKey {
   }
 
   /// Verifies sig over message.
+  /// An empty message never verifies.
   bool Verify(ByteView message, ByteView sig) const {
     if (sig.size() != kSignSignatureBytes) {
       throw ArgumentError("sig must be exactly kSignSignatureBytes bytes");
@@ -125,6 +129,8 @@ class VerifyingKey {
   }
 
   /// Verifies sig over an already-computed kSignDigestBytes-byte digest directly.
+  /// A digest does not show that the message was empty, which DSTU 4145 excludes: check
+  /// that first (D-287).
   bool VerifyDigest(ByteView digest, ByteView sig) const {
     if (digest.size() != kSignDigestBytes) {
       throw ArgumentError("digest must be exactly kSignDigestBytes bytes");

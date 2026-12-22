@@ -89,7 +89,7 @@ All notable changes to this project are documented in this file. Format follows
 - **Breaking:** DSTU 4145 signs only a non-empty message, as the standard's §12 and §13 say. `sign` of an
   empty one fails with an argument error, and `verify` returns false. In Rust, `sign` of `crypto_sign*` returns
   `Result<Signature, EmptyMessage>`; in C, `dstu_sign`, `dstu_sign257` and `dstu_sign431` return a
-  `DstuStatus`; in Go, `Sign` returns an error as well. `uacrypt sign` refuses an empty input.
+  `DstuStatus`, and C code must check it: on an error `sig_out` is not written; in Go, `Sign` returns an error as well. `uacrypt sign` refuses an empty input.
   `sign_digest` gets only the hash and cannot see this: a caller that hashes the message itself checks it.
 - `uacrypt box-keygen` makes an E384/1 (`l(p)=384`, about 192-bit) key, at the level NSA's CNSA
   suite set with P-384; up to 0.9.0 it made an E256/1 key. **Upgrade note:** a script that needs

@@ -37,6 +37,7 @@ pub fn sign431_verifying_key(signing_key: Buffer) -> Result<Buffer> {
 
 /// Signs `message` under `signingKey`, hashing it with Kupyna-384 and deriving the ephemeral
 /// nonce deterministically. Returns a 108-byte signature.
+/// An empty message is refused with an argument error.
 #[napi(js_name = "sign431Message")]
 pub fn sign431_message(signing_key: Buffer, message: Buffer) -> Result<Buffer> {
     let key = signing_key_from_bytes(&signing_key)?;
@@ -50,6 +51,7 @@ pub fn sign431_message(signing_key: Buffer, message: Buffer) -> Result<Buffer> {
 
 /// Verifies `signature` against `message` under the 108-byte `verifyingKey`. Returns `true`/
 /// `false` rather than throwing - matches the wrapped `dstu_core::crypto_sign431` API.
+/// An empty message never verifies.
 #[napi(js_name = "sign431Verify")]
 pub fn sign431_verify(verifying_key: Buffer, message: Buffer, signature: Buffer) -> Result<bool> {
     let verifying_key_bytes = to_array::<108>(&verifying_key, "verifyingKey")?;
@@ -60,6 +62,8 @@ pub fn sign431_verify(verifying_key: Buffer, message: Buffer, signature: Buffer)
 
 /// Signs a precomputed 48-byte Kupyna-384 `digest` instead of a message - for a caller that
 /// hashed the data itself (a large file, streamed). Returns a 108-byte signature.
+/// Never pass the digest of an empty message: DSTU 4145 excludes it, and a digest
+/// does not show it (D-287).
 #[napi]
 pub fn sign431_digest(signing_key: Buffer, digest: Buffer) -> Result<Buffer> {
     let key = signing_key_from_bytes(&signing_key)?;
@@ -69,6 +73,8 @@ pub fn sign431_digest(signing_key: Buffer, digest: Buffer) -> Result<Buffer> {
 
 /// Verifies `signature` over a precomputed 48-byte `digest`. Returns `true`/`false`, as
 /// `sign431Verify` does.
+/// A digest does not show that the message was empty, which DSTU 4145 excludes: check
+/// that first (D-287).
 #[napi]
 pub fn sign431_verify_digest(
     verifying_key: Buffer,

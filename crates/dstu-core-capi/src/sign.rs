@@ -278,7 +278,7 @@ pub unsafe extern "C" fn dstu_sign_digest(
 
 /// Verifies `sig` over `message` under `key`. Returns `false` for a NULL `key`/`sig` (a misuse
 /// case with no distinct code to report through a plain `bool`), a NULL `message` with
-/// `message_len > 0`, or an actual verification failure - a signature either verifies or it
+/// `message_len > 0`, an empty message, or an actual verification failure - a signature either verifies or it
 /// doesn't, this is the answer either way.
 ///
 /// # Safety
@@ -309,7 +309,7 @@ pub unsafe extern "C" fn dstu_verify(
 }
 
 /// Verifies `sig` over an already-computed `DSTU_SIGN_DIGEST_BYTES`-byte digest directly. Same
-/// null-handling convention as [`dstu_verify`].
+/// null-handling convention as [`dstu_verify`]. An empty message cannot be noticed here: check its length first.
 ///
 /// # Safety
 ///

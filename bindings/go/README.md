@@ -91,7 +91,7 @@ the shared [API spec](https://github.com/user137/uacrypt/blob/master/docs/api-sp
 (`SecretboxKeyBytes`, `BoxSealStreamPrefixBytes`, `SecretstreamMaxRecordBytes`, ...). `Selftest`
 is now `SelfTest`; the old name is gone since 0.7.0. A use after
 `Close`, or a secretstream state used after its `TagFinal` chunk, is an `*ArgumentError`:
-returned, or raised as a panic by the methods that return no error (`Bytes`, `Sign`, `Compute`).
+returned, or raised as a panic by the methods that return no error (`Bytes`, `Compute`).
 
 **Elliptic curves.** Every public-key encryption and signature entry above rests on the
 elliptic-curve discrete logarithm problem. The `m=163` signature entry gives only about 80-bit

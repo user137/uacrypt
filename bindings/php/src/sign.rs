@@ -59,6 +59,7 @@ pub fn dstu_core_sign_verifying_key(signing_key: Binary<u8>) -> Result<Binary<u8
 
 /// Signs `message` under `signing_key`, hashing it with Kupyna-256 and deriving the ephemeral
 /// nonce deterministically. Returns a 42-byte signature.
+/// An empty message is refused with an argument error.
 #[php_function]
 pub fn dstu_core_sign_message(
     signing_key: Binary<u8>,
@@ -78,6 +79,7 @@ pub fn dstu_core_sign_message(
 
 /// Verifies `signature` against `message` under the 42-byte `verifying_key`. Returns `true`/
 /// `false` rather than throwing - matches the wrapped `dstu_core::crypto_sign` API.
+/// An empty message never verifies.
 #[php_function]
 pub fn dstu_core_sign_verify(
     verifying_key: Binary<u8>,
@@ -95,6 +97,8 @@ pub fn dstu_core_sign_verify(
 
 /// Signs a precomputed 32-byte Kupyna-256 `digest` instead of a message - for a caller that
 /// hashed the data itself (a large file, streamed). Returns a 42-byte signature.
+/// Never pass the digest of an empty message: DSTU 4145 excludes it, and a digest
+/// does not show it (D-287).
 #[php_function]
 #[php(name = "dstu_core_sign_digest")]
 pub fn dstu_core_sign_digest(
@@ -111,6 +115,8 @@ pub fn dstu_core_sign_digest(
 
 /// Verifies `signature` over a precomputed 32-byte `digest`. Returns `true`/`false`, as
 /// `dstu_core_sign_verify` does.
+/// A digest does not show that the message was empty, which DSTU 4145 excludes: check
+/// that first (D-287).
 #[php_function]
 #[php(name = "dstu_core_sign_verify_digest")]
 pub fn dstu_core_sign_verify_digest(

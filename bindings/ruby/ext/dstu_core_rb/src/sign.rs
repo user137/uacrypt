@@ -36,6 +36,7 @@ pub fn sign_verifying_key(ruby: &Ruby, signing_key: RString) -> Result<RString, 
 
 /// Signs `message` under `signing_key`, hashing it with Kupyna-256 and deriving the ephemeral
 /// nonce deterministically. Returns a 42-byte signature.
+/// An empty message is refused with an argument error.
 pub fn sign_message(ruby: &Ruby, signing_key: RString, message: RString) -> Result<RString, Error> {
     let key = signing_key_from_bytes(ruby, &signing_key.to_bytes())?;
     Ok(ruby.str_from_slice(
@@ -47,6 +48,7 @@ pub fn sign_message(ruby: &Ruby, signing_key: RString, message: RString) -> Resu
 
 /// Verifies `signature` against `message` under the 42-byte `verifying_key`. Returns `true`/
 /// `false` rather than raising - matches the wrapped `dstu_core::crypto_sign` API.
+/// An empty message never verifies.
 pub fn sign_verify(
     ruby: &Ruby,
     verifying_key: RString,
@@ -61,6 +63,8 @@ pub fn sign_verify(
 
 /// Signs a precomputed 32-byte Kupyna-256 `digest` instead of a message - for a caller that
 /// hashed the data itself (a large file, streamed). Returns a 42-byte signature.
+/// Never pass the digest of an empty message: DSTU 4145 excludes it, and a digest
+/// does not show it (D-287).
 pub fn sign_digest(ruby: &Ruby, signing_key: RString, digest: RString) -> Result<RString, Error> {
     let key = signing_key_from_bytes(ruby, &signing_key.to_bytes())?;
     let digest = to_array::<32>(ruby, &digest.to_bytes(), "digest")?;
@@ -69,6 +73,8 @@ pub fn sign_digest(ruby: &Ruby, signing_key: RString, digest: RString) -> Result
 
 /// Verifies `signature` over a precomputed 32-byte `digest`. Returns `true`/`false`, as
 /// `sign_verify` does.
+/// A digest does not show that the message was empty, which DSTU 4145 excludes: check
+/// that first (D-287).
 pub fn sign_verify_digest(
     ruby: &Ruby,
     verifying_key: RString,

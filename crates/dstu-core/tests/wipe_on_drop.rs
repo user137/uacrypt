@@ -46,8 +46,9 @@ fn random_looking(word: &[u8]) -> bool {
     w.len() >= 6
 }
 
-/// Offsets of the random-looking words of `T` before the drop and the ones unchanged after it.
-fn words_before_and_left<T>(value: T) -> (usize, Vec<usize>) {
+/// The number of random-looking words of `T` before the drop, and the offset and bytes of each one
+/// unchanged after it.
+fn words_before_and_left<T>(value: T) -> (usize, Vec<(usize, Vec<u8>)>) {
     let mut slot = Box::new(MaybeUninit::<T>::zeroed());
     let p = slot.as_mut_ptr();
     // SAFETY: `p` points to `size_of::<T>()` zeroed bytes owned by `slot`, which outlives every
@@ -65,6 +66,7 @@ fn words_before_and_left<T>(value: T) -> (usize, Vec<usize>) {
         .iter()
         .copied()
         .filter(|&at| before[at..at + 8] == after[at..at + 8])
+        .map(|at| (at, after[at..at + 8].to_vec()))
         .collect();
     (all.len(), left)
 }
@@ -217,7 +219,16 @@ fn every_stream_state_is_wiped_on_drop() {
     }
     // Three words are no secret: the finished flag, and the two of `State`, a tag and a length. Their
     // padding holds whatever the stack held. The smallest secret here, a 32-byte key, is four words.
-    wiped_but("FileDecryptor holding a final chunk", dec, 25, 3);
+    // Fewer bytes of the plaintext would fit in that allowance, so look for them by value.
+    let (before, left) = words_before_and_left(dec);
+    assert!(before >= 25, "only {before} words seen before the drop");
+    assert!(left.len() <= 3, "words at {left:?} survive the drop");
+    assert!(
+        !left
+            .iter()
+            .any(|(_, word)| message.chunks(8).any(|m| m == word)),
+        "plaintext survives the drop: {left:?}"
+    );
 }
 
 #[test]

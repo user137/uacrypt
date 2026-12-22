@@ -275,6 +275,8 @@ impl SigningKey {
     /// the module doc's T-113 note). The hazmat-level degenerate rejections (`F_e == 0`, `r == 0`,
     /// `s == 0`, each ~`2^-163`) are retried here with the next nonce-derivation counter rather
     /// than surfaced to the caller - safe to retry because the nonce is re-derived, not reused.
+    /// Never pass the digest of an empty message: DSTU 4145 excludes it, and a digest
+    /// does not show it (D-287).
     #[must_use]
     pub fn sign_digest(&self, digest: &[u8; 32]) -> Signature {
         let g = Point::generator();
@@ -324,6 +326,8 @@ impl VerifyingKey {
     /// Verifies against an already-computed 32-byte Kupyna-256 digest directly - for messages
     /// hashed incrementally via `hazmat::kupyna::Kupyna256Hasher` rather than held whole in memory
     /// (see the module doc's T-113 note).
+    /// A digest does not show that the message was empty, which DSTU 4145 excludes: check
+    /// that first (D-287).
     #[must_use]
     pub fn verify_digest(&self, digest: &[u8; 32], sig: &Signature) -> bool {
         let g = Point::generator();

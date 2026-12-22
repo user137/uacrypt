@@ -33,6 +33,7 @@ pub fn sign431_verifying_key(ruby: &Ruby, signing_key: RString) -> Result<RStrin
 
 /// Signs `message` under `signing_key`, hashing it with Kupyna-384 and deriving the ephemeral
 /// nonce deterministically. Returns a 108-byte signature.
+/// An empty message is refused with an argument error.
 pub fn sign431_message(
     ruby: &Ruby,
     signing_key: RString,
@@ -48,6 +49,7 @@ pub fn sign431_message(
 
 /// Verifies `signature` against `message` under the 108-byte `verifying_key`. Returns `true`/
 /// `false` rather than raising - matches the wrapped `dstu_core::crypto_sign431` API.
+/// An empty message never verifies.
 pub fn sign431_verify(
     ruby: &Ruby,
     verifying_key: RString,
@@ -62,6 +64,8 @@ pub fn sign431_verify(
 
 /// Signs a precomputed 48-byte Kupyna-384 `digest` instead of a message - for a caller that
 /// hashed the data itself (a large file, streamed). Returns a 108-byte signature.
+/// Never pass the digest of an empty message: DSTU 4145 excludes it, and a digest
+/// does not show it (D-287).
 pub fn sign431_digest(
     ruby: &Ruby,
     signing_key: RString,
@@ -74,6 +78,8 @@ pub fn sign431_digest(
 
 /// Verifies `signature` over a precomputed 48-byte `digest`. Returns `true`/`false`, as
 /// `sign431_verify` does.
+/// A digest does not show that the message was empty, which DSTU 4145 excludes: check
+/// that first (D-287).
 pub fn sign431_verify_digest(
     ruby: &Ruby,
     verifying_key: RString,

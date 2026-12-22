@@ -11,13 +11,16 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.io.Writer;
+import java.nio.channels.Channels;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
 import java.nio.file.attribute.PosixFilePermissions;
+import java.util.Set;
 import java.util.Arrays;
 
 /**
@@ -72,17 +75,19 @@ final class KeysAndFilesExample {
      * Never replaces a file that is already there. Only the owner can read the new one; on Windows
      * there is no such mode, and the rights come from the folder.
      */
-    private static void createPrivate(Path path) throws IOException {
+    private static OutputStream createPrivate(Path path) throws IOException {
+        Set<StandardOpenOption> options = Set.of(StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE);
         if (FileSystems.getDefault().supportedFileAttributeViews().contains("posix")) {
-            Files.createFile(path, PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rw-------")));
-        } else {
-            Files.createFile(path);
+            return Channels.newOutputStream(Files.newByteChannel(
+                    path, options, PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rw-------"))));
         }
+        return Channels.newOutputStream(Files.newByteChannel(path, options));
     }
 
     private static void saveKey(Path path, String kind, byte[] key) throws IOException {
-        createPrivate(path);
-        Files.write(path, KeyLine.encode(kind, key));
+        try (OutputStream out = createPrivate(path)) {
+            out.write(KeyLine.encode(kind, key));
+        }
     }
 
     /** Refuses a damaged file and a key of another kind. */
@@ -102,9 +107,9 @@ final class KeysAndFilesExample {
      */
     private static void saveDecrypted(SecretStreamDecryptor decryptor, Path target) throws IOException {
         Path part = target.resolveSibling(target.getFileName() + ".part");
-        createPrivate(part);
+        OutputStream out = createPrivate(part);
         try {
-            try (OutputStream out = Files.newOutputStream(part)) {
+            try (out) {
                 decryptor.transferTo(out);
             }
             Files.move(part, target, StandardCopyOption.REPLACE_EXISTING);

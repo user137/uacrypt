@@ -215,6 +215,8 @@ impl SigningKey {
 
     /// Signs an already-computed 32-byte Kupyna-256 digest directly - see
     /// `crypto_sign::SigningKey::sign_digest`'s own doc comment (T-113's streaming-message note).
+    /// Never pass the digest of an empty message: DSTU 4145 excludes it, and a digest
+    /// does not show it (D-287).
     #[must_use]
     pub fn sign_digest(&self, digest: &[u8; 32]) -> Signature {
         let g = Point::generator();
@@ -264,6 +266,8 @@ impl VerifyingKey {
     /// note). Full public-key validation, including the general small-subgroup rejection
     /// `hazmat::dstu4145::signature257::verify` itself performs (cofactor 4, not `m=163`'s 2 - see
     /// that function's own module doc).
+    /// A digest does not show that the message was empty, which DSTU 4145 excludes: check
+    /// that first (D-287).
     #[must_use]
     pub fn verify_digest(&self, digest: &[u8; 32], sig: &Signature) -> bool {
         let g = Point::generator();

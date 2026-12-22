@@ -556,6 +556,9 @@ given an `m=163` key. Existing `m=163` keys keep working. A script that needs
 in the order of the standard, `s || r`. Sign the file again, or swap the halves of the signature
 file: 33 + 33 bytes for `m=257`, 21 + 21 for `m=163`.
 
+**An empty file is no longer signed** from 0.10.0: the standard excludes it. `sign` fails, and `verify` says that
+the signature does not verify, also for one that an older version made.
+
 **`box-keygen` makes an `l(p)=384` key from 0.10.0.** Up to 0.9.0 it made an `l(p)=256` key;
 that is now `box-keygen256`. Existing keys of any curve keep working, since `box-pubkey`,
 `box-seal` and `box-open` read the curve from the key. A script that needs an `l(p)=256` key must

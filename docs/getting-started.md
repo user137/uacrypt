@@ -169,7 +169,7 @@ file.
 | `... already exists - pass --force to replace it` | A file with the `--out` name is already there | Pick another name, or delete the old file first |
 | `... cannot find the file specified` / `No such file or directory` | There is no file with that name in this folder | Check the spelling; the file must be in the folder the terminal is in |
 | `... is a box secret key ... but box-seal needs a box public key` | You gave the secret key where the public one goes | Use the `.pub` file for `box-seal` |
-| `signature does not verify` | The file was changed after signing, or the signature or key is the wrong one | Ask the sender for a fresh copy of the file and signature; check the key is their `.pub` |
+| `signature does not verify` | The file was changed after signing, or the signature or key is the wrong one, or `uacrypt` 0.9.0 or older made the signature | Ask the sender for a fresh copy of the file and signature; check the key is their `.pub` |
 | `... is a signing key ... but verify needs a verifying key` | You gave the secret signing key where the public one goes | Use the `.pub` file for `verify` |
 | `cannot ask for the passphrase inside mintty` / `no terminal to ask for the passphrase on` | The program cannot show the passphrase prompt here (for example in Git Bash) | Use Windows Terminal, PowerShell or cmd |
 | `'uacrypt' is not recognized` / `command not found` | The terminal is not in the program's folder, or `.\` / `./` is missing | Go back to step 2 |

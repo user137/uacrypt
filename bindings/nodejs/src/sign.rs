@@ -46,6 +46,7 @@ pub fn sign_verifying_key(signing_key: Buffer) -> Result<Buffer> {
 /// nonce deterministically. Returns a 42-byte signature.
 ///
 /// @deprecated DSTU 4145 m=163 gives about 80-bit security; use the `sign257*` functions.
+/// An empty message is refused with an argument error.
 #[napi(js_name = "signMessage")]
 pub fn sign_message(signing_key: Buffer, message: Buffer) -> Result<Buffer> {
     let key = signing_key_from_bytes(&signing_key)?;
@@ -61,6 +62,7 @@ pub fn sign_message(signing_key: Buffer, message: Buffer) -> Result<Buffer> {
 /// `false` rather than throwing - matches the wrapped `dstu_core::crypto_sign` API.
 ///
 /// @deprecated DSTU 4145 m=163 gives about 80-bit security; use the `sign257*` functions.
+/// An empty message never verifies.
 #[napi(js_name = "signVerify")]
 pub fn sign_verify(verifying_key: Buffer, message: Buffer, signature: Buffer) -> Result<bool> {
     let verifying_key_bytes = to_array::<42>(&verifying_key, "verifying_key")?;
@@ -73,6 +75,8 @@ pub fn sign_verify(verifying_key: Buffer, message: Buffer, signature: Buffer) ->
 /// hashed the data itself (a large file, streamed). Returns a 42-byte signature.
 ///
 /// @deprecated DSTU 4145 m=163 gives about 80-bit security; use `sign257Digest`/`sign257VerifyDigest` for new keys.
+/// Never pass the digest of an empty message: DSTU 4145 excludes it, and a digest
+/// does not show it (D-287).
 #[napi]
 pub fn sign_digest(signing_key: Buffer, digest: Buffer) -> Result<Buffer> {
     let key = signing_key_from_bytes(&signing_key)?;
@@ -84,6 +88,8 @@ pub fn sign_digest(signing_key: Buffer, digest: Buffer) -> Result<Buffer> {
 /// `signVerify` does.
 ///
 /// @deprecated DSTU 4145 m=163 gives about 80-bit security; use `sign257Digest`/`sign257VerifyDigest` for new keys.
+/// A digest does not show that the message was empty, which DSTU 4145 excludes: check
+/// that first (D-287).
 #[napi]
 pub fn sign_verify_digest(
     verifying_key: Buffer,

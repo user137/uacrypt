@@ -50,7 +50,8 @@ public sealed class SigningKey : IDisposable
     /// <summary>Derives the public verifying key for this signing key.</summary>
     public VerifyingKey VerifyingKey() => new(NativeMethods.dstu_sign_verifying_key(_handle));
 
-    /// <summary>Signs <paramref name="message"/>, hashing it with Kupyna-256 internally.</summary>
+    /// <summary>Signs <paramref name="message"/>, hashing it with Kupyna-256 internally.
+    /// An empty message is refused with an argument error.</summary>
     public byte[] Sign(byte[] message)
     {
         ArgumentNullException.ThrowIfNull(message);
@@ -66,7 +67,8 @@ public sealed class SigningKey : IDisposable
 
     /// <summary>Signs an already-computed <see cref="DstuConstants.SignDigestBytes"/>-byte
     /// Kupyna-256 digest directly - for a message hashed incrementally rather than held whole in
-    /// memory.</summary>
+    /// memory.
+    /// Never pass the digest of an empty message: DSTU 4145 excludes it, and a digest does not show it (D-287).</summary>
     public byte[] SignDigest(byte[] digest)
     {
         ArgumentNullException.ThrowIfNull(digest);
@@ -117,7 +119,8 @@ public sealed class VerifyingKey : IDisposable
         return outBytes;
     }
 
-    /// <summary>Verifies <paramref name="sig"/> over <paramref name="message"/>.</summary>
+    /// <summary>Verifies <paramref name="sig"/> over <paramref name="message"/>.
+    /// An empty message never verifies.</summary>
     public bool Verify(byte[] message, byte[] sig)
     {
         ArgumentNullException.ThrowIfNull(message);
@@ -131,7 +134,8 @@ public sealed class VerifyingKey : IDisposable
     }
 
     /// <summary>Verifies <paramref name="sig"/> over an already-computed
-    /// <see cref="DstuConstants.SignDigestBytes"/>-byte digest directly.</summary>
+    /// <see cref="DstuConstants.SignDigestBytes"/>-byte digest directly.
+    /// A digest does not show that the message was empty, which DSTU 4145 excludes: check that first (D-287).</summary>
     public bool VerifyDigest(byte[] digest, byte[] sig)
     {
         ArgumentNullException.ThrowIfNull(digest);

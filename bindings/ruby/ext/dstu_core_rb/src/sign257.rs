@@ -33,6 +33,7 @@ pub fn sign257_verifying_key(ruby: &Ruby, signing_key: RString) -> Result<RStrin
 
 /// Signs `message` under `signing_key`, hashing it with Kupyna-256 and deriving the ephemeral
 /// nonce deterministically. Returns a 66-byte signature.
+/// An empty message is refused with an argument error.
 pub fn sign257_message(
     ruby: &Ruby,
     signing_key: RString,
@@ -48,6 +49,7 @@ pub fn sign257_message(
 
 /// Verifies `signature` against `message` under the 66-byte `verifying_key`. Returns `true`/
 /// `false` rather than raising - matches the wrapped `dstu_core::crypto_sign257` API.
+/// An empty message never verifies.
 pub fn sign257_verify(
     ruby: &Ruby,
     verifying_key: RString,
@@ -62,6 +64,8 @@ pub fn sign257_verify(
 
 /// Signs a precomputed 32-byte Kupyna-256 `digest` instead of a message - for a caller that
 /// hashed the data itself (a large file, streamed). Returns a 66-byte signature.
+/// Never pass the digest of an empty message: DSTU 4145 excludes it, and a digest
+/// does not show it (D-287).
 pub fn sign257_digest(
     ruby: &Ruby,
     signing_key: RString,
@@ -74,6 +78,8 @@ pub fn sign257_digest(
 
 /// Verifies `signature` over a precomputed 32-byte `digest`. Returns `true`/`false`, as
 /// `sign257_verify` does.
+/// A digest does not show that the message was empty, which DSTU 4145 excludes: check
+/// that first (D-287).
 pub fn sign257_verify_digest(
     ruby: &Ruby,
     verifying_key: RString,

@@ -156,6 +156,8 @@ impl SigningKey {
     }
 
     /// Signs an already-computed 48-byte Kupyna-384 digest, for a message hashed in a stream.
+    /// Never pass the digest of an empty message: DSTU 4145 excludes it, and a digest
+    /// does not show it (D-287).
     #[must_use]
     pub fn sign_digest(&self, digest: &[u8; DIGEST_BYTES]) -> Signature {
         let g = Point::generator();
@@ -201,6 +203,8 @@ impl VerifyingKey {
     }
 
     /// Verifies `sig` over a 48-byte Kupyna-384 digest, with full public-key validation.
+    /// A digest does not show that the message was empty, which DSTU 4145 excludes: check
+    /// that first (D-287).
     #[must_use]
     pub fn verify_digest(&self, digest: &[u8; DIGEST_BYTES], sig: &Signature) -> bool {
         signature431::verify(digest, &sig.r, &sig.s, self.0, Point::generator())

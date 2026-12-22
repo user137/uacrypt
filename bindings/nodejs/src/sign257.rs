@@ -37,6 +37,7 @@ pub fn sign257_verifying_key(signing_key: Buffer) -> Result<Buffer> {
 
 /// Signs `message` under `signingKey`, hashing it with Kupyna-256 and deriving the ephemeral
 /// nonce deterministically. Returns a 66-byte signature.
+/// An empty message is refused with an argument error.
 #[napi(js_name = "sign257Message")]
 pub fn sign257_message(signing_key: Buffer, message: Buffer) -> Result<Buffer> {
     let key = signing_key_from_bytes(&signing_key)?;
@@ -50,6 +51,7 @@ pub fn sign257_message(signing_key: Buffer, message: Buffer) -> Result<Buffer> {
 
 /// Verifies `signature` against `message` under the 66-byte `verifyingKey`. Returns `true`/
 /// `false` rather than throwing - matches the wrapped `dstu_core::crypto_sign257` API.
+/// An empty message never verifies.
 #[napi(js_name = "sign257Verify")]
 pub fn sign257_verify(verifying_key: Buffer, message: Buffer, signature: Buffer) -> Result<bool> {
     let verifying_key_bytes = to_array::<66>(&verifying_key, "verifyingKey")?;
@@ -60,6 +62,8 @@ pub fn sign257_verify(verifying_key: Buffer, message: Buffer, signature: Buffer)
 
 /// Signs a precomputed 32-byte Kupyna-256 `digest` instead of a message - for a caller that
 /// hashed the data itself (a large file, streamed). Returns a 66-byte signature.
+/// Never pass the digest of an empty message: DSTU 4145 excludes it, and a digest
+/// does not show it (D-287).
 #[napi]
 pub fn sign257_digest(signing_key: Buffer, digest: Buffer) -> Result<Buffer> {
     let key = signing_key_from_bytes(&signing_key)?;
@@ -69,6 +73,8 @@ pub fn sign257_digest(signing_key: Buffer, digest: Buffer) -> Result<Buffer> {
 
 /// Verifies `signature` over a precomputed 32-byte `digest`. Returns `true`/`false`, as
 /// `sign257Verify` does.
+/// A digest does not show that the message was empty, which DSTU 4145 excludes: check
+/// that first (D-287).
 #[napi]
 pub fn sign257_verify_digest(
     verifying_key: Buffer,

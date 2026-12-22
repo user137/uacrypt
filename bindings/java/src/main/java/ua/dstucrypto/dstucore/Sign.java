@@ -34,18 +34,28 @@ public final class Sign {
     /** Derives the 42-byte public verifying key for {@code signingKey} - safe to share/publish. */
     public static native byte[] verifyingKey(byte[] signingKey);
 
-    /** Signs {@code message} under {@code signingKey}. Returns a 42-byte signature. */
+    /**
+     * Signs {@code message} under {@code signingKey}. Returns a 42-byte signature.
+     * An empty message is refused with an argument error.
+     */
     public static native byte[] sign(byte[] signingKey, byte[] message);
 
-    /** Verifies {@code signature} against {@code message} under {@code verifyingKey}. Returns {@code true}/{@code false} rather than throwing. */
+    /**
+     * Verifies {@code signature} against {@code message} under {@code verifyingKey}. Returns {@code true}/{@code false} rather than throwing.
+     * An empty message never verifies.
+     */
     public static native boolean verify(byte[] verifyingKey, byte[] message, byte[] signature);
 
     /**
      * Signs a precomputed 32-byte Kupyna-256 {@code digest} instead of a message - for a caller
      * that hashed the data itself (a large file, streamed). Returns a 42-byte signature.
+     * Never pass the digest of an empty message: DSTU 4145 excludes it, and a digest does not show it (D-287).
      */
     public static native byte[] signDigest(byte[] signingKey, byte[] digest);
 
-    /** Verifies {@code signature} over a precomputed 32-byte {@code digest}. Returns {@code true}/{@code false}, as {@link #verify} does. */
+    /**
+     * Verifies {@code signature} over a precomputed 32-byte {@code digest}. Returns {@code true}/{@code false}, as {@link #verify} does.
+     * A digest does not show that the message was empty, which DSTU 4145 excludes: check that first (D-287).
+     */
     public static native boolean verifyDigest(byte[] verifyingKey, byte[] digest, byte[] signature);
 }

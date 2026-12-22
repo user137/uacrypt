@@ -59,6 +59,7 @@ func (k *SigningKey) VerifyingKey() *VerifyingKey {
 }
 
 // Sign signs message, hashing it with Kupyna-256 internally.
+// An empty message is refused with an argument error.
 func (k *SigningKey) Sign(message []byte) ([]byte, error) {
 	if k.ptr == nil {
 		return nil, errClosed("SigningKey")
@@ -77,6 +78,8 @@ func (k *SigningKey) Sign(message []byte) ([]byte, error) {
 
 // SignDigest signs an already-computed SignDigestBytes-byte Kupyna-256 digest directly - for a
 // message hashed incrementally rather than held whole in memory.
+// Never pass the digest of an empty message: DSTU 4145 excludes it, and a digest
+// does not show it (D-287).
 func (k *SigningKey) SignDigest(digest []byte) ([]byte, error) {
 	if k.ptr == nil {
 		return nil, errClosed("SigningKey")
@@ -134,6 +137,7 @@ func (k *VerifyingKey) Bytes() []byte {
 }
 
 // Verify verifies sig over message.
+// An empty message never verifies.
 func (k *VerifyingKey) Verify(message, sig []byte) (bool, error) {
 	if k.ptr == nil {
 		return false, errClosed("VerifyingKey")
@@ -147,6 +151,8 @@ func (k *VerifyingKey) Verify(message, sig []byte) (bool, error) {
 }
 
 // VerifyDigest verifies sig over an already-computed SignDigestBytes-byte digest directly.
+// A digest does not show that the message was empty, which DSTU 4145 excludes: check
+// that first (D-287).
 func (k *VerifyingKey) VerifyDigest(digest, sig []byte) (bool, error) {
 	if k.ptr == nil {
 		return false, errClosed("VerifyingKey")

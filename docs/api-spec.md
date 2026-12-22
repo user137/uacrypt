@@ -19,8 +19,9 @@ spec's outcome. `crates/dstu-core/tests/api_behavior.rs` runs the `layer: "core"
 `layer: "binding"` cases check a binding's own argument handling (a wrong-length key or an
 unknown strength refused before the core is called).
 
-The spec is not a test-vector file. It checks outcomes and error categories, never output bytes
-against a standard; those stay in the official vector files (`docs/ORACLES.md`).
+The spec is not a test-vector file. It checks outcomes and error categories, not output bytes
+against a standard; those stay in the official vector files (`docs/ORACLES.md`). One exception: a case per
+curve pins a whole signature, so that no binding can swap its halves (D-286).
 
 ## Names
 
