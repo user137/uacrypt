@@ -489,6 +489,8 @@ jobs:
           # bindings/python's own version (0.1.1) isn't lockstepped with the tag - a future tag
           # whose Python binding hasn't changed would otherwise hard-fail re-uploading identical
           # wheels PyPI already has (confirmed the hard way, v0.3.1 -> v0.3.2, T-164/T-203).
+          # It skips by file name: a new platform or changed code under an old version adds files that
+          # do not match that version's other wheels, so bump the version first (T-351).
           skip-existing: true
 
   # D-270: every npm `dstu-core` root package published so far lacked `native/index.js` (napi's

@@ -23,7 +23,7 @@ python -c "import dstu_core; dstu_core.self_test()"
 Prebuilt wheels for Python 3.9 or newer on Windows x64, macOS on Apple Silicon, and Linux on x64
 and ARM64 (such as a 64-bit Raspberry Pi), both glibc 2.17+ and Alpine (musl 1.2+). On any other
 platform, such as an Intel Mac, `pip` builds the source package, which needs a
-[Rust toolchain](https://rustup.rs).
+[Rust toolchain](https://rustup.rs), 1.87 or newer.
 
 ## Building from source (contributors)
 

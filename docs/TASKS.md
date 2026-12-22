@@ -11345,7 +11345,9 @@ step 7.
 6a. **Two owner decisions on DSTU 4145** (T-352, D-284), before step 7: the order of `r` and `s` in a
    signature, and whether an empty message is refused. Both change the API or the format, so they are
    cheaper before the release than after it.
-7. **Release 0.10.0** (bindings 0.7.0) with everything above. Same flow as 0.9.0: green CI on
+7. **Release 0.10.0** (bindings 0.7.0) with everything above. **Bump the Python version before the tag:**
+   0.6.0 is live on PyPI, and an unbumped tag would add today's ARM64, Alpine and source files to it
+   beside the old wheels (T-351). Same flow as 0.9.0: green CI on
    all three OSes, tag, three environment approvals, live registry pages, `registry-smoke`.
    Bump the files the 0.9.0 release commit touched plus `bindings/ruby/Gemfile.lock`, and the
    gh-pages version marker. With it, name `uacrypt-windows-aarch64.zip` in `docs/CLI.md` and both
