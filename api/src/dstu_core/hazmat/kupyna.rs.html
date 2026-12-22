@@ -1,7 +1,7 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `crates/dstu-core/src/hazmat/kupyna.rs`."><title>kupyna.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="dstu_core" data-themes="" data-resource-suffix="" data-rustdoc-version="1.100.1 (20ddd0171 2026-11-25)" data-channel="1.100.1" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="../../../static.files/src-script-813739b1.js"></script><script defer src="../../../src-files.js"></script><script defer src="../../../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"></head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">dstu_core/hazmat/</div>kupyna.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-3"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="doccomment">//! Kupyna hash function (DSTU 7564:2014).
 <a href=#2 id=2 data-nosnippet>2</a>//!
-<a href=#3 id=3 data-nosnippet>3</a>//! Ported from `docs/pseudocode/kupyna.md` (itself transcribed from the designers' paper,
-<a href=#4 id=4 data-nosnippet>4</a>//! `docs/papers/Kupyna.pdf` Sections 4-6) and structurally mirrors
+<a href=#3 id=3 data-nosnippet>3</a>//! Ported from `docs/pseudocode/kupyna.md` (DSTU 7564:2014 clauses 5-8, checked against
+<a href=#4 id=4 data-nosnippet>4</a>//! the text in T-352, D-284) and structurally mirrors
 <a href=#5 id=5 data-nosnippet>5</a>//! `oracles/kupyna-reference/kupyna.c` (Roman Oliynykov) byte-matrix-for-byte-matrix, rather than
 <a href=#6 id=6 data-nosnippet>6</a>//! the T-table-fused optimization Bouncy Castle uses — deliberately, since this port could not be
 <a href=#7 id=7 data-nosnippet>7</a>//! compiled or run locally (no Rust toolchain available; see `.claude.local.md`), and the more
@@ -380,7 +380,7 @@
 <a href=#380 id=380 data-nosnippet>380</a>    </span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>new(columns: usize, rounds: usize, last_row_shift: usize) -&gt; <span class="self">Self </span>{
 <a href=#381 id=381 data-nosnippet>381</a>        <span class="kw">let </span>block_bytes = columns * ROWS;
 <a href=#382 id=382 data-nosnippet>382</a>        <span class="kw">let </span><span class="kw-2">mut </span>h = [[<span class="number">0u8</span>; ROWS]; MAX_COLUMNS];
-<a href=#383 id=383 data-nosnippet>383</a>        h[<span class="number">0</span>][<span class="number">0</span>] = block_bytes <span class="kw">as </span>u8; <span class="comment">// official IV - see docs/pseudocode/kupyna.md "Initial value"
+<a href=#383 id=383 data-nosnippet>383</a>        h[<span class="number">0</span>][<span class="number">0</span>] = block_bytes <span class="kw">as </span>u8; <span class="comment">// official IV - see docs/pseudocode/kupyna.md "Structure"
 <a href=#384 id=384 data-nosnippet>384</a>        </span><span class="self">Self </span>{
 <a href=#385 id=385 data-nosnippet>385</a>            h,
 <a href=#386 id=386 data-nosnippet>386</a>            buffer: [<span class="number">0u8</span>; MAX_BLOCK_BYTES],
@@ -868,4 +868,107 @@
 <a href=#868 id=868 data-nosnippet>868</a>        }
 <a href=#869 id=869 data-nosnippet>869</a>    }
 <a href=#870 id=870 data-nosnippet>870</a>}
+<a href=#871 id=871 data-nosnippet>871</a>
+<a href=#872 id=872 data-nosnippet>872</a><span class="doccomment">/// Clause 7's padding, written from its formula and not from [`kupyna_padding`]: a 1 bit,
+<a href=#873 id=873 data-nosnippet>873</a>/// `d = (-N - 97) mod l` zero bits, then `N` as 96 bits, little-endian. For the tests that need an
+<a href=#874 id=874 data-nosnippet>874</a>/// expected value which doesn't come from the code they check (T-352).
+<a href=#875 id=875 data-nosnippet>875</a></span><span class="attr">#[cfg(test)]
+<a href=#876 id=876 data-nosnippet>876</a></span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>padded_by_the_formula(message: <span class="kw-2">&amp;</span>[u8], block_bytes: usize) -&gt; Vec&lt;u8&gt; {
+<a href=#877 id=877 data-nosnippet>877</a>    <span class="kw">let </span>bits = i64::try_from(message.len() * <span class="number">8</span>).expect(<span class="string">"a test message"</span>);
+<a href=#878 id=878 data-nosnippet>878</a>    <span class="kw">let </span>l = i64::try_from(block_bytes * <span class="number">8</span>).expect(<span class="string">"512 or 1024"</span>);
+<a href=#879 id=879 data-nosnippet>879</a>    <span class="kw">let </span>d = usize::try_from((-bits - <span class="number">97</span>).rem_euclid(l)).expect(<span class="string">"0 &lt;= d &lt; l"</span>);
+<a href=#880 id=880 data-nosnippet>880</a>    <span class="kw">let </span><span class="kw-2">mut </span>padded = message.to_vec();
+<a href=#881 id=881 data-nosnippet>881</a>    padded.resize((message.len() * <span class="number">8 </span>+ <span class="number">1 </span>+ d + <span class="number">96</span>) / <span class="number">8</span>, <span class="number">0</span>);
+<a href=#882 id=882 data-nosnippet>882</a>    padded[message.len()] = <span class="number">0x80</span>;
+<a href=#883 id=883 data-nosnippet>883</a>    <span class="kw">let </span>field = padded.len() - <span class="number">12</span>;
+<a href=#884 id=884 data-nosnippet>884</a>    padded[field..field + <span class="number">8</span>].copy_from_slice(<span class="kw-2">&amp;</span>bits.to_le_bytes());
+<a href=#885 id=885 data-nosnippet>885</a>    padded
+<a href=#886 id=886 data-nosnippet>886</a>}
+<a href=#887 id=887 data-nosnippet>887</a>
+<a href=#888 id=888 data-nosnippet>888</a><span class="doccomment">/// Message lengths for the padding tests: past two blocks of either state size, so that every
+<a href=#889 id=889 data-nosnippet>889</a>/// place the padding can start is met. Under Miri only the ones where it moves to a new block.
+<a href=#890 id=890 data-nosnippet>890</a></span><span class="attr">#[cfg(test)]
+<a href=#891 id=891 data-nosnippet>891</a></span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>padding_test_lengths() -&gt; Vec&lt;usize&gt; {
+<a href=#892 id=892 data-nosnippet>892</a>    <span class="kw">if </span><span class="macro">cfg!</span>(miri) {
+<a href=#893 id=893 data-nosnippet>893</a>        <span class="macro">vec!</span>[<span class="number">0</span>, <span class="number">51</span>, <span class="number">52</span>, <span class="number">63</span>, <span class="number">64</span>, <span class="number">115</span>, <span class="number">116</span>, <span class="number">127</span>, <span class="number">128</span>]
+<a href=#894 id=894 data-nosnippet>894</a>    } <span class="kw">else </span>{
+<a href=#895 id=895 data-nosnippet>895</a>        (<span class="number">0</span>..=<span class="number">300</span>).collect()
+<a href=#896 id=896 data-nosnippet>896</a>    }
+<a href=#897 id=897 data-nosnippet>897</a>}
+<a href=#898 id=898 data-nosnippet>898</a>
+<a href=#899 id=899 data-nosnippet>899</a><span class="attr">#[cfg(test)]
+<a href=#900 id=900 data-nosnippet>900</a></span><span class="kw">mod </span>padding_formula_tests {
+<a href=#901 id=901 data-nosnippet>901</a>    <span class="kw">use super</span>::{
+<a href=#902 id=902 data-nosnippet>902</a>        kupyna_padding, padded_by_the_formula, padding_test_lengths, Kupyna256, Kupyna384,
+<a href=#903 id=903 data-nosnippet>903</a>        Kupyna512, KupynaCore, MAX_BLOCK_BYTES,
+<a href=#904 id=904 data-nosnippet>904</a>    };
+<a href=#905 id=905 data-nosnippet>905</a>
+<a href=#906 id=906 data-nosnippet>906</a>    <span class="doccomment">/// Compression and output alone, with no padding of their own.
+<a href=#907 id=907 data-nosnippet>907</a>    </span><span class="kw">fn </span>hash_padded(padded: <span class="kw-2">&amp;</span>[u8], output_bytes: usize) -&gt; Vec&lt;u8&gt; {
+<a href=#908 id=908 data-nosnippet>908</a>        <span class="kw">let </span>(columns, rounds, shift) = <span class="kw">if </span>output_bytes == <span class="number">32 </span>{
+<a href=#909 id=909 data-nosnippet>909</a>            (<span class="number">8</span>, <span class="number">10</span>, <span class="number">7</span>)
+<a href=#910 id=910 data-nosnippet>910</a>        } <span class="kw">else </span>{
+<a href=#911 id=911 data-nosnippet>911</a>            (<span class="number">16</span>, <span class="number">14</span>, <span class="number">11</span>)
+<a href=#912 id=912 data-nosnippet>912</a>        };
+<a href=#913 id=913 data-nosnippet>913</a>        <span class="kw">let </span><span class="kw-2">mut </span>core = KupynaCore::new(columns, rounds, shift);
+<a href=#914 id=914 data-nosnippet>914</a>        <span class="kw">let </span>block_bytes = core.block_bytes();
+<a href=#915 id=915 data-nosnippet>915</a>        <span class="macro">assert!</span>(padded.len().is_multiple_of(block_bytes));
+<a href=#916 id=916 data-nosnippet>916</a>        <span class="kw">for </span>block <span class="kw">in </span>padded.chunks(block_bytes) {
+<a href=#917 id=917 data-nosnippet>917</a>            core.compress_block(block, <span class="bool-val">false</span>);
+<a href=#918 id=918 data-nosnippet>918</a>        }
+<a href=#919 id=919 data-nosnippet>919</a>        core.output(output_bytes)[..output_bytes].to_vec()
+<a href=#920 id=920 data-nosnippet>920</a>    }
+<a href=#921 id=921 data-nosnippet>921</a>
+<a href=#922 id=922 data-nosnippet>922</a>    <span class="attr">#[test]
+<a href=#923 id=923 data-nosnippet>923</a>    </span><span class="kw">fn </span>digest_of_every_length_follows_the_padding_formula() {
+<a href=#924 id=924 data-nosnippet>924</a>        <span class="kw">let </span>message: Vec&lt;u8&gt; = (<span class="number">0</span>..<span class="number">300u32</span>).map(|i| (i * <span class="number">31 </span>+ <span class="number">1</span>).to_le_bytes()[<span class="number">0</span>]).collect();
+<a href=#925 id=925 data-nosnippet>925</a>        <span class="kw">for </span>len <span class="kw">in </span>padding_test_lengths() {
+<a href=#926 id=926 data-nosnippet>926</a>            <span class="kw">let </span>m = <span class="kw-2">&amp;</span>message[..len];
+<a href=#927 id=927 data-nosnippet>927</a>            <span class="kw">let </span>narrow = padded_by_the_formula(m, <span class="number">64</span>);
+<a href=#928 id=928 data-nosnippet>928</a>            <span class="kw">let </span>wide = padded_by_the_formula(m, <span class="number">128</span>);
+<a href=#929 id=929 data-nosnippet>929</a>            <span class="macro">assert_eq!</span>(
+<a href=#930 id=930 data-nosnippet>930</a>                Kupyna256::digest(m)[..],
+<a href=#931 id=931 data-nosnippet>931</a>                hash_padded(<span class="kw-2">&amp;</span>narrow, <span class="number">32</span>),
+<a href=#932 id=932 data-nosnippet>932</a>                <span class="string">"Kupyna-256, {len} bytes"
+<a href=#933 id=933 data-nosnippet>933</a>            </span>);
+<a href=#934 id=934 data-nosnippet>934</a>            <span class="macro">assert_eq!</span>(
+<a href=#935 id=935 data-nosnippet>935</a>                Kupyna384::digest(m)[..],
+<a href=#936 id=936 data-nosnippet>936</a>                hash_padded(<span class="kw-2">&amp;</span>wide, <span class="number">48</span>),
+<a href=#937 id=937 data-nosnippet>937</a>                <span class="string">"Kupyna-384, {len} bytes"
+<a href=#938 id=938 data-nosnippet>938</a>            </span>);
+<a href=#939 id=939 data-nosnippet>939</a>            <span class="macro">assert_eq!</span>(
+<a href=#940 id=940 data-nosnippet>940</a>                Kupyna512::digest(m)[..],
+<a href=#941 id=941 data-nosnippet>941</a>                hash_padded(<span class="kw-2">&amp;</span>wide, <span class="number">64</span>),
+<a href=#942 id=942 data-nosnippet>942</a>                <span class="string">"Kupyna-512, {len} bytes"
+<a href=#943 id=943 data-nosnippet>943</a>            </span>);
+<a href=#944 id=944 data-nosnippet>944</a>        }
+<a href=#945 id=945 data-nosnippet>945</a>    }
+<a href=#946 id=946 data-nosnippet>946</a>
+<a href=#947 id=947 data-nosnippet>947</a>    <span class="doccomment">/// The length field has 96 bits: each of its bytes, lowest first.
+<a href=#948 id=948 data-nosnippet>948</a>    </span><span class="attr">#[test]
+<a href=#949 id=949 data-nosnippet>949</a>    </span><span class="kw">fn </span>length_field_is_96_bits_little_endian() {
+<a href=#950 id=950 data-nosnippet>950</a>        <span class="kw">for </span>block_bytes <span class="kw">in </span>[<span class="number">64</span>, MAX_BLOCK_BYTES] {
+<a href=#951 id=951 data-nosnippet>951</a>            <span class="kw">for </span>byte <span class="kw">in </span><span class="number">0</span>..<span class="number">12 </span>{
+<a href=#952 id=952 data-nosnippet>952</a>                <span class="kw">let </span>(tail, end) = kupyna_padding(<span class="kw-2">&amp;</span>[], <span class="number">0xA5u128 </span>&lt;&lt; (<span class="number">8 </span>* byte), block_bytes);
+<a href=#953 id=953 data-nosnippet>953</a>                <span class="macro">assert_eq!</span>(end, block_bytes);
+<a href=#954 id=954 data-nosnippet>954</a>                <span class="kw">let </span><span class="kw-2">mut </span>expected = [<span class="number">0u8</span>; <span class="number">12</span>];
+<a href=#955 id=955 data-nosnippet>955</a>                expected[byte] = <span class="number">0xA5</span>;
+<a href=#956 id=956 data-nosnippet>956</a>                <span class="macro">assert_eq!</span>(tail[end - <span class="number">12</span>..end], expected, <span class="string">"byte {byte}"</span>);
+<a href=#957 id=957 data-nosnippet>957</a>            }
+<a href=#958 id=958 data-nosnippet>958</a>        }
+<a href=#959 id=959 data-nosnippet>959</a>    }
+<a href=#960 id=960 data-nosnippet>960</a>
+<a href=#961 id=961 data-nosnippet>961</a>    <span class="doccomment">/// `2^61` bytes are `2^64` bits, one more than 64 bits can hold. No test can hash that much, so
+<a href=#962 id=962 data-nosnippet>962</a>    /// the count is set by hand, on a block boundary.
+<a href=#963 id=963 data-nosnippet>963</a>    </span><span class="attr">#[test]
+<a href=#964 id=964 data-nosnippet>964</a>    </span><span class="kw">fn </span>message_length_does_not_stop_at_64_bits() {
+<a href=#965 id=965 data-nosnippet>965</a>        <span class="kw">let </span><span class="kw-2">mut </span>counted = KupynaCore::new(<span class="number">8</span>, <span class="number">10</span>, <span class="number">7</span>);
+<a href=#966 id=966 data-nosnippet>966</a>        counted.total_len = <span class="number">1 </span>&lt;&lt; <span class="number">61</span>;
+<a href=#967 id=967 data-nosnippet>967</a>
+<a href=#968 id=968 data-nosnippet>968</a>        <span class="kw">let </span><span class="kw-2">mut </span>block = [<span class="number">0u8</span>; <span class="number">64</span>];
+<a href=#969 id=969 data-nosnippet>969</a>        block[<span class="number">0</span>] = <span class="number">0x80</span>;
+<a href=#970 id=970 data-nosnippet>970</a>        block[<span class="number">52 </span>+ <span class="number">8</span>] = <span class="number">1</span>;
+<a href=#971 id=971 data-nosnippet>971</a>        <span class="macro">assert_eq!</span>(counted.finalize(<span class="number">32</span>)[..<span class="number">32</span>], hash_padded(<span class="kw-2">&amp;</span>block, <span class="number">32</span>));
+<a href=#972 id=972 data-nosnippet>972</a>    }
+<a href=#973 id=973 data-nosnippet>973</a>}
 </code></pre></div></section></main></body></html>

@@ -10,8 +10,8 @@
 <a href=#10 id=10 data-nosnippet>10</a>//! bounded by its 384-bit Kupyna-384 digest to about 192 bits ([`CLASSICAL_SECURITY_BITS`]) - the
 <a href=#11 id=11 data-nosnippet>11</a>//! level of P-384 with SHA-384. Like every elliptic-curve scheme it depends on the discrete
 <a href=#12 id=12 data-nosnippet>12</a>//! logarithm problem staying hard: see `docs/SECURITY.md` "Elliptic-curve exposure". `m=257`
-<a href=#13 id=13 data-nosnippet>13</a>//! stays the default for interoperability: Ukrainian qualified signatures use it, and tools
-<a href=#14 id=14 data-nosnippet>14</a>//! built for them will not verify an `m=431` signature.
+<a href=#13 id=13 data-nosnippet>13</a>//! is the curve Ukrainian qualified signatures use; neither module reads or makes one of those
+<a href=#14 id=14 data-nosnippet>14</a>//! (see [`crate::crypto_sign257`]).
 <a href=#15 id=15 data-nosnippet>15</a>//!
 <a href=#16 id=16 data-nosnippet>16</a>//! The digest is Kupyna-384, not `crypto_sign257`'s Kupyna-256: a 256-bit digest would cap any
 <a href=#17 id=17 data-nosnippet>17</a>//! signature over it at about 128 bits by collisions, whatever the curve. 384 bits is below the

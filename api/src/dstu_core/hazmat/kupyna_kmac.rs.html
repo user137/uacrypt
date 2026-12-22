@@ -133,4 +133,44 @@
 <a href=#133 id=133 data-nosnippet>133</a><span class="macro">kmac_variant!</span>(Kupyna256Kmac, <span class="number">8</span>, <span class="number">10</span>, <span class="number">7</span>, <span class="number">32</span>);
 <a href=#134 id=134 data-nosnippet>134</a><span class="macro">kmac_variant!</span>(Kupyna384Kmac, <span class="number">16</span>, <span class="number">14</span>, <span class="number">11</span>, <span class="number">48</span>);
 <a href=#135 id=135 data-nosnippet>135</a><span class="macro">kmac_variant!</span>(Kupyna512Kmac, <span class="number">16</span>, <span class="number">14</span>, <span class="number">11</span>, <span class="number">64</span>);
+<a href=#136 id=136 data-nosnippet>136</a>
+<a href=#137 id=137 data-nosnippet>137</a><span class="attr">#[cfg(test)]
+<a href=#138 id=138 data-nosnippet>138</a></span><span class="kw">mod </span>tests {
+<a href=#139 id=139 data-nosnippet>139</a>    <span class="kw">use super</span>::{Kupyna256Kmac, Kupyna384Kmac, Kupyna512Kmac};
+<a href=#140 id=140 data-nosnippet>140</a>    <span class="kw">use </span><span class="kw">crate</span>::hazmat::kupyna::{
+<a href=#141 id=141 data-nosnippet>141</a>        padded_by_the_formula, padding_test_lengths, Kupyna256, Kupyna384, Kupyna512,
+<a href=#142 id=142 data-nosnippet>142</a>    };
+<a href=#143 id=143 data-nosnippet>143</a>
+<a href=#144 id=144 data-nosnippet>144</a>    <span class="doccomment">/// Annex В.4: `phi(M, K) = H(Pad(K) || Pad(M) || ~K)`. `В.5` has one message per size; here the
+<a href=#145 id=145 data-nosnippet>145</a>    /// message ends at every place in a block (T-352).
+<a href=#146 id=146 data-nosnippet>146</a>    </span><span class="attr">#[test]
+<a href=#147 id=147 data-nosnippet>147</a>    </span><span class="kw">fn </span>mac_of_every_length_is_the_hash_of_the_three_parts() {
+<a href=#148 id=148 data-nosnippet>148</a>        <span class="kw">let </span>message: Vec&lt;u8&gt; = (<span class="number">0</span>..<span class="number">300u32</span>).map(|i| (i * <span class="number">29 </span>+ <span class="number">7</span>).to_le_bytes()[<span class="number">0</span>]).collect();
+<a href=#149 id=149 data-nosnippet>149</a>        <span class="kw">let </span>key: Vec&lt;u8&gt; = (<span class="number">0</span>..<span class="number">64u8</span>).map(|i| i * <span class="number">3 </span>+ <span class="number">1</span>).collect();
+<a href=#150 id=150 data-nosnippet>150</a>        <span class="kw">for </span>len <span class="kw">in </span>padding_test_lengths() {
+<a href=#151 id=151 data-nosnippet>151</a>            <span class="kw">let </span>m = <span class="kw-2">&amp;</span>message[..len];
+<a href=#152 id=152 data-nosnippet>152</a>            <span class="kw">let </span>input = |key: <span class="kw-2">&amp;</span>[u8], block_bytes: usize| {
+<a href=#153 id=153 data-nosnippet>153</a>                <span class="kw">let </span><span class="kw-2">mut </span>input = padded_by_the_formula(key, block_bytes);
+<a href=#154 id=154 data-nosnippet>154</a>                input.extend(padded_by_the_formula(m, block_bytes));
+<a href=#155 id=155 data-nosnippet>155</a>                input.extend(key.iter().map(|b| !b));
+<a href=#156 id=156 data-nosnippet>156</a>                input
+<a href=#157 id=157 data-nosnippet>157</a>            };
+<a href=#158 id=158 data-nosnippet>158</a>            <span class="macro">assert_eq!</span>(
+<a href=#159 id=159 data-nosnippet>159</a>                Kupyna256Kmac::mac(<span class="kw-2">&amp;</span>key[..<span class="number">32</span>], m).expect(<span class="string">"32-byte key"</span>),
+<a href=#160 id=160 data-nosnippet>160</a>                Kupyna256::digest(<span class="kw-2">&amp;</span>input(<span class="kw-2">&amp;</span>key[..<span class="number">32</span>], <span class="number">64</span>)),
+<a href=#161 id=161 data-nosnippet>161</a>                <span class="string">"256, {len} bytes"
+<a href=#162 id=162 data-nosnippet>162</a>            </span>);
+<a href=#163 id=163 data-nosnippet>163</a>            <span class="macro">assert_eq!</span>(
+<a href=#164 id=164 data-nosnippet>164</a>                Kupyna384Kmac::mac(<span class="kw-2">&amp;</span>key[..<span class="number">48</span>], m).expect(<span class="string">"48-byte key"</span>),
+<a href=#165 id=165 data-nosnippet>165</a>                Kupyna384::digest(<span class="kw-2">&amp;</span>input(<span class="kw-2">&amp;</span>key[..<span class="number">48</span>], <span class="number">128</span>)),
+<a href=#166 id=166 data-nosnippet>166</a>                <span class="string">"384, {len} bytes"
+<a href=#167 id=167 data-nosnippet>167</a>            </span>);
+<a href=#168 id=168 data-nosnippet>168</a>            <span class="macro">assert_eq!</span>(
+<a href=#169 id=169 data-nosnippet>169</a>                Kupyna512Kmac::mac(<span class="kw-2">&amp;</span>key, m).expect(<span class="string">"64-byte key"</span>),
+<a href=#170 id=170 data-nosnippet>170</a>                Kupyna512::digest(<span class="kw-2">&amp;</span>input(<span class="kw-2">&amp;</span>key, <span class="number">128</span>)),
+<a href=#171 id=171 data-nosnippet>171</a>                <span class="string">"512, {len} bytes"
+<a href=#172 id=172 data-nosnippet>172</a>            </span>);
+<a href=#173 id=173 data-nosnippet>173</a>        }
+<a href=#174 id=174 data-nosnippet>174</a>    }
+<a href=#175 id=175 data-nosnippet>175</a>}
 </code></pre></div></section></main></body></html>

@@ -29,7 +29,7 @@
 <a href=#29 id=29 data-nosnippet>29</a>
 <a href=#30 id=30 data-nosnippet>30</a><span class="attr">#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 <a href=#31 id=31 data-nosnippet>31</a></span><span class="kw">pub enum </span>EncryptError {
-<a href=#32 id=32 data-nosnippet>32</a>    <span class="doccomment">/// `message_bits` is `0`, exceeds `L_MAX_P`, or `message`'s length doesn't match it.
+<a href=#32 id=32 data-nosnippet>32</a>    <span class="doccomment">/// `message_bits` is `0` or exceeds `L_MAX_P`, or `message` isn't a string of that many bits.
 <a href=#33 id=33 data-nosnippet>33</a>    </span>InvalidMessage,
 <a href=#34 id=34 data-nosnippet>34</a>    <span class="doccomment">/// `epsilon` is outside the valid scalar range `{2, ..., n-2}`.
 <a href=#35 id=35 data-nosnippet>35</a>    </span>InvalidEphemeralKey,
@@ -151,7 +151,11 @@
 <a href=#151 id=151 data-nosnippet>151</a>    <span class="comment">// Steps 10-17: parsed internally (hash + zero-padding checks, both constant-time - see
 <a href=#152 id=152 data-nosnippet>152</a>    // message512.rs's own doc comment on why).
 <a href=#153 id=153 data-nosnippet>153</a>    </span><span class="kw">let </span>parsed = parse_m_prime(<span class="kw-2">&amp;</span>m_prime).map_err(|<span class="kw">_</span>| DecryptError::InvalidCiphertext)<span class="question-mark">?</span>;
-<a href=#154 id=154 data-nosnippet>154</a>
-<a href=#155 id=155 data-nosnippet>155</a>    <span class="prelude-val">Ok</span>((parsed.m_tilde, parsed.bit_length))
-<a href=#156 id=156 data-nosnippet>156</a>}
+<a href=#154 id=154 data-nosnippet>154</a>    <span class="comment">// Steps 10-11: `i_H` names the hash, and the hash doesn't cover it.
+<a href=#155 id=155 data-nosnippet>155</a>    </span><span class="kw">if </span>parsed.hash_id != HASH_ID_KUPYNA256 {
+<a href=#156 id=156 data-nosnippet>156</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(DecryptError::InvalidCiphertext);
+<a href=#157 id=157 data-nosnippet>157</a>    }
+<a href=#158 id=158 data-nosnippet>158</a>
+<a href=#159 id=159 data-nosnippet>159</a>    <span class="prelude-val">Ok</span>((parsed.m_tilde, parsed.bit_length))
+<a href=#160 id=160 data-nosnippet>160</a>}
 </code></pre></div></section></main></body></html>

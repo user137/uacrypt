@@ -8,8 +8,8 @@ deterministic nonce, <code>sign</code>/<code>sign_digest</code>/<code>verify</co
 bounded by its 384-bit Kupyna-384 digest to about 192 bits (<a href="constant.CLASSICAL_SECURITY_BITS.html" title="constant dstu_core::crypto_sign431::CLASSICAL_SECURITY_BITS"><code>CLASSICAL_SECURITY_BITS</code></a>) - the
 level of P-384 with SHA-384. Like every elliptic-curve scheme it depends on the discrete
 logarithm problem staying hard: see <code>docs/SECURITY.md</code> “Elliptic-curve exposure”. <code>m=257</code>
-stays the default for interoperability: Ukrainian qualified signatures use it, and tools
-built for them will not verify an <code>m=431</code> signature.</p>
+is the curve Ukrainian qualified signatures use; neither module reads or makes one of those
+(see <a href="../crypto_sign257/index.html" title="mod dstu_core::crypto_sign257"><code>crate::crypto_sign257</code></a>).</p>
 <p>The digest is Kupyna-384, not <code>crypto_sign257</code>’s Kupyna-256: a 256-bit digest would cap any
 signature over it at about 128 bits by collisions, whatever the curve. 384 bits is below the
 field’s 431, so <code>signature431::hash_to_field</code> keeps the digest whole. The nonce comes from
