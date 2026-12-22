@@ -20,7 +20,9 @@ macro_rules! fuzz_variant {
             let tag_len = (rest[0] as usize % ($block_len + 2)).min(rest.len() - 1);
             let (tag, message) = rest[1..].split_at(tag_len);
 
-            let _ = <$variant>::mac(&key, message);
+            if let Ok(own) = <$variant>::mac(&key, message) {
+                <$variant>::verify(&key, message, &own).expect("own tag");
+            }
             let _ = <$variant>::verify(&key, message, tag);
         }
     };

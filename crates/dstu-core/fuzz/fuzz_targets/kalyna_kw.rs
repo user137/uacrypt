@@ -27,7 +27,8 @@ macro_rules! fuzz_variant {
                 let mut wrapped = vec![0u8; plaintext_len + $block_len];
                 if <$variant>::wrap(&key, plaintext, &mut wrapped).is_ok() {
                     let mut unwrapped = vec![0u8; plaintext_len];
-                    let _ = <$variant>::unwrap(&key, &wrapped, &mut unwrapped);
+                    <$variant>::unwrap(&key, &wrapped, &mut unwrapped).expect("own wrap");
+                    assert_eq!(unwrapped, plaintext);
                 }
             }
 

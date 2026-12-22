@@ -17,7 +17,7 @@ macro_rules! fuzz_variant {
             block.copy_from_slice(&$data[$key_len..$key_len + $block_len]);
 
             let ciphertext = <$variant>::encrypt(&key, &block);
-            let _ = <$variant>::decrypt(&key, &ciphertext);
+            assert_eq!(<$variant>::decrypt(&key, &ciphertext), block);
             // Also feed arbitrary (not necessarily valid-ciphertext) bytes through decrypt.
             let _ = <$variant>::decrypt(&key, &block);
         }

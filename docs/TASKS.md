@@ -11186,9 +11186,9 @@ bounds"; picked items 1-2 now, item 3 as a draft (D-274). Facts and module map:
   spots left in the tests.** By area:
   - Constant time: `asm-check` rows for DSTU 9041 `Point::scalar_multiply`, `gf2m_wide::poly_mul_wide`
     and the scalar `multiply` functions that have none.
-  - Core: crafted-`r` tests of DSTU 9041 use a filler `t`, so a missing check could hide behind the
-    tag; the `kalyna_*` and `dstu9041` fuzz targets drop the round-trip result, `dstu4145` has no
-    `m=431`; the comment on the Kani proof of `fp256` says more than it proves.
+  - Core, done 2026-12-22: degenerate `r` of DSTU 9041 with a genuine `t`; the `kalyna_*` and `dstu9041`
+    fuzz targets compare the round trip, `dstu4145` covers `m=431`; the Kani comments of `fp256` claim
+    only the bound; `signature257` against Bouncy Castle with a 32-byte digest.
   - `uacrypt`: four tests assert less than their name
     (`print_command_help_falls_back_to_top_level_for_unrecognized_name`, the `run_secretstream`
     round trip "matches dstu_core directly", one help claim in `smoke_help_claims.rs`, the typed-key
@@ -11205,8 +11205,7 @@ bounds"; picked items 1-2 now, item 3 as a draft (D-274). Facts and module map:
     (`RangeError` in Ruby, `TypeError` in PHP, `OverflowError` in Python), not the spec's `argument`;
     Ruby converts `0.5` to `0` first, so a strength of `0.5` is the weakest preset there.
   - Core: a test that each secret type wipes on drop, next to the sentence in `docs/SECURITY.md` that
-    says they all do; `signature257` against Bouncy Castle with a 32-byte digest; the outdated header of
-    `tests/dstu4145_signature257.rs`.
+    says they all do.
   - `behavior.json`: a case where two equal inputs must give equal outputs in every binding; a check
     that "refused before Argon2" is about time, not only about the error.
 

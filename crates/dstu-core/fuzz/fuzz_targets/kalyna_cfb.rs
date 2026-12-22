@@ -25,7 +25,9 @@ macro_rules! fuzz_variant {
             let n_calls = (rest[1] as usize % 4) + 1;
             let rest = &rest[2..];
 
-            if let Ok(mut cipher) = <$variant>::new(&key, &iv, q) {
+            if let (Ok(mut cipher), Ok(mut reverse)) =
+                (<$variant>::new(&key, &iv, q), <$variant>::new(&key, &iv, q))
+            {
                 let chunk_len = if rest.is_empty() {
                     0
                 } else {
@@ -35,9 +37,11 @@ macro_rules! fuzz_variant {
                 for _ in 0..n_calls {
                     let end = (offset + chunk_len).min(rest.len());
                     let mut buf = rest[offset..end].to_vec();
-                    // Err is an expected outcome here (T-101), not a fuzz finding - only a panic
-                    // is. Deliberately ignored, not unwrapped.
-                    let _ = cipher.encrypt_in_place(&mut buf);
+                    // Err is an expected outcome here (T-101), not a fuzz finding. Decryption cut
+                    // at the same places must agree: the same error, or the plaintext back.
+                    let sealed = cipher.encrypt_in_place(&mut buf);
+                    assert_eq!(reverse.decrypt_in_place(&mut buf), sealed);
+                    assert_eq!(buf, &rest[offset..end]);
                     offset = end;
                 }
             }

@@ -32,7 +32,10 @@ macro_rules! fuzz_variant {
             let mut ciphertext = vec![0u8; plaintext.len()];
             if let Ok(tag) = cipher.encrypt(&iv, aad, plaintext, &mut ciphertext) {
                 let mut recovered = vec![0u8; ciphertext.len()];
-                let _ = cipher.decrypt(&iv, aad, &ciphertext, &tag, &mut recovered);
+                cipher
+                    .decrypt(&iv, aad, &ciphertext, &tag, &mut recovered)
+                    .expect("own tag");
+                assert_eq!(recovered, plaintext);
             }
 
             // Direct attack surface: `plaintext`'s own bytes reused as arbitrary ciphertext, with

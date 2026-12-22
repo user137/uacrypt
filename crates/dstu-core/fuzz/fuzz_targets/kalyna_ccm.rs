@@ -32,7 +32,10 @@ macro_rules! fuzz_variant {
             let mut buf = buf_source.to_vec();
             if let Ok(tag) = cipher.seal_in_place(&nonce, aad, &mut buf) {
                 let mut opened = buf.clone();
-                let _ = cipher.open_in_place(&nonce, aad, &mut opened, &tag);
+                cipher
+                    .open_in_place(&nonce, aad, &mut opened, &tag)
+                    .expect("own tag");
+                assert_eq!(opened, buf_source);
             }
 
             // Direct attack surface: feed arbitrary bytes as ciphertext+tag, never produced by

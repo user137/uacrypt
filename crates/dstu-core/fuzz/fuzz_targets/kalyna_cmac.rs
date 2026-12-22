@@ -17,7 +17,9 @@ macro_rules! fuzz_variant {
             tag.copy_from_slice(&$data[$key_len..$key_len + 16]);
             let message = &$data[$key_len + 16..];
 
-            let _ = <$variant>::mac(&key, message);
+            if let Ok(own) = <$variant>::mac(&key, message) {
+                <$variant>::verify(&key, message, &own).expect("own tag");
+            }
             let _ = <$variant>::verify(&key, message, &tag);
         }
     };

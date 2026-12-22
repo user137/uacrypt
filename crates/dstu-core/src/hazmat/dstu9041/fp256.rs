@@ -383,9 +383,9 @@ mod kani_proofs {
         borrow == 1
     }
 
-    /// `conditional_sub_p`'s own doc comment claims it "subtracts `p` from `x` if `x >= p`,
-    /// otherwise returns `x` unchanged" - checked here for every one of the 2^256 possible `x`,
-    /// not just the values `reduce_wide`/tests happen to construct. No precondition needed: every
+    /// The result of `conditional_sub_p` is below `p` for every one of the 2^256 possible `x`. Only the
+    /// bound is proven, not that the value is `x` or `x - p`: that is what the vector and property
+    /// tests of `add` and `multiply` check. No precondition needed: every
     /// `[u64; 4]` value is `< 2^256`, and `2*p = 2^257 - 870 > 2^256 - 1`, so `x < 2p` always
     /// holds for this type - one subtraction is always sufficient here.
     #[kani::proof]
@@ -438,9 +438,8 @@ mod kani_proofs {
         assert!(less_than_p(r.0));
     }
 
-    /// `reduce_wide`'s own doc comment claims it folds a full 512-bit product down to a "fully
-    /// reduced `< p`" value - checked here for every one of the 2^512 possible wide inputs, not
-    /// just the products `multiply`'s own tests happen to construct.
+    /// The result of `reduce_wide` is below `p` for every one of the 2^512 possible wide inputs. Only
+    /// the bound is proven, not that the result is congruent to the input.
     #[kani::proof]
     fn reduce_wide_is_always_fully_reduced() {
         let wide: [u64; 8] = kani::any();

@@ -4,7 +4,8 @@
 //! `hash2FieldElement` pre-reversed-input convention entirely - see the generator's own comment
 //! and `docs/DECISIONS.md` D-185/D-186). `h` is a random field element fed as the "hash" input
 //! directly: `signature257::hash_to_field(h.to_be_bytes()) == h` for any already-valid field
-//! element, so this exercises the full `sign`/`verify` pipeline downstream of hashing.
+//! element. A case whose `h` fits in 32 bytes is also run as a 32-byte digest, the length that
+//! Kupyna-256 gives. The tests below the vectors check rejection: ranges, wrong keys, weak points.
 
 use dstu_core::hazmat::dstu4145::curve257::Point;
 use dstu_core::hazmat::dstu4145::gf2m257::FieldElement;
@@ -103,6 +104,7 @@ fn signature257_sign_matches_bouncy_castle() {
 
     let g = Point::generator();
     let mut checked = 0;
+    let mut short = 0;
     for case in cases {
         let d = scalar(field_val(case, "d"));
         let e = scalar(field_val(case, "e"));
@@ -115,11 +117,21 @@ fn signature257_sign_matches_bouncy_castle() {
         assert_eq!(r, expected_r, "r mismatch: {case}");
         assert_eq!(s, expected_s, "s mismatch: {case}");
         checked += 1;
+
+        if hash[0] == 0 {
+            assert_eq!(
+                sign(&hash[1..], &d, &e, g),
+                Some((expected_r, expected_s)),
+                "as a 32-byte digest: {case}"
+            );
+            short += 1;
+        }
     }
     assert_eq!(
         checked, 20,
         "expected 20 signature_cases from the generator"
     );
+    assert!(short >= 5, "only {short} cases with a 32-byte digest");
 }
 
 #[cfg_attr(

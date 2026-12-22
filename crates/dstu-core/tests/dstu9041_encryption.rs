@@ -247,6 +247,55 @@ fn crafted_ciphertext_r_squared_equals_a_over_d_is_rejected() {
     assert!(decrypt(&c, &private_key_e()).is_err());
 }
 
+/// The same values of `r` with a `t` that opens. For such an `r` the wrapping key is the `x` of
+/// `e * (r, y)`, which for `r = 1` and `r = p - 1` anyone can compute without `e`. With filler for `t`
+/// the key wrap refuses anyway, and a missing check of `r` stays unseen (T-353).
+#[cfg_attr(miri, ignore = "slow ladder under Miri, docs/TASKS.md T-100")]
+#[test]
+fn a_degenerate_r_is_rejected_even_when_t_is_genuine() {
+    let small = |value: u16| {
+        let mut b = [0u8; 32];
+        b[30..].copy_from_slice(&value.to_be_bytes());
+        FieldElement::from_be_bytes(&b)
+    };
+    let (a, d) = (small(2), small(0x18));
+    let one = FieldElement::ONE;
+    let e = private_key_e();
+    let q = base_point().scalar_multiply(&e);
+    let genuine = encrypt(&message(), MESSAGE_BITS, q, &epsilon()).expect("valid inputs");
+    let kappa = q.scalar_multiply(&epsilon()).x.to_be_bytes();
+    let mut wrapped = [0u8; 64];
+    Kalyna256_256Kw::unwrap(&kappa, &genuine[32..], &mut wrapped)
+        .expect("kappa is the wrapping key");
+
+    let with_r = |x: FieldElement, y: FieldElement| {
+        let kappa = Point { x, y }.scalar_multiply(&e).x.to_be_bytes();
+        let mut c = genuine;
+        c[..32].copy_from_slice(&x.to_be_bytes());
+        Kalyna256_256Kw::wrap(&kappa, &wrapped, &mut c[32..]).expect("the lengths match");
+        c
+    };
+    let r = FieldElement::from_be_bytes(genuine[..32].try_into().expect("r is 32 bytes"));
+    let y = one
+        .sub(r.square())
+        .multiply(a.sub(d.multiply(r.square())).invert())
+        .sqrt();
+    assert!(
+        decrypt(&with_r(r, y), &e).is_ok(),
+        "control: a good r opens"
+    );
+
+    let zero = FieldElement::ZERO;
+    for (name, x, y) in [
+        ("0", zero, a.invert().sqrt()),
+        ("1", one, zero),
+        ("p-1", zero.sub(one), zero),
+        ("sqrt(a/d)", a.multiply(d.invert()).sqrt(), zero),
+    ] {
+        assert!(decrypt(&with_r(x, y), &e).is_err(), "r = {name}");
+    }
+}
+
 // --- Boundary conditions (message-length and epsilon-range positive boundaries) ---
 
 #[test]
