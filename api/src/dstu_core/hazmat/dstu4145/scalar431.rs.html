@@ -73,8 +73,8 @@
 <a href=#73 id=73 data-nosnippet>73</a>    </span><span class="attr">#[must_use]
 <a href=#74 id=74 data-nosnippet>74</a>    </span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>from_candidate_bytes(bytes: <span class="kw-2">&amp;</span>[u8; <span class="number">54</span>]) -&gt; <span class="prelude-ty">Option</span>&lt;<span class="self">Self</span>&gt; {
 <a href=#75 id=75 data-nosnippet>75</a>        <span class="kw">let </span>limbs = Zeroizing::new(limbs_from_be_bytes(bytes));
-<a href=#76 id=76 data-nosnippet>76</a>        <span class="kw">let </span>(diff, borrow) = sub7(<span class="kw-2">*</span>limbs, <span class="self">Self</span>::n());
-<a href=#77 id=77 data-nosnippet>77</a>        drop(Zeroizing::new(diff));
+<a href=#76 id=76 data-nosnippet>76</a>        <span class="kw">let </span>(<span class="kw-2">mut </span>diff, borrow) = sub7(<span class="kw-2">*</span>limbs, <span class="self">Self</span>::n());
+<a href=#77 id=77 data-nosnippet>77</a>        diff.zeroize();
 <a href=#78 id=78 data-nosnippet>78</a>        <span class="kw">let </span>in_range = borrow == <span class="number">1</span>;
 <a href=#79 id=79 data-nosnippet>79</a>        <span class="kw">let </span>nonzero = limbs.iter().fold(<span class="number">0</span>, |acc, <span class="kw-2">&amp;</span>l| acc | l) != <span class="number">0</span>;
 <a href=#80 id=80 data-nosnippet>80</a>        (in_range &amp;&amp; nonzero).then_some(Scalar(<span class="kw-2">*</span>limbs))
