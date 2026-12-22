@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-f552db52.js";
+            window.path_to_searchindex_js = "searchindex-c90a0884.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-29b37263.js"></script>
@@ -322,7 +322,7 @@ cloud folder, and encrypt a backup copy with a passphrase: <code>encrypt --passp
 <tr><td><code>... already exists - pass --force to replace it</code></td><td>A file with the <code>--out</code> name is already there</td><td>Pick another name, or delete the old file first</td></tr>
 <tr><td><code>... cannot find the file specified</code> / <code>No such file or directory</code></td><td>There is no file with that name in this folder</td><td>Check the spelling; the file must be in the folder the terminal is in</td></tr>
 <tr><td><code>... is a box secret key ... but box-seal needs a box public key</code></td><td>You gave the secret key where the public one goes</td><td>Use the <code>.pub</code> file for <code>box-seal</code></td></tr>
-<tr><td><code>signature does not verify</code></td><td>The file was changed after signing, or the signature or key is the wrong one</td><td>Ask the sender for a fresh copy of the file and signature; check the key is their <code>.pub</code></td></tr>
+<tr><td><code>signature does not verify</code></td><td>The file was changed after signing, or the signature or key is the wrong one, or <code>uacrypt</code> 0.9.0 or older made the signature</td><td>Ask the sender for a fresh copy of the file and signature; check the key is their <code>.pub</code></td></tr>
 <tr><td><code>... is a signing key ... but verify needs a verifying key</code></td><td>You gave the secret signing key where the public one goes</td><td>Use the <code>.pub</code> file for <code>verify</code></td></tr>
 <tr><td><code>cannot ask for the passphrase inside mintty</code> / <code>no terminal to ask for the passphrase on</code></td><td>The program cannot show the passphrase prompt here (for example in Git Bash)</td><td>Use Windows Terminal, PowerShell or cmd</td></tr>
 <tr><td><code>'uacrypt' is not recognized</code> / <code>command not found</code></td><td>The terminal is not in the program’s folder, or <code>.\</code> / <code>./</code> is missing</td><td>Go back to step 2</td></tr>

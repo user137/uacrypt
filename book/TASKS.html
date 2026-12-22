@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-f552db52.js";
+            window.path_to_searchindex_js = "searchindex-c90a0884.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-29b37263.js"></script>
@@ -11755,6 +11755,18 @@ The reviewer read that code on x86-64 at O3: no conditional jump except one fixe
 build and rows for the <code>poly_mul_wide_hw</code> functions.</p>
 </li>
 <li>
+<p><input disabled="" type="checkbox"> <strong>T-357</strong> (S-M; found in T-356, 2026-12-23; owner decision, best before 0.10.0) <strong>The other C functions that
+return nothing for a NULL or an overlap.</strong> <code>dstu_auth</code>, <code>dstu_kdf_derive_subkey</code>, <code>dstu_generichash_*</code> (3),
+<code>dstu_kupyna*_hasher_update</code> (3) and the key exporters (<code>*_bytes</code>) return nothing in that
+case, as the header says. Proposal: a <code>DstuStatus</code> with
+<code>DSTU_MUST_USE</code>, as D-288 did for signing, at least for the first four groups.</p>
+</li>
+<li>
+<p><input disabled="" type="checkbox" checked=""> <strong>T-356</strong> (S; done 2026-12-23, D-288) <strong>C signing functions that could fail without saying so.</strong>
+<code>dstu_sign*_digest</code> return a <code>DstuStatus</code>, and ignoring the status of any of the six signing functions is a
+compiler warning.</p>
+</li>
+<li>
 <p><input disabled="" type="checkbox"> <strong>T-355</strong> (S) <strong>The peak-memory test on macOS can miss a fast command.</strong> <code>peak_rss_of</code> starts a <code>ps</code> watcher
 there, as it did on Windows, where the command ended before the first sample on a hosted runner. Windows
 now reads the kernel’s own counter after the exit. Read the first macOS run, and do the same there if it
@@ -11966,7 +11978,7 @@ we have; result updates <code>docs/user-journey-gaps.md</code> and becomes tasks
 5b. <strong>T-344</strong> (M-L, done 2026-12-22): audit of the existing tests for ones that pass
 without checking what they claim; mutation testing first, then QA, security and senior-dev
 reviewers.
-5b1. <strong>T-353</strong> (M): the weak spots T-344 left. <strong>T-352</strong> (M-L, done 2026-12-22): the core read against the text of the standards; two owner decisions left (D-284).
+5b1. <strong>T-353</strong> (M): the weak spots T-344 left. <strong>T-352</strong> (M-L, done 2026-12-22): the core read against the text of the standards; its two DSTU 4145 questions are closed (D-286, D-287).
 5c. <strong>T-339</strong> (M): Kupyna-384 <code>generichash</code> in the core, the C ABI and all eight bindings, so
 <code>sign431_digest</code> is usable (owner, 2026-12-12: the full fix, not a patch, before the release).
 5d. <strong>T-340</strong> (M; done 2026-12-22): wipe secret temporaries in DSTU 4145 (all curves) and the same pattern in
@@ -11977,14 +11989,13 @@ reviewers.
 <li>
 <p><strong>T-334 (b)</strong> (L, owner decision first): hybrid post-quantum <code>crypto_box</code>, from its draft.
 If the owner’s decision is not ready, the release goes ahead without it.
-6a. <strong>Two owner decisions on DSTU 4145</strong> (T-352, D-284), before step 7: the order of <code>r</code> and <code>s</code> in a
-signature, and whether an empty message is refused. Both change the API or the format, so they are
-cheaper before the release than after it.</p>
+6a. <strong>DSTU 4145 as the standard says</strong> (T-352; done 2026-12-22): a signature is <code>S || R</code> (D-286), and an empty
+message is refused (D-287).</p>
 </li>
 <li>
-<p><strong>Release 0.10.0</strong> (bindings 0.7.0) with everything above. <strong>Bump the Python version before the tag:</strong>
-0.6.0 is live on PyPI, and an unbumped tag would add today’s ARM64, Alpine and source files to it
-beside the old wheels (T-351). Same flow as 0.9.0: green CI on
+<p><strong>Release 0.10.0</strong> (bindings 0.7.0) with everything above. The Python version is already 0.7.0 (2026-12-22):
+0.6.0 is live on PyPI, and a tag with it would have added today’s ARM64, Alpine and source files
+beside the old wheels (T-351). The other bindings still say 0.6.0. Same flow as 0.9.0: green CI on
 all three OSes, tag, three environment approvals, live registry pages, <code>registry-smoke</code>.
 Bump the files the 0.9.0 release commit touched plus <code>bindings/ruby/Gemfile.lock</code>, and the
 gh-pages version marker. With it, name <code>uacrypt-windows-aarch64.zip</code> in <code>docs/CLI.md</code> and both

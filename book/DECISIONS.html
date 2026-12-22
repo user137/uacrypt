@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-f552db52.js";
+            window.path_to_searchindex_js = "searchindex-c90a0884.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-29b37263.js"></script>
@@ -15981,6 +15981,21 @@ value, and <code>sign_digest</code> does not promise which message, if any, the 
 <p><strong>Verified.</strong> <code>behavior.json</code> has both cases for each curve, run by the core and every binding: <code>verify</code> of an
 empty message is false even for a signature that <code>verify_digest</code> accepts. <code>uacrypt sign</code> refuses an empty
 file and an empty stdin and leaves no output.</p>
+<h2 id="d-288-every-c-signing-function-returns-a-status-that-must-be-read-2026-12-23"><a class="header" href="#d-288-every-c-signing-function-returns-a-status-that-must-be-read-2026-12-23">D-288: every C signing function returns a status that must be read (2026-12-23)</a></h2>
+<p><strong>Context.</strong> T-356. After D-287 <code>dstu_sign*</code> returned a <code>DstuStatus</code>, but <code>dstu_sign*_digest</code> still returned
+nothing for a NULL or an overlap, and C code written for the old <code>dstu_sign*</code> compiled without a warning
+while it ignored the status. Either way a program could send a signature that was never written.</p>
+<p><strong>Decision</strong> (owner, 2026-12-23). <code>dstu_sign*_digest</code> return a <code>DstuStatus</code>, checked in the same order as in
+<code>dstu_sign*</code>. The six functions are <code>#[must_use]</code> in Rust, and <code>cbindgen</code> turns that into <code>DSTU_MUST_USE</code>:
+<code>[[nodiscard]]</code> in C++17, <code>warn_unused_result</code> in GCC and Clang, nothing elsewhere. MSVC in C mode
+therefore stays silent, and the documentation says so.</p>
+<p><strong>Rejected.</strong> <code>#[must_use]</code> on <code>DstuStatus</code> itself: it marks every status function at once, a wider change than
+the one decided.</p>
+<p><strong>Verified.</strong> <code>refused_signing*_is_reported</code> in <code>ffi_overlap.rs</code> for the three curves; returning
+<code>DSTU_OK</code> in place of either error turns all three red. <code>cargo xtask capi</code> compiles
+<code>c-tests/ignored_status.c</code> once as it is, and once per function with its status dropped, which must fail; an
+empty macro turns that red. It has to be a real compilation: GCC does not report this in C with
+<code>-fsyntax-only</code>. The header diff alone would not notice an empty macro.</p>
 
                     </main>
 

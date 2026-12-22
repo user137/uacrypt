@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-f552db52.js";
+            window.path_to_searchindex_js = "searchindex-c90a0884.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-29b37263.js"></script>
@@ -323,7 +323,7 @@
 <tr><td><code>... already exists - pass --force to replace it</code></td><td>Файл з ім’ям із <code>--out</code> уже існує</td><td>Виберіть інше ім’я або спершу видаліть старий файл</td></tr>
 <tr><td><code>... cannot find the file specified</code> / <code>No such file or directory</code></td><td>У цій теці немає файлу з такою назвою</td><td>Перевірте назву; файл має лежати в теці, де відкрито термінал</td></tr>
 <tr><td><code>... is a box secret key ... but box-seal needs a box public key</code></td><td>Ви дали таємний ключ там, де потрібен відкритий</td><td>Для <code>box-seal</code> використовуйте файл <code>.pub</code></td></tr>
-<tr><td><code>signature does not verify</code></td><td>Файл змінено після підпису, або підпис чи ключ не той</td><td>Попросіть у відправника свіжу копію файлу й підпису; перевірте, що ключ — його <code>.pub</code></td></tr>
+<tr><td><code>signature does not verify</code></td><td>Файл змінено після підпису, або підпис чи ключ не той, або підпис зроблено <code>uacrypt</code> 0.9.0 чи старішим</td><td>Попросіть у відправника свіжу копію файлу й підпису; перевірте, що ключ — його <code>.pub</code></td></tr>
 <tr><td><code>... is a signing key ... but verify needs a verifying key</code></td><td>Ви дали таємний ключ підпису там, де потрібен відкритий</td><td>Для <code>verify</code> використовуйте файл <code>.pub</code></td></tr>
 <tr><td><code>cannot ask for the passphrase inside mintty</code> / <code>no terminal to ask for the passphrase on</code></td><td>Програма не може тут спитати пароль (наприклад, у Git Bash)</td><td>Відкрийте Windows Terminal, PowerShell або cmd</td></tr>
 <tr><td><code>'uacrypt' is not recognized</code> / <code>command not found</code></td><td>Термінал відкрито не в теці з програмою, або бракує <code>.\</code> / <code>./</code></td><td>Поверніться до кроку 2</td></tr>

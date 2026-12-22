@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-f552db52.js";
+            window.path_to_searchindex_js = "searchindex-c90a0884.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-29b37263.js"></script>
@@ -437,7 +437,7 @@ cloud folder, and encrypt a backup copy with a passphrase: <code>encrypt --passp
 <tr><td><code>... already exists - pass --force to replace it</code></td><td>A file with the <code>--out</code> name is already there</td><td>Pick another name, or delete the old file first</td></tr>
 <tr><td><code>... cannot find the file specified</code> / <code>No such file or directory</code></td><td>There is no file with that name in this folder</td><td>Check the spelling; the file must be in the folder the terminal is in</td></tr>
 <tr><td><code>... is a box secret key ... but box-seal needs a box public key</code></td><td>You gave the secret key where the public one goes</td><td>Use the <code>.pub</code> file for <code>box-seal</code></td></tr>
-<tr><td><code>signature does not verify</code></td><td>The file was changed after signing, or the signature or key is the wrong one</td><td>Ask the sender for a fresh copy of the file and signature; check the key is their <code>.pub</code></td></tr>
+<tr><td><code>signature does not verify</code></td><td>The file was changed after signing, or the signature or key is the wrong one, or <code>uacrypt</code> 0.9.0 or older made the signature</td><td>Ask the sender for a fresh copy of the file and signature; check the key is their <code>.pub</code></td></tr>
 <tr><td><code>... is a signing key ... but verify needs a verifying key</code></td><td>You gave the secret signing key where the public one goes</td><td>Use the <code>.pub</code> file for <code>verify</code></td></tr>
 <tr><td><code>cannot ask for the passphrase inside mintty</code> / <code>no terminal to ask for the passphrase on</code></td><td>The program cannot show the passphrase prompt here (for example in Git Bash)</td><td>Use Windows Terminal, PowerShell or cmd</td></tr>
 <tr><td><code>'uacrypt' is not recognized</code> / <code>command not found</code></td><td>The terminal is not in the program’s folder, or <code>.\</code> / <code>./</code> is missing</td><td>Go back to step 2</td></tr>
@@ -595,7 +595,7 @@ cloud folder, and encrypt a backup copy with a passphrase: <code>encrypt --passp
 <tr><td><code>... already exists - pass --force to replace it</code></td><td>Файл з ім’ям із <code>--out</code> уже існує</td><td>Виберіть інше ім’я або спершу видаліть старий файл</td></tr>
 <tr><td><code>... cannot find the file specified</code> / <code>No such file or directory</code></td><td>У цій теці немає файлу з такою назвою</td><td>Перевірте назву; файл має лежати в теці, де відкрито термінал</td></tr>
 <tr><td><code>... is a box secret key ... but box-seal needs a box public key</code></td><td>Ви дали таємний ключ там, де потрібен відкритий</td><td>Для <code>box-seal</code> використовуйте файл <code>.pub</code></td></tr>
-<tr><td><code>signature does not verify</code></td><td>Файл змінено після підпису, або підпис чи ключ не той</td><td>Попросіть у відправника свіжу копію файлу й підпису; перевірте, що ключ — його <code>.pub</code></td></tr>
+<tr><td><code>signature does not verify</code></td><td>Файл змінено після підпису, або підпис чи ключ не той, або підпис зроблено <code>uacrypt</code> 0.9.0 чи старішим</td><td>Попросіть у відправника свіжу копію файлу й підпису; перевірте, що ключ — його <code>.pub</code></td></tr>
 <tr><td><code>... is a signing key ... but verify needs a verifying key</code></td><td>Ви дали таємний ключ підпису там, де потрібен відкритий</td><td>Для <code>verify</code> використовуйте файл <code>.pub</code></td></tr>
 <tr><td><code>cannot ask for the passphrase inside mintty</code> / <code>no terminal to ask for the passphrase on</code></td><td>Програма не може тут спитати пароль (наприклад, у Git Bash)</td><td>Відкрийте Windows Terminal, PowerShell або cmd</td></tr>
 <tr><td><code>'uacrypt' is not recognized</code> / <code>command not found</code></td><td>Термінал відкрито не в теці з програмою, або бракує <code>.\</code> / <code>./</code></td><td>Поверніться до кроку 2</td></tr>
@@ -1086,6 +1086,8 @@ given an <code>m=163</code> key. Existing <code>m=163</code> keys keep working. 
 <p><strong>Signatures from 0.9.0 and earlier do not verify from 0.10.0.</strong> The two halves of a signature now stand
 in the order of the standard, <code>s || r</code>. Sign the file again, or swap the halves of the signature
 file: 33 + 33 bytes for <code>m=257</code>, 21 + 21 for <code>m=163</code>.</p>
+<p><strong>An empty file is no longer signed</strong> from 0.10.0: the standard excludes it. <code>sign</code> fails, and <code>verify</code> says that
+the signature does not verify, also for one that an older version made.</p>
 <p><strong><code>box-keygen</code> makes an <code>l(p)=384</code> key from 0.10.0.</strong> Up to 0.9.0 it made an <code>l(p)=256</code> key;
 that is now <code>box-keygen256</code>. Existing keys of any curve keep working, since <code>box-pubkey</code>,
 <code>box-seal</code> and <code>box-open</code> read the curve from the key. A script that needs an <code>l(p)=256</code> key must
@@ -12785,6 +12787,18 @@ The reviewer read that code on x86-64 at O3: no conditional jump except one fixe
 build and rows for the <code>poly_mul_wide_hw</code> functions.</p>
 </li>
 <li>
+<p><input disabled="" type="checkbox"> <strong>T-357</strong> (S-M; found in T-356, 2026-12-23; owner decision, best before 0.10.0) <strong>The other C functions that
+return nothing for a NULL or an overlap.</strong> <code>dstu_auth</code>, <code>dstu_kdf_derive_subkey</code>, <code>dstu_generichash_*</code> (3),
+<code>dstu_kupyna*_hasher_update</code> (3) and the key exporters (<code>*_bytes</code>) return nothing in that
+case, as the header says. Proposal: a <code>DstuStatus</code> with
+<code>DSTU_MUST_USE</code>, as D-288 did for signing, at least for the first four groups.</p>
+</li>
+<li>
+<p><input disabled="" type="checkbox" checked=""> <strong>T-356</strong> (S; done 2026-12-23, D-288) <strong>C signing functions that could fail without saying so.</strong>
+<code>dstu_sign*_digest</code> return a <code>DstuStatus</code>, and ignoring the status of any of the six signing functions is a
+compiler warning.</p>
+</li>
+<li>
 <p><input disabled="" type="checkbox"> <strong>T-355</strong> (S) <strong>The peak-memory test on macOS can miss a fast command.</strong> <code>peak_rss_of</code> starts a <code>ps</code> watcher
 there, as it did on Windows, where the command ended before the first sample on a hosted runner. Windows
 now reads the kernel’s own counter after the exit. Read the first macOS run, and do the same there if it
@@ -12996,7 +13010,7 @@ we have; result updates <code>docs/user-journey-gaps.md</code> and becomes tasks
 5b. <strong>T-344</strong> (M-L, done 2026-12-22): audit of the existing tests for ones that pass
 without checking what they claim; mutation testing first, then QA, security and senior-dev
 reviewers.
-5b1. <strong>T-353</strong> (M): the weak spots T-344 left. <strong>T-352</strong> (M-L, done 2026-12-22): the core read against the text of the standards; two owner decisions left (D-284).
+5b1. <strong>T-353</strong> (M): the weak spots T-344 left. <strong>T-352</strong> (M-L, done 2026-12-22): the core read against the text of the standards; its two DSTU 4145 questions are closed (D-286, D-287).
 5c. <strong>T-339</strong> (M): Kupyna-384 <code>generichash</code> in the core, the C ABI and all eight bindings, so
 <code>sign431_digest</code> is usable (owner, 2026-12-12: the full fix, not a patch, before the release).
 5d. <strong>T-340</strong> (M; done 2026-12-22): wipe secret temporaries in DSTU 4145 (all curves) and the same pattern in
@@ -13007,14 +13021,13 @@ reviewers.
 <li>
 <p><strong>T-334 (b)</strong> (L, owner decision first): hybrid post-quantum <code>crypto_box</code>, from its draft.
 If the owner’s decision is not ready, the release goes ahead without it.
-6a. <strong>Two owner decisions on DSTU 4145</strong> (T-352, D-284), before step 7: the order of <code>r</code> and <code>s</code> in a
-signature, and whether an empty message is refused. Both change the API or the format, so they are
-cheaper before the release than after it.</p>
+6a. <strong>DSTU 4145 as the standard says</strong> (T-352; done 2026-12-22): a signature is <code>S || R</code> (D-286), and an empty
+message is refused (D-287).</p>
 </li>
 <li>
-<p><strong>Release 0.10.0</strong> (bindings 0.7.0) with everything above. <strong>Bump the Python version before the tag:</strong>
-0.6.0 is live on PyPI, and an unbumped tag would add today’s ARM64, Alpine and source files to it
-beside the old wheels (T-351). Same flow as 0.9.0: green CI on
+<p><strong>Release 0.10.0</strong> (bindings 0.7.0) with everything above. The Python version is already 0.7.0 (2026-12-22):
+0.6.0 is live on PyPI, and a tag with it would have added today’s ARM64, Alpine and source files
+beside the old wheels (T-351). The other bindings still say 0.6.0. Same flow as 0.9.0: green CI on
 all three OSes, tag, three environment approvals, live registry pages, <code>registry-smoke</code>.
 Bump the files the 0.9.0 release commit touched plus <code>bindings/ruby/Gemfile.lock</code>, and the
 gh-pages version marker. With it, name <code>uacrypt-windows-aarch64.zip</code> in <code>docs/CLI.md</code> and both
@@ -15353,8 +15366,9 @@ spec’s outcome. <code>crates/dstu-core/tests/api_behavior.rs</code> runs the <
 <code>dstu-core</code> itself, so the spec is proven true of the library before any binding relies on it;
 <code>layer: "binding"</code> cases check a binding’s own argument handling (a wrong-length key or an
 unknown strength refused before the core is called).</p>
-<p>The spec is not a test-vector file. It checks outcomes and error categories, never output bytes
-against a standard; those stay in the official vector files (<code>docs/ORACLES.md</code>).</p>
+<p>The spec is not a test-vector file. It checks outcomes and error categories, not output bytes
+against a standard; those stay in the official vector files (<code>docs/ORACLES.md</code>). One exception: a case per
+curve pins a whole signature, so that no binding can swap its halves (D-286).</p>
 <h2 id="names"><a class="header" href="#names">Names</a></h2>
 <p>A name is the canonical id in the language’s own casing and shape, listed explicitly per binding,
 never derived by a rule. Two shapes exist:</p>
@@ -16944,7 +16958,7 @@ A hole in the map that could be a vulnerability is not listed here; it is handle
 <tr><td>A bit length overflows</td><td>190, 131</td><td><code>src/hazmat/mod.rs::checked_bit_len_refuses_lengths_whose_bit_count_overflows</code></td></tr>
 <tr><td>Endless loop or panic on a zero or degenerate value</td><td>835, 834, 369, 248; ZeroInverse</td><td><code>core/dstu9041_field.rs::invert_of_zero_is_zero_and_does_not_panic</code>, <code>core/dstu4145_curve.rs::verify_combine_handles_mid_loop_infinity</code>, <code>core/crypto_sign.rs::from_bytes_rejects_zero_scalar</code></td></tr>
 <tr><td>Out-of-bounds read or write, use after free</td><td>119, 121, 122, 125, 126, 129, 787, 416</td><td><code>capi/ffi_overlap.rs::overlapping_codec_feed_is_refused</code>, <code>capi/ffi_secretstream_file.rs::undersized_buffers_and_wrong_lengths_are_rejected_before_any_work</code>, <code>core/randombytes.rs::does_not_touch_bytes_outside_the_given_buffer</code>. Safe Rust elsewhere; <code>cargo miri test</code> and the ASan job of <code>rust.yml</code> cover the rest</td></tr>
-<tr><td>Null pointer at the C boundary</td><td>476</td><td><code>capi/ffi_tests.rs::null_handles_are_rejected_or_return_safe_defaults</code>, <code>capi/ffi_passphrase_file.rs::null_pointers_are_refused</code></td></tr>
+<tr><td>Null pointer at the C boundary</td><td>476</td><td><code>capi/ffi_tests.rs::null_handles_are_rejected_or_return_safe_defaults</code>, <code>capi/ffi_passphrase_file.rs::null_pointers_are_refused</code>, <code>capi/ffi_overlap.rs::refused_signing_is_reported</code></td></tr>
 <tr><td>An impossible size aborts the host process</td><td>248, 755, 770</td><td><code>py/test_randombytes.py::test_an_impossible_size_is_a_value_error</code>, <code>ruby/randombytes_spec.rb::refuses a size no buffer can have with an ordinary error</code>, <code>php/RandombytesTest.php::testRefusesASizeNoBufferCanHave</code></td></tr>
 <tr><td>A number is rounded or cut on the way in</td><td>681, 195, 197, 704, 1287</td><td><code>api::pwhash: strength 256 is an argument error, not a wrapped preset</code>, <code>py/test_secretstream.py::test_a_number_out_of_range_is_an_argument_error</code>, <code>ruby/secretstream_spec.rb::refuses a tag that is not a whole number in range as an argument error</code>, <code>php/SecretstreamTest.php::testMisuseIsAValueError</code>, <code>java/SecretStreamTest.java::aTagOutsideAByteIsRefused</code>, <code>node/kdf.test.js::a subkeyId that is not a whole safe number is refused, not rounded to another id</code>, <code>node/pwhash.test.js::a strength that is not a whole number is refused, not taken as the weakest preset</code>, <code>node/secretstream.test.js::a tag that is not a whole byte is refused, not taken as MESSAGE</code>, <code>node/randombytes.test.js::a size that is not a whole number in range is refused, not wrapped or rounded</code>, <code>go/randombytes_test.go::TestRandomBytesNegativeLengthIsRejected</code></td></tr>
 <tr><td>Use after close, dispose or finalize</td><td>672, 416</td><td><code>go/closed_handle_test.go::TestEveryUseOfAClosedHandleIsRefused</code>, <code>net/DisposedHandleTests.cs::TheReflectionFindsTheHandles</code>, <code>api::generichash: a finalized kupyna256 hasher refuses update</code>, <code>py/test_secretstream.py::test_write_after_close_is_rejected</code></td></tr>
@@ -37105,6 +37119,21 @@ value, and <code>sign_digest</code> does not promise which message, if any, the 
 <p><strong>Verified.</strong> <code>behavior.json</code> has both cases for each curve, run by the core and every binding: <code>verify</code> of an
 empty message is false even for a signature that <code>verify_digest</code> accepts. <code>uacrypt sign</code> refuses an empty
 file and an empty stdin and leaves no output.</p>
+<h2 id="d-288-every-c-signing-function-returns-a-status-that-must-be-read-2026-12-23"><a class="header" href="#d-288-every-c-signing-function-returns-a-status-that-must-be-read-2026-12-23">D-288: every C signing function returns a status that must be read (2026-12-23)</a></h2>
+<p><strong>Context.</strong> T-356. After D-287 <code>dstu_sign*</code> returned a <code>DstuStatus</code>, but <code>dstu_sign*_digest</code> still returned
+nothing for a NULL or an overlap, and C code written for the old <code>dstu_sign*</code> compiled without a warning
+while it ignored the status. Either way a program could send a signature that was never written.</p>
+<p><strong>Decision</strong> (owner, 2026-12-23). <code>dstu_sign*_digest</code> return a <code>DstuStatus</code>, checked in the same order as in
+<code>dstu_sign*</code>. The six functions are <code>#[must_use]</code> in Rust, and <code>cbindgen</code> turns that into <code>DSTU_MUST_USE</code>:
+<code>[[nodiscard]]</code> in C++17, <code>warn_unused_result</code> in GCC and Clang, nothing elsewhere. MSVC in C mode
+therefore stays silent, and the documentation says so.</p>
+<p><strong>Rejected.</strong> <code>#[must_use]</code> on <code>DstuStatus</code> itself: it marks every status function at once, a wider change than
+the one decided.</p>
+<p><strong>Verified.</strong> <code>refused_signing*_is_reported</code> in <code>ffi_overlap.rs</code> for the three curves; returning
+<code>DSTU_OK</code> in place of either error turns all three red. <code>cargo xtask capi</code> compiles
+<code>c-tests/ignored_status.c</code> once as it is, and once per function with its status dropped, which must fail; an
+empty macro turns that red. It has to be a real compilation: GCC does not report this in C with
+<code>-fsyntax-only</code>. The header diff alone would not notice an empty macro.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="changelog"><a class="header" href="#changelog">Changelog</a></h1>
 <p>All notable changes to this project are documented in this file. Format follows
@@ -37197,8 +37226,13 @@ same, so a signature made by an earlier version fails as invalid: swap its two h
 <li><strong>Breaking:</strong> DSTU 4145 signs only a non-empty message, as the standard’s §12 and §13 say. <code>sign</code> of an
 empty one fails with an argument error, and <code>verify</code> returns false. In Rust, <code>sign</code> of <code>crypto_sign*</code> returns
 <code>Result&lt;Signature, EmptyMessage&gt;</code>; in C, <code>dstu_sign</code>, <code>dstu_sign257</code> and <code>dstu_sign431</code> return a
-<code>DstuStatus</code>; in Go, <code>Sign</code> returns an error as well. <code>uacrypt sign</code> refuses an empty input.
+<code>DstuStatus</code>, and C code must check it: on an error <code>sig_out</code> is not written; in Go, <code>Sign</code> returns an error as well. <code>uacrypt sign</code> refuses an empty input.
 <code>sign_digest</code> gets only the hash and cannot see this: a caller that hashes the message itself checks it.</li>
+<li><strong>Breaking (C ABI):</strong> <code>dstu_sign_digest</code>, <code>dstu_sign257_digest</code> and <code>dstu_sign431_digest</code> return a
+<code>DstuStatus</code> too: <code>DSTU_ERR_NULL_POINTER</code> or <code>DSTU_ERR_INVALID_ARGUMENT</code> (overlap), where they used to
+return without signing and without saying so. GCC, Clang and C++17 warn when a program ignores the
+status of a signing function (<code>DSTU_MUST_USE</code> in the header; a <code>(void)</code> cast does not silence GCC).
+MSVC has no such warning for plain C, so check your calls there by hand.</li>
 <li><code>uacrypt box-keygen</code> makes an E384/1 (<code>l(p)=384</code>, about 192-bit) key, at the level NSA’s CNSA
 suite set with P-384; up to 0.9.0 it made an E256/1 key. <strong>Upgrade note:</strong> a script that needs
 an E256/1 key calls the new <code>box-keygen256</code>. Existing keys of every curve keep working:

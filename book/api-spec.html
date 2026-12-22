@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-f552db52.js";
+            window.path_to_searchindex_js = "searchindex-c90a0884.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-29b37263.js"></script>
@@ -199,8 +199,9 @@ spec’s outcome. <code>crates/dstu-core/tests/api_behavior.rs</code> runs the <
 <code>dstu-core</code> itself, so the spec is proven true of the library before any binding relies on it;
 <code>layer: "binding"</code> cases check a binding’s own argument handling (a wrong-length key or an
 unknown strength refused before the core is called).</p>
-<p>The spec is not a test-vector file. It checks outcomes and error categories, never output bytes
-against a standard; those stay in the official vector files (<code>docs/ORACLES.md</code>).</p>
+<p>The spec is not a test-vector file. It checks outcomes and error categories, not output bytes
+against a standard; those stay in the official vector files (<code>docs/ORACLES.md</code>). One exception: a case per
+curve pins a whole signature, so that no binding can swap its halves (D-286).</p>
 <h2 id="names"><a class="header" href="#names">Names</a></h2>
 <p>A name is the canonical id in the language’s own casing and shape, listed explicitly per binding,
 never derived by a rule. Two shapes exist:</p>

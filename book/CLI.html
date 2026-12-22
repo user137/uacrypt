@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-f552db52.js";
+            window.path_to_searchindex_js = "searchindex-c90a0884.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-29b37263.js"></script>
@@ -655,6 +655,8 @@ given an <code>m=163</code> key. Existing <code>m=163</code> keys keep working. 
 <p><strong>Signatures from 0.9.0 and earlier do not verify from 0.10.0.</strong> The two halves of a signature now stand
 in the order of the standard, <code>s || r</code>. Sign the file again, or swap the halves of the signature
 file: 33 + 33 bytes for <code>m=257</code>, 21 + 21 for <code>m=163</code>.</p>
+<p><strong>An empty file is no longer signed</strong> from 0.10.0: the standard excludes it. <code>sign</code> fails, and <code>verify</code> says that
+the signature does not verify, also for one that an older version made.</p>
 <p><strong><code>box-keygen</code> makes an <code>l(p)=384</code> key from 0.10.0.</strong> Up to 0.9.0 it made an <code>l(p)=256</code> key;
 that is now <code>box-keygen256</code>. Existing keys of any curve keep working, since <code>box-pubkey</code>,
 <code>box-seal</code> and <code>box-open</code> read the curve from the key. A script that needs an <code>l(p)=256</code> key must
