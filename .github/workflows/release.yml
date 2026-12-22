@@ -153,9 +153,9 @@ jobs:
           path: target/package/dstu-core-*.crate
 
   build-python-wheels:
-    name: build python wheel (${{ matrix.os }})
-    # Same PyO3/maturin-action@v1 invocation as .github/workflows/bindings-python.yml's own
-    # `wheel-preview` job, proven on every push (T-49 step 5) - keep the two in sync by hand, no
+    name: build python wheel (${{ matrix.name }})
+    # Same steps as .github/workflows/bindings-python.yml's own `wheel-preview` job, whose Linux legs
+    # are proven on every push (T-49 step 5, T-351) - keep the two in sync by hand, no
     # cross-workflow includes in GitHub Actions. `bindings/python`'s own pyproject.toml is
     # versioned independently of the Rust crates (0.1.0 vs. dstu-core's 0.2.0, deliberate - this
     # binding is still provisional/pre-1.0, not lockstepped with the core crates' own release
@@ -164,7 +164,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        include:
+          - { name: linux-x86_64, os: ubuntu-latest, target: x86_64, manylinux: auto }
+          - { name: linux-aarch64, os: ubuntu-24.04-arm, target: aarch64, manylinux: auto }
+          - { name: musllinux-x86_64, os: ubuntu-latest, target: x86_64, manylinux: musllinux_1_2 }
+          - { name: musllinux-aarch64, os: ubuntu-24.04-arm, target: aarch64, manylinux: musllinux_1_2 }
+          - { name: macos-aarch64, os: macos-latest }
+          - { name: windows-x86_64, os: windows-latest }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -175,12 +181,55 @@ jobs:
         uses: PyO3/maturin-action@v1
         with:
           working-directory: bindings/python
+          target: ${{ matrix.target }}
           args: --release --out dist
-          manylinux: auto
+          manylinux: ${{ matrix.manylinux }}
+      # The build machine has no musl Python, so an Alpine container installs that wheel.
+      - name: Install the wheel and run its self-test
+        working-directory: bindings/python
+        shell: bash
+        env:
+          LIBC: ${{ matrix.manylinux }}
+        run: |
+          check='pip install --no-index --find-links dist dstu-core && python -c "import dstu_core; dstu_core.self_test()"'
+          if [[ "$LIBC" == musllinux* ]]; then
+            docker run --rm -v "$PWD/dist:/work/dist:ro" -w /work python:3.12-alpine sh -c "$check"
+          else
+            bash -c "$check"
+          fi
       - uses: actions/upload-artifact@v4
         with:
-          name: python-wheel-${{ matrix.os }}
+          name: python-wheel-${{ matrix.name }}
           path: bindings/python/dist/*.whl
+
+  build-python-sdist:
+    name: build python sdist
+    # For platforms without a wheel, such as an Intel Mac: pip builds it with a Rust toolchain
+    # (T-351). Same steps as bindings-python.yml's `sdist-preview` job.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build sdist
+        uses: PyO3/maturin-action@v1
+        with:
+          command: sdist
+          working-directory: bindings/python
+          args: --out dist
+      # Outside the checkout, so a file missing from the archive fails here and not at a user's.
+      - name: Build and install from the sdist, run the self-test
+        run: |
+          set -eu
+          cp bindings/python/dist/dstu_core-*.tar.gz "$RUNNER_TEMP"
+          cd "$RUNNER_TEMP"
+          pip install dstu_core-*.tar.gz
+          python -c "import dstu_core; dstu_core.self_test()"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: python-sdist
+          path: bindings/python/dist/*.tar.gz
 
   build-nodejs-artifacts:
     name: build node addon (${{ matrix.os }})
@@ -346,6 +395,7 @@ jobs:
       - build-binary
       - package-library
       - build-python-wheels
+      - build-python-sdist
       - build-nodejs-artifacts
       - build-ruby-gems
       - sbom
@@ -422,7 +472,7 @@ jobs:
     # auto-publish just because a tag was pushed.
     name: publish to PyPI
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
-    needs: [build-python-wheels, verify]
+    needs: [build-python-wheels, build-python-sdist, verify]
     runs-on: ubuntu-latest
     environment: pypi
     permissions:
@@ -430,7 +480,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          pattern: python-wheel-*
+          pattern: python-*
           path: dist
           merge-multiple: true
       - uses: pypa/gh-action-pypi-publish@release/v1

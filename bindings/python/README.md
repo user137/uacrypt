@@ -20,10 +20,10 @@ pip install dstu-core
 python -c "import dstu_core; dstu_core.self_test()"
 ```
 
-Prebuilt wheels for Python 3.9 or newer on Windows x64, Linux x64 (glibc 2.17+) and macOS on
-Apple Silicon. There is no source package on PyPI, so on any other platform (Intel Mac, Linux
-arm64 such as a Raspberry Pi, Alpine/musl) `pip` reports "no matching distribution": build from
-source below.
+Prebuilt wheels for Python 3.9 or newer on Windows x64, macOS on Apple Silicon, and Linux on x64
+and ARM64 (such as a 64-bit Raspberry Pi), both glibc 2.17+ and Alpine (musl 1.2+). On any other
+platform, such as an Intel Mac, `pip` builds the source package, which needs a
+[Rust toolchain](https://rustup.rs).
 
 ## Building from source (contributors)
 
@@ -77,7 +77,7 @@ assert d.secretbox_open(key, sealed) == b"a message worth protecting"
 | `crypto_sign` | `sign_keygen`, `sign_verifying_key`, `sign_message`, `sign_verify` | DSTU 4145 `m=163` digital signatures (deprecated: about 80-bit security, use the `m=257` row below for new keys), deterministic nonce (no RNG dependency). `examples/sign.py`. |
 | `crypto_sign257` | `sign257_keygen`, `sign257_verifying_key`, `sign257_message`, `sign257_verify` | `m=257` sibling of `crypto_sign` (T-199/T-204) — the curve Diia's qualified signatures use (the curve only, not the file format). `examples/sign257.py`. |
 | `crypto_sign431` | `sign431_keygen`, `sign431_verifying_key`, `sign431_message`, `sign431_verify` | `m=431` sibling of `crypto_sign257` (T-338) — about 192-bit security, Kupyna-384 digest; tools built for Diia's `m=257` signatures do not verify it. `examples/sign431.py`. |
-| `key_line` | `key_line_encode`, `key_line_decode` | A key as the line of text `uacrypt` keeps in its key files, and back (T-348). The kind is a name, e.g. `box384-public`; a damaged line, or one of another kind, is refused. |
+| `key_line` | `key_line_encode`, `key_line_decode` | A key as the line of text `uacrypt` keeps in its key files, and back (T-348). The kind is a name, e.g. `box384-public`; a damaged line, or one of another kind, is refused. `examples/keys_and_files.py`: a key file, a passphrase file, a file for a public key, a signed large file. |
 | `crypto_pwhash` | `pwhash_hash_password`, `pwhash_verify_password`, `pwhash_derive_key`, `PWHASH_INTERACTIVE`/`PWHASH_MODERATE`/`PWHASH_SENSITIVE`, `SecretStreamEncryptor.for_passphrase`, `SecretStreamDecryptor.for_passphrase` | Argon2id (the one deliberately non-DSTU component, D-49/D-50). `pwhash_derive_key` equals libsodium's `crypto_pwhash`. `SecretStreamEncryptor.for_passphrase`/`SecretStreamDecryptor.for_passphrase` write and read the files `uacrypt encrypt --passphrase` makes (D-219/D-240); each runs Argon2id at 256 MiB once. `examples/password_hashing.py`. |
 | `crypto_auth` | `auth_keygen`, `auth`, `auth_verify` | Keyed message authentication (Kupyna-KMAC). `examples/misc.py`. |
 | `crypto_kdf` | `kdf_keygen`, `kdf_derive_subkey` | Deterministic subkey derivation. `examples/misc.py`. |
