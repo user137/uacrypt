@@ -1,95 +1,71 @@
-# Kupyna (DSTU 7564:2014) — pseudocode
+# Kupyna (DSTU 7564:2014) - pseudocode
 
-Transcribed from `docs/papers/Kupyna.pdf` (Oliynykov et al., "A New Standard of Ukraine: The
-Kupyna Hash Function"), Sections 3–6. Cross-checked structurally against
-`oracles/kupyna-reference/kupyna.c` (Roman Oliynykov, verify-only, no license — see
-`docs/ORACLES.md`). From-spec restatement for implementation planning, not a source to copy from
-(`docs/DECISIONS.md` D-06).
+Read from the standard's own text (draft edition, `docs/papers/`, not committed), clauses 5-8 and
+annex А; clause numbers below are the standard's. Checked against the code clause by clause in T-352
+(`docs/DECISIONS.md` D-284). First transcribed from the designers' paper `docs/papers/Kupyna.pdf`,
+whose section numbers and Greek letters are different; `oracles/kupyna-reference/kupyna.c` is a
+verify-only cross-check (`docs/ORACLES.md`).
 
-## Parameters (Section 3, Table 1)
+## Parameters (clause 5, clause 6, table 8.1)
 
-| Hash length `n` | internal state `l` | rounds `t` | state columns `c` |
+| Hash length `n`, bits | state `l` | iterations `t` | columns `c` |
 |---|---|---|---|
-| 8 ≤ n ≤ 256 (Kupyna-256) | 512 | 10 | 8 |
-| 256 < n ≤ 512 (Kupyna-512) | 1024 | 14 | 16 |
+| 8 ≤ n ≤ 256 | 512 | 10 | 8 |
+| 256 < n ≤ 512 | 1024 | 14 | 16 |
 
-State is an 8×`c` byte matrix, filled column-by-column (Section 6.1, Fig. 2), same convention as
-Kalyna.
+`n` is a multiple of 8. The recommended modes are Kupyna-256, Kupyna-384 and Kupyna-512. The state is
+an 8×`c` byte matrix `G = (g[i][j])`, filled and read by columns (clause 8.1).
 
-## Padding (Section 5)
+## Padding (clause 7)
 
-Input message of `N` bits is padded with: one `1` bit, then `d = (-N - 97) mod l` zero bits, then
-96 bits of the message length `N` (little-endian). Result is a multiple of `l` bits.
-
-```
-padded ← message ‖ 0x80-style '1' bit ‖ zero_bits(d) ‖ N as 96-bit little-endian integer
-```
-
-matches oracle `Pad()` exactly, including the `(-msg_nbits - 97) % (nbytes*8)` zero-count formula.
-
-## Initial value
-
-**Extraction note:** the paper's IV formula (Section 4) did not survive `pdftotext` cleanly at
-this specific line — it renders as `IV = 1‖0^510` / `1‖0^1023`, ambiguous between "IV is the
-integer 1 followed by zero bits" and something else. The oracle resolves it unambiguously:
-`ctx->state[0][0] = nbytes` (i.e. the first byte of the all-zero state is set to `l/8` — 64 for
-Kupyna-256, 128 for Kupyna-512), everything else zero. Used here as the authoritative source for
-this one detail per `docs/ORACLES.md`'s extraction-limitation convention; flagged, not silently
-assumed.
+Every message is padded, whatever its length. For `N` bits, `0 ≤ N ≤ 2^96 - 1`:
 
 ```
-h0 ← state of l bits, all zero except byte[0] = l / 8
+padded = M || 1 || 0^d || N as 96 bits, little-endian        d = (-N - 97) mod l
 ```
 
-## Compression (Section 4)
+For whole bytes: `0x80`, zero bytes, then 12 bytes of length. The length field and `0x80` take 13
+bytes, so from 52 bytes (`l = 512`) or 116 bytes (`l = 1024`) in the last block on, the padding needs
+one more block.
+
+## Structure (clause 6)
 
 ```
-for each l-bit block m_i of the padded message:
-    h_i ← T⁺(m_i) ⊕ T(h_{i-1} ⊕ m_i) ⊕ h_{i-1}
-H(M) ← R_n(T(h_k) ⊕ h_k)     // R_n = take the n most-significant bits
+h_0 = IV
+h_v = T⊕(h_{v-1} xor m_v) xor T+(m_v) xor h_{v-1}            v = 1 .. k
+H   = R_{l,n}(T⊕(h_k) xor h_k)
 ```
 
-matches oracle `Digest()`: `temp1 = state XOR block` then `P(temp1)`; `temp2 = block` then
-`Q(temp2)`; `state ^= temp1 ^ temp2` — i.e. `T(h⊕m)` is `P`, `T⁺(m)` is `Q`. Finalization
-(`OutputTransformation`) applies `P` once more to the final state and XORs it in before
-truncating (`Trunc`) to the requested hash length — matching `R_n(T(h_k) ⊕ h_k)`.
+- `IV = 1 << 510` for `l = 512`, `1 << 1023` for `l = 1024`. Written with the most significant byte
+  first, that is a first byte of `0x40` or `0x80` and zeros, i.e. `l / 8`.
+- `R_{l,n}` returns the `n` senior bits of the block. Here the bytes count from the junior one, so
+  those are the **last** `n / 8` bytes. Hence Kupyna-384's digest is the last 48 bytes of Kupyna-512's.
 
-## `T` / `T⁺` transformations (Section 6.1)
+The two items number the bytes in opposite orders. Annex Б's printed intermediate states and
+digests, which the tests reproduce, fix both readings.
 
-Each is `t` iterations of round-constant-add → S-box → row-permute → MDS-linear, differing only
-in which constant-addition function is used:
+## `T⊕` and `T+` (clause 8.1)
+
+`t` iterations, `v = 0 .. t-1`. The composition is applied right to left: the constant first.
 
 ```
-T(state):                              T+(state):
-  for round in 0 .. t-1:                 for round in 0 .. t-1:
-      state ← addConstXor(state, round)      state ← addConstAdd(state, round)
-      state ← subBytes(state)                state ← subBytes(state)
-      state ← shiftRows(state)               state ← shiftRows(state)
-      state ← mixColumns(state)              state ← mixColumns(state)
+T⊕ iteration:  ψ ∘ τ ∘ π' ∘ κ_v
+T+ iteration:  ψ ∘ τ ∘ π' ∘ η_v
 ```
 
-Per Section 6.1's own definition, `T_l` uses the XOR-based constant addition (`ψ⊕`) and `T_l⁺`
-uses the mod-2⁶⁴-add-based one (`ψ⊞`) — so `T_l` = oracle `P()` (`AddRoundConstantP`, XOR) and
-`T_l⁺` = oracle `Q()` (`AddRoundConstantQ`, mod-add). This lines up with `Digest()`: it runs `P`
-on `state XOR block` (= `T(h⊕m)`) and `Q` on `block` alone (= `T⁺(m)`), matching Section 4's
-`h_i = T(h_{i-1}⊕m_i) ⊕ T⁺(m_i) ⊕ h_{i-1}` term for term.
+- **κ_v** (8.2), addition of the constant modulo 2: column `j` is XORed with
+  `ω_j = ((j << 4) xor v, 0, 0, 0, 0, 0, 0, 0)`; only its first byte changes.
+- **η_v** (8.2), addition modulo 2^64: column `j`, as a little-endian 64-bit number, plus
+  `ς_j = (0xF3, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, 0xF0, ((c - 1 - j) << 4) xor v)`, first byte junior.
+- **π'** (8.3), S-boxes: `g[i][j] = π_(i mod 4)(g[i][j])`, annex А. The same four as Kalyna's.
+- **τ** (8.4), permutation: row `i` is rotated right by `i` for `i = 0 .. 6`; row 7 by 7
+  (`l = 512`) or 11 (`l = 1024`).
+- **ψ** (8.5), linear layer: `w[i][j] = (v >>> i) ⊗ G_j` over GF(2^8) modulo `0x11D`,
+  `v = (01, 01, 05, 01, 08, 06, 07, 04)`. The same as Kalyna's.
 
-### Round-constant addition (Section 6.2)
+## Tests
 
-- **XOR variant** (`ψ⁺` in the paper, oracle `AddRoundConstantP`): column `j` gets
-  `state[j][0] ^= (j·0x10) ^ round` — only the top byte of each column is touched, XOR.
-- **Mod-2⁶⁴-add variant** (oracle `AddRoundConstantQ`): column `j`'s 64-bit word gets
-  `+= 0x00F0F0F0F0F0F0F3 ^ (((c-1-j)·0x10) ^ round) << 56`.
-
-### S-box, permutation, linear layer (Sections 6.3–6.5)
-
-Identical in structure to Kalyna's η/π/τ: four S-boxes `S0..S3` from Appendix A indexed by
-`i mod 4`; row `i` (`i` = 0..6) rotated right by `i`, row 7 rotated right by 7 (`l=512`) or 11
-(`l=1024`); MDS linear layer over GF(2⁸) (modulus `0x11D`) with the same vector
-`μ = (01,01,05,01,08,06,07,04)` as Kalyna.
-
-## Test vectors
-
-Kupyna-256 and Kupyna-512 byte-aligned cases already extracted and verified:
-`crates/dstu-core/tests/vectors/kupyna/*.json` (see `docs/ORACLES.md`). Bit-level (non-byte-aligned)
-cases from the paper are deliberately not transcribed — see the `note` field in those files.
+- Annex Б: `crates/dstu-core/tests/vectors/kupyna/*.json`; its bit-length examples, with every
+  intermediate state, in `annex-b-bit-level.json`.
+- Padding at every message length, and a length above 64 bits, against clause 7's formula written
+  independently: `padding_formula_tests` in `hazmat/kupyna.rs`.

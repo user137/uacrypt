@@ -6,9 +6,8 @@
 //! Byte layout for `l(p)=256`: `M~` is 25 bytes (200 bits, `L_MAX_P`), left-padded with zeros so
 //! the caller's own message occupies the low-order tail; `l_M~` is a 2-byte big-endian bit-length
 //! field; `M'` is `i_H(1) || H(l_M~||M~) truncated to l_H=32 bits, LOW-order end (4) || l_M~(2) ||
-//! M~(25)` = 32 bytes exactly. The Kalyna-KW input is `M' || 0x00×32` (64 bytes) - an empirical
-//! fact confirmed against this crate's own `hazmat::kalyna_kw`, not yet explained from a cited
-//! clause (`docs/pseudocode/dstu9041.md`'s "Open question", D-165).
+//! M~(25)` = 32 bytes exactly. The Kalyna-KW input is `M' || 0x00×32` (64 bytes): it
+//! follows example Г.1, not clause 11, which has no such block (D-284).
 
 use crate::hazmat::kupyna::Kupyna256;
 use subtle::ConstantTimeEq;
@@ -110,9 +109,8 @@ pub fn build_m_prime(hash_id: u8, m_tilde: &[u8; M_TILDE_BYTES], l_m_tilde: &[u8
     m_prime
 }
 
-/// The empirical Kalyna-KW input quirk: `M'` padded with one additional all-zero 256-bit block -
-/// `docs/pseudocode/dstu9041.md`'s "Open question" (D-165): confirmed necessary to reproduce the
-/// standard's own worked ciphertext, not yet explained from a cited clause.
+/// The Kalyna-KW input: `M'` and one more all-zero 256-bit block. Example Г.1 has this block and
+/// clause 11 does not; the code follows the example (`docs/pseudocode/dstu9041.md`, D-284).
 #[must_use]
 pub fn kw_plaintext_from_m_prime(m_prime: &[u8; 32]) -> [u8; 64] {
     let mut out = [0u8; 64];

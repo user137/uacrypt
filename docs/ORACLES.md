@@ -122,15 +122,9 @@ comparable to all five other in-scope algorithms combined" framing, not just a p
   - KW-p (В.11.x.3/4): `tests/vectors/kalyna-kw-p/` (four variants; 128/256's example is not whole
     bytes), run by `tests/kalyna_kw_p.rs` (T-253). The annex is the only oracle: Bouncy Castle has
     no padded KW, and UAPKI's differs from the text when `|M| + l/2` is aligned (D-241).
-- **Pseudocode:** `docs/pseudocode/kalyna.md` — transcribed from the paper below, cross-checked
-  against the reference C oracle. Its k=2l key-schedule branch (originally ambiguous from the
-  paper's own notation) is read as a word-rotation rather than arithmetic addition, corroborated
-  by `bouncycastle-java`'s `DSTU7624Engine.java` — **note this is not a second independent
-  reading**: that file's own header credits Oliynykov's C code as its source, so it's a faithful
-  port, not an independent implementation (same is true of `DSTU7564Digest.java` for Kupyna
-  below). See the "Correction on provenance" note in `docs/pseudocode/kalyna.md` for why this
-  still has some value (rules out a C-specific transcription slip) without being the strong
-  cross-check it was first described as.
+- **Pseudocode:** `docs/pseudocode/kalyna.md` - from clause 6 of the standard's text (T-352, D-284).
+  `bouncycastle-java`'s `DSTU7624Engine.java` credits Oliynykov's C code as its source, so it is a
+  port, not a second independent reading (the same holds for `DSTU7564Digest.java` below).
 - **Highest-trust source: `docs/papers/Kalyna.pdf`**, Appendix B — "A New Encryption Standard of
   Ukraine: The Kalyna Block Cipher" (Oliynykov et al.), the designers' own published paper.
   Ranks above the reference-implementation oracles below: it's the formal specification itself,
@@ -251,13 +245,8 @@ comparable to all five other in-scope algorithms combined" framing, not just a p
     vectors, which confirms D-44.
   - The annex has at least one typo (Kupyna-384 N=33: INPUT is one byte short of what `padded`
     shows).
-- **Pseudocode:** `docs/pseudocode/kupyna.md` — transcribed from the paper below, cross-checked
-  against the reference C oracle; one extraction gap (the IV formula) resolved from the oracle
-  and flagged as such. Additionally checked (2026-07-21) against
-  `bouncycastle-java/.../DSTU7564Digest.java` — same structure confirmed (`state[0] = blockSize`
-  for the IV; `P`/`Q` constant-addition and the fused S-box/shift/mix T-tables match), but this is
-  the same "not independent" caveat as Kalyna: that file's header also credits Oliynykov's
-  `Kupyna-reference` C code as its source. Treat as corroboration of a faithful port, not a second
+- **Pseudocode:** `docs/pseudocode/kupyna.md` - from clauses 5-8 of the standard's text (T-352, D-284).
+  `bouncycastle-java`'s `DSTU7564Digest.java` also credits Oliynykov's C code: a port, not a second
   independent reading.
 - **Highest-trust source: `docs/papers/Kupyna.pdf`**, Appendix B — "A New Standard of Ukraine:
   The Kupyna Hash Function" (Oliynykov et al.), same standing as the Kalyna paper above.
@@ -289,9 +278,7 @@ comparable to all five other in-scope algorithms combined" framing, not just a p
   unlike Kalyna's ~1.3–1.9x gap) — see `docs/PERFORMANCE.md`'s Kupyna section.
 
 ### Strumok (DSTU 8845)
-- **Pseudocode:** `docs/pseudocode/strumok.md` — transcribed from `Strumok.pdf`, cross-checked
-  structurally against the outspace oracle; one FSM-update ambiguity in the paper's extraction
-  resolved from the oracle and flagged as such.
+- **Pseudocode:** `docs/pseudocode/strumok.md` - from clause 7 of the standard's text (T-352, D-284).
 - **No test vectors in `docs/papers/`.** Checked directly (not assumed): `docs/papers/Strumok.pdf`
   (the designers' paper, Gorbenko/Kuznetsov et al.) gives the full algorithmic description but
   contains zero test vectors (confirmed by scanning for hex runs of 16+ characters — the only hit

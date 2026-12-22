@@ -62,7 +62,7 @@ fn kw_plaintext_matches_worked_example() {
 
 /// The negative/regression counterpart: `M'` alone (without the extra all-zero block) must NOT
 /// reproduce the vector's own KW-input length or content - protects the padding quirk
-/// (`docs/pseudocode/dstu9041.md`'s "Open question", D-165) from a future "this looks redundant,
+/// (`docs/pseudocode/dstu9041.md`'s zero block, D-284) from a future "this looks redundant,
 /// let's simplify" edit silently reintroducing the bug two sessions already spent confirming.
 #[test]
 fn kw_plaintext_without_extra_block_does_not_match_vector() {

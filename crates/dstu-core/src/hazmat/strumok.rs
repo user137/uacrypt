@@ -1,12 +1,12 @@
 //! Strumok stream cipher (DSTU 8845:2019), 256- and 512-bit key variants.
 //!
-//! Ported from `docs/pseudocode/strumok.md` (itself transcribed from the designers' paper,
-//! `docs/papers/Strumok.pdf` Sections 2-9) and structurally cross-checked against
+//! Ported from `docs/pseudocode/strumok.md` (DSTU 8845:2019 clause 7, checked against the
+//! text in T-352, D-284) and structurally cross-checked against
 //! `oracles/strumok-dstu8845/strumok.c` (outspace, unofficial, no license) and
 //! `oracles/uapki/library/uapkic/src/dstu8845.c` (UAPKI, BSD-2-Clause, state-expertise pedigree -
 //! see `docs/ORACLES.md`). Citation and verification status: `docs/DECISIONS.md` D-18.
 //!
-//! The `T` nonlinear substitution (Section 7) is exactly one Kalyna/Kupyna round's `eta` (S-box)
+//! The `T` nonlinear substitution (7.6) is exactly one Kalyna/Kupyna round's `eta` (S-box)
 //! composed with `tau` (the MDS linear layer) applied to a single 64-bit word treated as an
 //! 8-byte column. Originally computed at runtime via `hazmat::tables::{SBOXES, MDS_MATRIX,
 //! apply_matrix}` (confirmed, by computing it that way and diffing all 2048 entries byte-for-byte
@@ -18,7 +18,7 @@
 //! **The `small-tables` feature (`docs/DECISIONS.md` D-35/D-38) reverts `t_function` to exactly this
 //! pre-D-26 runtime form** - `T0..T7`'s 16 KB isn't compiled at all in that profile.
 //!
-//! `MUL_ALPHA`/`MUL_ALPHA_INV` (Sections 8-9, multiplication by the LFSR feedback polynomial's
+//! `MUL_ALPHA`/`MUL_ALPHA_INV` (7.7, 7.8, multiplication by the LFSR feedback polynomial's
 //! generator in GF(2^64)) are **not** derivable from the Kalyna/Kupyna tables - they belong to a
 //! different field construction specific to Strumok's LFSR. Transcribed here from
 //! `oracles/uapki/.../dstu8845.c`'s `mul_T`/`invmul_T` (cross-checked byte-identical against
@@ -27,7 +27,7 @@
 //! Since T-316 unit tests derive every table independently: `T0..T7` from the shared S-box/MDS,
 //! `MUL_ALPHA` from `g(z)`'s coefficients, `MUL_ALPHA_INV` as its proven inverse (D-263).
 //!
-//! The state-transition function (`Next`, Section 4) originally shifted the 16-word state
+//! The state-transition function (`Next`, 7.3) originally shifted the 16-word state
 //! register on every step (`s.copy_within(1..16, 0)`) - mechanically checkable against the spec
 //! text's `Next(S_i, mode)` description, at the cost of a real 120-byte move every step. **Switched
 //! 2026-07-22 (D-26) to a ring buffer**: a `head` index into the same fixed-size array, advanced
@@ -764,8 +764,8 @@ const T7: [u64; 256] = [
     0x5757165782EFB841, 0x1B1B771BD85A416C, 0xE0E047E0537A9AA7, 0x6161F8612F5B3A99,
 ];
 
-/// `mul_alpha(w) = (w << 8) xor MUL_ALPHA[top byte of w]` (`docs/pseudocode/strumok.md` Sections
-/// 8-9).
+/// `mul_alpha(w) = (w << 8) xor MUL_ALPHA[top byte of w]` (`docs/pseudocode/strumok.md`,
+/// 7.7).
 fn mul_alpha(w: u64) -> u64 {
     (w << 8) ^ MUL_ALPHA[(w >> 56) as usize]
 }
@@ -803,7 +803,7 @@ fn t_function(w: u64) -> u64 {
     u64::from_le_bytes(column)
 }
 
-/// `FSM(x, y, z) = (x +64 y) xor z` (`docs/pseudocode/strumok.md` Section 6).
+/// `FSM(x, y, z) = (x +64 y) xor z` (`docs/pseudocode/strumok.md`, 7.5).
 fn fsm(x: u64, y: u64, z: u64) -> u64 {
     x.wrapping_add(y) ^ z
 }
@@ -815,10 +815,8 @@ fn word_le(bytes: &[u8], index: usize) -> u64 {
     u64::from_le_bytes(word)
 }
 
-/// `Init(K, IV)` (`docs/pseudocode/strumok.md` Section 3): the fixed key/IV-to-word mapping
-/// differs by key size, transcribed directly from `oracles/uapki/.../dstu8845.c`
-/// `dstu8845_set_iv` per the pseudocode doc's own note that this table should come from a
-/// verified source rather than a paraphrase.
+/// `Init(K, IV)` (`docs/pseudocode/strumok.md`, 7.2): the two key/IV-to-word lists of the
+/// standard, one per key size.
 fn init_state(key: &[u8], iv: &[u8; 32]) -> [u64; 16] {
     let ivw = |i: usize| word_le(iv, i);
     let kw = |i: usize| word_le(key, i);
@@ -861,7 +859,7 @@ fn init_state(key: &[u8], iv: &[u8; 32]) -> [u64; 16] {
     s
 }
 
-/// `Next(S_i, mode)` (`docs/pseudocode/strumok.md` Section 4), implemented as a ring buffer - see
+/// `Next(S_i, mode)` (`docs/pseudocode/strumok.md`, 7.3), implemented as a ring buffer - see
 /// module doc. `head` is the physical index of logical `S[0]`; logical `S[k]` lives at physical
 /// index `(head + k) & 15`.
 fn next_step(s: &mut [u64; 16], head: &mut usize, r0: &mut u64, r1: &mut u64, init_mode: bool) {
@@ -886,7 +884,7 @@ fn next_step(s: &mut [u64; 16], head: &mut usize, r0: &mut u64, r1: &mut u64, in
     *r1 = new_r1;
 }
 
-/// `Strm(S_i) -> Z_i` (`docs/pseudocode/strumok.md` Section 5).
+/// `Strm(S_i) -> Z_i` (`docs/pseudocode/strumok.md`, 7.4).
 fn strm(s: &[u64; 16], head: usize, r0: u64, r1: u64) -> u64 {
     fsm(s[(head + 15) & 15], r0, r1) ^ s[head]
 }

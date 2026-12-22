@@ -1,7 +1,7 @@
 //! Kalyna block cipher (DSTU 7624:2014), all five block/key-size variants.
 //!
-//! Ported from `docs/pseudocode/kalyna.md` (itself transcribed from the designers' paper,
-//! `docs/papers/Kalyna.pdf` Sections 3-7) and structurally mirrors
+//! Ported from `docs/pseudocode/kalyna.md` (DSTU 7624:2014 clause 6, checked against the
+//! text in T-352, D-284) and structurally mirrors
 //! `oracles/kalyna-reference/kalyna.c` (Roman Oliynykov et al., verify-only, no license - see
 //! `docs/ORACLES.md`) round-for-round and key-schedule-step-for-step. Shares its S-box/MDS tables
 //! with `hazmat::kupyna` via `hazmat::tables` (see `docs/DECISIONS.md` D-10 for the byte-identity
@@ -250,7 +250,7 @@ fn transform_keys_for_decrypt(round_keys: &RoundKeys, nb: usize, nr: usize) -> R
 
 /// `base` sandwiched by two encipher rounds with `tmp` added/XORed/added around them - the shared
 /// step used to derive both `Kt` and every even-indexed round key (`docs/pseudocode/kalyna.md`
-/// "Round key generation", helper `round_key_from`).
+/// "Round keys", 6.5.1 and 6.5.2).
 fn round_key_from(base: &[Column], tmp: &[Column]) -> [Column; MAX_NB] {
     let nb = base.len();
     let mut state = [ZERO_COLUMN; MAX_NB];
@@ -306,8 +306,8 @@ fn rotate_bytes_left(buf: &mut [u8], shift: usize) {
     buf.copy_from_slice(&rotated[..len]);
 }
 
-/// Intermediate key `Kσ` (`docs/pseudocode/kalyna.md` "Round key generation", `KeyExpandKt` in
-/// the oracle).
+/// Intermediate key `Kσ` (`docs/pseudocode/kalyna.md` "Round keys", 6.5.1, `KeyExpandKt` in the
+/// oracle).
 fn key_expand_kt(key: &[u8], nb: usize, nk: usize) -> [Column; MAX_NB] {
     let mut state = [ZERO_COLUMN; MAX_NB];
     #[allow(clippy::cast_possible_truncation)] // nb+nk+1 <= 17, always fits u64 trivially
@@ -331,11 +331,10 @@ fn key_expand_kt(key: &[u8], nb: usize, nk: usize) -> [Column; MAX_NB] {
     state
 }
 
-/// Even-indexed round keys `K_0, K_2, ..., K_nr` (`docs/pseudocode/kalyna.md` "Round key
-/// generation", `KeyExpandEven` in the oracle). The `k = 2l` branch (`nk != nb`) produces two
+/// Even-indexed round keys `K_0, K_2, ..., K_nr` (`docs/pseudocode/kalyna.md` "Round
+/// keys", 6.5.2, `KeyExpandEven` in the oracle). The `k = 2l` branch (`nk != nb`) produces two
 /// round keys per outer step - one from each half of the key buffer - but rotates the combined
-/// buffer only once per step; see the pseudocode doc's "Correction on provenance" for how this
-/// was cross-checked.
+/// buffer only once per step: `K >>> 16*i` and `K >>> 64*(i/4)` are whole words.
 fn key_expand_even(
     key: &[u8],
     kt: &[Column; MAX_NB],
@@ -386,8 +385,8 @@ fn mod_add_columns(a: &[Column], b: &[Column]) -> [Column; MAX_NB] {
     out
 }
 
-/// Odd-indexed round keys `K_1, K_3, ..., K_{nr-1}` (`docs/pseudocode/kalyna.md` "Round key
-/// generation", `KeyExpandOdd` in the oracle): each is the even key below it, byte-rotated left
+/// Odd-indexed round keys `K_1, K_3, ..., K_{nr-1}` (`docs/pseudocode/kalyna.md` "Round
+/// keys", 6.5.3, `KeyExpandOdd` in the oracle): each is the even key below it, byte-rotated left
 /// by `2*nb+3`.
 fn key_expand_odd(round_keys: &mut [[Column; MAX_NB]; ROUND_KEYS_LEN], nb: usize, nr: usize) {
     let mut i = 1;

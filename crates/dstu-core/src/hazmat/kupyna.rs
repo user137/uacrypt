@@ -1,7 +1,7 @@
 //! Kupyna hash function (DSTU 7564:2014).
 //!
-//! Ported from `docs/pseudocode/kupyna.md` (itself transcribed from the designers' paper,
-//! `docs/papers/Kupyna.pdf` Sections 4-6) and structurally mirrors
+//! Ported from `docs/pseudocode/kupyna.md` (DSTU 7564:2014 clauses 5-8, checked against
+//! the text in T-352, D-284) and structurally mirrors
 //! `oracles/kupyna-reference/kupyna.c` (Roman Oliynykov) byte-matrix-for-byte-matrix, rather than
 //! the T-table-fused optimization Bouncy Castle uses — deliberately, since this port could not be
 //! compiled or run locally (no Rust toolchain available; see `.claude.local.md`), and the more
@@ -380,7 +380,7 @@ impl KupynaCore {
     pub(crate) fn new(columns: usize, rounds: usize, last_row_shift: usize) -> Self {
         let block_bytes = columns * ROWS;
         let mut h = [[0u8; ROWS]; MAX_COLUMNS];
-        h[0][0] = block_bytes as u8; // official IV - see docs/pseudocode/kupyna.md "Initial value"
+        h[0][0] = block_bytes as u8; // official IV - see docs/pseudocode/kupyna.md "Structure"
         Self {
             h,
             buffer: [0u8; MAX_BLOCK_BYTES],

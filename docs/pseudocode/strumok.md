@@ -1,147 +1,100 @@
-# Strumok (DSTU 8845:2019) — pseudocode
+# Strumok (DSTU 8845:2019) - pseudocode
 
-Transcribed from `docs/papers/Strumok.pdf` (Gorbenko, Kuznetsov, et al., "'Strumok' Stream
-Cipher"), Sections 2–9 — the designers' own paper, not the DSTU standard text itself (no copy of
-that has been located; see `docs/ORACLES.md`). Cross-checked structurally against
-`oracles/strumok-dstu8845/strumok.c` (outspace, unofficial, unaudited, no license — the weakest
-oracle in this project per `docs/ORACLES.md`). From-spec restatement for implementation planning, not a
-source to copy from (`docs/DECISIONS.md` D-06).
+Read from clause 7 of the standard's own text (a library scan, `docs/papers/`, not committed); clause
+numbers below are the standard's. Checked against the code clause by clause in T-352
+(`docs/DECISIONS.md` D-284). First transcribed from the designers' paper `docs/papers/Strumok.pdf`,
+whose text extraction lost a few signs. `oracles/strumok-dstu8845/strumok.c` and UAPKI's `dstu8845.c`
+are verify-only cross-checks (`docs/ORACLES.md`).
 
-**Update, 2026-07-22:** at the time the paragraph above was written, no test vectors existed
-anywhere in this project's holdings, so the oracle cross-check confirmed structure only, never
-numeric correctness. That gap is closed — see "Test vectors" below and `docs/DECISIONS.md` D-15/D-18 —
-and `dstu_core::hazmat::strumok` now passes all of them. The provenance ceiling was unchanged at
-the time, though: those vectors were UAPKI-attributed, not the official DSTU 8845:2019 text itself.
+## Parameters
 
-**Update, 2026-09-16:** the ceiling is lifted — the official text's own Додаток Д was obtained (a
-genuine library scan) and `hazmat::strumok`'s output verified directly against its printed worked
-examples, all 8 cases passing (`docs/DECISIONS.md` D-197, `crates/dstu-core/tests/strumok.rs`'s
-`official_annex_d_vectors` module). The UAPKI-attributed vectors above are now confirmed correct,
-not merely trusted on the library's word. Not lifted: Annex Б/В/Г's own constant tables (S-box,
-Tᵢ[a], Mulα) were read but not transcription-verified in full against `hazmat::tables` (closed
-by T-316, below).
+- Words are 64 bits. The state is `S_i = (s, r)`: 16 register words `s_0 .. s_15` and two words
+  `r_1, r_2`.
+- The key is 256 or 512 bits, the IV always 256 bits.
+- Register feedback: `f(x) = x^16 + x^13 + α^-1·x^11 + α` over GF(2^64). GF(2^64) is built over GF(2^8)
+  (modulus `0x11D`, as in Kalyna) with the root `α` of `g(z)`.
 
-**Update, 2026-09-17:** a ~100-entry spot check (first/last few entries of all 10 `Tᵢ[a]`/`Mulα`/
-`Mulα⁻¹` tables, read directly off Додаток В/Г of the genuine scan) found zero mismatches against
-the compiled constants (`docs/DECISIONS.md` D-198). Still not a full transcription verification -
-roughly 96% of the 2560 entries were never read against the scan - but the specific concern that
-the transcription source (`oracles/uapki`'s `dstu8845.c`) might diverge from the primary text at
-either end of any table is now checked and found not to hold, for every table.
+Three functions: `Init(K, IV)` gives `S_0`, `Next(S_i, mode)` gives `S_{i+1}`, `Strm(S_i)` gives the
+64-bit keystream word `Z_i`.
 
-**Update, 2026-10-23 (T-316, `docs/DECISIONS.md` D-263):** all 10 tables are now derived in full by
-unit tests in `hazmat/strumok.rs` - `Tᵢ[a]` from `hazmat::tables`' S-box and MDS, `Mulα` from
-`g(z)`'s coefficients (designers' paper, section 2), `Mulα⁻¹` proven the inverse of `Mulα` - so
-the transcription question above is closed.
+## `Init(K, IV)` (7.2)
 
-## Parameters (Section 2)
+`¬` inverts every bit. The words are numbered so that the last one, `K_3`, `K_7` or `IV_3`, is the most
+significant. In the byte strings of the API, word 0 is the first 8 bytes, little-endian; annex Д fixes
+that order.
 
-- Word size: 64 bits (unlike SNOW 2.0's 32-bit words).
-- State `S_i = (s^(i), r^(i))`: 16 LFSR words `s^(i) = (s0, ..., s15)` + 2 FSM words
-  `r^(i) = (r1, r2)` — 18 words total.
-- Key `K`: 256 or 512 bits (Strumok-256 / Strumok-512). IV: 256 bits, always.
-- LFSR feedback polynomial over GF(2⁶⁴): `f(x) = x¹⁶ + α¹¹·x¹³ + α⁻¹`, giving the field tower
-  GF(2) ⊂ GF(2⁸) ⊂ GF(2⁶⁴) ⊂ GF(2¹⁰²⁴), base field polynomial
-  `p(y) = y⁸ + y⁴ + y³ + y² + 1` (same reduction polynomial as Kalyna/Kupyna, `0x11D`).
+| | 256-bit key | 512-bit key |
+|---|---|---|
+| s15 | ¬K0 | K0 |
+| s14 | K1 | ¬K1 |
+| s13 | ¬K2 | K2 |
+| s12 | K3 | K3 |
+| s11 | K0 | ¬K7 |
+| s10 | ¬K1 | K5 |
+| s9 | K2 | ¬K6 |
+| s8 | K3 | K4 ⊕ IV3 |
+| s7 | ¬K0 | ¬K0 |
+| s6 | ¬K1 | K1 |
+| s5 | K2 ⊕ IV3 | K2 ⊕ IV2 |
+| s4 | K3 | K3 |
+| s3 | K0 ⊕ IV2 | K4 ⊕ IV1 |
+| s2 | K1 ⊕ IV1 | K5 |
+| s1 | K2 | K6 |
+| s0 | K3 ⊕ IV0 | K7 ⊕ IV0 |
 
-Three functions make up the cipher: `Init(K, IV) → S0`, `Next(S_i, mode) → S_{i+1}`,
-`Strm(S_i) → Z_i` (64-bit keystream word).
-
-## `FSM(x, y, z)` (Section 6)
+The loaded state is `S_-33`, with `r_1 = r_2 = 0`. Then:
 
 ```
-FSM(x, y, z) = (x +64 y) ⊕ z          // +64 = addition modulo 2^64
+S_-1 = Next^32(S_-33, INIT)              // 32 steps, no output
+S_0  = Next(S_-1, NORMAL)                // one more step, no output
 ```
 
-## `T` — nonlinear substitution on a 64-bit word (Section 7)
+## `Next(S_i, mode)` (7.3)
 
-Byte-slice the word into `w7..w0`, substitute each byte through one of four DSTU-7624-style
-S-boxes (`S_(j mod 4)`, same Appendix-A S-boxes as Kalyna/Kupyna), then apply the Kalyna/Kupyna
-MDS linear layer (`μ = (01,01,05,01,08,06,07,04)` over GF(2⁸), modulus `0x11D`) to the substituted
-byte vector — i.e. `T` is exactly one Kalyna/Kupyna round's η∘τ (no π, since it operates on a
-single word, not a row-structured state), precomputed as eight lookup tables `T0..T7` so that
-`T(w) = T0[w0] ⊕ T1[w1] ⊕ ... ⊕ T7[w7]` (matches oracle macro
-`T(w) = T0[byte(0,w)]^T1[byte(1,w)]^...^T7[byte(7,w)]`).
-
-## `α` / `α⁻¹` multiplication in GF(2⁶⁴) (Sections 8–9)
-
-Table-driven, same shift-and-lookup shape as Kalyna's byte-level GF(2⁸) multiply but lifted to
-64-bit words via the LFSR's feedback polynomial:
+Everything on the right is the state **before** the step.
 
 ```
-mul_alpha(w)     = (w << 8) ⊕ Mul_alpha[w >> 56]         // 256-entry, 64-bit-value table
-mul_alpha_inv(w) = (w >> 8) ⊕ Mul_alpha_inv[w & 0xFF]    // 256-entry, 64-bit-value table
+r2' = T(r1)
+r1' = r2 +64 s13                         // the old r2
+s_j' = s_{j+1}                           j = 0 .. 14
+s15' = α·s0 ⊕ α^-1·s11 ⊕ s13             // NORMAL
+s15' = FSM(s15, r1, r2) ⊕ α·s0 ⊕ α^-1·s11 ⊕ s13     // INIT
 ```
 
-matches oracle macros `a_mul` / `ainv_mul` against `strumok_alpha_mul` / `strumok_alphainv_mul`.
+The code keeps the 16 words in a ring and moves an index instead of the words. Its variables `r0` and
+`r1` are the standard's `r_1` and `r_2`.
 
-## `Next(S_i, mode)` (Section 4)
-
-```
-r2_new ← T(r1)                          // step 1: nonlinear FSM update, uses OLD r1
-r1_new ← r2_old + s13                   // step 2: see "ambiguity" note below — uses OLD r2
-for j in 0..14:
-    s_new[j] ← s[j+1]                   // LFSR shift
-if mode == NORMAL:
-    s_new[15] ← mul_alpha(s0) ⊕ mul_alpha_inv(s11) ⊕ s13
-else  // mode == INIT
-    s_new[15] ← FSM(s15, r1, r2) ⊕ mul_alpha(s0) ⊕ mul_alpha_inv(s11) ⊕ s13
-S_{i+1} ← (s_new, (r1_new, r2_new))
-```
-
-**Ambiguity flagged, not silently resolved:** the paper's step-2 formula for `r1_new` is one of
-the lines lost to `pdftotext`'s columnar-extraction damage on multi-line subscript/superscript
-math (see `docs/ORACLES.md`'s extraction-notes convention) — it renders as
-`r₂^(i+1) = r?^(i+1) +64 s13^(i)`, ambiguous on whether the first term on the RHS is `r2`'s *old*
-or *newly-computed* value. The oracle (`oracles/strumok-dstu8845/strumok.c`, function
-`next_stream`, lines ~719–721) resolves this unambiguously in code: `fsmtmp` (the new `r1`) is
-computed from the **pre-update** `r[1]` (old `r2`), before `r[1]` is overwritten with `T(r[0])`.
-Used here as the authoritative structural source for this one step, per the same convention
-applied to Kupyna's IV. **This is a structural reading only** — with zero test vectors available
-for Strumok anywhere, there is no numeric cross-check to confirm this interpretation once
-implemented; re-verify against the actual DSTU 8845:2019 text if it is ever located.
-
-The ring-buffer indexing in the oracle (16-way unrolled, reusing `S[j]` in place rather than
-shifting all 16 words each step) is an implementation optimization equivalent to the shift shown
-above — confirmed by checking that `S[j]_new = mul_alpha(S[j]) ⊕ S[j+13 mod 16] ⊕
-mul_alpha_inv(S[j+11 mod 16])`, i.e. the same feedback formula applied at a rotating origin.
-
-## `Strm(S_i)` (Section 5)
+## `Strm(S_i)` (7.4)
 
 ```
-Z_i ← FSM(s15, r1, r2) ⊕ s0
+Z_i = FSM(s15, r1, r2) ⊕ s0
 ```
 
-## `Init(K, IV)` (Section 3)
+## `FSM(x, y, z)` (7.5)
 
 ```
-1. Load K (and IV, XORed into specific words) into the 16 LFSR words s^(0)_0..15
-   per the fixed key/IV-to-word mapping given in Section 3 (differs for the
-   256-bit vs. 512-bit key case — transcribe directly from the paper's two
-   enumerated assignment lists when implementing; not restated here to avoid
-   transcription error on a 16-way index mapping).
-2. Run 32 iterations of Next in INIT mode, discarding output:
-       S1 ← Next^32(S_33, mode=INIT)
-3. Run one more Next in NORMAL mode to get the working initial state:
-       S0 ← Next(S1, mode=NORMAL)
-4. Output S0.
+FSM(x, y, z) = (x +64 y) ⊕ z             // +64: addition modulo 2^64
 ```
 
-The exact key/IV word-assignment table (step 1) should be transcribed directly from
-`docs/papers/Strumok.pdf` Section 3 at implementation time rather than copied through this
-summary — it's a dense 16-entry mapping the paper gives as two explicit lists (256-bit and
-512-bit key cases) and is exactly the kind of place a paraphrase could silently drop an index.
+## `T(w)` (7.6)
 
-## Test vectors
+Each byte `w_j`, `w_0` the least significant, goes through S-box `j mod 4`, the four of Kalyna and Kupyna;
+then the 8 bytes, as one column, through their linear layer. As tables:
+`T(w) = T_0[w_0] ⊕ T_1[w_1] ⊕ .. ⊕ T_7[w_7]` (annex В).
 
-**Update, 2026-07-22:** the "none exist" finding below was true when this doc was first written;
-it no longer is. `oracles/uapki/library/uapkic/src/dstu8845.c`'s `dstu8845_self_test` supplied the
-first real KAT data found anywhere for this algorithm (`docs/DECISIONS.md` D-15), adopted into
-`crates/dstu-core/tests/vectors/strumok/keystream-{256,512}.json` and implemented against
-test-first (`docs/DECISIONS.md` D-18, `dstu_core::hazmat::strumok`). Still not confirmed against the
-paid official DSTU 8845:2019 text itself — "UAPKI-attributed", not "official". Original note,
-kept for context:
+## Multiplication by `α` and `α^-1` (7.7, 7.8)
 
-**None exist** in `docs/papers/` at the time this doc was written. Confirmed by direct hex-run
-scan of every Strumok-related PDF there — see `docs/ORACLES.md`'s Strumok section. Implementing this
-primitive without official vectors was a known, accepted gap, not an oversight; locating or
-generating trustworthy vectors was treated as a prerequisite, not an afterthought.
+```
+α·w    = (w << 8) ⊕ Mulα[w >> 56]
+α^-1·w = (w >> 8) ⊕ Mulα^-1[w & 0xFF]
+```
+
+The two 256-entry tables are in annex Г.
+
+## Tests
+
+- Annex Д, all 8 examples: `official_annex_d_vectors` in `crates/dstu-core/tests/strumok.rs`. A wrong
+  old or new `r_2`, a lost or extra start step, `α` and `α^-1` swapped, XOR in place of the addition and an
+  IV word in the wrong place each turn them red.
+- Every entry of the ten tables is derived by unit tests in `hazmat/strumok.rs` (T-316, D-263).
+- `tests/vectors/strumok/*.json`: UAPKI's examples and two from Держспецзв'язку (D-15, D-104).

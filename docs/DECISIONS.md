@@ -11183,6 +11183,8 @@ exact diagnostic friction this incident actually had.
 ## D-165: T-176 - targeted DSTU 9041 supplement purchase closes clauses 6.5-6.12, the biggest gap
 D-163 left open
 
+> The zero-block question left open here is answered in D-284; its "two-block minimum" idea is wrong.
+
 **What was bought and why.** D-163/T-174's extraction explicitly listed clauses 6.5-6.12 (the actual
 random-element/modpow/sqrt/inverse/random-point/primality/MOV/scalar-mult algorithms) as the single
 biggest hole in the scan - present only as call sites ("відповідно до 6.9/6.10/..."), never as
@@ -17167,3 +17169,41 @@ converts `1.5` to `1` everywhere by its own convention; that is left.
 **Rejected.** One document per layer (a weakness crosses layers); generating the map from test names
 (a name is not evidence); whole-crate mutation runs as a gate (hours per run; targeted breaks find the
 same in minutes).
+
+## D-284: The core read against the text of the five standards (T-352, 2026-12-22)
+
+**Context.** Much of `hazmat` was written from the designers' papers, UAPKI and Bouncy Castle, before
+the texts were here. D-282 showed what that can hide. This time each clause was read next to the code,
+looking for internal states that no example reaches.
+
+**Holds.**
+- DSTU 7624 clause 6 and annexes А and Б: cipher, key schedule, padding.
+- DSTU 7564 clauses 5-8 and annex В: hash and KMAC.
+- DSTU 8845 clause 7: key and IV loading, 32 + 1 start steps, both state updates, output.
+- DSTU 4145 §5-§13 and annex Г for the three curves, apart from the two points below.
+- DSTU 9041 clauses 5-12 for the three sizes, apart from the two defects below.
+
+**Two defects in `hazmat::dstu9041`, fixed.** Clause 12 step 17 asks for zero in every bit above `l(M)`;
+the code checked whole bytes. Steps 10-11 choose the hash by `i_H`; the code ignored the field. The key
+wrap covers both, so only the sender can produce such a ciphertext. `crypto_box*` is not affected: it
+always seals whole bytes under Kupyna-256.
+
+**The zero block of DSTU 9041 (D-165) is explained as far as the text allows.** Clause 11 gives `M'` to
+the key wrap, which appends one zero block itself (DSTU 7624 §15.2). Examples Г.1 and Г.3 have two. The
+hypothesis of D-165 that KW needs two blocks is refuted: §15.2 has no minimum. The code does not change:
+256 and 512 follow the examples, 384 the text (D-241).
+
+**Open, for the owner, before 0.10.0.** Both are differences from the text of DSTU 4145 that nobody had
+decided on:
+1. The order in a signature. §5.10 says `D = S || R`; ours is `BE(r) || BE(s)`. Ukrainian documents use
+   `LE(r) || LE(s)`, which is `D` with its bytes reversed. Today's order matches neither.
+2. The empty message. §12 step 5 and §13 step 6 require `L_T > 0`; ours signs and verifies it. CMAC
+   refuses it for the same reason (D-206). A refusal makes `sign` fallible in the core, the C ABI and the
+   eight bindings, and `sign_digest` cannot see the case at all.
+
+**Tests.** Kupyna's padding and the KMAC at every length from 0 to 300 bytes and above 2^64 bits, against
+the formula. DSTU 9041: every bit above `l(M)`, and the unknown `i_H`. Strumok needed no new test: six
+named breaks each turn annex Д red.
+
+**What reading cannot show.** The 7624 and 7564 texts are draft editions. Whether the final ones differ is
+not known.

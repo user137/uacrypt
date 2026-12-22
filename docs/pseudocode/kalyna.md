@@ -1,14 +1,16 @@
-# Kalyna (DSTU 7624:2014) — pseudocode
+# Kalyna (DSTU 7624:2014) - pseudocode
 
-Transcribed from `docs/papers/Kalyna.pdf` (Oliynykov et al., "A New Encryption Standard of
-Ukraine: The Kalyna Block Cipher"), Sections 3–7. Cross-checked structurally against
-`oracles/kalyna-reference/kalyna.c` (Roman Oliynykov, verify-only, no license — see
-`docs/ORACLES.md`). Not a source to copy from — this is a from-spec restatement for implementation
-planning, per `docs/DECISIONS.md` D-06.
+Read from the standard's own text (draft edition, `docs/papers/`, not committed), clause 6 and annexes
+А and Б; clause numbers and letters below are the standard's. Checked against the code clause by
+clause in T-352 (`docs/DECISIONS.md` D-284). First transcribed from the designers' paper
+`docs/papers/Kalyna.pdf`, whose section numbers differ and **whose Greek letters mean other things**
+(its `κ` is the addition modulo 2^64, here `η`). `oracles/kalyna-reference/kalyna.c` is a verify-only
+cross-check (`docs/ORACLES.md`). The modes are described in the module docs of `hazmat/kalyna_*.rs`
+and in `kalyna-ccm.md`.
 
-## Parameters (Section 3, Table 1)
+## Parameters (6.1, table 6.1)
 
-| Kalyna variant | block bits `l` | key bits `k` | rounds `t` | state columns `c` |
+| Variant | block `l` | key `k` | iterations `t` | columns `c` |
 |---|---|---|---|---|
 | 128/128 | 128 | 128 | 10 | 2 |
 | 128/256 | 128 | 256 | 14 | 2 |
@@ -16,163 +18,91 @@ planning, per `docs/DECISIONS.md` D-06.
 | 256/512 | 256 | 512 | 18 | 4 |
 | 512/512 | 512 | 512 | 18 | 8 |
 
-State is an 8×`c` byte matrix `G = (g[i][j])`, `i` = row 0..7, `j` = column 0..c-1, filled
-column-by-column from the input block (Section 4).
+The state is an 8×`c` byte matrix `G = (g[i][j])`, row `i`, column `j`, filled by columns (6.2).
 
-## Building blocks (Section 5)
+## Building blocks
 
-- **κ(K)** — add the round key to the state, per 64-bit column word, modulo 2⁶⁴, little-endian
-  (Section 5.2 / matches `AddRoundKey`/`AddRoundKeyExpand` in the oracle).
-- **η** — S-box layer: `g[i][j] ← S_(i mod 4)(g[i][j])`, four fixed 8-bit S-boxes `S0..S3` from
-  Appendix A (Section 5.3 / oracle `SubBytes`).
-- **π** — row permutation: row `i` is circularly shifted right by `⌊i·l/512⌋` elements
-  (Section 5.4 / oracle `ShiftRows`).
-- **τ** — linear layer: each output column `W_j = (μ ⊗ i) · G_j` over GF(2⁸) with modulus
-  `0x11D`, MDS vector `μ = (01,01,05,01,08,06,07,04)` (Section 5.5 / oracle `MixColumns`,
-  `mds_matrix`).
-- **ψ(K)** — XOR the round key into the state (Section 5.6 / oracle `XorRoundKey`).
+- **η^(K)** (6.3.2): add the round key modulo 2^64, column by column, little-endian.
+- **π'** (6.3.3): `g[i][j] = π_(i mod 4)(g[i][j])`, the four S-boxes of annex А.
+- **τ** (6.3.4): rotate row `i` right by `⌊i·l / 512⌋` elements.
+- **ψ** (6.3.5): `w[i][j] = (v >>> i) ⊗ G_j` over GF(2^8) modulo `0x11D`,
+  `v = (01, 01, 05, 01, 08, 06, 07, 04)`.
+- **κ^(K)** (6.3.6): XOR the round key.
 
-Decryption (Section 6) uses the inverse of each: κ⁻¹ (mod 2⁶⁴ subtraction), η⁻¹ (inverse S-boxes),
-π⁻¹ (left shift), τ⁻¹ (MDS⁻¹ vector `(AD,95,76,A8,2F,49,D7,CA)`), ψ⁻¹ (XOR is its own inverse).
+Their inverses are 6.4.2-6.4.5: subtraction modulo 2^64, the inverse S-boxes, rotation left, and the
+vector `(AD, 95, 76, A8, 2F, 49, D7, CA)`. κ is its own inverse.
 
-## Encryption transformation `T(K)` (Section 5.1)
+## Encryption (6.3.1)
+
+The standard writes a composition, applied right to left:
+`T = η^(K_t) ∘ ψ ∘ τ ∘ π' ∘ (∏ κ^(K_v) ∘ ψ ∘ τ ∘ π') ∘ η^(K_0)`, `v = 1 .. t-1`. In order of execution:
 
 ```
-state ← input_block               // filled column-by-column
-state ← κ(state, K0)              // pre-whitening: mod-2^64 add, round key 0
-for round in 1 .. t-1:
-    state ← η(state)              // S-box layer
-    state ← π(state)              // row permutation
-    state ← τ(state)              // MDS linear layer
-    state ← ψ(state, K_round)     // XOR round key (NOT mod-add for interior rounds)
-state ← η(state)
-state ← π(state)
-state ← τ(state)
-state ← κ(state, Kt)              // post-whitening: mod-2^64 add, final round key
-output ← state
+state = η(state, K_0)                    // modulo 2^64
+for v in 1 .. t-1:
+    state = ψ(τ(π'(state)))              // S-boxes, then rows, then the linear layer
+    state = κ(state, K_v)                // XOR
+state = ψ(τ(π'(state)))
+state = η(state, K_t)                    // modulo 2^64
 ```
 
-Cross-check: the oracle's `KalynaEncipher` does exactly this — `AddRoundKey(0)`, then
-`EncipherRound` (SubBytes→ShiftRows→MixColumns) + `XorRoundKey(round)` for rounds `1..t-1`, then
-one more `EncipherRound` + `AddRoundKey(t)`. Confirms κ (mod-add) is used only at round 0 and
-round `t`; all interior round-key additions are ψ (XOR).
-
-## Decryption transformation `U(K)` (Section 6.1)
-
-Structural mirror, run in reverse:
+## Decryption (6.4.1)
 
 ```
-state ← input_block
-state ← κ⁻¹(state, Kt)
-for round in t-1 .. 1 (descending):
-    state ← τ⁻¹(state)
-    state ← π⁻¹(state)
-    state ← η⁻¹(state)
-    state ← ψ(state, K_round)     // XOR is self-inverse
-state ← τ⁻¹(state)
-state ← π⁻¹(state)
-state ← η⁻¹(state)
-state ← κ⁻¹(state, K0)
-output ← state
+state = η⁻¹(state, K_t)
+for v in t-1 .. 1:
+    state = π'⁻¹(τ⁻¹(ψ⁻¹(state)))
+    state = κ(state, K_v)
+state = π'⁻¹(τ⁻¹(ψ⁻¹(state)))
+state = η⁻¹(state, K_0)
 ```
 
-## Round key generation (Section 7)
+## Round keys (6.5)
 
-**Intermediate key `Kσ`** (Section 7.1): with `K'=K''=K` if `k=l`, or `K'‖K''=K` (left/right
-halves) if `k=2l`:
-
-```
-tmv ← l-bit value of (l + k + 64) / 64, little-endian
-Kσ ← κ(K')                // add K' (mod-2^64)
-Kσ ← η(π(τ(Kσ)))
-Kσ ← ψ(Kσ, K'')            // XOR K''
-Kσ ← η(π(τ(Kσ)))
-Kσ ← κ(Kσ, K')             // add K' again (mod-2^64)
-Kσ ← η(π(τ(Kσ)))
-```
-
-(This matches oracle `KeyExpandKt`: `AddRoundKeyExpand(k0) → EncipherRound → XorRoundKeyExpand(k1)
-→ EncipherRound → AddRoundKeyExpand(k0) → EncipherRound`, where the "tmv" input is
-`⌊(nb+nk+1)⌋` in the first state word, matching the paper's `(l+k+64)/64` constant.)
-
-**Even-indexed round keys `K_i`, `i` = 0, 2, 4, ..., t** (Section 7.2): built from a running
-constant `φ` (initialized to `0x0001000100010001` repeated per state word, doubled — shifted left
-by 1 bit — once per round key generated) and a rotating view of the encryption key. The paper's
-notation (`L_{k,l}(K ⊞ 16i)` / `R_{k,l}(K ⊞ 64⌊i/4⌋)`, Section 7.2) denotes this as arithmetic
-addition on `K`, but both code oracles agree the actual mechanism is a word-level rotation, not
-arithmetic addition — `oracles/kalyna-reference/kalyna.c`'s `Rotate()` (C, Roman Oliynykov) and
-`oracles/bouncycastle-java/.../DSTU7624Engine.java`'s `workingKeyExpandEven` (Java, MIT) both
-rotate the whole key buffer by one 64-bit word per round-key pair rather than adding a constant.
-
-**Correction on provenance:** an earlier draft of this document treated the Java/C agreement as
-two *independent* implementations converging on the same reading of the ambiguous spec text —
-that overstated it. `DSTU7624Engine.java`'s own header comment credits
-"Roman Oliynykov's native C implementation" as its source, i.e. it is a port/adaptation of the
-same C reference, not an independent-from-spec reimplementation (confirmed by reading the file:
-it uses `Pack.littleEndianToLong`-style plumbing on top of the same round/key-schedule structure,
-right down to variable naming). So this is one lineage read twice, not two lineages agreeing —
-weaker evidence than originally claimed, though still useful: it confirms the *port* preserved
-the mechanism faithfully rather than reinterpreting the paper's notation differently, which rules
-out a transcription slip specific to the C code. The rotate-vs-addition reading is kept as the
-working interpretation on that basis, not on a since-withdrawn "two independent oracles" claim.
-The `⊞`/`L`/`R` notation in the paper most likely denotes this rotate-and-split operation and
-lost fidelity in `pdftotext` extraction (consistent with the systemic notation-symbol loss already
-documented in `docs/ORACLES.md`), rather than describing a different operation the code doesn't
-implement — but this rests on one lineage, and re-deriving it from the DSTU 7624 standard text
-itself (not currently in `docs/papers/`) would be worth doing before relying on it for a
-security-critical implementation detail.
-
-Helper — one round-key computation from a base value and the round constant:
+**Auxiliary key `Kσ`** (6.5.1). `Kα = Kω = K` for `k = l`; `Kα || Kω = K` for `k = 2l`.
 
 ```
-round_key_from(base, tmp):
-    state ← κ(base, tmp)        // base + tmp, mod-2^64
-    state ← η(π(τ(state)))
-    state ← ψ(state, tmp)       // XOR tmp
-    state ← η(π(τ(state)))
-    state ← κ(state, tmp)       // + tmp, mod-2^64
-    return state
+state = (l + k) / 64 + 1, an l-bit little-endian number
+state = ψ(τ(π'(η(state, Kα))))
+state = ψ(τ(π'(κ(state, Kω))))
+Kσ    = ψ(τ(π'(η(state, Kα))))
 ```
 
-**Case k = l** (key buffer is `nb` words = one block):
+**Even indices** `i = 0, 2, .., t` (6.5.2):
 
 ```
-key_buf ← K                                    // nb words
-φ ← (0x0001000100010001, ...)                  // one word per state column
-for i = 0, 2, 4, ..., t (step 2):
-    tmp ← κ(Kσ, φ)                              // Kσ + φ, mod-2^64
-    K_i ← round_key_from(key_buf, tmp)
-    φ ← φ << 1
-    key_buf ← RotateWordsLeft(key_buf, 1)       // rotate the nb-word key by one 64-bit word
+φ_i   = η(Kσ, ϑ << (i / 2))              // ϑ = 0x00010001..0001, l bits; modulo 2^64 per column
+state = the key part for i, below
+state = ψ(τ(π'(η(state, φ_i))))
+state = ψ(τ(π'(κ(state, φ_i))))
+K_i   = η(state, φ_i)
 ```
 
-**Case k = 2·l** (key buffer is `2·nb` words = `K' ‖ K''`, rotated as one ring):
+`i / 2` is at most 9, so the shifted constant never leaves its 16-bit lane, and shifting each column
+is the same as shifting all `l` bits.
 
-```
-key_buf ← K' ‖ K''                             // 2·nb words total
-φ ← (0x0001000100010001, ...)
-for i = 0, 4, 8, ..., t (step 4):
-    tmp   ← κ(Kσ, φ)
-    K_i   ← round_key_from(key_buf[0 .. nb], tmp)      // first half — indexes divisible by 4
-    φ     ← φ << 1
-    tmp   ← κ(Kσ, φ)
-    K_i+2 ← round_key_from(key_buf[nb .. 2·nb], tmp)   // second half — indexes ≡ 2 mod 4
-    φ     ← φ << 1
-    key_buf ← RotateWordsLeft(key_buf, 1)              // rotate the full 2·nb-word buffer
-```
+| | key part |
+|---|---|
+| `k = l` | `K >>> 32·i` |
+| `k = 2l`, `i` a multiple of 4 | the first `l` bits of `K >>> 16·i` |
+| `k = 2l`, other even `i` | the last `l` bits of `K >>> 64·⌊i/4⌋` |
 
-Both branches confirmed structurally identical across `kalyna-reference/kalyna.c` and
-`bouncycastle-java/.../DSTU7624Engine.java`.
+`>>>` is a cyclic shift, and every amount above is a multiple of 64 bits. So the code keeps the key as
+64-bit words and turns the whole ring by one word per step: per even key when `k = l`, per pair of
+even keys when `k = 2l`. (The paper prints the sign as `⊞`; that left a doubt here for as long as the
+standard's text was missing.)
 
-**Odd-indexed round keys `K_i`, `i` = 1, 3, ..., t-1** (Section 7.3):
+**Odd indices** `i = 1, 3, .., t-1` (6.5.3): `K_i = K_{i-1} <<< (3l/4 - 24)` bits. In the
+little-endian byte array this is a rotation left by `l/32 + 3` bytes, 7, 11 or 19.
 
-```
-K_i ← RotateLeft_bytes(K_{i-1}, 2·(l/64) + 3)   // rotate the even key below it by (2c+3) bytes
-```
+## Padding (annex Б)
 
-matching oracle `KeyExpandOdd` / `RotateLeft` (`rotate_bytes = 2*state_size + 3`).
+A 1 bit, then `(l - 1 - N) mod l` zero bits; always added where a mode calls for it, a whole block
+when `N` is a multiple of `l` (Б.2). Removing it fails on a string of zeros and on an empty result (Б.3).
+CMAC, GCM, GMAC, CCM and KW-p say themselves when they pad (D-204, D-205, D-206, D-243).
 
-## Test vectors
+## Tests
 
-All five variants already extracted and verified: `crates/dstu-core/tests/vectors/kalyna/*.json`
-(see `docs/ORACLES.md`).
+Annex В for all five variants: `crates/dstu-core/tests/vectors/kalyna/*.json`. One block passes
+through every step above, and no step here depends on a rare value of the state, so the vectors are
+enough for the cipher. That does not hold for the modes: see D-282 and `docs/test-catalog.md`.

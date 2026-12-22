@@ -1,6 +1,5 @@
-//! Official-vector tests for `hazmat::kupyna_kmac` (DSTU 7564:2014's MAC mode, `docs/DECISIONS.md`
-//! D-44) - dual-oracle-cited (UAPKI C + Bouncy Castle Java), still provisional pending the primary
-//! standard text, see `docs/pseudocode/kupyna-kmac.md`. Same hand-rolled extractor convention as
+//! Vector tests for `hazmat::kupyna_kmac` against the examples of DSTU 7564:2014 annex В.5 (the same
+//! triples as in UAPKI and Bouncy Castle, D-44), see `docs/pseudocode/kupyna-kmac.md`. Same hand-rolled extractor convention as
 //! `tests/kalyna_ccm.rs`.
 
 use dstu_core::hazmat::kupyna_kmac::{KmacError, Kupyna256Kmac, Kupyna384Kmac, Kupyna512Kmac};

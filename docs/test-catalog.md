@@ -46,6 +46,8 @@ A hole in the map that could be a vulnerability is not listed here; it is handle
 | Records dropped, reordered, replayed, spliced, or the stream cut | 345, 924; ChunkReordering, ReplayedCiphertext, Truncation | `core/crypto_secretstream.rs::swapped_chunks_are_rejected`, `core/crypto_secretstream.rs::spliced_chunk_from_a_different_stream_is_rejected`, `core/crypto_secretstream_file.rs::any_cut_is_truncated`, `core/crypto_box.rs::reordered_records_are_rejected` |
 | Data after the end is ignored | 130; TrailingData | `core/crypto_secretstream_file.rs::trailing_data_never_releases_the_final_plaintext`, `core/crypto_box.rs::trailing_garbage_after_valid_ciphertext_is_rejected`, `go/secretstream_test.go::TestSecretstreamTrailingDataNeverYieldsTheFinalChunk` |
 | Block counter wraps the wrong way | 190, 682; CounterCarry, CounterWrap | `core/kalyna_counter_wrap.rs::ctr`, `core/kalyna_counter_wrap.rs::gcm`, `core/kalyna_counter_wrap.rs::ccm`, `src/hazmat/strumok.rs::mid_word_carry_crosses_bulk_boundary_within_one_call` |
+| Padding or a length field wrong at a length no example has | 190, 682 | `src/hazmat/kupyna.rs::digest_of_every_length_follows_the_padding_formula`, `src/hazmat/kupyna.rs::message_length_does_not_stop_at_64_bits`, `src/hazmat/kupyna_kmac.rs::mac_of_every_length_is_the_hash_of_the_three_parts` |
+| Padding checked by bytes where the standard counts bits; an algorithm identifier ignored | 354, 1287 | `core/dstu9041_message.rs::every_bit_above_the_message_length_must_be_zero`, `core/dstu9041_encryption.rs::an_unknown_hash_identifier_is_rejected` (the same in the `_384` and `_512` files) |
 | Message counter wraps and a nonce repeats | 323, 190; CounterOverflow, CounterWrapRekey | `src/crypto_secretstream.rs::push_and_pull_refuse_to_wrap_the_chunk_counter` |
 | Rekey does nothing | 325 | `src/crypto_secretstream.rs::a_rekey_chunk_replaces_the_subkey_on_both_sides` |
 | Nonce or salt repeats between calls | 323, 330 | `core/crypto_secretbox.rs::two_calls_use_different_nonces`, `core/crypto_box.rs::two_calls_use_different_ephemeral_material`, `core/crypto_pwhash_passphrase_file.rs::each_seal_draws_a_fresh_salt` |
@@ -117,6 +119,7 @@ code itself there find crashes and broken rejections, never a wrong reading of a
 |---|---|---|---|---|
 | `core` vector tests | each primitive and mode | `tests/vectors/<algorithm>/*.json` | exact bytes | the standard's annex examples; Bouncy Castle or UAPKI where marked ([ORACLES.md](ORACLES.md)) |
 | `core/kalyna_counter_wrap.rs` | the counter at its wrap | a chosen `s0` | keystream bytes | the formula of the clause |
+| `src` formula tests (Kupyna, KMAC) | padding and length fields | every length 0-300 bytes, a length above 2^64 bits | equality | the formula of the clause, written in the test |
 | `core/crypto_*.rs` | the high-level API | random keys, tampered blobs | the exact error, or the message back | rejection properties, golden files of older versions |
 | `src` unit tests | internals: tables, limbs, reduction | edge grids, `proptest` | equality | a slow reference written from the definition |
 | Kani (`cargo xtask kani`) | reduction and carry | every input of the type | proof | the arithmetic definition |

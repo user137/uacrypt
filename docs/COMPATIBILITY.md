@@ -16,7 +16,8 @@ Compared against:
   `37039b1` (2026-10-18): same results, except that an empty CMAC message is now rejected (`62a1bdf`).
 - **Bouncy Castle**: `bcprov-jdk18on` 1.85 (`KGCMBlockCipher`, `KGMac`, `KCCMBlockCipher`,
   `DSTU7624Mac`), run directly.
-- **Standard**: DSTU 7624:2014 (draft edition), DSTU 7564:2014 (draft edition), DSTU 4145-2002.
+- **Standard**: DSTU 7624:2014 (draft edition), DSTU 7564:2014 (draft edition), DSTU 4145-2002,
+  DSTU 9041:2020.
 
 "Same" means byte-identical output on the tested inputs. Details and citations are in
 [DECISIONS.md](DECISIONS.md) D-204–D-206.
@@ -67,3 +68,30 @@ doesn't matter for them: these are this library's own formats, not a standard in
 ## DSTU 4145-2002
 
 The curve parameters for `m = 163`, `m = 257` and `m = 431` (annex Г) match the standard exactly.
+
+| Point | Standard | dstu-core | Ukrainian signed documents (UAPKI, IIT) |
+|---|---|---|---|
+| Order in the signature | §5.10: `D = S \|\| R`, each half padded with zeros on the senior side | `BE(r) \|\| BE(s)` | `LE(r) \|\| LE(s)`, that is `D` with its bytes reversed |
+| Empty message | outside the domain (§12 step 5, §13 step 6: `L_T > 0`) | signed and verified | not checked |
+| Per-signature secret `e` | random (§6.1, §6.3) | derived from the key and the message (D-46) | not checked |
+
+To convert a dstu-core signature, for `D` swap its halves; for a Ukrainian document reverse the bytes of
+each half and keep their order. For `m = 257` first drop the leading byte of each half, which is always
+zero: ours are 33 bytes, theirs 32, so 66 bytes become 64. This was derived from the formats and not yet
+tried on a real document (T-318). The first two rows are open decisions of the project owner
+([DECISIONS.md](DECISIONS.md) D-284).
+
+## DSTU 9041:2020
+
+No other implementation is available to compare with, so this compares the standard's text with its own
+worked examples (annex Г).
+
+| Point | Text | Examples | dstu-core |
+|---|---|---|---|
+| Key-wrap input, `l(p)` 256 and 512 | `M'` (clause 11 step 14) | `M' \|\| 0^l`, one block more | the examples |
+| Key-wrap padding, `l(p)` 384 | DSTU 7624 §15.4 | Г.2: a padding that fits no clause | the text (D-241) |
+| Reason for a refusal | "invalid ciphertext" and "invalid hash value" differ | the same | one error, so that a caller learns nothing about which check failed |
+| `r = p - 1`; a point outside the subgroup of `P` | not excluded by clause 12 | - | refused (D-248) |
+| Hash function | any, named by `i_H` | Kupyna-256 | Kupyna-256 only |
+
+`crypto_box*` is a format of this library on top of clause 11, not an exchange format of the standard.

@@ -2,13 +2,8 @@
 //! `docs/pseudocode/dstu9041.md` "Message formatting", Table 1's `l(p)=512` row). Test-first per
 //! T-192's own plan: written before `message512` exists.
 //!
-//! No Додаток Г.3 worked example is transcribed yet (that's T-192 Phase 4) - unlike
-//! `dstu9041_message.rs`, this file has no vector-matching tests for `build_m_prime`/
-//! `kw_plaintext_from_m_prime`/`parse_m_prime`'s exact output against a real worked example; it
-//! checks internal self-consistency (round-trip, boundary lengths) instead. See
-//! `message512.rs`'s own doc comment for why `kw_plaintext_from_m_prime`'s shape is provisional
-//! until Phase 4 confirms it against Додаток Г.3, same posture this project uses elsewhere for an
-//! empirical-but-unconfirmed primitive (D-15/D-41's pattern).
+//! This file checks round trips, boundary lengths and rejections. Додаток Г.3's worked example is
+//! checked in `dstu9041_encryption_512.rs`.
 
 use dstu_core::hazmat::dstu9041::message512::{
     build_m_prime, encode_l_m_tilde, format_m_tilde, kw_plaintext_from_m_prime, parse_m_prime,
@@ -42,10 +37,7 @@ fn format_m_tilde_rejects_length_mismatch() {
 
 #[test]
 fn kw_plaintext_appends_exactly_one_zero_block() {
-    // Structural check, not a vector match (none exists yet, see this file's own doc comment):
-    // M' is 64 bytes (one Kalyna-512 block); the provisional convention appends one more
-    // all-zero 64-byte block, mirroring l(p)=256's own confirmed "M' || 0x00*32" shape at this
-    // field width.
+    // M' is 64 bytes, one Kalyna-512 block; as in example Г.3, one all-zero block follows.
     let message = [0x11u8; 53];
     let m_tilde = format_m_tilde(&message, L_MAX_P).unwrap();
     let l_m_tilde = encode_l_m_tilde(L_MAX_P);

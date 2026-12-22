@@ -10,9 +10,8 @@
 //! block, matching Table 1's "KW (no padding - M' lands exactly 512 bits)" note.
 //!
 //! **`kw_plaintext_from_m_prime`'s "M' || one all-zero block" shape is confirmed** (T-192 Phase 4,
-//! D-180) against Додаток Г.3's own worked example - same empirical convention `message.rs`
-//! confirmed for `l(p)=256` (D-165), independently re-checked here rather than assumed to carry
-//! over.
+//! D-180) against Додаток Г.3's own worked example, as for `l(p)=256`. Clause 11 has no
+//! such block; the code follows the example (D-284).
 
 use crate::hazmat::kupyna::Kupyna256;
 use subtle::ConstantTimeEq;
