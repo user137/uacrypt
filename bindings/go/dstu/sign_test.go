@@ -11,13 +11,22 @@ import (
 // message/wrong key), misuse (invalid signing key - zero/out-of-range, wrong-length key/
 // signature).
 
+func mustSign(t *testing.T, key interface{ Sign([]byte) ([]byte, error) }, message []byte) []byte {
+	t.Helper()
+	sig, err := key.Sign(message)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return sig
+}
+
 func TestSignVerifyRoundTrips(t *testing.T) {
 	signingKey, _ := GenerateSigningKey()
 	defer signingKey.Close()
 	verifyingKey := signingKey.VerifyingKey()
 	defer verifyingKey.Close()
 	message := []byte("a message whose origin and integrity matter")
-	sig := signingKey.Sign(message)
+	sig := mustSign(t, signingKey, message)
 	ok, err := verifyingKey.Verify(message, sig)
 	if err != nil {
 		t.Fatal(err)
@@ -31,8 +40,8 @@ func TestSigningIsDeterministic(t *testing.T) {
 	signingKey, _ := GenerateSigningKey()
 	defer signingKey.Close()
 	message := []byte("same message every time")
-	a := signingKey.Sign(message)
-	b := signingKey.Sign(message)
+	a := mustSign(t, signingKey, message)
+	b := mustSign(t, signingKey, message)
 	if !bytes.Equal(a, b) {
 		t.Fatal("expected the same signature twice")
 	}
@@ -43,7 +52,7 @@ func TestSignWrongMessageIsRejected(t *testing.T) {
 	defer signingKey.Close()
 	verifyingKey := signingKey.VerifyingKey()
 	defer verifyingKey.Close()
-	sig := signingKey.Sign([]byte("original message"))
+	sig := mustSign(t, signingKey, []byte("original message"))
 	ok, err := verifyingKey.Verify([]byte("a different message"), sig)
 	if err != nil {
 		t.Fatal(err)
@@ -61,7 +70,7 @@ func TestSignWrongKeyIsRejected(t *testing.T) {
 	otherVerifyingKey := otherSigningKey.VerifyingKey()
 	defer otherVerifyingKey.Close()
 	message := []byte("message")
-	sig := signingKey.Sign(message)
+	sig := mustSign(t, signingKey, message)
 	ok, err := otherVerifyingKey.Verify(message, sig)
 	if err != nil {
 		t.Fatal(err)

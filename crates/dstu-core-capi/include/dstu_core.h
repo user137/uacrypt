@@ -1971,8 +1971,10 @@ void dstu_verifying_key_free(DstuVerifyingKey *key);
 
 /**
  * Signs `message`, hashing it with Kupyna-256 internally and deriving the ephemeral nonce
- * deterministically - infallible, no RNG dependency. A NULL `key`/`sig_out`, or a NULL `message`
- * with `message_len > 0`, is a no-op.
+ * deterministically, no RNG dependency. Returns `DSTU_OK`, or without writing `sig_out`:
+ * `DSTU_ERR_INVALID_LENGTH` for an empty message (DSTU 4145 signs only a non-empty one, D-287),
+ * `DSTU_ERR_NULL_POINTER` for a NULL `key`/`sig_out` or a NULL `message` with `message_len > 0`,
+ * `DSTU_ERR_INVALID_ARGUMENT` if `sig_out` overlaps the message.
  *
  * # Safety
  *
@@ -1980,15 +1982,15 @@ void dstu_verifying_key_free(DstuVerifyingKey *key);
  * `sig_out` must be valid for writes of `DSTU_SIGN_SIGNATURE_BYTES` bytes when non-null.
  */
 
-void dstu_sign(const DstuSigningKey *key,
-               const uint8_t *message,
-               size_t message_len,
-               uint8_t *sig_out);
+DstuStatus dstu_sign(const DstuSigningKey *key,
+                     const uint8_t *message,
+                     size_t message_len,
+                     uint8_t *sig_out);
 
 /**
  * Signs an already-computed `DSTU_SIGN_DIGEST_BYTES`-byte Kupyna-256 digest directly - for a
- * message hashed incrementally rather than held whole in memory. Same null-handling convention
- * as [`dstu_sign`].
+ * message hashed incrementally rather than held whole in memory. A NULL argument, or an
+ * overlap, is a no-op. An empty message cannot be noticed here: check its length first.
  *
  * # Safety
  *
@@ -2114,8 +2116,10 @@ void dstu_verifying_key257_free(DstuVerifyingKey257 *key);
 
 /**
  * Signs `message`, hashing it with Kupyna-256 internally and deriving the ephemeral nonce
- * deterministically - infallible, no RNG dependency. A NULL `key`/`sig_out`, or a NULL `message`
- * with `message_len > 0`, is a no-op.
+ * deterministically, no RNG dependency. Returns `DSTU_OK`, or without writing `sig_out`:
+ * `DSTU_ERR_INVALID_LENGTH` for an empty message (DSTU 4145 signs only a non-empty one, D-287),
+ * `DSTU_ERR_NULL_POINTER` for a NULL `key`/`sig_out` or a NULL `message` with `message_len > 0`,
+ * `DSTU_ERR_INVALID_ARGUMENT` if `sig_out` overlaps the message.
  *
  * # Safety
  *
@@ -2123,15 +2127,15 @@ void dstu_verifying_key257_free(DstuVerifyingKey257 *key);
  * `sig_out` must be valid for writes of `DSTU_SIGN257_SIGNATURE_BYTES` bytes when non-null.
  */
 
-void dstu_sign257(const DstuSigningKey257 *key,
-                  const uint8_t *message,
-                  size_t message_len,
-                  uint8_t *sig_out);
+DstuStatus dstu_sign257(const DstuSigningKey257 *key,
+                        const uint8_t *message,
+                        size_t message_len,
+                        uint8_t *sig_out);
 
 /**
  * Signs an already-computed `DSTU_SIGN257_DIGEST_BYTES`-byte Kupyna-256 digest directly - for a
- * message hashed incrementally rather than held whole in memory. Same null-handling convention as
- * [`dstu_sign257`].
+ * message hashed incrementally rather than held whole in memory. A NULL argument, or an
+ * overlap, is a no-op. An empty message cannot be noticed here: check its length first.
  *
  * # Safety
  *
@@ -2259,8 +2263,10 @@ void dstu_verifying_key431_free(DstuVerifyingKey431 *key);
 
 /**
  * Signs `message`, hashing it with Kupyna-384 internally and deriving the ephemeral nonce
- * deterministically - infallible, no RNG dependency. A NULL `key`/`sig_out`, or a NULL `message`
- * with `message_len > 0`, is a no-op.
+ * deterministically, no RNG dependency. Returns `DSTU_OK`, or without writing `sig_out`:
+ * `DSTU_ERR_INVALID_LENGTH` for an empty message (DSTU 4145 signs only a non-empty one, D-287),
+ * `DSTU_ERR_NULL_POINTER` for a NULL `key`/`sig_out` or a NULL `message` with `message_len > 0`,
+ * `DSTU_ERR_INVALID_ARGUMENT` if `sig_out` overlaps the message.
  *
  * # Safety
  *
@@ -2268,15 +2274,15 @@ void dstu_verifying_key431_free(DstuVerifyingKey431 *key);
  * `sig_out` must be valid for writes of `DSTU_SIGN431_SIGNATURE_BYTES` bytes when non-null.
  */
 
-void dstu_sign431(const DstuSigningKey431 *key,
-                  const uint8_t *message,
-                  size_t message_len,
-                  uint8_t *sig_out);
+DstuStatus dstu_sign431(const DstuSigningKey431 *key,
+                        const uint8_t *message,
+                        size_t message_len,
+                        uint8_t *sig_out);
 
 /**
  * Signs an already-computed `DSTU_SIGN431_DIGEST_BYTES`-byte Kupyna-384 digest directly - for a
- * message hashed incrementally rather than held whole in memory. Same null-handling convention as
- * [`dstu_sign431`].
+ * message hashed incrementally rather than held whole in memory. A NULL argument, or an
+ * overlap, is a no-op. An empty message cannot be noticed here: check its length first.
  *
  * # Safety
  *

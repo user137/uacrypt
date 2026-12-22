@@ -553,7 +553,10 @@ fn sign_verify_round_trip_and_forgery_rejection() {
 
     let message = b"a message whose origin and integrity matter";
     let mut sig = [0u8; DSTU_SIGN_SIGNATURE_BYTES];
-    unsafe { dstu_sign(key_ptr, message.as_ptr(), message.len(), sig.as_mut_ptr()) };
+    assert_eq!(
+        unsafe { dstu_sign(key_ptr, message.as_ptr(), message.len(), sig.as_mut_ptr()) },
+        DstuStatus::DSTU_OK
+    );
 
     assert!(unsafe { dstu_verify(verifying_ptr, message.as_ptr(), message.len(), sig.as_ptr()) });
 
@@ -614,7 +617,10 @@ fn sign_digest_matches_sign_of_the_same_hash() {
     assert!(unsafe { dstu_verify_digest(verifying_ptr, digest.as_ptr(), sig.as_ptr()) });
 
     let mut message_sig = [0u8; DSTU_SIGN_SIGNATURE_BYTES];
-    unsafe { dstu_sign(key_ptr, b"a message".as_ptr(), 9, message_sig.as_mut_ptr()) };
+    assert_eq!(
+        unsafe { dstu_sign(key_ptr, b"a message".as_ptr(), 9, message_sig.as_mut_ptr()) },
+        DstuStatus::DSTU_OK
+    );
     assert_eq!(sig, message_sig);
 
     unsafe {
@@ -643,7 +649,10 @@ fn sign257_verify_round_trip_and_forgery_rejection() {
 
     let message = b"a message whose origin and integrity matter";
     let mut sig = [0u8; DSTU_SIGN257_SIGNATURE_BYTES];
-    unsafe { dstu_sign257(key_ptr, message.as_ptr(), message.len(), sig.as_mut_ptr()) };
+    assert_eq!(
+        unsafe { dstu_sign257(key_ptr, message.as_ptr(), message.len(), sig.as_mut_ptr()) },
+        DstuStatus::DSTU_OK
+    );
 
     assert!(unsafe {
         dstu_verify257(verifying_ptr, message.as_ptr(), message.len(), sig.as_ptr())
@@ -706,7 +715,10 @@ fn sign257_digest_matches_sign_of_the_same_hash() {
     assert!(unsafe { dstu_verify257_digest(verifying_ptr, digest.as_ptr(), sig.as_ptr()) });
 
     let mut message_sig = [0u8; DSTU_SIGN257_SIGNATURE_BYTES];
-    unsafe { dstu_sign257(key_ptr, b"a message".as_ptr(), 9, message_sig.as_mut_ptr()) };
+    assert_eq!(
+        unsafe { dstu_sign257(key_ptr, b"a message".as_ptr(), 9, message_sig.as_mut_ptr()) },
+        DstuStatus::DSTU_OK
+    );
     assert_eq!(sig, message_sig);
 
     unsafe {
@@ -735,7 +747,10 @@ fn sign431_verify_round_trip_and_forgery_rejection() {
 
     let message = b"a message whose origin and integrity matter";
     let mut sig = [0u8; DSTU_SIGN431_SIGNATURE_BYTES];
-    unsafe { dstu_sign431(key_ptr, message.as_ptr(), message.len(), sig.as_mut_ptr()) };
+    assert_eq!(
+        unsafe { dstu_sign431(key_ptr, message.as_ptr(), message.len(), sig.as_mut_ptr()) },
+        DstuStatus::DSTU_OK
+    );
 
     assert!(unsafe {
         dstu_verify431(verifying_ptr, message.as_ptr(), message.len(), sig.as_ptr())
@@ -1787,5 +1802,79 @@ fn classical_security_bits_match_the_library() {
     assert_eq!(
         DSTU_BOX512_CLASSICAL_SECURITY_BITS,
         dstu_core::crypto_box512::CLASSICAL_SECURITY_BITS
+    );
+}
+
+/// `dstu_sign*` says why it did not sign and leaves the buffer alone (D-287).
+#[cfg_attr(miri, ignore = "slow ladder under Miri - see docs/TASKS.md T-100")]
+#[test]
+fn signing_refuses_an_empty_message_null_and_overlap() {
+    macro_rules! check {
+        ($generate:ident, $sign:ident, $free:ident, $len:expr) => {{
+            let mut key = ptr::null_mut();
+            assert_eq!(unsafe { $generate(&mut key) }, DstuStatus::DSTU_OK);
+            let mut sig = [0xA5u8; $len];
+            let out = sig.as_mut_ptr();
+            for (key, message, len, out, want) in [
+                (
+                    key,
+                    b"m".as_ptr(),
+                    0,
+                    out,
+                    DstuStatus::DSTU_ERR_INVALID_LENGTH,
+                ),
+                (
+                    key,
+                    ptr::null(),
+                    0,
+                    out,
+                    DstuStatus::DSTU_ERR_INVALID_LENGTH,
+                ),
+                (key, ptr::null(), 1, out, DstuStatus::DSTU_ERR_NULL_POINTER),
+                (
+                    ptr::null_mut(),
+                    b"m".as_ptr(),
+                    1,
+                    out,
+                    DstuStatus::DSTU_ERR_NULL_POINTER,
+                ),
+                (
+                    key,
+                    b"m".as_ptr(),
+                    1,
+                    ptr::null_mut(),
+                    DstuStatus::DSTU_ERR_NULL_POINTER,
+                ),
+                (
+                    key,
+                    out.cast_const(),
+                    1,
+                    out,
+                    DstuStatus::DSTU_ERR_INVALID_ARGUMENT,
+                ),
+            ] {
+                assert_eq!(unsafe { $sign(key, message, len, out) }, want);
+            }
+            assert_eq!(sig, [0xA5u8; $len]);
+            unsafe { $free(key) };
+        }};
+    }
+    check!(
+        dstu_sign_key_generate,
+        dstu_sign,
+        dstu_sign_key_free,
+        DSTU_SIGN_SIGNATURE_BYTES
+    );
+    check!(
+        dstu_sign257_key_generate,
+        dstu_sign257,
+        dstu_sign257_key_free,
+        DSTU_SIGN257_SIGNATURE_BYTES
+    );
+    check!(
+        dstu_sign431_key_generate,
+        dstu_sign431,
+        dstu_sign431_key_free,
+        DSTU_SIGN431_SIGNATURE_BYTES
     );
 }

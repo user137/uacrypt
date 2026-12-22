@@ -18,7 +18,10 @@ func runSign() error {
 	defer verifyingKey.Close()
 
 	message := []byte("a message whose origin and integrity matter")
-	sig := signingKey.Sign(message)
+	sig, err := signingKey.Sign(message)
+	if err != nil {
+		return err
+	}
 	ok, err := verifyingKey.Verify(message, sig)
 	if err != nil {
 		return err

@@ -337,7 +337,9 @@ static void test_sign(void) {
 
   const char *message = "a message whose origin and integrity matter";
   uint8_t sig[DSTU_SIGN_SIGNATURE_BYTES];
-  dstu_sign(key, (const uint8_t *)message, strlen(message), sig);
+  CHECK(dstu_sign(key, (const uint8_t *)message, strlen(message), sig) == DSTU_OK, "sign should succeed");
+  CHECK(dstu_sign(key, (const uint8_t *)message, 0, sig) == DSTU_ERR_INVALID_LENGTH,
+        "an empty message is not signed");
   CHECK(dstu_verify(verifying, (const uint8_t *)message, strlen(message), sig),
         "verify should accept its own signature");
 
@@ -373,7 +375,9 @@ static void test_sign257(void) {
 
   const char *message = "a message whose origin and integrity matter";
   uint8_t sig[DSTU_SIGN257_SIGNATURE_BYTES];
-  dstu_sign257(key, (const uint8_t *)message, strlen(message), sig);
+  CHECK(dstu_sign257(key, (const uint8_t *)message, strlen(message), sig) == DSTU_OK, "sign should succeed");
+  CHECK(dstu_sign257(key, (const uint8_t *)message, 0, sig) == DSTU_ERR_INVALID_LENGTH,
+        "an empty message is not signed");
   CHECK(dstu_verify257(verifying, (const uint8_t *)message, strlen(message), sig),
         "verify257 should accept its own signature");
 
@@ -409,7 +413,9 @@ static void test_sign431(void) {
 
   const char *message = "a message whose origin and integrity matter";
   uint8_t sig[DSTU_SIGN431_SIGNATURE_BYTES];
-  dstu_sign431(key, (const uint8_t *)message, strlen(message), sig);
+  CHECK(dstu_sign431(key, (const uint8_t *)message, strlen(message), sig) == DSTU_OK, "sign should succeed");
+  CHECK(dstu_sign431(key, (const uint8_t *)message, 0, sig) == DSTU_ERR_INVALID_LENGTH,
+        "an empty message is not signed");
   CHECK(dstu_verify431(verifying, (const uint8_t *)message, strlen(message), sig),
         "verify431 should accept its own signature");
 

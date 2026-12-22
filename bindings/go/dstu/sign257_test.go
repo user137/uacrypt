@@ -16,7 +16,7 @@ func TestSign257VerifyRoundTrips(t *testing.T) {
 	verifyingKey := signingKey.VerifyingKey()
 	defer verifyingKey.Close()
 	message := []byte("a message whose origin and integrity matter")
-	sig := signingKey.Sign(message)
+	sig := mustSign(t, signingKey, message)
 	ok, err := verifyingKey.Verify(message, sig)
 	if err != nil {
 		t.Fatal(err)
@@ -30,8 +30,8 @@ func TestSign257IsDeterministic(t *testing.T) {
 	signingKey, _ := GenerateSigningKey257()
 	defer signingKey.Close()
 	message := []byte("same message every time")
-	a := signingKey.Sign(message)
-	b := signingKey.Sign(message)
+	a := mustSign(t, signingKey, message)
+	b := mustSign(t, signingKey, message)
 	if !bytes.Equal(a, b) {
 		t.Fatal("expected the same signature twice")
 	}
@@ -42,7 +42,7 @@ func TestSign257WrongMessageIsRejected(t *testing.T) {
 	defer signingKey.Close()
 	verifyingKey := signingKey.VerifyingKey()
 	defer verifyingKey.Close()
-	sig := signingKey.Sign([]byte("original message"))
+	sig := mustSign(t, signingKey, []byte("original message"))
 	ok, err := verifyingKey.Verify([]byte("a different message"), sig)
 	if err != nil {
 		t.Fatal(err)
@@ -60,7 +60,7 @@ func TestSign257WrongKeyIsRejected(t *testing.T) {
 	otherVerifyingKey := otherSigningKey.VerifyingKey()
 	defer otherVerifyingKey.Close()
 	message := []byte("message")
-	sig := signingKey.Sign(message)
+	sig := mustSign(t, signingKey, message)
 	ok, err := otherVerifyingKey.Verify(message, sig)
 	if err != nil {
 		t.Fatal(err)

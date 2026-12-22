@@ -72,7 +72,7 @@
 //! let verifying_key = signing_key.verifying_key(); // safe to share/publish
 //!
 //! let message = b"a message whose origin and integrity matter";
-//! let signature = signing_key.sign(message);
+//! let signature = signing_key.sign(message).expect("the message is not empty");
 //! assert!(verifying_key.verify(message, &signature));
 //!
 //! // A different message, or a signature from a different key, must fail to verify.
@@ -147,6 +147,8 @@ pub const PUBLIC_KEY_BYTES: usize = 42;
 pub const SIGNATURE_BYTES: usize = 42;
 /// Length of the digest [`SigningKey::sign_digest`] signs (a Kupyna-256 output).
 pub const DIGEST_BYTES: usize = 32;
+
+pub use crate::crypto_sign257::EmptyMessage;
 
 /// A DSTU 4145 signature, `s || r` (21 bytes each, 42 total - `hazmat::dstu4145::signature`'s own
 /// byte convention).
@@ -256,9 +258,16 @@ impl SigningKey {
     /// deterministically (see the module doc, `docs/DECISIONS.md` D-46). A thin wrapper over
     /// [`Self::sign_digest`] - see that method, and the module doc's T-113 note, for signing a
     /// message too large to hold in memory whole.
-    #[must_use]
-    pub fn sign(&self, message: &[u8]) -> Signature {
-        self.sign_digest(&Kupyna256::digest(message))
+    ///
+    /// # Errors
+    ///
+    /// Returns [`EmptyMessage`] if `message` is empty. [`Self::sign_digest`] cannot see that case: a
+    /// caller that hashes the message itself checks its length (D-287).
+    pub fn sign(&self, message: &[u8]) -> Result<Signature, EmptyMessage> {
+        if message.is_empty() {
+            return Err(EmptyMessage);
+        }
+        Ok(self.sign_digest(&Kupyna256::digest(message)))
     }
 
     /// Signs an already-computed 32-byte Kupyna-256 digest directly - for messages hashed
@@ -306,9 +315,10 @@ impl VerifyingKey {
 
     /// A thin wrapper over [`Self::verify_digest`] - see that method, and the module doc's T-113
     /// note, for verifying a message too large to hold in memory whole.
+    /// An empty message never verifies (DSTU 4145 §13 step 6).
     #[must_use]
     pub fn verify(&self, message: &[u8], sig: &Signature) -> bool {
-        self.verify_digest(&Kupyna256::digest(message), sig)
+        !message.is_empty() && self.verify_digest(&Kupyna256::digest(message), sig)
     }
 
     /// Verifies against an already-computed 32-byte Kupyna-256 digest directly - for messages

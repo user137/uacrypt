@@ -62,7 +62,7 @@
 //! let verifying_key = signing_key.verifying_key();
 //!
 //! let message = b"a message whose origin and integrity matter";
-//! let signature = signing_key.sign(message);
+//! let signature = signing_key.sign(message).expect("the message is not empty");
 //! assert!(verifying_key.verify(message, &signature));
 //!
 //! assert!(!verifying_key.verify(b"a different message", &signature));
@@ -92,6 +92,21 @@ pub const PUBLIC_KEY_BYTES: usize = 66;
 pub const SIGNATURE_BYTES: usize = 66;
 /// Length of the digest [`SigningKey::sign_digest`] signs (a Kupyna-256 output).
 pub const DIGEST_BYTES: usize = 32;
+
+/// `sign` got an empty message: DSTU 4145 §12 step 5 signs a message of at least one bit.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct EmptyMessage;
+
+impl core::fmt::Display for EmptyMessage {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        write!(
+            f,
+            "the message is empty: DSTU 4145 signs only a non-empty message"
+        )
+    }
+}
+
+impl core::error::Error for EmptyMessage {}
 
 /// A DSTU 4145 `m=257` signature, `s || r` (33 bytes each, 66 total).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -186,9 +201,16 @@ impl SigningKey {
     }
 
     /// Signs `message` - see `crypto_sign::SigningKey::sign`'s own doc comment.
-    #[must_use]
-    pub fn sign(&self, message: &[u8]) -> Signature {
-        self.sign_digest(&Kupyna256::digest(message))
+    ///
+    /// # Errors
+    ///
+    /// Returns [`EmptyMessage`] if `message` is empty. [`Self::sign_digest`] cannot see that case: a
+    /// caller that hashes the message itself checks its length (D-287).
+    pub fn sign(&self, message: &[u8]) -> Result<Signature, EmptyMessage> {
+        if message.is_empty() {
+            return Err(EmptyMessage);
+        }
+        Ok(self.sign_digest(&Kupyna256::digest(message)))
     }
 
     /// Signs an already-computed 32-byte Kupyna-256 digest directly - see
@@ -232,9 +254,10 @@ impl VerifyingKey {
     }
 
     /// See `crypto_sign::VerifyingKey::verify`'s own doc comment.
+    /// An empty message never verifies (DSTU 4145 §13 step 6).
     #[must_use]
     pub fn verify(&self, message: &[u8], sig: &Signature) -> bool {
-        self.verify_digest(&Kupyna256::digest(message), sig)
+        !message.is_empty() && self.verify_digest(&Kupyna256::digest(message), sig)
     }
 
     /// See `crypto_sign::VerifyingKey::verify_digest`'s own doc comment (T-113's streaming-message

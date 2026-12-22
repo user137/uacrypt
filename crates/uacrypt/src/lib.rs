@@ -144,6 +144,8 @@ pub enum CliError {
     /// The mode's DSTU 7624:2014 domain excludes an empty message (`kalyna-ccm` §13.1,
     /// `kalyna-gcm`/`kalyna-gmac` §12.1 - `docs/DECISIONS.md` D-205/D-207).
     EmptyInput(&'static str),
+    /// `sign`: DSTU 4145 §12 step 5 requires a non-empty message (D-287).
+    SignEmptyMessage,
     PlaintextTooLong,
     AadTooLong,
     CcmVerifyFailed,
@@ -427,6 +429,10 @@ impl fmt::Display for CliError {
             CliError::EmptyInput(command) => write!(
                 f,
                 "{command}: --in is empty - DSTU 7624:2014 does not define this mode for an empty message"
+            ),
+            CliError::SignEmptyMessage => write!(
+                f,
+                "sign: the input is empty - DSTU 4145 signs only a non-empty message"
             ),
             CliError::PlaintextTooLong => write!(
                 f,
@@ -755,6 +761,7 @@ impl CliError {
                 LengthOf::InputBlock | LengthOf::Signature | LengthOf::Tag => REJECTED,
             },
             CliError::EmptyInput(_)
+            | CliError::SignEmptyMessage
             | CliError::PlaintextTooLong
             | CliError::AadTooLong
             | CliError::CcmVerifyFailed
@@ -3547,10 +3554,27 @@ fn hash_file_streamed(source: &Source) -> Result<[u8; 32], CliError> {
 }
 
 /// Hashes a file or stdin with Kupyna-384 in bounded chunks, for m=431 `sign`/`verify` (T-338).
-fn hash_file_streamed384(source: &Source) -> Result<[u8; 48], CliError> {
+/// `None` for an empty message, as in [`message_digest256`].
+fn message_digest384(source: &Source) -> Result<Option<[u8; 48]>, CliError> {
     let mut hasher = Kupyna384Hasher::new();
-    stream_source(source, |chunk| hasher.update(chunk))?;
-    Ok(hasher.finalize())
+    let mut empty = true;
+    stream_source(source, |chunk| {
+        empty &= chunk.is_empty();
+        hasher.update(chunk);
+    })?;
+    Ok((!empty).then(|| hasher.finalize()))
+}
+
+/// [`hash_file_streamed`] for m=163 and m=257 `sign`/`verify`. `None` for an empty message, which
+/// DSTU 4145 does not sign: `sign_digest` gets only the hash and cannot see it (D-287).
+fn message_digest256(source: &Source) -> Result<Option<[u8; 32]>, CliError> {
+    let mut hasher = Kupyna256Hasher::new();
+    let mut empty = true;
+    stream_source(source, |chunk| {
+        empty &= chunk.is_empty();
+        hasher.update(chunk);
+    })?;
+    Ok((!empty).then(|| hasher.finalize()))
 }
 
 /// Runs `op` `iterations` times (at least once) and returns its last result and the time taken.
@@ -3588,15 +3612,15 @@ impl AnySigningKey {
     ) -> Result<(Vec<u8>, std::time::Duration), CliError> {
         Ok(match self {
             AnySigningKey::M163(k) => {
-                let digest = hash_file_streamed(source)?;
+                let digest = message_digest256(source)?.ok_or(CliError::SignEmptyMessage)?;
                 timed(iterations, || k.sign_digest(&digest).to_bytes().to_vec())
             }
             AnySigningKey::M257(k) => {
-                let digest = hash_file_streamed(source)?;
+                let digest = message_digest256(source)?.ok_or(CliError::SignEmptyMessage)?;
                 timed(iterations, || k.sign_digest(&digest).to_bytes().to_vec())
             }
             AnySigningKey::M431(k) => {
-                let digest = hash_file_streamed384(source)?;
+                let digest = message_digest384(source)?.ok_or(CliError::SignEmptyMessage)?;
                 timed(iterations, || k.sign_digest(&digest).to_bytes().to_vec())
             }
         })
@@ -3928,20 +3952,26 @@ impl AnyVerifyingKey {
             AnyVerifyingKey::M163(k) => {
                 let arr: [u8; 42] = sig_bytes.try_into().map_err(|_| wrong_length())?;
                 let sig = dstu_core::crypto_sign::Signature::from_bytes(&arr);
-                let digest = hash_file_streamed(source)?;
-                timed(iterations, || k.verify_digest(&digest, &sig))
+                let digest = message_digest256(source)?;
+                timed(iterations, || {
+                    digest.is_some_and(|d| k.verify_digest(&d, &sig))
+                })
             }
             AnyVerifyingKey::M257(k) => {
                 let arr: [u8; 66] = sig_bytes.try_into().map_err(|_| wrong_length())?;
                 let sig = dstu_core::crypto_sign257::Signature::from_bytes(&arr);
-                let digest = hash_file_streamed(source)?;
-                timed(iterations, || k.verify_digest(&digest, &sig))
+                let digest = message_digest256(source)?;
+                timed(iterations, || {
+                    digest.is_some_and(|d| k.verify_digest(&d, &sig))
+                })
             }
             AnyVerifyingKey::M431(k) => {
                 let arr: [u8; 108] = sig_bytes.try_into().map_err(|_| wrong_length())?;
                 let sig = dstu_core::crypto_sign431::Signature::from_bytes(&arr);
-                let digest = hash_file_streamed384(source)?;
-                timed(iterations, || k.verify_digest(&digest, &sig))
+                let digest = message_digest384(source)?;
+                timed(iterations, || {
+                    digest.is_some_and(|d| k.verify_digest(&d, &sig))
+                })
             }
         })
     }
@@ -8907,7 +8937,10 @@ mod tests {
         })
         .expect("sign should succeed");
 
-        let expected = signing_key.sign(b"cross-check me").to_bytes();
+        let expected = signing_key
+            .sign(b"cross-check me")
+            .expect("non-empty message")
+            .to_bytes();
         let actual = std::fs::read(dir.file("msg.sig")).expect("read signature");
         assert_eq!(actual, expected);
     }

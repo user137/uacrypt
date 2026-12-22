@@ -24,7 +24,9 @@ int main(void) {
   const char *message = "a message whose origin and integrity matter";
   size_t message_len = strlen(message);
   uint8_t signature[DSTU_SIGN_SIGNATURE_BYTES];
-  dstu_sign(signing_key, (const uint8_t *)message, message_len, signature);
+  if (dstu_sign(signing_key, (const uint8_t *)message, message_len, signature) != DSTU_OK) {
+    die("signing failed");
+  }
 
   if (!dstu_verify(verifying_key, (const uint8_t *)message, message_len, signature)) {
     die("verify rejected our own signature");

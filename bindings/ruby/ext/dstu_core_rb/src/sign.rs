@@ -38,7 +38,11 @@ pub fn sign_verifying_key(ruby: &Ruby, signing_key: RString) -> Result<RString, 
 /// nonce deterministically. Returns a 42-byte signature.
 pub fn sign_message(ruby: &Ruby, signing_key: RString, message: RString) -> Result<RString, Error> {
     let key = signing_key_from_bytes(ruby, &signing_key.to_bytes())?;
-    Ok(ruby.str_from_slice(&key.sign(&message.to_bytes()).to_bytes()))
+    Ok(ruby.str_from_slice(
+        &key.sign(&message.to_bytes())
+            .map_err(|e| Error::new(ruby.exception_arg_error(), e.to_string()))?
+            .to_bytes(),
+    ))
 }
 
 /// Verifies `signature` against `message` under the 42-byte `verifying_key`. Returns `true`/

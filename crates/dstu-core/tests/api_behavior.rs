@@ -285,7 +285,11 @@ macro_rules! sign_ops {
                     .to_vec(),
             )),
             "sign" => Ok(Out::Bytes(
-                signing(&$a[0])?.sign(bytes(&$a[1])).to_bytes().to_vec(),
+                signing(&$a[0])?
+                    .sign(bytes(&$a[1]))
+                    .map_err(|_| Category::Argument)?
+                    .to_bytes()
+                    .to_vec(),
             )),
             "sign_digest" => Ok(Out::Bytes(
                 signing(&$a[0])?

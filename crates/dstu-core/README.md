@@ -127,7 +127,7 @@ let signing_key = SigningKey::generate().expect("OS CSPRNG should not fail");
 let verifying_key = signing_key.verifying_key(); // safe to share/publish
 
 let message = b"a message whose origin and integrity matter";
-let signature = signing_key.sign(message);
+let signature = signing_key.sign(message).expect("the message is not empty");
 assert!(verifying_key.verify(message, &signature));
 
 // A different message, or a signature from a different key, must fail to verify.

@@ -55,13 +55,20 @@ func (k *SigningKey257) VerifyingKey() *VerifyingKey257 {
 }
 
 // Sign signs message, hashing it with Kupyna-256 internally.
-func (k *SigningKey257) Sign(message []byte) []byte {
-	mustBeOpen(k.ptr != nil, "SigningKey257")
+func (k *SigningKey257) Sign(message []byte) ([]byte, error) {
+	if k.ptr == nil {
+		return nil, errClosed("SigningKey257")
+	}
+	if len(message) == 0 {
+		return nil, &ArgumentError{"the message is empty: DSTU 4145 signs only a non-empty message"}
+	}
 	sig := make([]byte, Sign257SignatureBytes)
 	msgPtr, msgLen := cBytes(message)
 	sigPtr, _ := cBytes(sig)
-	C.dstu_sign257(k.ptr, msgPtr, msgLen, sigPtr)
-	return sig
+	if err := statusError(C.dstu_sign257(k.ptr, msgPtr, msgLen, sigPtr)); err != nil {
+		return nil, err
+	}
+	return sig, nil
 }
 
 // SignDigest signs an already-computed Sign257DigestBytes-byte Kupyna-256 digest directly - for a

@@ -39,7 +39,11 @@ pub fn sign431_message(
     message: RString,
 ) -> Result<RString, Error> {
     let key = signing_key_from_bytes(ruby, &signing_key.to_bytes())?;
-    Ok(ruby.str_from_slice(&key.sign(&message.to_bytes()).to_bytes()))
+    Ok(ruby.str_from_slice(
+        &key.sign(&message.to_bytes())
+            .map_err(|e| Error::new(ruby.exception_arg_error(), e.to_string()))?
+            .to_bytes(),
+    ))
 }
 
 /// Verifies `signature` against `message` under the 108-byte `verifying_key`. Returns `true`/

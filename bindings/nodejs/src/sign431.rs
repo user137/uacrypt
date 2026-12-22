@@ -40,7 +40,12 @@ pub fn sign431_verifying_key(signing_key: Buffer) -> Result<Buffer> {
 #[napi(js_name = "sign431Message")]
 pub fn sign431_message(signing_key: Buffer, message: Buffer) -> Result<Buffer> {
     let key = signing_key_from_bytes(&signing_key)?;
-    Ok(Buffer::from(key.sign(&message).to_bytes().to_vec()))
+    Ok(Buffer::from(
+        key.sign(&message)
+            .map_err(|e| crate::util::argument(e.to_string()))?
+            .to_bytes()
+            .to_vec(),
+    ))
 }
 
 /// Verifies `signature` against `message` under the 108-byte `verifyingKey`. Returns `true`/

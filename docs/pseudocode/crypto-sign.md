@@ -50,6 +50,9 @@ loop:
                                                            # hazmat sign()'s own degenerate rejections
 ```
 
+`sign` refuses an empty message before it hashes, and `verify` returns `false` for one (§12 step 5, §13 step 6;
+D-287). `sign_digest` gets only `H` and cannot see that case.
+
 `d`'s 21-byte value is **left-padded** with zeros to reach Kupyna256Kmac's fixed 32-byte key
 requirement - an embedding of the smaller integer into the wider field, not a truncation, so no
 bits of `d` are lost. `reduce_mod_n` here is `Scalar::reduce_wide_bytes` (new, `pub(crate)`,

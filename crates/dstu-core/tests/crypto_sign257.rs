@@ -39,8 +39,12 @@ fn small_scalar(low_byte: u8) -> [u8; 33] {
 #[test]
 fn sign_is_deterministic() {
     let signing_key = SigningKey::from_bytes(&small_scalar(0x11)).expect("nonzero, below n");
-    let sig_a = signing_key.sign(b"hello dstu4145 m=257");
-    let sig_b = signing_key.sign(b"hello dstu4145 m=257");
+    let sig_a = signing_key
+        .sign(b"hello dstu4145 m=257")
+        .expect("non-empty message");
+    let sig_b = signing_key
+        .sign(b"hello dstu4145 m=257")
+        .expect("non-empty message");
     assert_eq!(sig_a.to_bytes(), sig_b.to_bytes());
 }
 
@@ -52,7 +56,9 @@ fn sign_is_deterministic() {
 fn sign_verify_roundtrip() {
     let signing_key = SigningKey::from_bytes(&small_scalar(0x2A)).expect("nonzero, below n");
     let verifying_key = signing_key.verifying_key();
-    let sig = signing_key.sign(b"a real message");
+    let sig = signing_key
+        .sign(b"a real message")
+        .expect("non-empty message");
     assert!(verifying_key.verify(b"a real message", &sig));
 }
 
@@ -64,7 +70,9 @@ fn sign_verify_roundtrip() {
 fn tampered_message_is_rejected() {
     let signing_key = SigningKey::from_bytes(&small_scalar(0x2A)).expect("nonzero, below n");
     let verifying_key = signing_key.verifying_key();
-    let sig = signing_key.sign(b"a real message");
+    let sig = signing_key
+        .sign(b"a real message")
+        .expect("non-empty message");
     assert!(!verifying_key.verify(b"a different message", &sig));
 }
 
@@ -76,8 +84,11 @@ fn tampered_message_is_rejected() {
 fn tampered_signature_is_rejected() {
     let signing_key = SigningKey::from_bytes(&small_scalar(0x2A)).expect("nonzero, below n");
     let verifying_key = signing_key.verifying_key();
-    let mut sig = signing_key.sign(b"a real message").to_bytes();
-    sig[65] ^= 1; // flip the low bit of s (bytes 33..66)
+    let mut sig = signing_key
+        .sign(b"a real message")
+        .expect("non-empty message")
+        .to_bytes();
+    sig[65] ^= 1; // flip the low bit of r (bytes 33..66)
     let sig = dstu_core::crypto_sign257::Signature::from_bytes(&sig);
     assert!(!verifying_key.verify(b"a real message", &sig));
 }
@@ -90,7 +101,9 @@ fn tampered_signature_is_rejected() {
 fn wrong_verifying_key_is_rejected() {
     let signing_key_a = SigningKey::from_bytes(&small_scalar(0x2A)).expect("nonzero, below n");
     let signing_key_b = SigningKey::from_bytes(&small_scalar(0x2B)).expect("nonzero, below n");
-    let sig = signing_key_a.sign(b"a real message");
+    let sig = signing_key_a
+        .sign(b"a real message")
+        .expect("non-empty message");
     assert!(!signing_key_b
         .verifying_key()
         .verify(b"a real message", &sig));
@@ -105,7 +118,10 @@ fn sign_digest_matches_sign_on_the_same_message() {
     let signing_key = SigningKey::from_bytes(&small_scalar(0x2A)).expect("nonzero, below n");
     let digest = Kupyna256::digest(b"a real message");
     assert_eq!(
-        signing_key.sign(b"a real message").to_bytes(),
+        signing_key
+            .sign(b"a real message")
+            .expect("non-empty message")
+            .to_bytes(),
         signing_key.sign_digest(&digest).to_bytes(),
         "sign() must be equivalent to hashing then sign_digest()"
     );
@@ -158,7 +174,9 @@ fn generate_produces_a_key_that_signs_and_verifies() {
     for _ in 0..20 {
         let signing_key = SigningKey::generate().expect("OS CSPRNG available in test environment");
         let verifying_key = signing_key.verifying_key();
-        let sig = signing_key.sign(b"a freshly generated key can sign");
+        let sig = signing_key
+            .sign(b"a freshly generated key can sign")
+            .expect("non-empty message");
         assert!(verifying_key.verify(b"a freshly generated key can sign", &sig));
     }
 }
@@ -176,7 +194,9 @@ fn to_bytes_round_trips_through_from_bytes() {
         original.verifying_key().to_uncompressed_bytes(),
         restored.verifying_key().to_uncompressed_bytes()
     );
-    let sig = restored.sign(b"round-tripped key can still sign");
+    let sig = restored
+        .sign(b"round-tripped key can still sign")
+        .expect("non-empty message");
     assert!(original
         .verifying_key()
         .verify(b"round-tripped key can still sign", &sig));
@@ -231,7 +251,7 @@ proptest! {
     #[test]
     fn dstu4145_crypto_sign257_roundtrip(
         d_bytes in prop::collection::vec(any::<u8>(), 32),
-        message in prop::collection::vec(any::<u8>(), 0..64),
+        message in prop::collection::vec(any::<u8>(), 1..64),
     ) {
         let mut d_arr = [0u8; 33];
         d_arr[1..].copy_from_slice(&d_bytes);
@@ -242,7 +262,7 @@ proptest! {
             None => return Ok(()), // astronomically unlikely d >= n from a 256-bit sample
         };
         let verifying_key = signing_key.verifying_key();
-        let sig = signing_key.sign(&message);
+        let sig = signing_key.sign(&message).expect("non-empty message");
         prop_assert!(verifying_key.verify(&message, &sig));
     }
 }
@@ -370,7 +390,7 @@ fn order_2n_verifying_key_is_rejected() {
     let (message, sig) = (0u8..=255)
         .map(|i| {
             let message = [b'm', i];
-            let sig = signing_key.sign(&message);
+            let sig = signing_key.sign(&message).expect("non-empty message");
             (message, sig)
         })
         .find(|(_, sig)| sig.to_bytes()[65] & 1 == 0)
@@ -395,7 +415,9 @@ fn order_2n_verifying_key_is_rejected() {
 fn t299_non_canonical_verifying_key_is_rejected() {
     let signing_key = SigningKey::from_bytes(&small_scalar(0x2A)).expect("nonzero, below n");
     let pk = signing_key.verifying_key().to_uncompressed_bytes();
-    let sig = signing_key.sign(b"a real message");
+    let sig = signing_key
+        .sign(b"a real message")
+        .expect("non-empty message");
     assert!(VerifyingKey::from_uncompressed_bytes(&pk).verify(b"a real message", &sig));
     for (hi, mid, lo) in [(0usize, 31usize, 32usize), (33, 64, 65)] {
         let mut bad = pk;
@@ -443,7 +465,13 @@ fn nonce_is_derived_from_the_key_and_the_message() {
             Point::generator(),
         )
         .expect("not a degenerate nonce");
-        assert_eq!(signing_key.sign(message).to_bytes()[..], [s, r].concat());
+        assert_eq!(
+            signing_key
+                .sign(message)
+                .expect("non-empty message")
+                .to_bytes()[..],
+            [s, r].concat()
+        );
         r_halves.push(r);
     }
     assert_ne!(
@@ -465,7 +493,10 @@ fn verify_rejects_s_plus_the_group_order() {
     let q = Point::Affine(x, x + y); // Q = -d*G
     let message = b"malleability";
     let digest = Kupyna256::digest(message);
-    let sig = signing_key.sign(message).to_bytes();
+    let sig = signing_key
+        .sign(message)
+        .expect("non-empty message")
+        .to_bytes();
     let mut r = [0u8; 33];
     let mut s = [0u8; 33];
     s.copy_from_slice(&sig[..33]);

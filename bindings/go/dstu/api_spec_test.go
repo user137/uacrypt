@@ -393,7 +393,7 @@ func specOps(t *testing.T) map[string]specOp {
 			defer v.Close()
 			return v.Bytes(), nil
 		}),
-		"sign.sign":        keyed(SigningKeyFromBytes, func(k *SigningKey, a []any) (any, error) { return k.Sign(b(a[0])), nil }),
+		"sign.sign":        keyed(SigningKeyFromBytes, func(k *SigningKey, a []any) (any, error) { return k.Sign(b(a[0])) }),
 		"sign.sign_digest": keyed(SigningKeyFromBytes, func(k *SigningKey, a []any) (any, error) { return k.SignDigest(b(a[0])) }),
 		"sign.verify": keyed(VerifyingKeyFromBytes, func(k *VerifyingKey, a []any) (any, error) {
 			return k.Verify(b(a[0]), b(a[1]))
@@ -407,7 +407,7 @@ func specOps(t *testing.T) map[string]specOp {
 			defer v.Close()
 			return v.Bytes(), nil
 		}),
-		"sign257.sign":        keyed(SigningKey257FromBytes, func(k *SigningKey257, a []any) (any, error) { return k.Sign(b(a[0])), nil }),
+		"sign257.sign":        keyed(SigningKey257FromBytes, func(k *SigningKey257, a []any) (any, error) { return k.Sign(b(a[0])) }),
 		"sign257.sign_digest": keyed(SigningKey257FromBytes, func(k *SigningKey257, a []any) (any, error) { return k.SignDigest(b(a[0])) }),
 		"sign257.verify": keyed(VerifyingKey257FromBytes, func(k *VerifyingKey257, a []any) (any, error) {
 			return k.Verify(b(a[0]), b(a[1]))
@@ -421,7 +421,7 @@ func specOps(t *testing.T) map[string]specOp {
 			defer v.Close()
 			return v.Bytes(), nil
 		}),
-		"sign431.sign":        keyed(SigningKey431FromBytes, func(k *SigningKey431, a []any) (any, error) { return k.Sign(b(a[0])), nil }),
+		"sign431.sign":        keyed(SigningKey431FromBytes, func(k *SigningKey431, a []any) (any, error) { return k.Sign(b(a[0])) }),
 		"sign431.sign_digest": keyed(SigningKey431FromBytes, func(k *SigningKey431, a []any) (any, error) { return k.SignDigest(b(a[0])) }),
 		"sign431.verify": keyed(VerifyingKey431FromBytes, func(k *VerifyingKey431, a []any) (any, error) {
 			return k.Verify(b(a[0]), b(a[1]))

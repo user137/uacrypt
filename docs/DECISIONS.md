@@ -17198,7 +17198,7 @@ the key wrap, which appends one zero block itself (DSTU 7624 §15.2). Examples �
 hypothesis of D-165 that KW needs two blocks is refuted: §15.2 has no minimum. The code does not change:
 256 and 512 follow the examples, 384 the text (D-241).
 
-> **Status (2026-12-22):** the first point is resolved by D-286.
+> **Status (2026-12-22):** resolved by D-286 (the order) and D-287 (the empty message).
 
 **Open, for the owner, before 0.10.0.** Both are differences from the text of DSTU 4145 that nobody had
 decided on:
@@ -17273,3 +17273,25 @@ C ABI, the bindings and `uacrypt` pass the bytes through and need no code of the
 **Verified.** Annex Б.1's own `D` verifies through `crypto_sign`. A fixed key and message give one exact
 signature per curve in `behavior.json`, so the core and every binding check the order; the expected bytes
 come from the previous build with the halves swapped by hand.
+
+## D-287: DSTU 4145 does not sign an empty message (2026-12-22)
+
+**Context.** The second open point of D-284: §12 step 5 and §13 step 6 require `L_T > 0`. Ours signed and
+verified an empty message. CMAC and GMAC refuse one for the same reason (D-206, D-207).
+
+**Decision.** The recommended option, taken under the owner's delegation:
+- `sign` of the three curves returns `Result<Signature, EmptyMessage>`; the error is in the argument
+  category everywhere. `verify` returns `false`: §13 calls such a signature invalid, and `verify` has no
+  other error.
+- `dstu_sign*` returns a `DstuStatus` instead of nothing: `DSTU_ERR_INVALID_LENGTH` for an empty message, and
+  a NULL or an overlap is now reported instead of leaving the buffer as it was. Go's `Sign` gained an
+  error, which also replaces its panic after `Close`.
+- `sign_digest`/`verify_digest` get only the hash and cannot see the case. Their documentation says so, and
+  `uacrypt`, which hashes in chunks, counts the bytes itself.
+
+**Rejected.** Comparing the digest with the hash of an empty message in `sign_digest`: a hidden rule for one
+value, and `sign_digest` does not promise which message, if any, the digest came from.
+
+**Verified.** `behavior.json` has both cases for each curve, run by the core and every binding: `verify` of an
+empty message is false even for a signature that `verify_digest` accepts. `uacrypt sign` refuses an empty
+file and an empty stdin and leaves no output.

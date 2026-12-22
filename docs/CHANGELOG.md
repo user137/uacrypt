@@ -86,6 +86,11 @@ All notable changes to this project are documented in this file. Format follows
 - **Breaking:** a DSTU 4145 signature is `s || r`, the order of the standard's §5.10; it was `r || s`. This
   covers all three curves, `uacrypt sign`/`verify`, the C ABI and all eight bindings. The length is the
   same, so a signature made by an earlier version fails as invalid: swap its two halves, or sign again.
+- **Breaking:** DSTU 4145 signs only a non-empty message, as the standard's §12 and §13 say. `sign` of an
+  empty one fails with an argument error, and `verify` returns false. In Rust, `sign` of `crypto_sign*` returns
+  `Result<Signature, EmptyMessage>`; in C, `dstu_sign`, `dstu_sign257` and `dstu_sign431` return a
+  `DstuStatus`; in Go, `Sign` returns an error as well. `uacrypt sign` refuses an empty input.
+  `sign_digest` gets only the hash and cannot see this: a caller that hashes the message itself checks it.
 - `uacrypt box-keygen` makes an E384/1 (`l(p)=384`, about 192-bit) key, at the level NSA's CNSA
   suite set with P-384; up to 0.9.0 it made an E256/1 key. **Upgrade note:** a script that needs
   an E256/1 key calls the new `box-keygen256`. Existing keys of every curve keep working:

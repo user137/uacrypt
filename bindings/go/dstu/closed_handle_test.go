@@ -127,7 +127,7 @@ func TestEveryUseOfAClosedHandleIsRefused(t *testing.T) {
 	dig, sig := make([]byte, SignDigestBytes), make([]byte, SignSignatureBytes)
 	uses["SigningKey.Bytes"] = func() error { sk.Bytes(); return nil }
 	uses["SigningKey.VerifyingKey"] = func() error { sk.VerifyingKey(); return nil }
-	uses["SigningKey.Sign"] = func() error { sk.Sign(d32); return nil }
+	uses["SigningKey.Sign"] = func() error { _, err := sk.Sign(d32); return err }
 	uses["SigningKey.SignDigest"] = func() error { _, err := sk.SignDigest(dig); return err }
 	uses["VerifyingKey.Bytes"] = func() error { vk.Bytes(); return nil }
 	uses["VerifyingKey.Verify"] = func() error { _, err := vk.Verify(d32, sig); return err }
@@ -141,7 +141,7 @@ func TestEveryUseOfAClosedHandleIsRefused(t *testing.T) {
 	dig257, sig257 := make([]byte, Sign257DigestBytes), make([]byte, Sign257SignatureBytes)
 	uses["SigningKey257.Bytes"] = func() error { sk257.Bytes(); return nil }
 	uses["SigningKey257.VerifyingKey"] = func() error { sk257.VerifyingKey(); return nil }
-	uses["SigningKey257.Sign"] = func() error { sk257.Sign(d32); return nil }
+	uses["SigningKey257.Sign"] = func() error { _, err := sk257.Sign(d32); return err }
 	uses["SigningKey257.SignDigest"] = func() error { _, err := sk257.SignDigest(dig257); return err }
 	uses["VerifyingKey257.Bytes"] = func() error { vk257.Bytes(); return nil }
 	uses["VerifyingKey257.Verify"] = func() error { _, err := vk257.Verify(d32, sig257); return err }
@@ -155,7 +155,7 @@ func TestEveryUseOfAClosedHandleIsRefused(t *testing.T) {
 	dig431, sig431 := make([]byte, Sign431DigestBytes), make([]byte, Sign431SignatureBytes)
 	uses["SigningKey431.Bytes"] = func() error { sk431.Bytes(); return nil }
 	uses["SigningKey431.VerifyingKey"] = func() error { sk431.VerifyingKey(); return nil }
-	uses["SigningKey431.Sign"] = func() error { sk431.Sign(d32); return nil }
+	uses["SigningKey431.Sign"] = func() error { _, err := sk431.Sign(d32); return err }
 	uses["SigningKey431.SignDigest"] = func() error { _, err := sk431.SignDigest(dig431); return err }
 	uses["VerifyingKey431.Bytes"] = func() error { vk431.Bytes(); return nil }
 	uses["VerifyingKey431.Verify"] = func() error { _, err := vk431.Verify(d32, sig431); return err }

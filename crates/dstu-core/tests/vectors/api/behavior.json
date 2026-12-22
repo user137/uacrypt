@@ -3755,6 +3755,105 @@
       ]
     },
     {
+      "name": "sign: an empty message is an argument error",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "sign.sign",
+          "args": [
+            {
+              "hex": "00000000000000000000000000000000000000002a"
+            },
+            {
+              "hex": ""
+            }
+          ],
+          "expect": {
+            "error": "argument"
+          }
+        }
+      ]
+    },
+    {
+      "name": "sign: an empty message never verifies",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "sign.verifying_key",
+          "args": [
+            {
+              "hex": "00000000000000000000000000000000000000002a"
+            }
+          ],
+          "save": "vk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "generichash.hash256",
+          "args": [
+            {
+              "hex": ""
+            }
+          ],
+          "save": "digest",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign.sign_digest",
+          "args": [
+            {
+              "hex": "00000000000000000000000000000000000000002a"
+            },
+            {
+              "ref": "digest"
+            }
+          ],
+          "save": "sig",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign.verify_digest",
+          "args": [
+            {
+              "ref": "vk"
+            },
+            {
+              "ref": "digest"
+            },
+            {
+              "ref": "sig"
+            }
+          ],
+          "expect": {
+            "returns": true
+          }
+        },
+        {
+          "op": "sign.verify",
+          "args": [
+            {
+              "ref": "vk"
+            },
+            {
+              "hex": ""
+            },
+            {
+              "ref": "sig"
+            }
+          ],
+          "expect": {
+            "returns": false
+          }
+        }
+      ]
+    },
+    {
       "name": "sign: lengths are as declared",
       "layer": "core",
       "steps": [
@@ -4402,6 +4501,105 @@
       ]
     },
     {
+      "name": "sign257: an empty message is an argument error",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "sign257.sign",
+          "args": [
+            {
+              "hex": "00000000000000000000000000000000000000000000000000000000000000002a"
+            },
+            {
+              "hex": ""
+            }
+          ],
+          "expect": {
+            "error": "argument"
+          }
+        }
+      ]
+    },
+    {
+      "name": "sign257: an empty message never verifies",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "sign257.verifying_key",
+          "args": [
+            {
+              "hex": "00000000000000000000000000000000000000000000000000000000000000002a"
+            }
+          ],
+          "save": "vk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "generichash.hash256",
+          "args": [
+            {
+              "hex": ""
+            }
+          ],
+          "save": "digest",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign257.sign_digest",
+          "args": [
+            {
+              "hex": "00000000000000000000000000000000000000000000000000000000000000002a"
+            },
+            {
+              "ref": "digest"
+            }
+          ],
+          "save": "sig",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign257.verify_digest",
+          "args": [
+            {
+              "ref": "vk"
+            },
+            {
+              "ref": "digest"
+            },
+            {
+              "ref": "sig"
+            }
+          ],
+          "expect": {
+            "returns": true
+          }
+        },
+        {
+          "op": "sign257.verify",
+          "args": [
+            {
+              "ref": "vk"
+            },
+            {
+              "hex": ""
+            },
+            {
+              "ref": "sig"
+            }
+          ],
+          "expect": {
+            "returns": false
+          }
+        }
+      ]
+    },
+    {
       "name": "sign257: lengths are as declared",
       "layer": "core",
       "steps": [
@@ -5044,6 +5242,105 @@
             "equals": {
               "hex": "04b211fddd4d3785bff82d5e2788185281bb8bd75282e3ad71d37a0fc952d756589fe69529e03cf2471059cd00225c1c10390edb40530fb074336a2296a53b5ff0710fd853d02911a20411df84847728c923c080312646e04e4c189cefd0d64921554323f28236670a9d1cb9"
             }
+          }
+        }
+      ]
+    },
+    {
+      "name": "sign431: an empty message is an argument error",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "sign431.sign",
+          "args": [
+            {
+              "hex": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002a"
+            },
+            {
+              "hex": ""
+            }
+          ],
+          "expect": {
+            "error": "argument"
+          }
+        }
+      ]
+    },
+    {
+      "name": "sign431: an empty message never verifies",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "sign431.verifying_key",
+          "args": [
+            {
+              "hex": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002a"
+            }
+          ],
+          "save": "vk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "generichash.hash384",
+          "args": [
+            {
+              "hex": ""
+            }
+          ],
+          "save": "digest",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign431.sign_digest",
+          "args": [
+            {
+              "hex": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002a"
+            },
+            {
+              "ref": "digest"
+            }
+          ],
+          "save": "sig",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign431.verify_digest",
+          "args": [
+            {
+              "ref": "vk"
+            },
+            {
+              "ref": "digest"
+            },
+            {
+              "ref": "sig"
+            }
+          ],
+          "expect": {
+            "returns": true
+          }
+        },
+        {
+          "op": "sign431.verify",
+          "args": [
+            {
+              "ref": "vk"
+            },
+            {
+              "hex": ""
+            },
+            {
+              "ref": "sig"
+            }
+          ],
+          "expect": {
+            "returns": false
           }
         }
       ]

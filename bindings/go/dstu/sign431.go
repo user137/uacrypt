@@ -55,13 +55,20 @@ func (k *SigningKey431) VerifyingKey() *VerifyingKey431 {
 }
 
 // Sign signs message, hashing it with Kupyna-384 internally.
-func (k *SigningKey431) Sign(message []byte) []byte {
-	mustBeOpen(k.ptr != nil, "SigningKey431")
+func (k *SigningKey431) Sign(message []byte) ([]byte, error) {
+	if k.ptr == nil {
+		return nil, errClosed("SigningKey431")
+	}
+	if len(message) == 0 {
+		return nil, &ArgumentError{"the message is empty: DSTU 4145 signs only a non-empty message"}
+	}
 	sig := make([]byte, Sign431SignatureBytes)
 	msgPtr, msgLen := cBytes(message)
 	sigPtr, _ := cBytes(sig)
-	C.dstu_sign431(k.ptr, msgPtr, msgLen, sigPtr)
-	return sig
+	if err := statusError(C.dstu_sign431(k.ptr, msgPtr, msgLen, sigPtr)); err != nil {
+		return nil, err
+	}
+	return sig, nil
 }
 
 // SignDigest signs an already-computed Sign431DigestBytes-byte Kupyna-384 digest directly - for a

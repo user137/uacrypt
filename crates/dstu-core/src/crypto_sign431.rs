@@ -29,7 +29,7 @@
 //! let verifying_key = signing_key.verifying_key();
 //!
 //! let message = b"a message whose origin and integrity matter";
-//! let signature = signing_key.sign(message);
+//! let signature = signing_key.sign(message).expect("the message is not empty");
 //! assert!(verifying_key.verify(message, &signature));
 //! assert!(!verifying_key.verify(b"a different message", &signature));
 //! ```
@@ -56,6 +56,8 @@ pub const PUBLIC_KEY_BYTES: usize = 108;
 pub const SIGNATURE_BYTES: usize = 108;
 /// Length of the digest [`SigningKey::sign_digest`] signs (a Kupyna-384 output).
 pub const DIGEST_BYTES: usize = 48;
+
+pub use crate::crypto_sign257::EmptyMessage;
 
 /// A DSTU 4145 `m=431` signature, `s || r` (54 bytes each, 108 total).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -141,9 +143,16 @@ impl SigningKey {
     }
 
     /// Signs `message` (hashed with Kupyna-384).
-    #[must_use]
-    pub fn sign(&self, message: &[u8]) -> Signature {
-        self.sign_digest(&Kupyna384::digest(message))
+    ///
+    /// # Errors
+    ///
+    /// Returns [`EmptyMessage`] if `message` is empty. [`Self::sign_digest`] cannot see that case: a
+    /// caller that hashes the message itself checks its length (D-287).
+    pub fn sign(&self, message: &[u8]) -> Result<Signature, EmptyMessage> {
+        if message.is_empty() {
+            return Err(EmptyMessage);
+        }
+        Ok(self.sign_digest(&Kupyna384::digest(message)))
     }
 
     /// Signs an already-computed 48-byte Kupyna-384 digest, for a message hashed in a stream.
@@ -185,9 +194,10 @@ impl VerifyingKey {
     }
 
     /// Verifies `sig` over `message` (hashed with Kupyna-384).
+    /// An empty message never verifies (DSTU 4145 §13 step 6).
     #[must_use]
     pub fn verify(&self, message: &[u8], sig: &Signature) -> bool {
-        self.verify_digest(&Kupyna384::digest(message), sig)
+        !message.is_empty() && self.verify_digest(&Kupyna384::digest(message), sig)
     }
 
     /// Verifies `sig` over a 48-byte Kupyna-384 digest, with full public-key validation.

@@ -34,7 +34,7 @@ func TestConcurrentVerifyOnSharedKeyIsSafe(t *testing.T) {
 	defer verifyingKey.Close()
 
 	message := []byte("shared-key concurrent verify")
-	sig := signingKey.Sign(message)
+	sig := mustSign(t, signingKey, message)
 
 	const goroutines = 16
 	const perGoroutine = 200
@@ -84,7 +84,11 @@ func TestConcurrentSignOnSharedKeyIsSafe(t *testing.T) {
 		go func() {
 			defer wg.Done()
 			for j := 0; j < perGoroutine; j++ {
-				sig := signingKey.Sign(message)
+				sig, err := signingKey.Sign(message)
+				if err != nil {
+					errs <- err
+					return
+				}
 				ok, err := verifyingKey.Verify(message, sig)
 				if err != nil {
 					errs <- err

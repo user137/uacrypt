@@ -58,8 +58,11 @@ class SigningKey257 {
 
   /// Signs message, hashing it with Kupyna-256 internally.
   std::vector<std::uint8_t> Sign(ByteView message) const {
+    if (message.size() == 0) {
+      throw ArgumentError("the message is empty: DSTU 4145 signs only a non-empty message");
+    }
     std::vector<std::uint8_t> sig(kSign257SignatureBytes);
-    dstu_sign257(Live(ptr_), message.data(), message.size(), sig.data());
+    CheckStatus(dstu_sign257(Live(ptr_), message.data(), message.size(), sig.data()));
     return sig;
   }
 

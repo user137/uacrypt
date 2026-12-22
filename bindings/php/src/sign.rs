@@ -68,7 +68,12 @@ pub fn dstu_core_sign_message(
         return Ok(Binary::from(Vec::new()));
     }
     let key = signing_key_from_bytes(&signing_key)?;
-    Ok(Binary::from(key.sign(&message).to_bytes().to_vec()))
+    Ok(Binary::from(
+        key.sign(&message)
+            .map_err(|e| PhpException::new(e.to_string(), 0, crate::error::value_error()))?
+            .to_bytes()
+            .to_vec(),
+    ))
 }
 
 /// Verifies `signature` against `message` under the 42-byte `verifying_key`. Returns `true`/

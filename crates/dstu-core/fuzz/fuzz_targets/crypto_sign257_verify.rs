@@ -26,7 +26,7 @@ fn original() -> &'static [u8] {
         }
         let signing = SigningKey::from_bytes(&d).expect("pinned scalar below n");
         let mut triple = signing.verifying_key().to_uncompressed_bytes().to_vec();
-        triple.extend_from_slice(&signing.sign(MESSAGE).to_bytes());
+        triple.extend_from_slice(&signing.sign(MESSAGE).expect("non-empty message").to_bytes());
         triple.extend_from_slice(MESSAGE);
         triple
     })

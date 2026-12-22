@@ -40,7 +40,11 @@ pub fn sign_verifying_key(signing_key: &[u8]) -> PyResult<Vec<u8>> {
 #[pyfunction]
 pub fn sign_message(signing_key: &[u8], message: &[u8]) -> PyResult<Vec<u8>> {
     let key = signing_key_from_bytes(signing_key)?;
-    Ok(key.sign(message).to_bytes().to_vec())
+    Ok(key
+        .sign(message)
+        .map_err(|e| PyValueError::new_err(e.to_string()))?
+        .to_bytes()
+        .to_vec())
 }
 
 /// Verifies `signature` against `message` under the 42-byte `verifying_key`. Returns `True`/

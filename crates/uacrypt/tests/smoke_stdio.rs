@@ -671,3 +671,81 @@ fn box_open_refuses_a_legacy_box_on_stdin() {
     );
     assert!(!dir.file("out").exists());
 }
+
+/// DSTU 4145 signs only a non-empty message (D-287). `uacrypt` signs a hash, so only its own count of
+/// the bytes read can notice an empty one, and stdin has no size to ask for in advance.
+#[test]
+#[cfg_attr(
+    miri,
+    ignore = "spawns the real uacrypt binary - Miri cannot run a subprocess"
+)]
+fn an_empty_message_is_neither_signed_nor_verified() {
+    for (keygen_command, digest_and_sign) in [
+        (
+            "sign-keygen257",
+            sign257_of_the_empty_hash as fn(&[u8]) -> Vec<u8>,
+        ),
+        ("sign-keygen431", sign431_of_the_empty_hash),
+    ] {
+        let dir = TempDir::new("sign_empty");
+        keygen(&dir, keygen_command, "s.key");
+        ok(&run(
+            &dir.0,
+            &["sign-pubkey", "--key", "s.key", "--out", "s.pub"],
+            b"",
+        ));
+        write_bytes(&dir.file("empty"), b"");
+        write_bytes(&dir.file("old.sig"), b"an earlier signature");
+        for source in ["empty", "-"] {
+            for (out, force) in [("new.sig", None), ("old.sig", Some("--force"))] {
+                let mut args = vec!["sign", "--key", "s.key", "--in", source, "--out", out];
+                args.extend(force);
+                let r = run(&dir.0, &args, b"");
+                assert_eq!(r.code, Some(1), "{args:?}: {}", r.stderr);
+                assert!(r.stderr.contains("the input is empty"), "{}", r.stderr);
+            }
+        }
+        assert_eq!(read_bytes(&dir.file("old.sig")), b"an earlier signature");
+        assert_eq!(listing(&dir), ["empty", "old.sig", "s.key", "s.pub"]);
+
+        // A signature of the empty message's hash is genuine, and is still refused.
+        write_bytes(
+            &dir.file("empty.sig"),
+            &digest_and_sign(&read_bytes(&dir.file("s.key"))),
+        );
+        for source in ["empty", "-"] {
+            let args = [
+                "verify",
+                "--key",
+                "s.pub",
+                "--in",
+                source,
+                "--sig",
+                "empty.sig",
+            ];
+            let r = run(&dir.0, &args, b"");
+            assert_eq!(r.code, Some(1), "{}", r.stderr);
+            assert!(r.stderr.contains("does not verify"), "{}", r.stderr);
+        }
+    }
+}
+
+fn sign257_of_the_empty_hash(key_line: &[u8]) -> Vec<u8> {
+    use dstu_core::key_line::{decode, KeyKind};
+    let key = decode(KeyKind::Sign257Secret, key_line).expect("a key line");
+    let key =
+        dstu_core::crypto_sign257::SigningKey::from_bytes(&key.as_bytes().try_into().unwrap());
+    let sig = key.unwrap().sign_digest(&Kupyna256::digest(b""));
+    sig.to_bytes().to_vec()
+}
+
+fn sign431_of_the_empty_hash(key_line: &[u8]) -> Vec<u8> {
+    use dstu_core::key_line::{decode, KeyKind};
+    let key = decode(KeyKind::Sign431Secret, key_line).expect("a key line");
+    let key =
+        dstu_core::crypto_sign431::SigningKey::from_bytes(&key.as_bytes().try_into().unwrap());
+    let sig = key
+        .unwrap()
+        .sign_digest(&dstu_core::hazmat::kupyna::Kupyna384::digest(b""));
+    sig.to_bytes().to_vec()
+}

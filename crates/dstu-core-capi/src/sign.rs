@@ -200,8 +200,10 @@ pub unsafe extern "C" fn dstu_verifying_key_free(key: *mut DstuVerifyingKey) {
 }
 
 /// Signs `message`, hashing it with Kupyna-256 internally and deriving the ephemeral nonce
-/// deterministically - infallible, no RNG dependency. A NULL `key`/`sig_out`, or a NULL `message`
-/// with `message_len > 0`, is a no-op.
+/// deterministically, no RNG dependency. Returns `DSTU_OK`, or without writing `sig_out`:
+/// `DSTU_ERR_INVALID_LENGTH` for an empty message (DSTU 4145 signs only a non-empty one, D-287),
+/// `DSTU_ERR_NULL_POINTER` for a NULL `key`/`sig_out` or a NULL `message` with `message_len > 0`,
+/// `DSTU_ERR_INVALID_ARGUMENT` if `sig_out` overlaps the message.
 ///
 /// # Safety
 ///
@@ -213,32 +215,35 @@ pub unsafe extern "C" fn dstu_sign(
     message: *const u8,
     message_len: usize,
     sig_out: *mut u8,
-) {
-    guard_void(|| {
+) -> DstuStatus {
+    guard_status(|| {
         if overlaps(
             message.cast::<u8>(),
             message_len,
             sig_out.cast_const().cast::<u8>(),
             DSTU_SIGN_SIGNATURE_BYTES,
         ) {
-            return;
+            return DstuStatus::DSTU_ERR_INVALID_ARGUMENT;
         }
         if key.is_null() || sig_out.is_null() {
-            return;
+            return DstuStatus::DSTU_ERR_NULL_POINTER;
         }
         let Some(message) = (unsafe { slice_from_raw(message, message_len) }) else {
-            return;
+            return DstuStatus::DSTU_ERR_NULL_POINTER;
         };
         let key = unsafe { &*key };
-        let sig = key.0.sign(message);
+        let Ok(sig) = key.0.sign(message) else {
+            return DstuStatus::DSTU_ERR_INVALID_LENGTH;
+        };
         let sig_out = unsafe { std::slice::from_raw_parts_mut(sig_out, DSTU_SIGN_SIGNATURE_BYTES) };
         sig_out.copy_from_slice(&sig.to_bytes());
+        DstuStatus::DSTU_OK
     })
 }
 
 /// Signs an already-computed `DSTU_SIGN_DIGEST_BYTES`-byte Kupyna-256 digest directly - for a
-/// message hashed incrementally rather than held whole in memory. Same null-handling convention
-/// as [`dstu_sign`].
+/// message hashed incrementally rather than held whole in memory. A NULL argument, or an
+/// overlap, is a no-op. An empty message cannot be noticed here: check its length first.
 ///
 /// # Safety
 ///

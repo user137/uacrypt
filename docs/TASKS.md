@@ -11152,16 +11152,16 @@ bounds"; picked items 1-2 now, item 3 as a draft (D-274). Facts and module map:
   Linux ARM64 and Alpine, and an sdist.** `release.yml` builds four Linux wheels (glibc and musl, x86-64
   and ARM64) and the sdist; `bindings-python.yml` builds, installs and self-tests the same five on every
   push. No wheel for Intel Macs (owner): the sdist covers them, with a Rust toolchain.
-  - [ ] Read the first CI run of these jobs after the push; the containers were not run locally.
+  - [x] First CI run read (2026-12-22, `7dd9d03d`): the four Linux wheels and the sdist built and passed their self-test.
 - [ ] **T-354** (S; from the independent review of 2026-12-22) **`asm-check` builds only without `std`**, so it never
   sees the hardware multiplication (PCLMULQDQ, PMULL) that a hosted x86-64 or ARM64 build uses for DSTU 4145.
   The reviewer read that code on x86-64 at O3: no conditional jump except one fixed loop counter. Add a `std`
   build and rows for the `poly_mul_wide_hw` functions.
 - [x] **T-352** (M-L, done 2026-12-22; owner request after D-282, confirmed for before 0.10.0) **Read the core against the text
   of the standards, clause by clause.** Result: `docs/DECISIONS.md` D-284. DSTU 7624, 7564 and 8845 hold;
-  two defects in `hazmat::dstu9041` fixed; two differences from DSTU 4145 wait for the owner:
+  two defects in `hazmat::dstu9041` fixed; two differences from DSTU 4145, both now as the text says:
   - [x] The order in a signature: `S || R` as in §5.10 (D-286, 2026-12-22).
-  - [ ] **Owner decision before 0.10.0:** whether to refuse an empty message, as §12 and §13 do.
+  - [x] An empty message is refused, as §12 and §13 say (D-287, 2026-12-22).
   - `docs/pseudocode/*.md` now gives the clause for each step; stale "provisional" labels are gone.
 
 - [x] **T-343** (M, done 2026-12-22; owner request 2026-12-12; first task of the post-T-338 wave; run only when

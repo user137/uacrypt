@@ -71,7 +71,11 @@ pub extern "system" fn Java_ua_dstucrypto_dstucore_Sign257_sign<'local>(
         let message_bytes = env.convert_byte_array(&message).expect("convert message");
         let key = signing_key_from_bytes(&signing_key_bytes)?;
         Ok(env
-            .byte_array_from_slice(&key.sign(&message_bytes).to_bytes())
+            .byte_array_from_slice(
+                &key.sign(&message_bytes)
+                    .map_err(|e| Failure::Misuse(e.to_string()))?
+                    .to_bytes(),
+            )
             .expect("byte_array_from_slice")
             .into_raw())
     })

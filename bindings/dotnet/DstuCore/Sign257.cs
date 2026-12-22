@@ -55,8 +55,13 @@ public sealed class SigningKey257 : IDisposable
     public byte[] Sign(byte[] message)
     {
         ArgumentNullException.ThrowIfNull(message);
+        if (message.Length == 0)
+        {
+            throw new ArgumentException("the message is empty: DSTU 4145 signs only a non-empty message", nameof(message));
+        }
+
         var sig = new byte[DstuConstants.Sign257SignatureBytes];
-        NativeMethods.dstu_sign257(_handle, message, (nuint)message.Length, sig);
+        NativeStatus.ThrowIfError(NativeMethods.dstu_sign257(_handle, message, (nuint)message.Length, sig));
         return sig;
     }
 
