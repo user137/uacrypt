@@ -20,6 +20,14 @@ fn ok(r: &support::Run) {
     );
 }
 
+/// The help of `cmd`, read from the binary with its line breaks removed, must make this claim.
+fn claims(cmd: &[&str], text: &str) {
+    let help = uacrypt(cmd.iter().copied().chain(["--help"]));
+    ok(&help);
+    let flat = help.stdout.split_whitespace().collect::<Vec<_>>().join(" ");
+    assert!(flat.contains(text), "{cmd:?} no longer claims {text:?}");
+}
+
 /// `STRUMOK_CRYPT_HELP`: "NOT authenticated. A tampered output file decrypts silently into wrong
 /// plaintext instead of an error - there is no tag to detect it."
 #[test]
@@ -28,6 +36,10 @@ fn ok(r: &support::Run) {
     ignore = "spawns the real uacrypt binary - Miri cannot run a subprocess"
 )]
 fn strumok_crypt_help_claims_tampering_is_undetected_not_an_error() {
+    claims(
+        &["hazmat", "strumok-crypt"],
+        "A tampered output file decrypts silently into wrong plaintext",
+    );
     let dir = TempDir::new("help_strumok_not_authenticated");
     let key = dir.file("key.bin");
     let iv = dir.file("iv.bin");
@@ -84,14 +96,19 @@ fn strumok_crypt_help_claims_tampering_is_undetected_not_an_error() {
     );
 }
 
-/// `VERIFY_HELP`: "Prints nothing and exits 0 on a valid signature."
+/// `VERIFY_HELP`: "Prints `Signature OK (DSTU 4145, m=...)` to stderr and exits 0 on a valid signature";
+/// stdout stays empty.
 #[test]
 #[cfg_attr(
     miri,
     ignore = "spawns the real uacrypt binary - Miri cannot run a subprocess"
 )]
-fn verify_help_claims_valid_signature_prints_nothing_and_exits_zero() {
-    let dir = TempDir::new("help_verify_silent_success");
+fn verify_help_claims_a_valid_signature_prints_ok_to_stderr_and_exits_zero() {
+    claims(
+        &["verify"],
+        "Prints `Signature OK (DSTU 4145, m=...)` to stderr and exits 0 on a valid signature",
+    );
+    let dir = TempDir::new("help_verify_success");
     let signing_key = dir.file("signing.key");
     let verifying_key = dir.file("verifying.key");
     let msg = dir.file("msg.bin");
@@ -130,7 +147,8 @@ fn verify_help_claims_valid_signature_prints_nothing_and_exits_zero() {
         sig.to_str().unwrap(),
     ]);
     assert!(r.success(), "stderr={}", r.stderr);
-    assert_eq!(r.stdout, "", "help text claims 'prints nothing' on success");
+    assert_eq!(r.stderr.trim_end(), "Signature OK (DSTU 4145, m=257)");
+    assert_eq!(r.stdout, "");
 }
 
 /// `DECRYPT_HELP`: "Fails loudly (no --out written) on a wrong key, a wrong/tampered file..."
@@ -140,6 +158,10 @@ fn verify_help_claims_valid_signature_prints_nothing_and_exits_zero() {
     ignore = "spawns the real uacrypt binary - Miri cannot run a subprocess"
 )]
 fn decrypt_help_claims_tampered_input_leaves_no_partial_output() {
+    claims(
+        &["decrypt"],
+        "Fails loudly (no --out file written) on a wrong key, a wrong/tampered file",
+    );
     let dir = TempDir::new("help_decrypt_no_partial_output");
     let key = dir.file("key.bin");
     let pt = dir.file("pt.bin");
@@ -177,7 +199,7 @@ fn decrypt_help_claims_tampered_input_leaves_no_partial_output() {
     assert!(r.failure());
     assert!(
         !out.exists(),
-        "help text claims '--out is only replaced after the whole file is written and verified'"
+        "the help claims that no --out file is written"
     );
 }
 
@@ -188,6 +210,10 @@ fn decrypt_help_claims_tampered_input_leaves_no_partial_output() {
     ignore = "spawns the real uacrypt binary - Miri cannot run a subprocess"
 )]
 fn kalyna_ccm_help_claims_255_byte_message_cap() {
+    claims(
+        &["hazmat", "kalyna-ccm"],
+        "Messages and AAD are capped at 255 bytes each",
+    );
     let dir = TempDir::new("help_ccm_255_cap");
     let key = dir.file("key.bin");
     let nonce = dir.file("nonce.bin");
@@ -195,27 +221,31 @@ fn kalyna_ccm_help_claims_255_byte_message_cap() {
     let pt = dir.file("pt.bin");
     let ct = dir.file("ct.bin");
     write_bytes(&key, &[0x33; 16]);
-    write_bytes(&pt, &vec![b'A'; 256]); // one byte over the claimed cap
-
-    let r = uacrypt([
-        "hazmat",
-        "kalyna-ccm",
-        "encrypt",
-        "--variant",
-        "128-128",
-        "--key",
-        key.to_str().unwrap(),
-        "--nonce",
-        nonce.to_str().unwrap(),
-        "--in",
-        pt.to_str().unwrap(),
-        "--out",
-        ct.to_str().unwrap(),
-        "--tag",
-        tag.to_str().unwrap(),
-    ]);
+    let encrypt = |len: usize| {
+        write_bytes(&pt, &vec![b'A'; len]);
+        uacrypt([
+            "hazmat",
+            "kalyna-ccm",
+            "encrypt",
+            "--variant",
+            "128-128",
+            "--key",
+            key.to_str().unwrap(),
+            "--nonce",
+            nonce.to_str().unwrap(),
+            "--in",
+            pt.to_str().unwrap(),
+            "--out",
+            ct.to_str().unwrap(),
+            "--tag",
+            tag.to_str().unwrap(),
+        ])
+    };
+    let r = encrypt(256);
     assert!(r.failure());
     assert!(r.stderr.contains("255-byte limit"), "stderr={}", r.stderr);
+    assert!(!ct.exists() && !tag.exists() && !nonce.exists());
+    ok(&encrypt(255));
 }
 
 /// `KALYNA_XTS_HELP`: "--in must be at least one block long."
@@ -225,6 +255,10 @@ fn kalyna_ccm_help_claims_255_byte_message_cap() {
     ignore = "spawns the real uacrypt binary - Miri cannot run a subprocess"
 )]
 fn kalyna_xts_help_claims_in_must_be_at_least_one_block() {
+    claims(
+        &["hazmat", "kalyna-xts"],
+        "--in must be at least one block long",
+    );
     let dir = TempDir::new("help_xts_min_block");
     let key = dir.file("key.bin");
     let tweak = dir.file("tweak.bin");
@@ -258,14 +292,18 @@ fn kalyna_xts_help_claims_in_must_be_at_least_one_block() {
     assert!(!out.exists());
 }
 
-/// `BOX_OPEN_HELP`: "A wrong key or a tampered/truncated file is rejected with an error before
-/// anything is written to --out."
+/// `BOX_OPEN_HELP`: "a wrong key ... or a tampered/truncated file is rejected with an error before
+/// anything is written to an --out file".
 #[test]
 #[cfg_attr(
     miri,
     ignore = "spawns the real uacrypt binary - Miri cannot run a subprocess"
 )]
-fn box_open_help_claims_wrong_key_leaves_no_partial_output() {
+fn box_open_help_claims_a_wrong_key_or_damaged_file_leaves_no_partial_output() {
+    claims(
+        &["box-open"],
+        "tampered/truncated file is rejected with an error before anything is written to an --out file",
+    );
     let dir = TempDir::new("help_box_open_no_partial");
     let recipient_key = dir.file("recipient.key");
     let recipient_pub = dir.file("recipient.pub");
@@ -302,17 +340,30 @@ fn box_open_help_claims_wrong_key_leaves_no_partial_output() {
         sealed.to_str().unwrap(),
     ]));
 
-    let r = uacrypt([
-        "box-open",
-        "--key",
-        wrong_key.to_str().unwrap(),
-        "--in",
-        sealed.to_str().unwrap(),
-        "--out",
-        out.to_str().unwrap(),
-    ]);
-    assert!(r.failure());
-    assert!(!out.exists());
+    let good = support::read_bytes(&sealed);
+    let mut tampered = good.clone();
+    *tampered.last_mut().unwrap() ^= 1;
+    let open = |key: &std::path::Path, file: &[u8]| {
+        write_bytes(&sealed, file);
+        uacrypt([
+            "box-open",
+            "--key",
+            p(key),
+            "--in",
+            p(&sealed),
+            "--out",
+            p(&out),
+        ])
+    };
+    for (what, key, file) in [
+        ("wrong key", &wrong_key, &good[..]),
+        ("tampered", &recipient_key, &tampered[..]),
+        ("truncated", &recipient_key, &good[..good.len() - 1]),
+    ] {
+        assert!(open(key, file).failure(), "{what}");
+        assert!(!out.exists(), "{what}");
+    }
+    ok(&open(&recipient_key, &good));
 }
 
 fn p(path: &std::path::Path) -> &str {

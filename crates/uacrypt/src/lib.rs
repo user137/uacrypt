@@ -5917,18 +5917,19 @@ fn unknown_subcommand(cmd: &str, other: &str, choices: &[&'static str]) -> CliEr
 /// Prints one command's `--help` text to stdout, or [`TOP_LEVEL_HELP`] for anything not in
 /// [`COMMANDS`] (including `""`).
 fn print_command_help(command: &str) {
+    println!("{}", help_text(command));
+}
+
+fn help_text(command: &str) -> &'static str {
     let hazmat = || {
         HAZMAT_COMMANDS
             .iter()
             .find(|c| c.name == command)
             .map(|c| c.help)
     };
-    println!(
-        "{}",
-        command_help(command)
-            .or_else(hazmat)
-            .unwrap_or(TOP_LEVEL_HELP)
-    );
+    command_help(command)
+        .or_else(hazmat)
+        .unwrap_or(TOP_LEVEL_HELP)
 }
 
 /// The one-line stderr warning every `uacrypt hazmat <name>` run prints (T-317, D-264), naming
@@ -7140,6 +7141,9 @@ mod tests {
 
     #[test]
     fn run_secretstream_command_round_trip_matches_dstu_core_directly() {
+        use dstu_core::crypto_secretstream::{
+            FileDecryptor, FileEncryptor, Key, CHUNK_BYTES, MAX_RECORD_BYTES,
+        };
         let dir = TempDir::new("secretstream_roundtrip");
         let key_bytes = [0x22u8; 32];
         let plaintext = b"short message".to_vec();
@@ -7154,8 +7158,30 @@ mod tests {
         };
         run_secretstream_command(false, &encrypt_args).expect("encrypt should succeed");
 
+        // The library opens what the command wrote.
+        let key = Key::from_bytes(key_bytes);
+        let sealed = std::fs::read(dir.file("sealed.bin")).expect("read sealed");
+        let mut dec = FileDecryptor::new(&key);
+        let (mut plain, mut opened) = ([0u8; CHUNK_BYTES], Vec::new());
+        let mut rest = &sealed[..];
+        while rest.len() >= dec.next_len() {
+            let (record, tail) = rest.split_at(dec.next_len());
+            let n = dec.feed(record, &mut plain).expect("feed");
+            opened.extend_from_slice(&plain[..n]);
+            rest = tail;
+        }
+        assert_eq!(rest, []);
+        let n = dec.finish(&mut plain).expect("finish");
+        opened.extend_from_slice(&plain[..n]);
+        assert_eq!(opened, plaintext);
+
+        // The command opens what the library wrote.
+        let (mut enc, prefix) = FileEncryptor::init(&key).expect("init");
+        let mut record = [0u8; MAX_RECORD_BYTES];
+        let n = enc.seal_final(&plaintext, &mut record).expect("seal");
+        std::fs::write(dir.file("lib.bin"), [&prefix[..], &record[..n]].concat()).expect("write");
         let decrypt_args = SecretstreamArgs {
-            in_path: Source::File(dir.file("sealed.bin")),
+            in_path: Source::File(dir.file("lib.bin")),
             out_path: Sink::File(dir.file("pt.bin")),
             ..encrypt_args
         };
@@ -7914,11 +7940,14 @@ mod tests {
     }
 
     #[test]
-    fn print_command_help_falls_back_to_top_level_for_unrecognized_name() {
+    fn help_text_falls_back_to_top_level_only_for_an_unrecognized_name() {
         // Not a behavior a real caller can trigger through `run()` (every call site passes a
         // literal it just matched), but documents the fallback explicitly rather than leaving it
         // an untested assumption.
-        print_command_help("not-a-real-command");
+        assert_eq!(help_text("not-a-real-command"), TOP_LEVEL_HELP);
+        for c in COMMANDS.iter().chain(HAZMAT_COMMANDS) {
+            assert_eq!(help_text(c.name), c.help, "{}", c.name);
+        }
     }
 
     // --- kalyna-gcm (T-120/D-71) ---

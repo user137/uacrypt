@@ -11189,10 +11189,8 @@ bounds"; picked items 1-2 now, item 3 as a draft (D-274). Facts and module map:
   - Core, done 2026-12-22: degenerate `r` of DSTU 9041 with a genuine `t`; the `kalyna_*` and `dstu9041`
     fuzz targets compare the round trip, `dstu4145` covers `m=431`; the Kani comments of `fp256` claim
     only the bound; `signature257` against Bouncy Castle with a 32-byte digest.
-  - `uacrypt`: four tests assert less than their name
-    (`print_command_help_falls_back_to_top_level_for_unrecognized_name`, the `run_secretstream`
-    round trip "matches dstu_core directly", one help claim in `smoke_help_claims.rs`, the typed-key
-    label).
+  - `uacrypt`, done 2026-12-22: the four tests that asserted less than their name (help fallback,
+    `run_secretstream` against the library, the `verify` help claim, the key-kind labels).
   - Bindings: Go tests that check only `err == nil`; the reason in the box v3 vectors is not compared;
     vector loops that pass on zero matches; C++ checks that accept any error; one leak test per
     binding covers two operations; no test of a failing sink in Go, Ruby and PHP; the thread tests use

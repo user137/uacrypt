@@ -30,6 +30,8 @@ struct Kind {
     prefix: &'static str,
     file: &'static str,
     kind_name: &'static str,
+    /// What an error message calls this kind.
+    label: &'static str,
     key_len: usize,
 }
 
@@ -38,78 +40,91 @@ const KINDS: [Kind; 13] = [
         prefix: "UACRYPT-SECRET-SYMMETRIC",
         file: "sym.key",
         kind_name: "symmetric",
+        label: "symmetric key (for encrypt/decrypt)",
         key_len: 32,
     },
     Kind {
         prefix: "UACRYPT-SECRET-SIGN163",
         file: "sign163.key",
         kind_name: "sign163-secret",
+        label: "signing key (DSTU 4145, m=163)",
         key_len: 21,
     },
     Kind {
         prefix: "uacrypt-sign163-public",
         file: "sign163.pub",
         kind_name: "sign163-public",
+        label: "verifying key (DSTU 4145, m=163)",
         key_len: 42,
     },
     Kind {
         prefix: "UACRYPT-SECRET-SIGN257",
         file: "sign257.key",
         kind_name: "sign257-secret",
+        label: "signing key (DSTU 4145, m=257)",
         key_len: 33,
     },
     Kind {
         prefix: "uacrypt-sign257-public",
         file: "sign257.pub",
         kind_name: "sign257-public",
+        label: "verifying key (DSTU 4145, m=257)",
         key_len: 66,
     },
     Kind {
         prefix: "UACRYPT-SECRET-SIGN431",
         file: "sign431.key",
         kind_name: "sign431-secret",
+        label: "signing key (DSTU 4145, m=431)",
         key_len: 54,
     },
     Kind {
         prefix: "uacrypt-sign431-public",
         file: "sign431.pub",
         kind_name: "sign431-public",
+        label: "verifying key (DSTU 4145, m=431)",
         key_len: 108,
     },
     Kind {
         prefix: "UACRYPT-SECRET-BOX256",
         file: "box256.key",
         kind_name: "box256-secret",
+        label: "box secret key (DSTU 9041, l(p)=256)",
         key_len: 32,
     },
     Kind {
         prefix: "uacrypt-box256-public",
         file: "box256.pub",
         kind_name: "box256-public",
+        label: "box public key (DSTU 9041, l(p)=256)",
         key_len: 32,
     },
     Kind {
         prefix: "UACRYPT-SECRET-BOX384",
         file: "box384.key",
         kind_name: "box384-secret",
+        label: "box secret key (DSTU 9041, l(p)=384)",
         key_len: 48,
     },
     Kind {
         prefix: "uacrypt-box384-public",
         file: "box384.pub",
         kind_name: "box384-public",
+        label: "box public key (DSTU 9041, l(p)=384)",
         key_len: 48,
     },
     Kind {
         prefix: "UACRYPT-SECRET-BOX512",
         file: "box512.key",
         kind_name: "box512-secret",
+        label: "box secret key (DSTU 9041, l(p)=512)",
         key_len: 64,
     },
     Kind {
         prefix: "uacrypt-box512-public",
         file: "box512.pub",
         kind_name: "box512-public",
+        label: "box public key (DSTU 9041, l(p)=512)",
         key_len: 64,
     },
 ];
@@ -228,10 +243,19 @@ fn every_command_rejects_every_other_key_kind_by_name() {
             let r = run_with_key(&dir, cmd, kind.file);
             let context = format!("{cmd} --key {}: {}", kind.file, r.stderr);
             assert_eq!(r.code, Some(3), "{context}");
-            assert!(
-                r.stderr.contains(&format!("but {cmd} needs a ")),
-                "{context}"
-            );
+            // The recommended curve comes first in the message, so the order is not checked.
+            let head = format!("is a {}, but {cmd} needs a ", kind.label);
+            let tail = r.stderr.split_once(&head).expect(&context).1;
+            let named = tail.split_once(" - ").expect(&context).0;
+            let mut named: Vec<&str> = named.split(" or a ").collect();
+            let mut wanted: Vec<&str> = KINDS
+                .iter()
+                .filter(|k| accepted.contains(&k.file))
+                .map(|k| k.label)
+                .collect();
+            named.sort_unstable();
+            wanted.sort_unstable();
+            assert_eq!(named, wanted, "{context}");
             assert!(r.stderr.contains("uacrypt "), "no hint: {context}");
             assert!(!dir.file("out.bin").exists(), "{context}");
             let key = assert_key_line(&dir.file(kind.file), kind.prefix, kind.key_len);
