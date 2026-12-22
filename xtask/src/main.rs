@@ -15,6 +15,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 mod asm_check;
 mod bench;
+mod test_catalog;
 
 fn main() -> ExitCode {
     let mut args = env::args().skip(1);
@@ -691,7 +692,7 @@ fn docs_check() -> bool {
         ),
     }
 
-    ok
+    ok & test_catalog::check()
 }
 
 /// Best-effort like miri/fuzz/audit (D-12) - `bindings/python`'s own separate Cargo workspace

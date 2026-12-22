@@ -17127,7 +17127,8 @@ CCM) implements the same reading; its CTR and Bouncy Castle's three modes still 
 
 **Compatibility.** `crypto_secretbox`, `crypto_secretstream` and `crypto_box` use GCM with a 256-bit
 block. A message sealed by an earlier version decrypts to the same bytes unless its counter crossed a
-64-bit boundary, about `2^-53` per 64 KiB chunk. Such a chunk would pass its tag, which covers the
+64-bit boundary, about `2^-56` per 8 KiB chunk of a stream
+file, `2^-53` for a 64 KiB `crypto_secretbox` message. Such a chunk would pass its tag, which covers the
 ciphertext, and give wrong bytes. That does not justify a format version.
 
 **Tests.** `tests/kalyna_counter_wrap.rs`: chosen `s0`, `S = U(s0)`, the expected keystream computed in
@@ -17138,3 +17139,31 @@ internal state, not only for those an example reaches. CBC (§10), CFB (§8), OF
 (§15.2, §15.3) and CMAC (§9) were read against the clause text line by line and hold. An oracle
 agreeing on the examples says nothing here: UAPKI <= 2.0.2 and Bouncy Castle had the same slip in CTR
 and CCM, and the port came from UAPKI.
+
+## D-283: Tests are written from a list of weaknesses, and count only if a named break turns them red (T-344, 2026-12-22)
+
+**Context.** Several tests passed without checking what their name said, and new ones were written by
+intuition. The owner asked for the list of weakness types first, and tests from it.
+
+**Decision.**
+- `docs/test-catalog.md` is the list: advisories of cryptographic libraries and bindings (OSV),
+  Wycheproof's bug types, OWASP ASVS 5.0 V11 and CWE, collapsed to one row per weakness, each with the
+  tests that guard it. A second part says for each suite where its expected value comes from.
+- A new test is broken on purpose once: the break is named, the test is seen to fail, the code goes
+  back. Tests of interop fail in CI when the other program is missing; they skip only on a developer's
+  machine.
+- `cargo xtask docs-check` checks that every named test exists. It cannot check that the test still
+  guards the row; that stays a review question.
+- A hole that could be a vulnerability is not written into the public file.
+
+**What the list found that intuition had not.** The counter of three Kalyna modes (D-282). Numbers in
+the Node.js binding: `NaN` as the strength chose the weakest Argon2id preset, `NaN` as a subkey id gave
+subkey 0, `2^32 + 16` random bytes gave 16. Java's `pull` cut the tag byte to 8 bits. An impossible
+random size ended the Ruby or PHP process. Go, C++, .NET: use after close (T-344).
+
+**Rule for bindings.** A number is used exactly as given or refused, in one helper per binding. Ruby
+converts `1.5` to `1` everywhere by its own convention; that is left.
+
+**Rejected.** One document per layer (a weakness crosses layers); generating the map from test names
+(a name is not evidence); whole-crate mutation runs as a gate (hours per run; targeted breaks find the
+same in minutes).

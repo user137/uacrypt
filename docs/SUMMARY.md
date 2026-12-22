@@ -23,6 +23,7 @@
 
 - [Security model & hard constraints](SECURITY.md)
 - [Oracles & test-vector provenance](ORACLES.md)
+- [Test catalogue](test-catalog.md)
 - [Resource profiles (fused vs small-tables)](resource-profiles.md)
 - [Performance](PERFORMANCE.md)
 - [Rust engineering ruleset](rust_ai_ruleset.md)

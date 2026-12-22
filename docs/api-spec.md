@@ -74,6 +74,10 @@ What each binding throws:
 `state` is reported as the binding's argument error unless the language has its own exception for
 it (Java, .NET) or the binding tags errors with codes (Node.js).
 
+A number (a size, a strength, a tag byte, a subkey id) is used exactly as given or refused as an
+`argument` error. It is never rounded, wrapped or cut to fit (D-283). The one exception is Ruby, whose
+own integer conversion drops the fraction of a `Float`.
+
 When one call breaks more than one rule, the category is picked in this order: `argument`, then
 `state`, then `crypto`. The caller's own mistake comes first, whatever the object's state or the
 data: a 15-byte auth tag after `Final` is an `argument` error, and so is an empty passphrase

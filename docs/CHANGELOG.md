@@ -25,13 +25,16 @@ All notable changes to this project are documented in this file. Format follows
 - Kalyna CTR, GCM and CCM: the block counter covers the low half of the block, as DSTU 7624:2014
   §7.2, §12.3 and §13.3 say. It carried across the whole block in CTR and CCM, and stopped at 64 bits
   in GCM with a 256- or 512-bit block. Output changes only for a message whose counter crosses that
-  boundary: about 1 in 2^53 for a 64 KiB chunk, about 1 in 2^52 for 64 KiB of CTR with a 128-bit block.
+  boundary: about 1 in 2^56 for an 8 KiB chunk of an encrypted file, 1 in 2^52 for 64 KiB of CTR with a
+  128-bit block.
 - Node.js: `randombytesBuf`, `kdfDeriveSubkey`, the password-hash strength and the secretstream tag
   take a whole number in range or fail with `code: 'ERR_DSTU_ARGUMENT'`. Before, `NaN` became 0, a
   fraction was dropped and a large size wrapped around, so a mistake gave another subkey, the weakest
   strength or a shorter buffer without an error. `subkeyId` goes up to `Number.MAX_SAFE_INTEGER`.
 - Java: `SecretStreamPullState.pull` refuses a `tagByte` outside 0 to 255 instead of keeping its low
   8 bits.
+- .NET: the native library is loaded only from the package, the application and the system
+  directories, never from the current directory or `PATH`.
 - Python, Ruby, PHP, Node.js, Java: a random-bytes size no buffer can have is an ordinary argument
   error. It was a panic, or in Ruby and PHP the end of the process.
 - `uacrypt` names a file it cannot use: `decrypt` on a ZIP-based file (`.asice`, `.docx`) or a `.p7s`,

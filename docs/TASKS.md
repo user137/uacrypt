@@ -11190,7 +11190,35 @@ bounds"; picked items 1-2 now, item 3 as a draft (D-274). Facts and module map:
   - Result: a dated update of `docs/user-journey-gaps.md` (the persona tables, not a fourth feature
     list), and new numbered tasks for the gaps the owner picks, placed in this wave.
 
-- [ ] **T-344** (M-L, owner request 2026-12-12; right after T-343; agents run only on the owner's
+- [ ] **T-353** (M, the rest of T-344's findings; none is a known way to break the library) **Weak
+  spots left in the tests.** By area:
+  - Constant time: `asm-check` rows for DSTU 9041 `Point::scalar_multiply`, `gf2m_wide::poly_mul_wide`
+    and the scalar `multiply` functions that have none.
+  - Core: crafted-`r` tests of DSTU 9041 use a filler `t`, so a missing check could hide behind the
+    tag; the `kalyna_*` and `dstu9041` fuzz targets drop the round-trip result, `dstu4145` has no
+    `m=431`; the comment on the Kani proof of `fp256` says more than it proves.
+  - `uacrypt`: four tests assert less than their name
+    (`print_command_help_falls_back_to_top_level_for_unrecognized_name`, the `run_secretstream`
+    round trip "matches dstu_core directly", one help claim in `smoke_help_claims.rs`, the typed-key
+    label).
+  - Bindings: Go tests that check only `err == nil`; the reason in the box v3 vectors is not compared;
+    vector loops that pass on zero matches; C++ checks that accept any error; one leak test per
+    binding covers two operations; no test of a failing sink in Go, Ruby and PHP; the thread tests use
+    m=163 keys; hasher misuse in the C harness covers Kupyna-256 only; operations declaring an error
+    in `operations.json` with no case for it.
+  - The "every old name still works" tests check nothing while `deprecated_aliases` is empty (PHPUnit
+    calls its one risky).
+  - PHP and Ruby: the category of a write after close differs from `docs/api-spec.md`'s `state`.
+  - Bindings: an out-of-range strength or tag is refused with the language's own conversion error
+    (`RangeError` in Ruby, `TypeError` in PHP, `OverflowError` in Python), not the spec's `argument`;
+    Ruby converts `0.5` to `0` first, so a strength of `0.5` is the weakest preset there.
+  - Core: a test that each secret type wipes on drop, next to the sentence in `docs/SECURITY.md` that
+    says they all do; `signature257` against Bouncy Castle with a 32-byte digest; the outdated header of
+    `tests/dstu4145_signature257.rs`.
+  - `behavior.json`: a case where two equal inputs must give equal outputs in every binding; a check
+    that "refused before Argon2" is about time, not only about the error.
+
+- [x] **T-344** (M-L, done 2026-12-22; owner request 2026-12-12; right after T-343; agents run only on the owner's
   word) **Audit the existing tests for tests that pass without checking what they claim.** It keeps
   happening: D-25 (a vector fix that masked a bug), D-21 (a vector supplying the value it should
   derive), D-63 (a missing negative test), and in T-338 a capi test named "digest matches sign of
@@ -11213,6 +11241,10 @@ bounds"; picked items 1-2 now, item 3 as a draft (D-274). Facts and module map:
   - Result: a findings list with `path:line` and a failure scenario per item, verified by hand
     before fixing; fixes in the test's owner, siblings per the invariant rule; a D-entry for any
     finding that changes how tests are written here.
+  - **Done.** Three reviewers, then the owner's change of method: the list of weakness types first,
+    tests from it. Result: `docs/test-catalog.md` with its `docs-check` lint, D-282 and D-283, the
+    fixes in `ed79a00d`, `62025e8d` and after. A whole `cargo-mutants` run takes hours here, so breaks
+    were made one at a time by a script. Left over: T-352, T-353.
 
 - [x] **T-339** (M, from the T-338 reviews 2026-12-12; owner chose option A) **Kupyna-384 as a
   `generichash` everywhere, so `sign431_digest` is usable outside Rust.** `crypto_sign431` signs a
@@ -11306,10 +11338,10 @@ step 7.
 5a. **T-343** (M; done 2026-12-22, with T-345, T-346, T-347; T-348 to T-351 filed: T-348, T-349 and T-351 go before the release, T-350 is postponed): three read-only persona agents (Rust developer,
    binding developer, non-programmer CLI user) on what a real user in this niche wants vs. what
    we have; result updates `docs/user-journey-gaps.md` and becomes tasks the owner picks.
-5b. **T-344** (M-L, run on the owner's word): audit of the existing tests for ones that pass
+5b. **T-344** (M-L, done 2026-12-22): audit of the existing tests for ones that pass
    without checking what they claim; mutation testing first, then QA, security and senior-dev
    reviewers.
-5b1. **T-352** (M-L, after T-344): the core read against the text of the standards, clause by clause.
+5b1. **T-353** (M): the weak spots T-344 left. **T-352** (M-L, after T-344): the core read against the text of the standards, clause by clause.
 5c. **T-339** (M): Kupyna-384 `generichash` in the core, the C ABI and all eight bindings, so
    `sign431_digest` is usable (owner, 2026-12-12: the full fix, not a patch, before the release).
 5d. **T-340** (M; done 2026-12-22): wipe secret temporaries in DSTU 4145 (all curves) and the same pattern in

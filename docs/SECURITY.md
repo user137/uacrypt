@@ -178,7 +178,10 @@ attack closes the gap to the full round count for either cipher.
     It branched on operand bits in `gf2m163`/`gf2m257`'s software multiply (`crypto_sign`) on all
     four checked targets. It also branched on `a+b >= p` in `fp256`/`fp512` add and reduction
     (`crypto_box`/`crypto_box512`, every platform). All 17 mask sites in `hazmat` now use the
-    barrier, and each is asm-checked on x86_64, thumbv7em, riscv32imc and aarch64.
+    barrier, and each was read in asm on x86_64, thumbv7em, riscv32imc and aarch64. `cargo xtask
+    asm-check` keeps watching the functions in its own list, not every caller of them: DSTU 9041's
+    `Point::scalar_multiply`, `gf2m_wide::poly_mul_wide` and `scalar*::multiply` as whole functions
+    are filed in T-353.
   - **One documented exception: `tables::gf_mul`** (`small-tables` only, T-312, `docs/DECISIONS.md`
     D-259). Its two masks have no barrier: one cost 5x of that profile's throughput (Kupyna-256
     3.8 -> 0.7 MB/s). They compile to masks today, and `cargo xtask asm-check` pins exact jump
@@ -276,8 +279,11 @@ names the task it governs; the implementing task cites the clause in its own `D-
 goes into a `D-` entry** (research-before-implementation rule). International references are used only as tie-breakers where DSTU is silent (D-47), never to
 replace a DSTU primitive.
 
+What the tests cover, by type of weakness: [test-catalog.md](test-catalog.md).
+
 | Area | Standard / reference | What we take from it | Task |
 |---|---|---|---|
+| test coverage | CWE, Wycheproof bug types, OWASP ASVS 5.0 V11 | the list of weaknesses the tests are written from | T-344 |
 | secretbox interface | RFC 5116 (AEAD interface), §2.1-2.2 | AEAD inputs/outputs, and "the entire ciphertext is authenticated" including its length | T-232 |
 | secretbox nonce | NIST SP 800-38D §8.2-8.3 (IV uniqueness, random-IV bound) | justifies keeping the 256-bit random nonce over 96 bits | T-232 |
 | length binding | NIST SP 800-38D §7.1 step 5 (`len(A) ‖ len(C)` - true lengths) | why the padded-length field is non-injective; target property for our AAD | T-232, T-235 |

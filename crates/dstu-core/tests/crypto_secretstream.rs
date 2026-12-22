@@ -678,3 +678,30 @@ fn t335_push_after_final_reports_a_wrong_output_length_as_invalid_length() {
         .expect_err("an output shorter than the plaintext is never accepted");
     assert!(matches!(err, SecretstreamError::InvalidLength));
 }
+
+/// A forged chunk must not move the state: the genuine chunk after it opens, and the counter, the
+/// subkey (`Rekey`) and the end of the stream (`Final`) are where they would have been.
+#[test]
+fn a_rejected_chunk_leaves_the_pull_state_as_it_was() {
+    let key = Key::generate().expect("OS CSPRNG available in test environment");
+    let (mut push, header) = PushState::init(&key).expect("OS CSPRNG available");
+    let mut pull = PullState::init(&key, &header);
+    for tag in [Tag::Message, Tag::Rekey, Tag::Push, Tag::Final] {
+        let mut ciphertext = [0u8; 5];
+        let auth_tag = push.push(tag, b"chunk", &mut ciphertext).unwrap();
+        let mut forged = ciphertext;
+        forged[0] ^= 1;
+        let mut out = [0u8; 5];
+        for _ in 0..2 {
+            assert!(matches!(
+                pull.pull(tag.to_byte(), &forged, &auth_tag, &mut out),
+                Err(SecretstreamError::TagMismatch)
+            ));
+        }
+        assert!(!pull.is_finalized());
+        pull.pull(tag.to_byte(), &ciphertext, &auth_tag, &mut out)
+            .unwrap();
+        assert_eq!(&out, b"chunk");
+    }
+    assert!(pull.is_finalized());
+}

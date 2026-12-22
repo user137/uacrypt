@@ -238,6 +238,7 @@ Algorithms in scope:
 | `docs/SECURITY.md` | before writing any crypto primitive or adding a dependency | threat model or hard constraints change | threat model, hard constraints, supply-chain vetting |
 | `docs/DECISIONS.md` | need the reason behind an architectural choice | a new architectural decision is made | decisions + rejected alternatives, with citations |
 | `docs/ORACLES.md` | before implementing or verifying any primitive | oracle trust ranking changes, or a new oracle/vector source is added | oracle trust matrix, per-algorithm oracle map, test-vector convention, list of reference implementations |
+| `docs/test-catalog.md` | before writing or reviewing a test | a test it names is renamed, or a new weakness type or suite appears | weakness map and test suites (D-283); `docs-check` verifies the names |
 | `docs/pseudocode/*.md` | before writing a primitive's Rust implementation | the transcription changes or a new ambiguity/discrepancy is found | per-algorithm pseudocode, cross-checked, ambiguities flagged inline |
 | `docs/rust_ai_ruleset.md` | general Rust code-style questions | never (external ruleset, canonical as-is) | generic Rust engineering conventions |
 | `docs/cross-language-style-guide.md` | writing or reviewing non-Rust code (oracle harnesses, language bindings) | a new language is added, or a cross-language principle needs adjusting | cross-language naming/style principles and the per-language reference table; generalizes `docs/rust_ai_ruleset.md` |
@@ -307,11 +308,10 @@ Full incident narrative for any bulleted rule below lives under its cited `D-XX`
     **Security & Boundary** — tampered ciphertext/tag/aad/nonce, wrong key (D-64), (3) **Misuse &
     Fool** — invalid lengths/args/paths, degenerate-but-legal input succeeding, no partial output
     on failure (D-65), (4) **Error path** — CLI/file-I/O wrapper layer only, not `no_std`
-    primitives: disk-full/permission-denied on chunked I/O (D-42). Don't skip any as "obviously
-    fine" — D-63's nonce gap was found by noticing an *absent* test.
+    primitives: disk-full/permission-denied on chunked I/O (D-42).
   - **Where a misuse category is foreclosed by the type signature**, record that as a
     `docs/DECISIONS.md` finding instead of writing a test that only proves the compiler works.
-  - **Rejection/misuse tests passing on first write is expected**, not a test-first violation.
+  - **A rejection test that passes on first write counts only once a named break turns it red** (D-283).
   - **A formula-based correctness precondition (not a branch) is invisible to random sampling** —
     fixed vectors and proptest alike. Find the boundary by reading the code, test it explicitly, or
     prove exhaustively where tractable (Kani) (D-109/D-110/D-111).
@@ -501,6 +501,5 @@ check) is in `docs/dstu-crypto-project.md` "Resources found".
 - **`hazmat::dstu9041`** (l(p)=256/384/512) is covered under "Project status" above; history and the
   two security findings beyond clause 12 (D-248) in `docs/DECISIONS.md` T-177/T-192/T-297 entries.
   `l(p)=768` (no worked example anywhere in the standard, D-168) remains unimplemented.
-- Verify own implementation against Kalyna-reference and the other oracles in `docs/ORACLES.md`.
 - Hardware validation on STM32/ESP32 is a distinct post-MVP phase, not a claim of side-channel
   resistance (see MVP scope above).
