@@ -5,7 +5,7 @@
 //! type would buy nothing extra here (same reasoning `bindings/python/src/secretbox.rs` already
 //! recorded).
 
-use crate::util::{guard, to_array, IntoCrypto};
+use crate::util::{guard, to_secret_array, IntoCrypto};
 use dstu_core::crypto_secretbox::{open, seal, SecretKey};
 use jni::objects::{JByteArray, JClass};
 use jni::sys::jbyteArray;
@@ -40,7 +40,7 @@ pub extern "system" fn Java_ua_dstucrypto_dstucore_SecretBox_seal<'local>(
         let plaintext_bytes = env
             .convert_byte_array(&plaintext)
             .expect("convert plaintext");
-        let key = SecretKey::from_bytes(to_array::<32>(&key_bytes, "key")?);
+        let key = SecretKey::from_bytes(*to_secret_array::<32>(&key_bytes, "key")?);
         let sealed = seal(&key, &plaintext_bytes).crypto()?;
         Ok(env
             .byte_array_from_slice(&sealed)
@@ -61,7 +61,7 @@ pub extern "system" fn Java_ua_dstucrypto_dstucore_SecretBox_open<'local>(
     guard(&mut env, ptr::null_mut(), |env| {
         let key_bytes = env.convert_byte_array(&key).expect("convert key");
         let sealed_bytes = env.convert_byte_array(&sealed).expect("convert sealed");
-        let key = SecretKey::from_bytes(to_array::<32>(&key_bytes, "key")?);
+        let key = SecretKey::from_bytes(*to_secret_array::<32>(&key_bytes, "key")?);
         let plaintext = open(&key, &sealed_bytes).crypto()?;
         Ok(env
             .byte_array_from_slice(&plaintext)

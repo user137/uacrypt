@@ -74,7 +74,7 @@ use crate::hazmat::dstu9041::fp512::from_candidate_bytes;
 use crate::hazmat::kupyna_kmac::Kupyna256Kmac;
 use crate::randombytes::{randombytes_buf, RandomError};
 use core::fmt;
-use zeroize::Zeroize;
+use zeroize::{Zeroize, Zeroizing};
 
 /// Fixed seed width - `Kupyna256Kdf`'s own native input size, see the module doc's "Seed width"
 /// section for why this, not `l(p)=512`'s full `L_MAX_P` capacity, is correct.
@@ -192,14 +192,13 @@ impl core::error::Error for OpenError {}
 /// [`SecretKey::generate`] (a long-term key) and [`seal`] (a fresh ephemeral key per call).
 /// Mirrors `crypto_box`'s own `random_valid_scalar`: zeroize each rejected candidate immediately,
 /// never a modulo reduction (`n` is not a power of two - that would bias small residues).
-fn random_valid_scalar() -> Result<[u8; 64], RandomError> {
+fn random_valid_scalar() -> Result<Zeroizing<[u8; 64]>, RandomError> {
     loop {
-        let mut candidate = [0u8; 64];
-        randombytes_buf(&mut candidate)?;
+        let mut candidate = Zeroizing::new([0u8; 64]);
+        randombytes_buf(&mut candidate[..])?;
         if is_valid_scalar(&candidate) {
             return Ok(candidate);
         }
-        candidate.zeroize();
     }
 }
 
@@ -218,9 +217,9 @@ impl Drop for SecretKey {
 }
 
 impl SecretKey {
-    fn from_valid_scalar(e: [u8; 64]) -> Self {
-        let public = PublicKey(base_point().scalar_multiply(&e));
-        SecretKey { e, public }
+    fn from_valid_scalar(e: &[u8; 64]) -> Self {
+        let public = PublicKey(base_point().scalar_multiply(e));
+        SecretKey { e: *e, public }
     }
 
     /// Builds a secret key from a big-endian 64-byte scalar. Returns `None` if it's outside the
@@ -228,7 +227,7 @@ impl SecretKey {
     #[must_use]
     pub fn from_bytes(e: &[u8; 64]) -> Option<Self> {
         if is_valid_scalar(e) {
-            Some(Self::from_valid_scalar(*e))
+            Some(Self::from_valid_scalar(e))
         } else {
             None
         }
@@ -241,15 +240,15 @@ impl SecretKey {
     /// Returns [`RandomError`] if the OS CSPRNG fails while drawing a candidate.
     #[cfg(any(feature = "std", feature = "getrandom"))]
     pub fn generate() -> Result<Self, RandomError> {
-        random_valid_scalar().map(Self::from_valid_scalar)
+        random_valid_scalar().map(|e| Self::from_valid_scalar(&e))
     }
 
     /// Returns `e`'s big-endian 64-byte encoding, so a generated key can be persisted and later
-    /// reloaded via [`Self::from_bytes`]. The caller becomes responsible for zeroizing the
-    /// returned array once done with it.
+    /// reloaded via [`Self::from_bytes`]. The returned array is wiped on drop (T-340); a copy
+    /// made from it is the caller's to wipe.
     #[must_use]
-    pub fn to_bytes(&self) -> [u8; 64] {
-        self.e
+    pub fn to_bytes(&self) -> Zeroizing<[u8; 64]> {
+        Zeroizing::new(self.e)
     }
 
     #[must_use]

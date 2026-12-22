@@ -11,7 +11,7 @@
 //! `FileEncryptor`/`FileDecryptor` through them and does only I/O; it no longer parses the
 //! file format itself.
 
-use crate::util::{guard, to_array, Failure, IntoCrypto};
+use crate::util::{guard, to_array, to_secret_array, Failure, IntoCrypto};
 use dstu_core::crypto_pwhash::passphrase_file::{self, PassphraseFileError, HEADER_BYTES};
 use dstu_core::crypto_secretstream::{
     FileDecryptor, FileEncryptor, FileError, Key, PullState, PushState, SecretstreamError, Tag,
@@ -91,7 +91,7 @@ pub extern "system" fn Java_ua_dstucrypto_dstucore_SecretStreamPushState_nativeI
 ) -> jlong {
     guard(&mut env, 0, |env| {
         let key_bytes = env.convert_byte_array(&key).expect("convert key");
-        let key = Key::from_bytes(to_array::<32>(&key_bytes, "key")?);
+        let key = Key::from_bytes(*to_secret_array::<32>(&key_bytes, "key")?);
         let (state, header) = PushState::init(&key).map_err(|e| Failure::Crypto(e.to_string()))?;
         let boxed: Box<PushHandle> = Box::new((state, header));
         Ok(Box::into_raw(boxed) as jlong)
@@ -188,7 +188,7 @@ pub extern "system" fn Java_ua_dstucrypto_dstucore_SecretStreamPullState_nativeI
     guard(&mut env, 0, |env| {
         let key_bytes = env.convert_byte_array(&key).expect("convert key");
         let header_bytes = env.convert_byte_array(&header).expect("convert header");
-        let key = Key::from_bytes(to_array::<32>(&key_bytes, "key")?);
+        let key = Key::from_bytes(*to_secret_array::<32>(&key_bytes, "key")?);
         let header = to_array::<32>(&header_bytes, "header")?;
         let state = PullState::init(&key, &header);
         Ok(Box::into_raw(Box::new(state)) as jlong)
@@ -287,7 +287,7 @@ pub extern "system" fn Java_ua_dstucrypto_dstucore_SecretStreamFileEncryptor_nat
 ) -> jlong {
     guard(&mut env, 0, |env| {
         let key_bytes = env.convert_byte_array(&key).expect("convert key");
-        let key = Key::from_bytes(to_array::<32>(&key_bytes, "key")?);
+        let key = Key::from_bytes(*to_secret_array::<32>(&key_bytes, "key")?);
         if env.get_array_length(&prefix_out).expect("prefix length") as usize != FILE_PREFIX_BYTES {
             return Err(Failure::Misuse(format!(
                 "prefixOut must be exactly {FILE_PREFIX_BYTES} bytes"
@@ -393,7 +393,7 @@ pub extern "system" fn Java_ua_dstucrypto_dstucore_SecretStreamFileDecryptor_nat
 ) -> jlong {
     guard(&mut env, 0, |env| {
         let key_bytes = env.convert_byte_array(&key).expect("convert key");
-        let key = Key::from_bytes(to_array::<32>(&key_bytes, "key")?);
+        let key = Key::from_bytes(*to_secret_array::<32>(&key_bytes, "key")?);
         Ok(Box::into_raw(Box::new(FileDecryptor::new(&key))) as jlong)
     })
 }

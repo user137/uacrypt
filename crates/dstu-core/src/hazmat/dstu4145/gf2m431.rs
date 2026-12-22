@@ -11,7 +11,7 @@
 /// An element of GF(2^431): 7 little-endian 64-bit limbs. Bits 431..448 (the top 17 bits of the
 /// last limb) are always zero for a canonical element - every operation below keeps them so.
 // T-242: no derived `Debug` - a field element can carry secret-derived values.
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq, Eq, zeroize::Zeroize)]
 pub struct FieldElement(pub(crate) [u64; 7]);
 
 /// Bits of the last limb that belong to the field: `431 - 6 * 64 = 47`.
@@ -77,6 +77,7 @@ impl FieldElement {
     /// portable masked `poly_mul_wide` - the same dispatch as `gf2m257::FieldElement::multiply`.
     #[must_use]
     pub fn multiply(self, other: Self) -> Self {
+        debug_assert!(self.is_canonical() && other.is_canonical());
         #[cfg(all(
             feature = "std",
             not(kani),
@@ -93,6 +94,7 @@ impl FieldElement {
 
     #[must_use]
     pub fn square(self) -> Self {
+        debug_assert!(self.is_canonical());
         reduce(square_wide(&self.0))
     }
 
@@ -396,5 +398,32 @@ mod tests {
             prop_assert!(a.multiply(b).is_canonical());
             prop_assert!(a.square().is_canonical());
         }
+    }
+}
+
+/// T-341: `multiply`/`square` need canonical input (`reduce`'s width bound, and the portable and
+/// hardware multiplies agreeing); debug builds check it.
+#[cfg(all(test, debug_assertions))]
+mod canonical_precondition_tests {
+    use super::FieldElement;
+
+    const NON_CANONICAL: FieldElement = FieldElement([0, 0, 0, 0, 0, 0, 1 << 47]);
+
+    #[test]
+    #[should_panic(expected = "is_canonical")]
+    fn multiply_refuses_a_non_canonical_left_operand() {
+        let _ = NON_CANONICAL.multiply(FieldElement::ONE);
+    }
+
+    #[test]
+    #[should_panic(expected = "is_canonical")]
+    fn multiply_refuses_a_non_canonical_right_operand() {
+        let _ = FieldElement::ONE.multiply(NON_CANONICAL);
+    }
+
+    #[test]
+    #[should_panic(expected = "is_canonical")]
+    fn square_refuses_a_non_canonical_operand() {
+        let _ = NON_CANONICAL.square();
     }
 }

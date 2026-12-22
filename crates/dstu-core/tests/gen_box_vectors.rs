@@ -86,17 +86,17 @@ fn generate() {
     let _ = writeln!(
         out,
         "  \"box256_secret_key_hex\": \"{}\",",
-        hex(&sk256.to_bytes())
+        hex(&sk256.to_bytes()[..])
     );
     let _ = writeln!(
         out,
         "  \"box384_secret_key_hex\": \"{}\",",
-        hex(&sk384.to_bytes())
+        hex(&sk384.to_bytes()[..])
     );
     let _ = writeln!(
         out,
         "  \"box512_secret_key_hex\": \"{}\",",
-        hex(&sk512.to_bytes())
+        hex(&sk512.to_bytes()[..])
     );
     out.push_str("  \"cases\": [\n");
     out.push_str(&rows.join(",\n"));

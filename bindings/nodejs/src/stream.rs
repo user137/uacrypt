@@ -21,7 +21,7 @@ pub fn stream_keygen() -> Result<Buffer> {
 /// `iv || ciphertext`. No authentication - see the module doc.
 #[napi(js_name = "streamEncrypt")]
 pub fn stream_encrypt(key: Buffer, plaintext: Buffer) -> Result<Buffer> {
-    let key = Key::from_bytes(crate::util::to_array::<32>(&key, "key")?);
+    let key = Key::from_bytes(*crate::util::to_secret_array::<32>(&key, "key")?);
     encrypt(&key, &plaintext).dstu().map(Buffer::from)
 }
 
@@ -30,6 +30,6 @@ pub fn stream_encrypt(key: Buffer, plaintext: Buffer) -> Result<Buffer> {
 /// module doc).
 #[napi(js_name = "streamDecrypt")]
 pub fn stream_decrypt(key: Buffer, sealed: Buffer) -> Result<Buffer> {
-    let key = Key::from_bytes(crate::util::to_array::<32>(&key, "key")?);
+    let key = Key::from_bytes(*crate::util::to_secret_array::<32>(&key, "key")?);
     decrypt(&key, &sealed).dstu().map(Buffer::from)
 }

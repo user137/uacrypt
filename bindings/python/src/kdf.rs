@@ -1,6 +1,6 @@
 //! `crypto_kdf` wrapper - see [`dstu_core::crypto_kdf`] (Kupyna-256-KDF).
 
-use crate::util::{to_array, IntoDstuError};
+use crate::util::{to_array, to_secret_array, IntoDstuError};
 use dstu_core::crypto_kdf::MasterKey;
 use pyo3::prelude::*;
 
@@ -17,7 +17,7 @@ pub fn kdf_keygen() -> PyResult<Vec<u8>> {
 /// subkeys; the same inputs always re-derive the same subkey.
 #[pyfunction]
 pub fn kdf_derive_subkey(master_key: &[u8], subkey_id: u64, context: &[u8]) -> PyResult<Vec<u8>> {
-    let master_key = MasterKey::from_bytes(to_array::<32>(master_key, "master_key")?);
+    let master_key = MasterKey::from_bytes(*to_secret_array::<32>(master_key, "master_key")?);
     let context = to_array::<8>(context, "context")?;
     Ok(master_key.derive_subkey(subkey_id, &context).to_vec())
 }

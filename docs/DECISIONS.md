@@ -15873,7 +15873,8 @@ copies the compiler places; Rust cannot guarantee their erasure. Per-block `comp
 buffers in Kupyna are left (they hold message bytes, overwritten by the next block; wiping them
 would cost every hash). *Corrected by D-260: under KMAC the last block holds `~K` and nothing
 overwrites it; `finalize`'s blocks are wiped now.* No test: zeroization is not observable through the public API (a
-type-signature-level gap, recorded here per the project's misuse-category rule).
+type-signature-level gap, recorded here per the project's misuse-category rule). *Ladder
+accumulators and by-value `d`/`e` are covered since D-281.*
 
 ## D-250: owner-only output files on Windows (T-300, 2026-10-22)
 
@@ -17044,3 +17045,59 @@ determinism), unit tests per hazmat module, fuzz target `crypto_sign431_verify`,
 uacrypt smoke matrices and a full m=431 flow, capi Rust and C tests, 13 shared behavior cases and
 5 spec constants run by all eight bindings. The core, CLI, capi and Python tests were run failing
 before their implementation; the other bindings got the same spec cases, which fail until wired.
+
+## D-281: Secret temporaries of DSTU 4145 and DSTU 9041 are wiped; asm-check counts the ladder (T-340, T-341, 2026-12-22)
+
+**Context.** The T-338 security review listed secret values left on the stack: `r*d` alone gives
+the signing key, and the ladder state and the nonce accumulator give the nonce. This needs a memory
+disclosure or a core dump to matter. D-249 had left "`Copy` types and ladder accumulators" as not
+done; this entry takes most of that back.
+
+**Now wiped** (`Zeroizing`, on every return path), for `m=163/257/431` and `l(p)=256/384/512`:
+- `Scalar::multiply`'s wide product and `reduce_mod_n`'s accumulator, `reduce_wide_bytes`' and
+  `from_candidate_bytes`' limbs, the product `r*d` in `sign`.
+- The ladder state and the `z` inverses of `curve{163,257,431}`; `acc`, `candidate` and `z_inv` of
+  `dstu9041`'s `scalar_multiply`, and `is_less_than`'s limbs.
+- `sign` and `derive_nonce` take `d` and `e` by reference, so no by-value copy is made for the call.
+- The capi `dstu_*_key_bytes` stack copies, and the bindings' secret-key conversion
+  (`to_secret_array`, filled in place).
+
+**API changes.** `SigningKey::to_bytes` (3 curves) and `SecretKey::to_bytes` (3 curves) return
+`Zeroizing<[u8; N]>`, which derefs to the array. In `hazmat`, `Scalar::multiply`, `Scalar`'s `+`
+and `sign` take references. `dstu_core::Zeroizing` is re-exported, so a caller (and the bindings)
+can name the type without its own dependency. The C ABI and the bindings' APIs do not change.
+
+**Not wiped.**
+- By-value `FieldElement`/`Point` arguments, the wide product inside field `multiply`/`square`, and
+  the intermediates of a ladder step and of `invert`. They depend on the secret scalar, and wiping
+  them would cost every field operation; D-249's "best effort" still holds for them.
+- Copies the compiler places in registers or spill slots, and function-return temporaries: Rust
+  gives no guarantee there (as D-249).
+- Copies made at a language boundary: the `Vec` that JNI's `convert_byte_array` and PHP's `Binary`
+  allocate for an incoming key, the `Bytes` that Ruby's `to_bytes` makes, the `to_vec()` of a
+  returned key in the Python and PHP wrappers. The runtime keeps the same bytes in its own string
+  next to them, which a binding cannot wipe.
+
+**A wipe must not add a secret jump.** `SigningKey::from_bytes` has one more jump than before: it
+tests the `Option` tag again after the wipe. It is the public accepted/rejected outcome, and an
+accepted key always takes the same path. In `ProjectivePoint::to_affine` the wipe of `z_inv` became a
+counted loop at `opt-level` `s` and broke six zero-jump rows. The row was not loosened: the caller
+owns `z_inv` and wipes it.
+
+**Tests.** `tests/secret_wiping.rs` checks what safe Rust can see: the return types, and that
+`zeroize()` clears each scalar and field type. T-340 asked for "a test per type that the wipe runs,
+as T-242 did"; T-242 has no such test, because reading dead memory would be UB (D-237).
+
+**T-341.** `gf2m{163,257,431}::multiply` and `square` `debug_assert!` canonical input, with a test
+per operand that fires it; release builds are unchanged, and `is_on_curve` stays the check for
+outside points. `asm-check` has 60 new exact-count rows per profile (`Point::scalar_multiply` and
+`Scalar::reduce_wide_bytes` in all 8 cells, `cswap` at `s`/`z`, where it is a symbol of its own)
+and 6 new zero-jump rows for `Scalar`'s `+`. `reduce_wide_bytes` is `#[inline(never)]` to have a
+symbol; `scalar257`'s `N` is a limb literal as in `scalar431`, which removes a decoding loop from
+`+`. Every counted jump was read in the asm for rustc 1.99.0: loop counters, the `Infinity` tag, a
+bounds check of the public bit index, and whether the result is the point at infinity. The rows
+also hold on 1.100.0. `AUDITED_RUSTC` stays 1.97.1 for the older rows, as in D-259.
+
+**What the counts can and cannot catch.** Control: `cswap` rewritten as `if swap == 1` changes the
+count in 7 of the 8 cells. On thumb `z` it does not, because one secret branch replaces one loop
+jump. A count is a tripwire, not a proof.

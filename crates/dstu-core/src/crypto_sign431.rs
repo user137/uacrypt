@@ -40,7 +40,7 @@ use crate::hazmat::dstu4145::scalar431::Scalar;
 use crate::hazmat::dstu4145::signature431;
 use crate::hazmat::kupyna::Kupyna384;
 use crate::hazmat::kupyna_kmac::Kupyna512Kmac;
-use zeroize::Zeroize;
+use zeroize::{Zeroize, Zeroizing};
 
 /// Classical security level of a signature here, in bits: bounded by the 384-bit digest's
 /// collision resistance (the curve alone gives about 215). Not a post-quantum level and not a
@@ -126,17 +126,17 @@ impl SigningKey {
         }
     }
 
-    /// `d`'s big-endian 54-byte encoding; the caller zeroizes it, as with
+    /// `d`'s big-endian 54-byte encoding, wiped on drop like
     /// `crypto_sign::SigningKey::to_bytes`.
     #[must_use]
-    pub fn to_bytes(&self) -> [u8; PRIVATE_KEY_BYTES] {
-        self.0.to_be_bytes()
+    pub fn to_bytes(&self) -> Zeroizing<[u8; PRIVATE_KEY_BYTES]> {
+        self.0.secret_be_bytes()
     }
 
     #[must_use]
     pub fn verifying_key(&self) -> VerifyingKey {
         // T-302: the byte copy of `d` is wiped on drop.
-        let d_bytes = zeroize::Zeroizing::new(self.0.to_be_bytes());
+        let d_bytes = self.0.secret_be_bytes();
         VerifyingKey(Point::generator().scalar_multiply(&d_bytes).negate())
     }
 
@@ -152,8 +152,8 @@ impl SigningKey {
         let g = Point::generator();
         let mut counter: u8 = 0;
         loop {
-            let mut e = derive_nonce(self.0, digest, counter);
-            let signed = signature431::sign(digest, self.0, e, g);
+            let mut e = derive_nonce(&self.0, digest, counter);
+            let signed = signature431::sign(digest, &self.0, &e, g);
             // T-302: the nonce plus one signature gives `d`.
             e.zeroize();
             if let Some((r, s)) = signed {
@@ -199,9 +199,9 @@ impl VerifyingKey {
 
 /// Deterministic nonce: `Kupyna512Kmac` keyed by `d` (54 bytes, left-padded to the 64-byte key)
 /// over `digest || counter`, reduced mod `n`.
-fn derive_nonce(d: Scalar, digest: &[u8; DIGEST_BYTES], counter: u8) -> Scalar {
+fn derive_nonce(d: &Scalar, digest: &[u8; DIGEST_BYTES], counter: u8) -> Scalar {
     let mut key = [0u8; 64];
-    let d_bytes = zeroize::Zeroizing::new(d.to_be_bytes());
+    let d_bytes = d.secret_be_bytes();
     key[10..].copy_from_slice(&d_bytes[..]);
     let mut message = [0u8; DIGEST_BYTES + 1];
     message[..DIGEST_BYTES].copy_from_slice(digest);

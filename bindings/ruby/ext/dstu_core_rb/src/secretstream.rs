@@ -11,7 +11,7 @@
 
 use std::cell::RefCell;
 
-use crate::util::{to_array, IntoDstuError};
+use crate::util::{to_array, to_secret_array, IntoDstuError};
 use dstu_core::crypto_pwhash::passphrase_file::{self, PassphraseFileError, HEADER_BYTES};
 use dstu_core::crypto_secretstream::{
     FileDecryptor, FileEncryptor, FileError, Key, PullState, PushState, SecretstreamError, Tag,
@@ -78,7 +78,7 @@ impl SecretStreamPushState {
     /// Starts a new stream under `key`. The `#header` must be transmitted/stored alongside the
     /// encrypted chunks - [`SecretStreamPullState`] needs it to decrypt them.
     fn new(ruby: &Ruby, key: RString) -> Result<Self, Error> {
-        let key = Key::from_bytes(to_array::<32>(ruby, &key.to_bytes(), "key")?);
+        let key = Key::from_bytes(*to_secret_array::<32>(ruby, &key.to_bytes(), "key")?);
         let (inner, header) = PushState::init(&key).dstu(ruby)?;
         Ok(Self(RefCell::new(inner), header))
     }
@@ -121,7 +121,7 @@ impl SecretStreamPullState {
     /// Re-derives the stream's initial subkey from `key` and `header` (as produced by
     /// [`SecretStreamPushState#header`]).
     fn new(ruby: &Ruby, key: RString, header: RString) -> Result<Self, Error> {
-        let key = Key::from_bytes(to_array::<32>(ruby, &key.to_bytes(), "key")?);
+        let key = Key::from_bytes(*to_secret_array::<32>(ruby, &key.to_bytes(), "key")?);
         let header = to_array::<32>(ruby, &header.to_bytes(), "header")?;
         Ok(Self(RefCell::new(PullState::init(&key, &header))))
     }
@@ -159,7 +159,7 @@ pub struct SecretStreamFileEncryptor(RefCell<FileEncryptor>, Vec<u8>);
 
 impl SecretStreamFileEncryptor {
     fn new(ruby: &Ruby, key: RString) -> Result<Self, Error> {
-        let key = Key::from_bytes(to_array::<32>(ruby, &key.to_bytes(), "key")?);
+        let key = Key::from_bytes(*to_secret_array::<32>(ruby, &key.to_bytes(), "key")?);
         let (inner, prefix) = FileEncryptor::init(&key).dstu(ruby)?;
         Ok(Self(RefCell::new(inner), prefix.to_vec()))
     }
@@ -233,7 +233,7 @@ pub struct SecretStreamFileDecryptor(RefCell<FileDecryptor>);
 
 impl SecretStreamFileDecryptor {
     fn new(ruby: &Ruby, key: RString) -> Result<Self, Error> {
-        let key = Key::from_bytes(to_array::<32>(ruby, &key.to_bytes(), "key")?);
+        let key = Key::from_bytes(*to_secret_array::<32>(ruby, &key.to_bytes(), "key")?);
         Ok(Self(RefCell::new(FileDecryptor::new(&key))))
     }
 

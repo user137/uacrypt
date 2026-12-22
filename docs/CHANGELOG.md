@@ -50,6 +50,13 @@ All notable changes to this project are documented in this file. Format follows
   to report `StreamFinalized`/`Finished` (`feed` is unchanged: its length is `next_len()`, which
   the state sets); an empty passphrase is reported before a
   malformed passphrase-file header.
+- **Breaking (Rust):** `to_bytes` of `crypto_sign*::SigningKey` and `crypto_box*::SecretKey` returns
+  `Zeroizing<[u8; N]>`, wiped on drop, instead of a plain array. It derefs to the array; the type is
+  re-exported as `dstu_core::Zeroizing`. In `hazmat::dstu4145`, `sign`, `Scalar::multiply` and
+  `Scalar`'s `+` take references.
+- Signing and `crypto_box` wipe more of their secret temporaries: products with the signing key, the
+  nonce reduction, and the scalar-multiplication state. The C ABI and all bindings wipe their own
+  fixed-size copies of secret keys.
 - .NET, Go and C++: a finished secretstream state or stream-file codec, or one that failed
   earlier, says so; the message used to name only a consumed `Final` chunk.
 

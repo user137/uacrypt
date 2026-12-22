@@ -63,14 +63,14 @@ pub fn verify(hash: &[u8], r: &[u8; 54], s: &[u8; 54], q: Point, g: Point) -> bo
 /// per signature, see `signature::sign`. `None` on a degenerate `e` (zero `r` or `s`).
 #[must_use]
 #[allow(clippy::many_single_char_names)] // r, s, d, e, h match the pseudocode doc's own names
-pub fn sign(hash: &[u8], d: Scalar, e: Scalar, g: Point) -> Option<([u8; 54], [u8; 54])> {
+pub fn sign(hash: &[u8], d: &Scalar, e: &Scalar, g: Point) -> Option<([u8; 54], [u8; 54])> {
     let mut h = hash_to_field(hash);
     if h == FieldElement::ZERO {
         h = FieldElement::ONE;
     }
 
     // T-302: the byte copy of the nonce is wiped on drop.
-    let e_bytes = zeroize::Zeroizing::new(e.to_be_bytes());
+    let e_bytes = e.secret_be_bytes();
     let Point::Affine(fe_x, _) = g.scalar_multiply(&e_bytes) else {
         return None;
     };
@@ -83,7 +83,9 @@ pub fn sign(hash: &[u8], d: Scalar, e: Scalar, g: Point) -> Option<([u8; 54], [u
         return None;
     }
     let r = Scalar::from_be_bytes(&r_bytes);
-    let s = r.multiply(d) + e;
+    // T-340: `r*d` gives `d`, as `r` is public.
+    let rd = zeroize::Zeroizing::new(r.multiply(d));
+    let s = &*rd + e;
     if s.is_zero() {
         return None;
     }

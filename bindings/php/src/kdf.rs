@@ -4,7 +4,10 @@ use ext_php_rs::{
     binary::Binary, builders::ModuleBuilder, exception::PhpException, php_function, wrap_function,
 };
 
-use crate::{error::IntoDstuException, util::to_array};
+use crate::{
+    error::IntoDstuException,
+    util::{to_array, to_secret_array},
+};
 use dstu_core::crypto_kdf::MasterKey;
 
 /// Generates a fresh 32-byte `crypto_kdf` master key from the OS CSPRNG.
@@ -31,7 +34,7 @@ pub fn dstu_core_kdf_derive_subkey(
             crate::error::value_error(),
         ));
     }
-    let master_key = MasterKey::from_bytes(to_array::<32>(&master_key, "master_key")?);
+    let master_key = MasterKey::from_bytes(*to_secret_array::<32>(&master_key, "master_key")?);
     let context = to_array::<8>(&context, "context")?;
     #[allow(clippy::cast_sign_loss)] // deliberate: subkey_id < 0 already rejected above
     Ok(Binary::from(

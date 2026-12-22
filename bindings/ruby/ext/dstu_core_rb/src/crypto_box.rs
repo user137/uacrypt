@@ -7,12 +7,12 @@
 //! shape, so there is nothing an opaque type would additionally buy here (same reasoning as
 //! `secretbox.rs`'s own module doc).
 
-use crate::util::{to_array, IntoDstuError};
+use crate::util::{to_array, to_secret_array, IntoDstuError};
 use dstu_core::crypto_box::{open, seal, PublicKey, SecretKey};
 use magnus::{Error, RString, Ruby};
 
 pub(crate) fn secret_key_from_bytes(ruby: &Ruby, bytes: &[u8]) -> Result<SecretKey, Error> {
-    let e = to_array::<32>(ruby, bytes, "secret_key")?;
+    let e = to_secret_array::<32>(ruby, bytes, "secret_key")?;
     SecretKey::from_bytes(&e).ok_or_else(|| {
         Error::new(
             ruby.exception_arg_error(),
@@ -34,7 +34,7 @@ pub(crate) fn public_key_from_bytes(ruby: &Ruby, bytes: &[u8]) -> Result<PublicK
 /// Generates a fresh 32-byte `crypto_box` secret key from the OS CSPRNG.
 pub fn box_keygen(ruby: &Ruby) -> Result<RString, Error> {
     let key = SecretKey::generate().dstu(ruby)?;
-    Ok(ruby.str_from_slice(&key.to_bytes()))
+    Ok(ruby.str_from_slice(&key.to_bytes()[..]))
 }
 
 /// Derives the 32-byte public key for `secret_key` - safe to share/publish (the curve point's

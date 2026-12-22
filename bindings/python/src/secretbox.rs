@@ -6,7 +6,7 @@
 //! object regardless of wrapper shape, so there is nothing an opaque type would additionally buy
 //! here.
 
-use crate::util::{to_array, IntoDstuError};
+use crate::util::{to_secret_array, IntoDstuError};
 use dstu_core::crypto_secretbox::{open, seal, SecretKey};
 use pyo3::prelude::*;
 
@@ -21,7 +21,7 @@ pub fn secretbox_keygen() -> PyResult<Vec<u8>> {
 /// Encrypts and authenticates `plaintext` under `key`. Returns `version || nonce || ciphertext || tag`.
 #[pyfunction]
 pub fn secretbox_seal(key: &[u8], plaintext: &[u8]) -> PyResult<Vec<u8>> {
-    let key = SecretKey::from_bytes(to_array::<32>(key, "key")?);
+    let key = SecretKey::from_bytes(*to_secret_array::<32>(key, "key")?);
     seal(&key, plaintext).dstu()
 }
 
@@ -29,6 +29,6 @@ pub fn secretbox_seal(key: &[u8], plaintext: &[u8]) -> PyResult<Vec<u8>> {
 /// `DstuError` if authentication fails or `sealed` is too short to be valid.
 #[pyfunction]
 pub fn secretbox_open(key: &[u8], sealed: &[u8]) -> PyResult<Vec<u8>> {
-    let key = SecretKey::from_bytes(to_array::<32>(key, "key")?);
+    let key = SecretKey::from_bytes(*to_secret_array::<32>(key, "key")?);
     open(&key, sealed).dstu()
 }

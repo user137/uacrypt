@@ -119,7 +119,7 @@ pub unsafe extern "C" fn dstu_box_secretkey_bytes(key: *const DstuBoxSecretKey, 
         let key = unsafe { &*key };
         let bytes = key.0.to_bytes();
         let out = unsafe { std::slice::from_raw_parts_mut(out, DSTU_BOX_SECRETKEY_BYTES) };
-        out.copy_from_slice(&bytes);
+        out.copy_from_slice(&bytes[..]);
     })
 }
 

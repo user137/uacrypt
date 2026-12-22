@@ -3662,7 +3662,7 @@ pub fn run_sign_keygen163_command(args: &SignKeygenArgs) -> Result<(), CliError>
         .map_err(|e| CliError::Random(e.to_string()))?;
     write_new_key_file(
         &args.out_path,
-        &keyfile::encode(KeyKind::Sign163Secret, &key.to_bytes()),
+        &keyfile::encode(KeyKind::Sign163Secret, &key.to_bytes()[..]),
     )?;
     warn_weak_curve();
     Ok(())
@@ -3682,7 +3682,7 @@ pub fn run_sign_keygen257_command(args: &SignKeygenArgs) -> Result<(), CliError>
         .map_err(|e| CliError::Random(e.to_string()))?;
     write_new_key_file(
         &args.out_path,
-        &keyfile::encode(KeyKind::Sign257Secret, &key.to_bytes()),
+        &keyfile::encode(KeyKind::Sign257Secret, &key.to_bytes()[..]),
     )
 }
 
@@ -3695,12 +3695,12 @@ pub fn run_sign_keygen257_command(args: &SignKeygenArgs) -> Result<(), CliError>
 /// Returns [`CliError::Random`] if the OS CSPRNG fails, or [`CliError::Io`] if `--out` can't be
 /// written.
 pub fn run_sign_keygen431_command(args: &SignKeygenArgs) -> Result<(), CliError> {
-    let mut d = dstu_core::crypto_sign431::SigningKey::generate()
-        .map_err(|e| CliError::Random(e.to_string()))?
-        .to_bytes();
-    let written = write_new_key_file(&args.out_path, &keyfile::encode(KeyKind::Sign431Secret, &d));
-    zeroize::Zeroize::zeroize(&mut d);
-    written
+    let key = dstu_core::crypto_sign431::SigningKey::generate()
+        .map_err(|e| CliError::Random(e.to_string()))?;
+    write_new_key_file(
+        &args.out_path,
+        &keyfile::encode(KeyKind::Sign431Secret, &key.to_bytes()[..]),
+    )
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -4247,7 +4247,7 @@ pub fn run_box256_keygen_command(args: &BoxKeygenArgs) -> Result<(), CliError> {
         .map_err(|e| CliError::Random(e.to_string()))?;
     write_new_key_file(
         &args.out_path,
-        &keyfile::encode(KeyKind::Box256Secret, &key.to_bytes()),
+        &keyfile::encode(KeyKind::Box256Secret, &key.to_bytes()[..]),
     )
 }
 
@@ -4496,7 +4496,7 @@ pub fn run_box384_keygen_command(args: &BoxKeygenArgs) -> Result<(), CliError> {
         .map_err(|e| CliError::Random(e.to_string()))?;
     write_new_key_file(
         &args.out_path,
-        &keyfile::encode(KeyKind::Box384Secret, &key.to_bytes()),
+        &keyfile::encode(KeyKind::Box384Secret, &key.to_bytes()[..]),
     )
 }
 
@@ -4515,7 +4515,7 @@ pub fn run_box512_keygen_command(args: &BoxKeygenArgs) -> Result<(), CliError> {
         .map_err(|e| CliError::Random(e.to_string()))?;
     write_new_key_file(
         &args.out_path,
-        &keyfile::encode(KeyKind::Box512Secret, &key.to_bytes()),
+        &keyfile::encode(KeyKind::Box512Secret, &key.to_bytes()[..]),
     )
 }
 
@@ -8812,7 +8812,7 @@ mod tests {
         write_typed_key(
             &dir.file("signing.key"),
             KeyKind::Sign163Secret,
-            &signing_key.to_bytes(),
+            &signing_key.to_bytes()[..],
         );
         std::fs::write(dir.file("msg.bin"), b"cross-check me").expect("write message");
 

@@ -1,6 +1,6 @@
 //! `crypto_kdf` wrapper - see [`dstu_core::crypto_kdf`] (Kupyna-256-KDF).
 
-use crate::util::{guard, to_array, IntoCrypto};
+use crate::util::{guard, to_array, to_secret_array, IntoCrypto};
 use dstu_core::crypto_kdf::MasterKey;
 use jni::objects::{JByteArray, JClass};
 use jni::sys::{jbyteArray, jlong};
@@ -36,7 +36,8 @@ pub extern "system" fn Java_ua_dstucrypto_dstucore_Kdf_deriveSubkey<'local>(
             .convert_byte_array(&master_key)
             .expect("convert master_key");
         let context_bytes = env.convert_byte_array(&context).expect("convert context");
-        let master_key = MasterKey::from_bytes(to_array::<32>(&master_key_bytes, "masterKey")?);
+        let master_key =
+            MasterKey::from_bytes(*to_secret_array::<32>(&master_key_bytes, "masterKey")?);
         let context = to_array::<8>(&context_bytes, "context")?;
         let subkey = master_key.derive_subkey(subkey_id as u64, &context);
         Ok(env

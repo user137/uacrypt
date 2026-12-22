@@ -14,7 +14,7 @@
 
 use super::curve163;
 use crate::hazmat::limb::{adc, mac, sbb};
-use zeroize::Zeroize;
+use zeroize::{Zeroize, Zeroizing};
 
 // Not `ZeroizeOnDrop`: `Scalar` is `Copy` and used by-value pervasively (arithmetic ops, hazmat
 // `sign`/`verify` signatures) - `ZeroizeOnDrop`'s `Drop` impl is incompatible with `Copy` (E0184).
@@ -40,15 +40,24 @@ impl Scalar {
     }
 
     #[must_use]
-    #[allow(clippy::cast_possible_truncation)] // deliberate: extracting one byte from a shifted limb
     pub fn to_be_bytes(self) -> [u8; 21] {
         let mut out = [0u8; 21];
-        for (i, byte) in out.iter_mut().rev().enumerate() {
-            let limb = i / 8;
-            let shift = (i % 8) * 8;
-            *byte = (self.0[limb] >> shift) as u8;
-        }
+        self.write_be_bytes(&mut out);
         out
+    }
+
+    /// [`Self::to_be_bytes`] for a secret scalar: written in place, wiped on drop (T-340).
+    pub(crate) fn secret_be_bytes(&self) -> Zeroizing<[u8; 21]> {
+        let mut out = Zeroizing::new([0u8; 21]);
+        self.write_be_bytes(&mut out);
+        out
+    }
+
+    #[allow(clippy::cast_possible_truncation)] // deliberate: extracting one byte from a shifted limb
+    fn write_be_bytes(&self, out: &mut [u8; 21]) {
+        for (i, byte) in out.iter_mut().rev().enumerate() {
+            *byte = (self.0[i / 8] >> ((i % 8) * 8)) as u8;
+        }
     }
 
     #[must_use]
@@ -71,16 +80,20 @@ impl Scalar {
     /// Also `SigningKey::from_bytes`'s range check since T-242, so it is not feature-gated.
     #[must_use]
     pub(crate) fn from_candidate_bytes(bytes: &[u8; 21]) -> Option<Self> {
-        let limbs = limbs_from_be_bytes(bytes);
-        let (_, borrow) = sub3(limbs, Self::n());
+        let limbs = Zeroizing::new(limbs_from_be_bytes(bytes));
+        let (diff, borrow) = sub3(*limbs, Self::n());
+        drop(Zeroizing::new(diff));
         let in_range = borrow == 1; // borrow == 1 <=> limbs < n
         let nonzero = limbs.iter().fold(0, |acc, &l| acc | l) != 0;
-        (in_range && nonzero).then_some(Scalar(limbs))
+        (in_range && nonzero).then_some(Scalar(*limbs))
     }
 
     #[must_use]
-    pub fn multiply(self, other: Self) -> Self {
-        Scalar(reduce_mod_n(mul3(self.0, other.0)))
+    pub fn multiply(&self, other: &Self) -> Self {
+        // T-340: `r*d` gives `d` (`r` is public), so the wide product is wiped.
+        let mut product = Zeroizing::new([0u64; 6]);
+        mul3(&self.0, &other.0, &mut product);
+        Scalar(reduce_mod_n(&product))
     }
 
     /// Reduces an arbitrary-length big-endian byte string mod `n`, via the same bit-serial
@@ -89,27 +102,28 @@ impl Scalar {
     /// wider KMAC output (32+ bytes) into a valid scalar, the same role `reduce_mod_n` plays for a
     /// multiplication product.
     #[must_use]
+    #[inline(never)] // a symbol of its own for `cargo xtask asm-check` (T-341)
     pub(crate) fn reduce_wide_bytes(bytes: &[u8]) -> Self {
         let n = Self::n();
-        let mut r = [0u64; 3];
+        let mut r = Zeroizing::new([0u64; 3]);
         for &byte in bytes {
             for bit in (0..8).rev() {
                 let bit_val = u64::from((byte >> bit) & 1);
-                r = shl1_or(r, bit_val);
-                r = cond_sub_if_ge(r, n);
+                *r = shl1_or(*r, bit_val);
+                *r = cond_sub_if_ge(*r, n);
             }
         }
-        Scalar(r)
+        Scalar(*r)
     }
 }
 
-impl core::ops::Add for Scalar {
-    type Output = Self;
+impl core::ops::Add for &Scalar {
+    type Output = Scalar;
 
     /// Ordinary integer addition mod `n` (not XOR - see the module doc).
-    fn add(self, other: Self) -> Self {
+    fn add(self, other: Self) -> Scalar {
         let (sum, _carry) = add3(self.0, other.0);
-        Scalar(cond_sub_if_ge(sum, Self::n()))
+        Scalar(cond_sub_if_ge(sum, Scalar::n()))
     }
 }
 
@@ -159,8 +173,7 @@ fn cond_sub_if_ge(a: [u64; 3], b: [u64; 3]) -> [u64; 3] {
 
 /// 3-limb by 3-limb schoolbook multiplication into 6 limbs (real carrying arithmetic, unlike
 /// `gf2m163`'s carryless `poly_mul_wide`).
-fn mul3(a: [u64; 3], b: [u64; 3]) -> [u64; 6] {
-    let mut out = [0u64; 6];
+fn mul3(a: &[u64; 3], b: &[u64; 3], out: &mut [u64; 6]) {
     for i in 0..3 {
         let mut carry = 0u64;
         for j in 0..3 {
@@ -168,24 +181,23 @@ fn mul3(a: [u64; 3], b: [u64; 3]) -> [u64; 6] {
         }
         out[i + 3] = carry;
     }
-    out
 }
 
 /// Reduces a 6-limb product mod `n` via restoring division: process every bit of `product` from
 /// the most significant down, doubling the running remainder and folding in each bit, then always
 /// running the conditional subtract - the same fixed number of passes (`6 * 64`) regardless of
 /// `product`'s actual value.
-fn reduce_mod_n(product: [u64; 6]) -> [u64; 3] {
+fn reduce_mod_n(product: &[u64; 6]) -> [u64; 3] {
     let n = Scalar::n();
-    let mut r = [0u64; 3];
+    let mut r = Zeroizing::new([0u64; 3]);
     for limb_idx in (0..6).rev() {
         for bit in (0..64).rev() {
             let bit_val = (product[limb_idx] >> bit) & 1;
-            r = shl1_or(r, bit_val);
-            r = cond_sub_if_ge(r, n);
+            *r = shl1_or(*r, bit_val);
+            *r = cond_sub_if_ge(*r, n);
         }
     }
-    r
+    *r
 }
 
 /// Left-shifts a 3-limb value by 1 bit, OR-ing `bit` into the vacated low bit.

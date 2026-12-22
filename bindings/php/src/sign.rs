@@ -11,7 +11,10 @@ use ext_php_rs::{
     binary::Binary, builders::ModuleBuilder, exception::PhpException, php_function, wrap_function,
 };
 
-use crate::{error::IntoDstuException, util::to_array};
+use crate::{
+    error::IntoDstuException,
+    util::{to_array, to_secret_array},
+};
 use dstu_core::crypto_sign::{Signature, SigningKey, VerifyingKey};
 
 const M163_DEPRECATION: &str = "DSTU 4145 m=163 gives about 80-bit security and is deprecated; use the dstu_core_sign257_* functions for new keys";
@@ -21,7 +24,7 @@ fn deprecation_threw() -> bool {
 }
 
 fn signing_key_from_bytes(bytes: &[u8]) -> Result<SigningKey, PhpException> {
-    let d = to_array::<21>(bytes, "signing_key")?;
+    let d = to_secret_array::<21>(bytes, "signing_key")?;
     SigningKey::from_bytes(&d).ok_or_else(|| {
         PhpException::new(
             "invalid signing key: must be nonzero and less than the curve order".to_string(),

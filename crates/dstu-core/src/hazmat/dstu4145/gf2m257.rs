@@ -24,7 +24,7 @@
 /// An element of GF(2^257): 5 little-endian 64-bit limbs. Bits 257..320 (the unused top 63 bits of
 /// the last limb) are always zero - every constructor and operation below maintains this.
 // T-242: no derived `Debug` - a field element can carry secret-derived values.
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq, Eq, zeroize::Zeroize)]
 pub struct FieldElement(pub(crate) [u64; 5]);
 
 impl core::fmt::Debug for FieldElement {
@@ -93,6 +93,7 @@ impl FieldElement {
     /// already proven on `gf2m163`/`gf2m_wide`.
     #[must_use]
     pub fn multiply(self, other: Self) -> Self {
+        debug_assert!(self.is_canonical() && other.is_canonical());
         #[cfg(all(
             feature = "std",
             not(kani),
@@ -109,6 +110,7 @@ impl FieldElement {
 
     #[must_use]
     pub fn square(self) -> Self {
+        debug_assert!(self.is_canonical());
         reduce(square_wide(&self.0))
     }
 
@@ -539,5 +541,32 @@ mod tests {
             let a = FieldElement::from_be_bytes(&arr);
             prop_assert_eq!(multiply_sw(a, FieldElement::ONE), a);
         }
+    }
+}
+
+/// T-341: `multiply`/`square` need canonical input (`reduce`'s width bound, and the portable and
+/// hardware multiplies agreeing); debug builds check it.
+#[cfg(all(test, debug_assertions))]
+mod canonical_precondition_tests {
+    use super::FieldElement;
+
+    const NON_CANONICAL: FieldElement = FieldElement([0, 0, 0, 0, 1 << 1]);
+
+    #[test]
+    #[should_panic(expected = "is_canonical")]
+    fn multiply_refuses_a_non_canonical_left_operand() {
+        let _ = NON_CANONICAL.multiply(FieldElement::ONE);
+    }
+
+    #[test]
+    #[should_panic(expected = "is_canonical")]
+    fn multiply_refuses_a_non_canonical_right_operand() {
+        let _ = FieldElement::ONE.multiply(NON_CANONICAL);
+    }
+
+    #[test]
+    #[should_panic(expected = "is_canonical")]
+    fn square_refuses_a_non_canonical_operand() {
+        let _ = NON_CANONICAL.square();
     }
 }

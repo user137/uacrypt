@@ -3,9 +3,8 @@
 //! rationale as `scalar::Scalar` (see its own module doc, `docs/DECISIONS.md` D-25's follow-up
 //! note) and the same branchless discipline throughout, widened from 3/6 to 5/10 limbs.
 
-use super::curve257;
 use crate::hazmat::limb::{adc, mac, sbb};
-use zeroize::Zeroize;
+use zeroize::{Zeroize, Zeroizing};
 
 // Not `ZeroizeOnDrop` - see `scalar::Scalar`'s own comment on why (`Copy` + `Drop` is E0184).
 // T-242: no derived `Debug` - a `Scalar` holds the signing key `d` or the nonce `e`.
@@ -27,15 +26,24 @@ impl Scalar {
     }
 
     #[must_use]
-    #[allow(clippy::cast_possible_truncation)] // deliberate: extracting one byte from a shifted limb
     pub fn to_be_bytes(self) -> [u8; 33] {
         let mut out = [0u8; 33];
-        for (i, byte) in out.iter_mut().rev().enumerate() {
-            let limb = i / 8;
-            let shift = (i % 8) * 8;
-            *byte = (self.0[limb] >> shift) as u8;
-        }
+        self.write_be_bytes(&mut out);
         out
+    }
+
+    /// [`Self::to_be_bytes`] for a secret scalar: written in place, wiped on drop (T-340).
+    pub(crate) fn secret_be_bytes(&self) -> Zeroizing<[u8; 33]> {
+        let mut out = Zeroizing::new([0u8; 33]);
+        self.write_be_bytes(&mut out);
+        out
+    }
+
+    #[allow(clippy::cast_possible_truncation)] // deliberate: extracting one byte from a shifted limb
+    fn write_be_bytes(&self, out: &mut [u8; 33]) {
+        for (i, byte) in out.iter_mut().rev().enumerate() {
+            *byte = (self.0[i / 8] >> ((i % 8) * 8)) as u8;
+        }
     }
 
     #[must_use]
@@ -43,8 +51,19 @@ impl Scalar {
         self.0 == [0, 0, 0, 0, 0]
     }
 
+    /// `curve257::order()` as little-endian limbs, a literal so no byte-decoding loop runs on each
+    /// use (`Add::add` stays jump-free in `cargo xtask asm-check`, T-341). `n_limbs_match_order`
+    /// ties it to `order()`.
+    const N: [u64; 5] = [
+        0xD3E1_7714_907D_470D,
+        0x6759_213A_F182_E987,
+        0,
+        0x8000_0000_0000_0000,
+        0,
+    ];
+
     fn n() -> [u64; 5] {
-        limbs_from_be_bytes(&curve257::order())
+        Self::N
     }
 
     /// Builds a scalar from a big-endian 33-byte candidate, but only if it lies in `[1, n)` - same
@@ -58,16 +77,20 @@ impl Scalar {
     /// Decision 5, resolved).
     #[must_use]
     pub(crate) fn from_candidate_bytes(bytes: &[u8; 33]) -> Option<Self> {
-        let limbs = limbs_from_be_bytes(bytes);
-        let (_, borrow) = sub5(limbs, Self::n());
+        let limbs = Zeroizing::new(limbs_from_be_bytes(bytes));
+        let (diff, borrow) = sub5(*limbs, Self::n());
+        drop(Zeroizing::new(diff));
         let in_range = borrow == 1; // borrow == 1 <=> limbs < n
         let nonzero = limbs.iter().fold(0, |acc, &l| acc | l) != 0;
-        (in_range && nonzero).then_some(Scalar(limbs))
+        (in_range && nonzero).then_some(Scalar(*limbs))
     }
 
     #[must_use]
-    pub fn multiply(self, other: Self) -> Self {
-        Scalar(reduce_mod_n(mul5(self.0, other.0)))
+    pub fn multiply(&self, other: &Self) -> Self {
+        // T-340: `r*d` gives `d` (`r` is public), so the wide product is wiped.
+        let mut product = Zeroizing::new([0u64; 10]);
+        mul5(&self.0, &other.0, &mut product);
+        Scalar(reduce_mod_n(&product))
     }
 
     /// Reduces an arbitrary-length big-endian byte string mod `n`, via the same bit-serial
@@ -80,27 +103,28 @@ impl Scalar {
     /// specifically to keep this ratio wide (128 bits of margin) - `docs/DECISIONS.md` D-186
     /// Decision 5, resolved.
     #[must_use]
+    #[inline(never)] // a symbol of its own for `cargo xtask asm-check` (T-341)
     pub(crate) fn reduce_wide_bytes(bytes: &[u8]) -> Self {
         let n = Self::n();
-        let mut r = [0u64; 5];
+        let mut r = Zeroizing::new([0u64; 5]);
         for &byte in bytes {
             for bit in (0..8).rev() {
                 let bit_val = u64::from((byte >> bit) & 1);
-                r = shl1_or(r, bit_val);
-                r = cond_sub_if_ge(r, n);
+                *r = shl1_or(*r, bit_val);
+                *r = cond_sub_if_ge(*r, n);
             }
         }
-        Scalar(r)
+        Scalar(*r)
     }
 }
 
-impl core::ops::Add for Scalar {
-    type Output = Self;
+impl core::ops::Add for &Scalar {
+    type Output = Scalar;
 
     /// Ordinary integer addition mod `n` (not XOR - see the module doc).
-    fn add(self, other: Self) -> Self {
+    fn add(self, other: Self) -> Scalar {
         let (sum, _carry) = add5(self.0, other.0);
-        Scalar(cond_sub_if_ge(sum, Self::n()))
+        Scalar(cond_sub_if_ge(sum, Scalar::n()))
     }
 }
 
@@ -148,8 +172,7 @@ fn cond_sub_if_ge(a: [u64; 5], b: [u64; 5]) -> [u64; 5] {
 
 /// 5-limb by 5-limb schoolbook multiplication into 10 limbs (real carrying arithmetic, unlike
 /// `gf2m257`'s carryless `poly_mul_wide`).
-fn mul5(a: [u64; 5], b: [u64; 5]) -> [u64; 10] {
-    let mut out = [0u64; 10];
+fn mul5(a: &[u64; 5], b: &[u64; 5], out: &mut [u64; 10]) {
     for i in 0..5 {
         let mut carry = 0u64;
         for j in 0..5 {
@@ -157,22 +180,21 @@ fn mul5(a: [u64; 5], b: [u64; 5]) -> [u64; 10] {
         }
         out[i + 5] = carry;
     }
-    out
 }
 
 /// Reduces a 10-limb product mod `n` via restoring division - same fixed-pass-count technique as
 /// `scalar::reduce_mod_n`, widened to `10 * 64` passes.
-fn reduce_mod_n(product: [u64; 10]) -> [u64; 5] {
+fn reduce_mod_n(product: &[u64; 10]) -> [u64; 5] {
     let n = Scalar::n();
-    let mut r = [0u64; 5];
+    let mut r = Zeroizing::new([0u64; 5]);
     for limb_idx in (0..10).rev() {
         for bit in (0..64).rev() {
             let bit_val = (product[limb_idx] >> bit) & 1;
-            r = shl1_or(r, bit_val);
-            r = cond_sub_if_ge(r, n);
+            *r = shl1_or(*r, bit_val);
+            *r = cond_sub_if_ge(*r, n);
         }
     }
-    r
+    *r
 }
 
 /// Left-shifts a 5-limb value by 1 bit, OR-ing `bit` into the vacated low bit.
@@ -189,7 +211,13 @@ fn shl1_or(x: [u64; 5], bit: u64) -> [u64; 5] {
 
 #[cfg(all(test, any(feature = "std", feature = "getrandom")))]
 mod from_candidate_bytes_tests {
-    use super::{curve257, Scalar};
+    use super::super::curve257;
+    use super::{limbs_from_be_bytes, Scalar};
+
+    #[test]
+    fn n_limbs_match_order() {
+        assert_eq!(Scalar::N, limbs_from_be_bytes(&curve257::order()));
+    }
 
     #[test]
     fn rejects_zero() {

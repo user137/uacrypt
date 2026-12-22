@@ -7,7 +7,7 @@ use ext_php_rs::{
     binary::Binary, builders::ModuleBuilder, exception::PhpException, php_function, wrap_function,
 };
 
-use crate::{error::IntoDstuException, util::to_array};
+use crate::{error::IntoDstuException, util::to_secret_array};
 use dstu_core::crypto_stream::{decrypt, encrypt, Key};
 
 /// Generates a fresh 32-byte `crypto_stream` key from the OS CSPRNG.
@@ -24,7 +24,7 @@ pub fn dstu_core_stream_encrypt(
     key: Binary<u8>,
     plaintext: Binary<u8>,
 ) -> Result<Binary<u8>, PhpException> {
-    let key = Key::from_bytes(to_array::<32>(&key, "key")?);
+    let key = Key::from_bytes(*to_secret_array::<32>(&key, "key")?);
     let sealed = encrypt(&key, &plaintext).dstu()?;
     Ok(Binary::from(sealed))
 }
@@ -37,7 +37,7 @@ pub fn dstu_core_stream_decrypt(
     key: Binary<u8>,
     sealed: Binary<u8>,
 ) -> Result<Binary<u8>, PhpException> {
-    let key = Key::from_bytes(to_array::<32>(&key, "key")?);
+    let key = Key::from_bytes(*to_secret_array::<32>(&key, "key")?);
     let plaintext = decrypt(&key, &sealed).dstu()?;
     Ok(Binary::from(plaintext))
 }

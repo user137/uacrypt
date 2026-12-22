@@ -100,7 +100,7 @@ pub unsafe extern "C" fn dstu_sign431_key_bytes(key: *const DstuSigningKey431, o
         let key = unsafe { &*key };
         let bytes = key.0.to_bytes();
         let out = unsafe { std::slice::from_raw_parts_mut(out, DSTU_SIGN431_PRIVATE_KEY_BYTES) };
-        out.copy_from_slice(&bytes);
+        out.copy_from_slice(&bytes[..]);
     })
 }
 

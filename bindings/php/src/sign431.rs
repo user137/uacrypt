@@ -8,11 +8,14 @@ use ext_php_rs::{
     binary::Binary, builders::ModuleBuilder, exception::PhpException, php_function, wrap_function,
 };
 
-use crate::{error::IntoDstuException, util::to_array};
+use crate::{
+    error::IntoDstuException,
+    util::{to_array, to_secret_array},
+};
 use dstu_core::crypto_sign431::{Signature, SigningKey, VerifyingKey};
 
 fn signing_key_from_bytes(bytes: &[u8]) -> Result<SigningKey, PhpException> {
-    let d = to_array::<54>(bytes, "signing_key")?;
+    let d = to_secret_array::<54>(bytes, "signing_key")?;
     SigningKey::from_bytes(&d).ok_or_else(|| {
         PhpException::new(
             "invalid signing key: must be nonzero and less than the curve order".to_string(),

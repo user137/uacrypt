@@ -6,7 +6,7 @@
 // Wraps the deprecated m=163 types on purpose; Java callers see @Deprecated on Sign instead.
 #![allow(deprecated)]
 
-use crate::util::{guard, to_array, Failure, IntoCrypto};
+use crate::util::{guard, to_array, to_secret_array, Failure, IntoCrypto};
 use dstu_core::crypto_sign::{Signature, SigningKey, VerifyingKey};
 use jni::objects::{JByteArray, JClass};
 use jni::sys::{jboolean, jbyteArray, JNI_FALSE, JNI_TRUE};
@@ -14,7 +14,7 @@ use jni::JNIEnv;
 use std::ptr;
 
 fn signing_key_from_bytes(bytes: &[u8]) -> Result<SigningKey, Failure> {
-    let d = to_array::<21>(bytes, "signingKey")?;
+    let d = to_secret_array::<21>(bytes, "signingKey")?;
     SigningKey::from_bytes(&d).ok_or_else(|| {
         Failure::Misuse(
             "invalid signing key: must be nonzero and less than the curve order".to_string(),
@@ -32,7 +32,7 @@ pub extern "system" fn Java_ua_dstucrypto_dstucore_Sign_keygen<'local>(
     guard(&mut env, ptr::null_mut(), |env| {
         let key = SigningKey::generate().crypto()?;
         Ok(env
-            .byte_array_from_slice(&key.to_bytes())
+            .byte_array_from_slice(&key.to_bytes()[..])
             .expect("byte_array_from_slice")
             .into_raw())
     })

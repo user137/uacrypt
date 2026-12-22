@@ -2,6 +2,7 @@
 //! caller-supplied PHP binary string (arbitrary length) to the fixed-size array `dstu_core`'s own
 //! API expects.
 
+use dstu_core::Zeroizing;
 use ext_php_rs::exception::PhpException;
 
 use crate::error::value_error;
@@ -9,13 +10,28 @@ use crate::error::value_error;
 /// Converts a byte slice to a fixed-size array, raising `\ValueError` (not `DstuCoreException` -
 /// this is a caller-input mistake, not a crypto operation failure) if the length is wrong.
 pub fn to_array<const N: usize>(bytes: &[u8], name: &str) -> Result<[u8; N], PhpException> {
-    <[u8; N]>::try_from(bytes).map_err(|_| {
-        PhpException::new(
-            format!("{name} must be exactly {N} bytes, got {}", bytes.len()),
-            0,
-            value_error(),
-        )
-    })
+    <[u8; N]>::try_from(bytes).map_err(|_| wrong_length::<N>(bytes, name))
+}
+
+/// [`to_array`] for a secret key: the copy is filled in place and wiped on drop (T-340).
+pub fn to_secret_array<const N: usize>(
+    bytes: &[u8],
+    name: &str,
+) -> Result<Zeroizing<[u8; N]>, PhpException> {
+    let mut out = Zeroizing::new([0u8; N]);
+    if bytes.len() != N {
+        return Err(wrong_length::<N>(bytes, name));
+    }
+    out.copy_from_slice(bytes);
+    Ok(out)
+}
+
+fn wrong_length<const N: usize>(bytes: &[u8], name: &str) -> PhpException {
+    PhpException::new(
+        format!("{name} must be exactly {N} bytes, got {}", bytes.len()),
+        0,
+        value_error(),
+    )
 }
 
 /// Raises `E_DEPRECATED` with `message` and reports whether the caller's error handler turned it

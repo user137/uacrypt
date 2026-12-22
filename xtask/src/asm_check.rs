@@ -7,7 +7,8 @@
 //! Then every symbol in [`ZERO_JUMPS`] must have no conditional or indirect jump in that target
 //! and `opt-level`. Symbols that keep public jumps (loop counters, `Option` tags) are not counted
 //! (owner, 2026-09-26): a count would only say "something changed" and would need a re-read after
-//! every rustc release. The exceptions are [`EXACT_JUMPS`], `gf2m` `multiply` (D-230), and
+//! every rustc release. The exceptions are [`EXACT_JUMPS`], `gf2m` `multiply` (D-230) and
+//! the DSTU 4145 ladder, its `cswap` and the nonce reduction (T-341), and
 //! [`SMALL_TABLES_EXACT_JUMPS`], the `small-tables` build where `gf_mul` is production code (T-312,
 //! D-259); every cell is built in both profiles. A failure after a rustc bump names the version
 //! change ([`AUDITED_RUSTC`]): read the asm; a row may only be dropped once its new jump has been
@@ -42,6 +43,8 @@ const ZERO_JUMPS: &[(&str, &str, &str)] = &[
     (X86_64, "3", "gf2m257::FieldElement::square"),
     (X86_64, "3", "gf2m431::FieldElement::square"),
     (X86_64, "3", "scalar::Scalar::Add::add"),
+    (X86_64, "3", "scalar257::Scalar::Add::add"),
+    (X86_64, "3", "scalar431::Scalar::Add::add"),
     (X86_64, "3", "fp256::FieldElement::add"),
     (X86_64, "3", "fp512::FieldElement::add"),
     (X86_64, "3", "fp384::FieldElement::add"),
@@ -92,6 +95,8 @@ const ZERO_JUMPS: &[(&str, &str, &str)] = &[
     (THUMB, "3", "gf2m257::FieldElement::square"),
     (THUMB, "3", "gf2m431::FieldElement::square"),
     (THUMB, "3", "scalar::Scalar::Add::add"),
+    (THUMB, "3", "scalar257::Scalar::Add::add"),
+    (THUMB, "3", "scalar431::Scalar::Add::add"),
     (THUMB, "3", "fp256::FieldElement::add"),
     (THUMB, "3", "fp512::FieldElement::add"),
     (THUMB, "3", "fp384::FieldElement::add"),
@@ -150,6 +155,8 @@ const ZERO_JUMPS: &[(&str, &str, &str)] = &[
     (RISCV32, "3", "gf2m257::FieldElement::square"),
     (RISCV32, "3", "gf2m431::FieldElement::square"),
     (RISCV32, "3", "scalar::Scalar::Add::add"),
+    (RISCV32, "3", "scalar257::Scalar::Add::add"),
+    (RISCV32, "3", "scalar431::Scalar::Add::add"),
     (RISCV32, "3", "fp256::FieldElement::add"),
     (RISCV32, "3", "fp512::FieldElement::add"),
     (RISCV32, "3", "fp384::FieldElement::add"),
@@ -207,10 +214,14 @@ const ZERO_JUMPS: &[(&str, &str, &str)] = &[
     (RISCV32, "z", "OUTLINED_FUNCTION_*"),
 ];
 
-/// `(target, opt-level, spec, jumps)`: the one exception to "no counts" (D-230). `gf2m`
+/// `(target, opt-level, spec, jumps)`: the exceptions to "no counts" (D-230, T-341). `gf2m`
 /// `multiply` keeps public loop jumps, so it cannot be a zero-jump row, but it is where T-290's
 /// secret branch was (`poly_mul_wide` inlined, `btq; jae` per bit of `a` on x86_64, D-225).
 /// Exact counts at [`AUDITED_RUSTC`], read in D-229's audit.
+/// T-341 (read at rustc 1.99.0, D-281) adds the code that handles the signing key and nonce: the
+/// ladder (`scalar_multiply`), `cswap` (its own symbol only at `s`/`z`) and `reduce_wide_bytes`.
+/// Every counted jump there was read: loop counters, the `Infinity` tag, a public index bounds
+/// check, and whether the result is the point at infinity.
 const EXACT_JUMPS: &[(&str, &str, &str, u32)] = &[
     (X86_64, "3", "gf2m163::FieldElement::multiply", 1),
     (X86_64, "3", "gf2m257::FieldElement::multiply", 1),
@@ -236,6 +247,71 @@ const EXACT_JUMPS: &[(&str, &str, &str, u32)] = &[
     (RISCV32, "z", "gf2m163::FieldElement::multiply", 5),
     (RISCV32, "z", "gf2m257::FieldElement::multiply", 5),
     (RISCV32, "z", "gf2m431::FieldElement::multiply", 5),
+    (X86_64, "3", "curve163::Point::scalar_multiply", 3),
+    (X86_64, "3", "curve257::Point::scalar_multiply", 4),
+    (X86_64, "3", "curve431::Point::scalar_multiply", 4),
+    (X86_64, "3", "scalar::Scalar::reduce_wide_bytes", 2),
+    (X86_64, "3", "scalar257::Scalar::reduce_wide_bytes", 2),
+    (X86_64, "3", "scalar431::Scalar::reduce_wide_bytes", 2),
+    (AARCH64, "3", "curve163::Point::scalar_multiply", 3),
+    (AARCH64, "3", "curve257::Point::scalar_multiply", 3),
+    (AARCH64, "3", "curve431::Point::scalar_multiply", 4),
+    (AARCH64, "3", "scalar::Scalar::reduce_wide_bytes", 2),
+    (AARCH64, "3", "scalar257::Scalar::reduce_wide_bytes", 2),
+    (AARCH64, "3", "scalar431::Scalar::reduce_wide_bytes", 2),
+    (THUMB, "3", "curve163::Point::scalar_multiply", 3),
+    (THUMB, "3", "curve257::Point::scalar_multiply", 4),
+    (THUMB, "3", "curve431::Point::scalar_multiply", 4),
+    (THUMB, "3", "scalar::Scalar::reduce_wide_bytes", 2),
+    (THUMB, "3", "scalar257::Scalar::reduce_wide_bytes", 2),
+    (THUMB, "3", "scalar431::Scalar::reduce_wide_bytes", 2),
+    (THUMB, "s", "curve163::Point::scalar_multiply", 6),
+    (THUMB, "s", "curve257::Point::scalar_multiply", 6),
+    (THUMB, "s", "curve431::Point::scalar_multiply", 8),
+    (THUMB, "s", "scalar::Scalar::reduce_wide_bytes", 4),
+    (THUMB, "s", "scalar257::Scalar::reduce_wide_bytes", 4),
+    (THUMB, "s", "scalar431::Scalar::reduce_wide_bytes", 4),
+    (THUMB, "s", "curve163::cswap", 1),
+    (THUMB, "s", "curve257::cswap", 1),
+    (THUMB, "s", "curve431::cswap", 1),
+    (THUMB, "z", "curve257::Point::scalar_multiply", 5),
+    (THUMB, "z", "curve431::Point::scalar_multiply", 5),
+    (THUMB, "z", "scalar::Scalar::reduce_wide_bytes", 2),
+    (THUMB, "z", "scalar257::Scalar::reduce_wide_bytes", 2),
+    (THUMB, "z", "scalar431::Scalar::reduce_wide_bytes", 2),
+    (THUMB, "z", "curve163::cswap", 1),
+    (THUMB, "z", "curve257::cswap", 1),
+    (THUMB, "z", "curve431::cswap", 1),
+    (RISCV32, "3", "curve163::Point::scalar_multiply", 3),
+    (RISCV32, "3", "curve257::Point::scalar_multiply", 4),
+    (RISCV32, "3", "curve431::Point::scalar_multiply", 4),
+    (RISCV32, "3", "scalar::Scalar::reduce_wide_bytes", 2),
+    (RISCV32, "3", "scalar257::Scalar::reduce_wide_bytes", 2),
+    (RISCV32, "3", "scalar431::Scalar::reduce_wide_bytes", 2),
+    (RISCV32, "s", "curve163::Point::scalar_multiply", 6),
+    (RISCV32, "s", "curve257::Point::scalar_multiply", 6),
+    (RISCV32, "s", "curve431::Point::scalar_multiply", 8),
+    (RISCV32, "s", "scalar::Scalar::reduce_wide_bytes", 4),
+    (RISCV32, "s", "scalar257::Scalar::reduce_wide_bytes", 4),
+    (RISCV32, "s", "scalar431::Scalar::reduce_wide_bytes", 4),
+    (RISCV32, "s", "curve163::cswap", 1),
+    (RISCV32, "s", "curve257::cswap", 1),
+    (RISCV32, "s", "curve431::cswap", 1),
+    (RISCV32, "z", "curve257::Point::scalar_multiply", 6),
+    (RISCV32, "z", "curve431::Point::scalar_multiply", 6),
+    (RISCV32, "z", "scalar::Scalar::reduce_wide_bytes", 3),
+    (RISCV32, "z", "scalar257::Scalar::reduce_wide_bytes", 3),
+    (RISCV32, "z", "scalar431::Scalar::reduce_wide_bytes", 3),
+    (RISCV32, "z", "curve163::cswap", 2),
+    (RISCV32, "z", "curve257::cswap", 2),
+    (RISCV32, "z", "curve431::cswap", 2),
+];
+
+/// Default-profile counts of the two T-341 rows that differ there: at `opt-level` `z` the
+/// `small-tables` build keeps the bounds check of the public bit index (`scalar[20 - i / 8]`).
+const DEFAULT_EXACT_JUMPS: &[(&str, &str, &str, u32)] = &[
+    (THUMB, "z", "curve163::Point::scalar_multiply", 4),
+    (RISCV32, "z", "curve163::Point::scalar_multiply", 5),
 ];
 
 /// `(target, opt-level, spec, jumps)` for the `small-tables` build (T-312), where `gf_mul` is
@@ -296,6 +372,8 @@ const SMALL_TABLES_EXACT_JUMPS: &[(&str, &str, &str, u32)] = &[
     (RISCV32, "s", "tables::mds_column_via_gf_mul", 2),
     (RISCV32, "s", "tables::apply_matrix_via_gf_mul", 5),
     (RISCV32, "z", "tables::gf_mul", 2),
+    (THUMB, "z", "curve163::Point::scalar_multiply", 5),
+    (RISCV32, "z", "curve163::Point::scalar_multiply", 6),
 ];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -398,7 +476,7 @@ pub(crate) fn run() -> bool {
         println!(
             "asm-check: {} zero-jump rows, {} + {} small-tables exact-count rows and the hard rules hold (rustc {rustc})",
             ZERO_JUMPS.len(),
-            EXACT_JUMPS.len(),
+            EXACT_JUMPS.len() + DEFAULT_EXACT_JUMPS.len(),
             SMALL_TABLES_EXACT_JUMPS.len()
         );
         return true;
@@ -543,8 +621,8 @@ fn check_cell(asm: &str, target: &str, arch: Arch, opt: &str, profile: Profile) 
             failures.push(e);
         }
     }
-    let small_tables_rows: &[(&str, &str, &str, u32)] = match profile {
-        Profile::Default => &[],
+    let profile_rows: &[(&str, &str, &str, u32)] = match profile {
+        Profile::Default => DEFAULT_EXACT_JUMPS,
         Profile::SmallTables => SMALL_TABLES_EXACT_JUMPS,
     };
     let rows = ZERO_JUMPS
@@ -559,7 +637,7 @@ fn check_cell(asm: &str, target: &str, arch: Arch, opt: &str, profile: Profile) 
     }
     let exact = EXACT_JUMPS
         .iter()
-        .chain(small_tables_rows)
+        .chain(profile_rows)
         .filter(|(t, o, _, _)| *t == target && *o == opt);
     for (_, _, spec, expected) in exact {
         failures.extend(exact_jumps_failure(arch, &functions, spec, *expected));

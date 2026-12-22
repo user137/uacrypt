@@ -17,7 +17,7 @@ pub fn stream_keygen() -> PyResult<Vec<u8>> {
 /// `iv || ciphertext`. No authentication - see the module doc.
 #[pyfunction]
 pub fn stream_encrypt(key: &[u8], plaintext: &[u8]) -> PyResult<Vec<u8>> {
-    let key = Key::from_bytes(crate::util::to_array::<32>(key, "key")?);
+    let key = Key::from_bytes(*crate::util::to_secret_array::<32>(key, "key")?);
     encrypt(&key, plaintext).dstu()
 }
 
@@ -26,6 +26,6 @@ pub fn stream_encrypt(key: &[u8], plaintext: &[u8]) -> PyResult<Vec<u8>> {
 /// error (see the module doc).
 #[pyfunction]
 pub fn stream_decrypt(key: &[u8], sealed: &[u8]) -> PyResult<Vec<u8>> {
-    let key = Key::from_bytes(crate::util::to_array::<32>(key, "key")?);
+    let key = Key::from_bytes(*crate::util::to_secret_array::<32>(key, "key")?);
     decrypt(&key, sealed).dstu()
 }

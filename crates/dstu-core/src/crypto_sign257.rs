@@ -70,7 +70,7 @@ use crate::hazmat::dstu4145::scalar257::Scalar;
 use crate::hazmat::dstu4145::signature257;
 use crate::hazmat::kupyna::Kupyna256;
 use crate::hazmat::kupyna_kmac::Kupyna384Kmac;
-use zeroize::Zeroize;
+use zeroize::{Zeroize, Zeroizing};
 
 /// Classical security level of this module's curve, in bits: the generic (Pollard rho) estimate,
 /// about half the group order's size. Not a post-quantum level and not a guarantee - see
@@ -163,18 +163,18 @@ impl SigningKey {
         }
     }
 
-    /// Returns `d`'s big-endian 33-byte encoding - see `crypto_sign::SigningKey::to_bytes`'s own
-    /// doc comment for the caller-zeroizes-it convention this matches.
+    /// Returns `d`'s big-endian 33-byte encoding, wiped on drop like
+    /// `crypto_sign::SigningKey::to_bytes`.
     #[must_use]
-    pub fn to_bytes(&self) -> [u8; 33] {
-        self.0.to_be_bytes()
+    pub fn to_bytes(&self) -> Zeroizing<[u8; 33]> {
+        self.0.secret_be_bytes()
     }
 
     #[must_use]
     pub fn verifying_key(&self) -> VerifyingKey {
         let g = Point::generator();
         // T-302: the byte copy of `d` is wiped on drop.
-        let d_bytes = zeroize::Zeroizing::new(self.0.to_be_bytes());
+        let d_bytes = self.0.secret_be_bytes();
         let q = g.scalar_multiply(&d_bytes).negate();
         VerifyingKey(q)
     }
@@ -192,8 +192,8 @@ impl SigningKey {
         let g = Point::generator();
         let mut counter: u8 = 0;
         loop {
-            let mut e = derive_nonce(self.0, digest, counter);
-            let signed = signature257::sign(digest, self.0, e, g);
+            let mut e = derive_nonce(&self.0, digest, counter);
+            let signed = signature257::sign(digest, &self.0, &e, g);
             // T-302: the nonce plus one signature gives `d`.
             e.zeroize();
             if let Some((r, s)) = signed {
@@ -246,9 +246,9 @@ impl VerifyingKey {
 /// `Kupyna384Kmac` (48-byte key/output) replaces `crypto_sign`'s `Kupyna256Kmac` here. `d`'s
 /// 33-byte big-endian value is left-padded with zeros to the 48-byte key length - an embedding,
 /// not a truncation.
-fn derive_nonce(d: Scalar, hash: &[u8; 32], counter: u8) -> Scalar {
+fn derive_nonce(d: &Scalar, hash: &[u8; 32], counter: u8) -> Scalar {
     let mut key = [0u8; 48];
-    let d_bytes = zeroize::Zeroizing::new(d.to_be_bytes());
+    let d_bytes = d.secret_be_bytes();
     key[15..].copy_from_slice(&d_bytes[..]);
     let mut message = [0u8; 33];
     message[..32].copy_from_slice(hash);

@@ -200,7 +200,7 @@ fn signatures_match_bouncy_castle() {
         let h = be54(get(case, "h"));
         let d = Scalar::from_be_bytes(&be54(get(case, "d")));
         let e = Scalar::from_be_bytes(&be54(get(case, "e")));
-        let (r, s) = signature431::sign(&h, d, e, g).expect("BC produced a signature");
+        let (r, s) = signature431::sign(&h, &d, &e, g).expect("BC produced a signature");
         assert_eq!(r, be54(get(case, "r")));
         assert_eq!(s, be54(get(case, "s")));
         let q = point(get(case, "qx"), get(case, "qy"));
@@ -222,7 +222,7 @@ fn bouncy_castle_test431_known_answer() {
     let e = Scalar::from_be_bytes(&be54(get(k, "e")));
     let q = point(get(k, "qx"), get(k, "qy"));
     assert_eq!(p.scalar_multiply(&be54(get(k, "d"))).negate(), q);
-    let (r, s) = signature431::sign(&hash, d, e, p).expect("signature");
+    let (r, s) = signature431::sign(&hash, &d, &e, p).expect("signature");
     assert_eq!(r, be54(get(k, "r")));
     assert_eq!(s, be54(get(k, "s")));
     assert!(signature431::verify(&hash, &r, &s, q, p));
@@ -311,6 +311,6 @@ fn scalar_add_and_multiply_wrap_mod_n() {
     let mut one_bytes = [0u8; 54];
     one_bytes[53] = 1;
     let one = Scalar::from_be_bytes(&one_bytes);
-    assert!((minus_one + one).is_zero());
-    assert_eq!(minus_one.multiply(minus_one).to_be_bytes(), one_bytes);
+    assert!((&minus_one + &one).is_zero());
+    assert_eq!(minus_one.multiply(&minus_one).to_be_bytes(), one_bytes);
 }

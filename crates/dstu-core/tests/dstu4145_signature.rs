@@ -130,7 +130,7 @@ fn gf2m163_worked_example_signs_with_pinned_ephemeral() {
     let expected_r = scalar(extract(json, "r"));
     let expected_s = scalar(extract(json, "s"));
 
-    let (r, s) = sign(&hash, d, e, g).expect("official worked example must not be degenerate");
+    let (r, s) = sign(&hash, &d, &e, g).expect("official worked example must not be degenerate");
     assert_eq!(r, expected_r, "r mismatch");
     assert_eq!(s, expected_s, "s mismatch");
 }
@@ -194,7 +194,7 @@ proptest! {
             Point::Infinity => return Ok(()), // d = 0 mod n - not reachable with a nonzero 160-bit d
         };
 
-        if let Some((r, s)) = sign(&hash_bytes, d, e, g) {
+        if let Some((r, s)) = sign(&hash_bytes, &d, &e, g) {
             prop_assert!(verify(&hash_bytes, &r, &s, q, g));
         }
         // A `None` here is one of the pseudocode's ~2^-163-probability degenerate cases - nothing
@@ -226,7 +226,11 @@ fn sign_rejects_when_r_would_be_zero() {
     let e = Scalar::from_be_bytes(&scalar("1"));
     let d = Scalar::from_be_bytes(&scalar("DEADBEEF"));
     let hash = decode_hex("07F38B897CC5283B48378FB8FC315EF562838F5F18");
-    assert_eq!(sign(&hash, d, e, g), None, "expected the r == 0 rejection");
+    assert_eq!(
+        sign(&hash, &d, &e, g),
+        None,
+        "expected the r == 0 rejection"
+    );
 }
 
 #[test]
@@ -235,7 +239,11 @@ fn sign_rejects_when_s_would_be_zero() {
     let e = Scalar::from_be_bytes(&scalar("7"));
     let d = Scalar::from_be_bytes(&scalar("01006EBD7358BA3A2923A236B345FAD0945781A1A9"));
     let hash = [0x42u8; 21];
-    assert_eq!(sign(&hash, d, e, g), None, "expected the s == 0 rejection");
+    assert_eq!(
+        sign(&hash, &d, &e, g),
+        None,
+        "expected the s == 0 rejection"
+    );
 }
 
 /// `docs/TASKS.md` T-189: `verify` took its `q` parameter on faith with no validation at all -
@@ -423,8 +431,8 @@ mod t189_public_key_validation {
             .filter_map(|e| {
                 sign(
                     &hash,
-                    Scalar::from_be_bytes(&d_bytes),
-                    Scalar::from_be_bytes(&encode_u32(e)),
+                    &Scalar::from_be_bytes(&d_bytes),
+                    &Scalar::from_be_bytes(&encode_u32(e)),
                     g,
                 )
             })

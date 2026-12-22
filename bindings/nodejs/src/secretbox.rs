@@ -6,7 +6,7 @@
 //! nothing an opaque type would additionally buy here.
 
 use crate::util::Result;
-use crate::util::{to_array, IntoDstuError};
+use crate::util::{to_secret_array, IntoDstuError};
 use dstu_core::crypto_secretbox::{open, seal, SecretKey};
 use napi::bindgen_prelude::Buffer;
 use napi_derive::napi;
@@ -22,7 +22,7 @@ pub fn secretbox_keygen() -> Result<Buffer> {
 /// Encrypts and authenticates `plaintext` under `key`. Returns `version || nonce || ciphertext || tag`.
 #[napi(js_name = "secretboxSeal")]
 pub fn secretbox_seal(key: Buffer, plaintext: Buffer) -> Result<Buffer> {
-    let key = SecretKey::from_bytes(to_array::<32>(&key, "key")?);
+    let key = SecretKey::from_bytes(*to_secret_array::<32>(&key, "key")?);
     seal(&key, &plaintext).dstu().map(Buffer::from)
 }
 
@@ -30,6 +30,6 @@ pub fn secretbox_seal(key: Buffer, plaintext: Buffer) -> Result<Buffer> {
 /// authentication fails or `sealed` is too short to be valid.
 #[napi(js_name = "secretboxOpen")]
 pub fn secretbox_open(key: Buffer, sealed: Buffer) -> Result<Buffer> {
-    let key = SecretKey::from_bytes(to_array::<32>(&key, "key")?);
+    let key = SecretKey::from_bytes(*to_secret_array::<32>(&key, "key")?);
     open(&key, &sealed).dstu().map(Buffer::from)
 }

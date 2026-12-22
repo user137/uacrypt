@@ -7,6 +7,7 @@
 //! the identical reason (D-150's own doc comment), and the `jni` crate gives no automatic panic
 //! guard the way `napi`/`PyO3`/`magnus` do for the other direct-Rust bindings.
 
+use dstu_core::Zeroizing;
 use jni::JNIEnv;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 
@@ -40,12 +41,27 @@ impl<T, E: std::fmt::Display> IntoCrypto<T> for Result<T, E> {
 /// Converts a caller-supplied byte slice to a fixed-size array, or a [`Failure::Misuse`] naming
 /// the expected length - the JNI-side equivalent of every other binding's own `to_array` helper.
 pub fn to_array<const N: usize>(bytes: &[u8], what: &str) -> Result<[u8; N], Failure> {
-    <[u8; N]>::try_from(bytes).map_err(|_| {
-        Failure::Misuse(format!(
-            "{what} must be exactly {N} bytes, got {}",
-            bytes.len()
-        ))
-    })
+    <[u8; N]>::try_from(bytes).map_err(|_| wrong_length::<N>(bytes, what))
+}
+
+/// [`to_array`] for a secret key: the copy is filled in place and wiped on drop (T-340).
+pub fn to_secret_array<const N: usize>(
+    bytes: &[u8],
+    what: &str,
+) -> Result<Zeroizing<[u8; N]>, Failure> {
+    let mut out = Zeroizing::new([0u8; N]);
+    if bytes.len() != N {
+        return Err(wrong_length::<N>(bytes, what));
+    }
+    out.copy_from_slice(bytes);
+    Ok(out)
+}
+
+fn wrong_length<const N: usize>(bytes: &[u8], what: &str) -> Failure {
+    Failure::Misuse(format!(
+        "{what} must be exactly {N} bytes, got {}",
+        bytes.len()
+    ))
 }
 
 fn throw(env: &mut JNIEnv, failure: Failure) {

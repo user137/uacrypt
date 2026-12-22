@@ -18,7 +18,7 @@ use ext_php_rs::{
 
 use crate::{
     error::{value_error, DstuCoreException, IntoDstuException},
-    util::to_array,
+    util::{to_array, to_secret_array},
 };
 use dstu_core::crypto_pwhash::passphrase_file::{self, PassphraseFileError, HEADER_BYTES};
 use dstu_core::crypto_secretstream::{
@@ -87,7 +87,7 @@ impl SecretStreamPushState {
     /// Starts a new stream under `key`. The `header` must be transmitted/stored alongside the
     /// encrypted chunks - `DstuCoreSecretStreamPullState` needs it to decrypt them.
     pub fn __construct(key: Binary<u8>) -> Result<Self, PhpException> {
-        let key = Key::from_bytes(to_array::<32>(&key, "key")?);
+        let key = Key::from_bytes(*to_secret_array::<32>(&key, "key")?);
         let (inner, header) = PushState::init(&key).dstu()?;
         Ok(Self(RefCell::new(inner), header))
     }
@@ -130,7 +130,7 @@ impl SecretStreamPullState {
     /// Re-derives the stream's initial subkey from `key` and `header` (as produced by
     /// `DstuCoreSecretStreamPushState::header`).
     pub fn __construct(key: Binary<u8>, header: Binary<u8>) -> Result<Self, PhpException> {
-        let key = Key::from_bytes(to_array::<32>(&key, "key")?);
+        let key = Key::from_bytes(*to_secret_array::<32>(&key, "key")?);
         let header = to_array::<32>(&header, "header")?;
         Ok(Self(RefCell::new(PullState::init(&key, &header))))
     }
@@ -178,7 +178,7 @@ pub struct SecretStreamFileEncryptor(RefCell<FileEncryptor>, Vec<u8>);
 #[php(change_method_case = "snake_case")]
 impl SecretStreamFileEncryptor {
     pub fn __construct(key: Binary<u8>) -> Result<Self, PhpException> {
-        let key = Key::from_bytes(to_array::<32>(&key, "key")?);
+        let key = Key::from_bytes(*to_secret_array::<32>(&key, "key")?);
         let (inner, prefix) = FileEncryptor::init(&key).dstu()?;
         Ok(Self(RefCell::new(inner), prefix.to_vec()))
     }
@@ -258,7 +258,7 @@ pub struct SecretStreamFileDecryptor(RefCell<FileDecryptor>);
 #[php(change_method_case = "snake_case")]
 impl SecretStreamFileDecryptor {
     pub fn __construct(key: Binary<u8>) -> Result<Self, PhpException> {
-        let key = Key::from_bytes(to_array::<32>(&key, "key")?);
+        let key = Key::from_bytes(*to_secret_array::<32>(&key, "key")?);
         Ok(Self(RefCell::new(FileDecryptor::new(&key))))
     }
 

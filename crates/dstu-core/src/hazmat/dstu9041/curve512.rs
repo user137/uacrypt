@@ -17,6 +17,7 @@
 
 use super::fp512::FieldElement;
 use crate::hazmat::limb::sbb;
+use zeroize::Zeroizing;
 
 const BASE_X: [u8; 64] = [
     0x52, 0x30, 0xA1, 0xEE, 0x74, 0x70, 0x50, 0xA0, 0x72, 0xBD, 0x73, 0x19, 0x74, 0x15, 0x86, 0xEA,
@@ -91,29 +92,33 @@ impl Point {
     #[must_use]
     #[allow(clippy::should_implement_trait)]
     pub fn add(self, other: Self) -> Self {
+        let mut z_inv = FieldElement::ZERO;
         ProjectivePoint::from_affine(self)
             .add(ProjectivePoint::from_affine(other))
-            .to_affine()
+            .to_affine(&mut z_inv)
     }
 
     /// Constant-time scalar multiplication, fixed 512 iterations MSB-first, `scalar` big-endian.
     #[must_use]
     pub fn scalar_multiply(self, scalar: &[u8; 64]) -> Self {
         let base = ProjectivePoint::from_affine(self);
-        let mut acc = ProjectivePoint::from_affine(Self::NEUTRAL);
+        // T-340: projective coordinates of a secret multiple leak bits of the scalar.
+        let mut acc = Zeroizing::new(ProjectivePoint::from_affine(Self::NEUTRAL));
+        let mut candidate = Zeroizing::new(base);
         for &byte in scalar {
             for bit_idx in (0..8).rev() {
-                acc = acc.add(acc);
+                *acc = acc.add(*acc);
                 let bit = u64::from((byte >> bit_idx) & 1);
-                let candidate = acc.add(base);
-                acc = ProjectivePoint::select(bit, candidate, acc);
+                *candidate = acc.add(base);
+                *acc = ProjectivePoint::select(bit, *candidate, *acc);
             }
         }
-        acc.to_affine()
+        let mut z_inv = Zeroizing::new(FieldElement::ZERO);
+        acc.to_affine(&mut z_inv)
     }
 }
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, zeroize::Zeroize)]
 struct ProjectivePoint {
     x: FieldElement,
     y: FieldElement,
@@ -132,11 +137,13 @@ impl ProjectivePoint {
     /// The one inversion point in the whole scalar-multiplication ladder - see
     /// `curve256.rs::ProjectivePoint::to_affine`'s identical doc comment on the traced
     /// constant-time dependency this composes into.
-    fn to_affine(self) -> Point {
-        let z_inv = self.z.invert();
+    /// `z_inv` is the caller's scratch, for a caller with a secret scalar to wipe (T-340); a wipe
+    /// in here would put a loop into a symbol `cargo xtask asm-check` keeps jump-free.
+    fn to_affine(self, z_inv: &mut FieldElement) -> Point {
+        *z_inv = self.z.invert();
         Point {
-            x: self.x.multiply(z_inv),
-            y: self.y.multiply(z_inv),
+            x: self.x.multiply(*z_inv),
+            y: self.y.multiply(*z_inv),
         }
     }
 
@@ -239,8 +246,8 @@ fn bytes_be_to_limbs(bytes: &[u8; 64]) -> [u64; 8] {
 /// (fixed 8-limb `sbb` chain), no data-dependent control flow.
 #[allow(clippy::needless_range_loop)]
 fn is_less_than(a: &[u8; 64], b: &[u8; 64]) -> bool {
-    let al = bytes_be_to_limbs(a);
-    let bl = bytes_be_to_limbs(b);
+    let al = Zeroizing::new(bytes_be_to_limbs(a));
+    let bl = Zeroizing::new(bytes_be_to_limbs(b));
     let mut borrow = 0u64;
     for i in 0..8 {
         let (_, bw) = sbb(al[i], bl[i], borrow);

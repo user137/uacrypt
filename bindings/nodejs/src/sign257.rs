@@ -5,13 +5,13 @@
 //! dispatch mechanism, matching every other binding's own D-118-driven "no tag sniffing" rule.
 
 use crate::util::Result;
-use crate::util::{to_array, IntoDstuError};
+use crate::util::{to_array, to_secret_array, IntoDstuError};
 use dstu_core::crypto_sign257::{Signature, SigningKey, VerifyingKey};
 use napi::bindgen_prelude::Buffer;
 use napi_derive::napi;
 
 fn signing_key_from_bytes(bytes: &[u8]) -> Result<SigningKey> {
-    let d = to_array::<33>(bytes, "signingKey")?;
+    let d = to_secret_array::<33>(bytes, "signingKey")?;
     SigningKey::from_bytes(&d).ok_or_else(|| {
         crate::util::argument("invalid signing key: must be nonzero and less than the curve order")
     })

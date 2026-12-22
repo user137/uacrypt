@@ -3,7 +3,7 @@
 //! widened to 7/14 limbs. `docs/TASKS.md` T-338.
 
 use crate::hazmat::limb::{adc, mac, sbb};
-use zeroize::Zeroize;
+use zeroize::{Zeroize, Zeroizing};
 
 // Not `ZeroizeOnDrop` - see `scalar::Scalar`'s own comment on why (`Copy` + `Drop` is E0184).
 // T-242: no derived `Debug` - a `Scalar` holds the signing key `d` or the nonce `e`.
@@ -25,13 +25,24 @@ impl Scalar {
     }
 
     #[must_use]
-    #[allow(clippy::cast_possible_truncation)] // deliberate: extracting one byte from a shifted limb
     pub fn to_be_bytes(self) -> [u8; 54] {
         let mut out = [0u8; 54];
+        self.write_be_bytes(&mut out);
+        out
+    }
+
+    /// [`Self::to_be_bytes`] for a secret scalar: written in place, wiped on drop (T-340).
+    pub(crate) fn secret_be_bytes(&self) -> Zeroizing<[u8; 54]> {
+        let mut out = Zeroizing::new([0u8; 54]);
+        self.write_be_bytes(&mut out);
+        out
+    }
+
+    #[allow(clippy::cast_possible_truncation)] // deliberate: extracting one byte from a shifted limb
+    fn write_be_bytes(&self, out: &mut [u8; 54]) {
         for (i, byte) in out.iter_mut().rev().enumerate() {
             *byte = (self.0[i / 8] >> ((i % 8) * 8)) as u8;
         }
-        out
     }
 
     #[must_use]
@@ -61,43 +72,48 @@ impl Scalar {
     /// the first differing byte of a secret.
     #[must_use]
     pub(crate) fn from_candidate_bytes(bytes: &[u8; 54]) -> Option<Self> {
-        let limbs = limbs_from_be_bytes(bytes);
-        let (_, borrow) = sub7(limbs, Self::n());
+        let limbs = Zeroizing::new(limbs_from_be_bytes(bytes));
+        let (diff, borrow) = sub7(*limbs, Self::n());
+        drop(Zeroizing::new(diff));
         let in_range = borrow == 1;
         let nonzero = limbs.iter().fold(0, |acc, &l| acc | l) != 0;
-        (in_range && nonzero).then_some(Scalar(limbs))
+        (in_range && nonzero).then_some(Scalar(*limbs))
     }
 
     #[must_use]
-    pub fn multiply(self, other: Self) -> Self {
-        Scalar(reduce_mod_n(mul7(self.0, other.0)))
+    pub fn multiply(&self, other: &Self) -> Self {
+        // T-340: `r*d` gives `d` (`r` is public), so the wide product is wiped.
+        let mut product = Zeroizing::new([0u64; 14]);
+        mul7(&self.0, &other.0, &mut product);
+        Scalar(reduce_mod_n(&product))
     }
 
     /// Reduces an arbitrary-length big-endian byte string mod `n` (bit-serial restoring
     /// reduction). `crypto_sign431` feeds it a 64-byte `Kupyna512Kmac` output: 512 bits against
     /// the 430-bit `n` leaves a bias of about `2^-82`.
     #[must_use]
+    #[inline(never)] // a symbol of its own for `cargo xtask asm-check` (T-341)
     pub(crate) fn reduce_wide_bytes(bytes: &[u8]) -> Self {
         let n = Self::n();
-        let mut r = [0u64; 7];
+        let mut r = Zeroizing::new([0u64; 7]);
         for &byte in bytes {
             for bit in (0..8).rev() {
-                r = shl1_or(r, u64::from((byte >> bit) & 1));
-                r = cond_sub_if_ge(r, n);
+                *r = shl1_or(*r, u64::from((byte >> bit) & 1));
+                *r = cond_sub_if_ge(*r, n);
             }
         }
-        Scalar(r)
+        Scalar(*r)
     }
 }
 
-impl core::ops::Add for Scalar {
-    type Output = Self;
+impl core::ops::Add for &Scalar {
+    type Output = Scalar;
 
     /// Integer addition mod `n`. Both operands are below `n < 2^430`, so the 448-bit sum never
     /// carries out.
-    fn add(self, other: Self) -> Self {
+    fn add(self, other: Self) -> Scalar {
         let (sum, _carry) = add7(self.0, other.0);
-        Scalar(cond_sub_if_ge(sum, Self::n()))
+        Scalar(cond_sub_if_ge(sum, Scalar::n()))
     }
 }
 
@@ -140,8 +156,7 @@ fn cond_sub_if_ge(a: [u64; 7], b: [u64; 7]) -> [u64; 7] {
     out
 }
 
-fn mul7(a: [u64; 7], b: [u64; 7]) -> [u64; 14] {
-    let mut out = [0u64; 14];
+fn mul7(a: &[u64; 7], b: &[u64; 7], out: &mut [u64; 14]) {
     for i in 0..7 {
         let mut carry = 0u64;
         for j in 0..7 {
@@ -149,21 +164,20 @@ fn mul7(a: [u64; 7], b: [u64; 7]) -> [u64; 14] {
         }
         out[i + 7] = carry;
     }
-    out
 }
 
 /// Reduces a 14-limb product mod `n` by restoring division over all `14 * 64` bits. `r` stays
 /// below `n < 2^430`, so `2r + 1 < 2^431` fits the 7 limbs before each conditional subtract.
-fn reduce_mod_n(product: [u64; 14]) -> [u64; 7] {
+fn reduce_mod_n(product: &[u64; 14]) -> [u64; 7] {
     let n = Scalar::n();
-    let mut r = [0u64; 7];
+    let mut r = Zeroizing::new([0u64; 7]);
     for limb in product.iter().rev() {
         for bit in (0..64).rev() {
-            r = shl1_or(r, (limb >> bit) & 1);
-            r = cond_sub_if_ge(r, n);
+            *r = shl1_or(*r, (limb >> bit) & 1);
+            *r = cond_sub_if_ge(*r, n);
         }
     }
-    r
+    *r
 }
 
 fn shl1_or(x: [u64; 7], bit: u64) -> [u64; 7] {
@@ -223,11 +237,11 @@ mod tests {
         let mut one_bytes = [0u8; 54];
         one_bytes[53] = 1;
         let one = Scalar::from_be_bytes(&one_bytes);
-        assert!((minus_one + one).is_zero());
-        assert_eq!(minus_one.multiply(minus_one).to_be_bytes(), one_bytes);
+        assert!((&minus_one + &one).is_zero());
+        assert_eq!(minus_one.multiply(&minus_one).to_be_bytes(), one_bytes);
         let minus_two = Scalar::from_be_bytes(&n_minus(2));
         assert_eq!(
-            (minus_one + minus_one).to_be_bytes(),
+            (&minus_one + &minus_one).to_be_bytes(),
             minus_two.to_be_bytes()
         );
     }

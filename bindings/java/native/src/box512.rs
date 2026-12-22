@@ -4,7 +4,7 @@
 //! class is named `Box512` (no `crypto_` prefix, no underscore - JNI encodes `_` as `_1` in
 //! generated symbol names, this binding's own standing convention, `lib.rs`'s doc comment).
 
-use crate::util::{guard, to_array, Failure, IntoCrypto};
+use crate::util::{guard, to_array, to_secret_array, Failure, IntoCrypto};
 use dstu_core::crypto_box512::{open, seal, PublicKey, SecretKey};
 use jni::objects::{JByteArray, JClass};
 use jni::sys::jbyteArray;
@@ -12,7 +12,7 @@ use jni::JNIEnv;
 use std::ptr;
 
 pub(crate) fn secret_key_from_bytes(bytes: &[u8]) -> Result<SecretKey, Failure> {
-    let e = to_array::<64>(bytes, "secretKey")?;
+    let e = to_secret_array::<64>(bytes, "secretKey")?;
     SecretKey::from_bytes(&e).ok_or_else(|| {
         Failure::Misuse("invalid secret key: must be in the range {2, ..., n-2}".to_string())
     })
@@ -37,7 +37,7 @@ pub extern "system" fn Java_ua_dstucrypto_dstucore_Box512_keygen<'local>(
     guard(&mut env, ptr::null_mut(), |env| {
         let key = SecretKey::generate().crypto()?;
         Ok(env
-            .byte_array_from_slice(&key.to_bytes())
+            .byte_array_from_slice(&key.to_bytes()[..])
             .expect("byte_array_from_slice")
             .into_raw())
     })

@@ -24,6 +24,7 @@
 
 use super::fp256::FieldElement;
 use crate::hazmat::limb::sbb;
+use zeroize::Zeroizing;
 
 const BASE_X: [u8; 32] = [
     0x91, 0xF5, 0xD0, 0xE7, 0xE2, 0xD4, 0x17, 0xE3, 0x10, 0x8B, 0x13, 0xB0, 0x75, 0xCD, 0xC7, 0x75,
@@ -92,9 +93,10 @@ impl Point {
     #[allow(clippy::should_implement_trait)] // deliberate: value-returning, not the mutating
                                              // `std::ops::Add` shape - matches fp256's own style
     pub fn add(self, other: Self) -> Self {
+        let mut z_inv = FieldElement::ZERO;
         ProjectivePoint::from_affine(self)
             .add(ProjectivePoint::from_affine(other))
-            .to_affine()
+            .to_affine(&mut z_inv)
     }
 
     /// Constant-time scalar multiplication (clause 6.12), fixed 256 iterations MSB-first,
@@ -104,20 +106,23 @@ impl Point {
     #[must_use]
     pub fn scalar_multiply(self, scalar: &[u8; 32]) -> Self {
         let base = ProjectivePoint::from_affine(self);
-        let mut acc = ProjectivePoint::from_affine(Self::NEUTRAL);
+        // T-340: projective coordinates of a secret multiple leak bits of the scalar.
+        let mut acc = Zeroizing::new(ProjectivePoint::from_affine(Self::NEUTRAL));
+        let mut candidate = Zeroizing::new(base);
         for &byte in scalar {
             for bit_idx in (0..8).rev() {
-                acc = acc.add(acc);
+                *acc = acc.add(*acc);
                 let bit = u64::from((byte >> bit_idx) & 1);
-                let candidate = acc.add(base);
-                acc = ProjectivePoint::select(bit, candidate, acc);
+                *candidate = acc.add(base);
+                *acc = ProjectivePoint::select(bit, *candidate, *acc);
             }
         }
-        acc.to_affine()
+        let mut z_inv = Zeroizing::new(FieldElement::ZERO);
+        acc.to_affine(&mut z_inv)
     }
 }
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, zeroize::Zeroize)]
 struct ProjectivePoint {
     x: FieldElement,
     y: FieldElement,
@@ -136,11 +141,13 @@ impl ProjectivePoint {
     /// The one inversion point in the whole scalar-multiplication ladder - `self.z` is a function
     /// of the secret scalar, so this composes into `FieldElement::invert`'s traced constant-time
     /// dependency (see `fp256.rs`'s `pow_mod` doc comment).
-    fn to_affine(self) -> Point {
-        let z_inv = self.z.invert();
+    /// `z_inv` is the caller's scratch, for a caller with a secret scalar to wipe (T-340); a wipe
+    /// in here would put a loop into a symbol `cargo xtask asm-check` keeps jump-free.
+    fn to_affine(self, z_inv: &mut FieldElement) -> Point {
+        *z_inv = self.z.invert();
         Point {
-            x: self.x.multiply(z_inv),
-            y: self.y.multiply(z_inv),
+            x: self.x.multiply(*z_inv),
+            y: self.y.multiply(*z_inv),
         }
     }
 
@@ -260,8 +267,8 @@ fn bytes_be_to_limbs(bytes: &[u8; 32]) -> [u64; 4] {
 /// (e.g. a private-key-shaped scalar in `is_valid_scalar`).
 #[allow(clippy::needless_range_loop)]
 fn is_less_than(a: &[u8; 32], b: &[u8; 32]) -> bool {
-    let al = bytes_be_to_limbs(a);
-    let bl = bytes_be_to_limbs(b);
+    let al = Zeroizing::new(bytes_be_to_limbs(a));
+    let bl = Zeroizing::new(bytes_be_to_limbs(b));
     let mut borrow = 0u64;
     for i in 0..4 {
         let (_, bw) = sbb(al[i], bl[i], borrow);

@@ -111,7 +111,7 @@ fn signature257_sign_matches_bouncy_castle() {
         let expected_s = bytes33(field_val(case, "s"));
 
         let hash = h.to_be_bytes();
-        let (r, s) = sign(&hash, d, e, g).expect("BC-generated case is never degenerate");
+        let (r, s) = sign(&hash, &d, &e, g).expect("BC-generated case is never degenerate");
         assert_eq!(r, expected_r, "r mismatch: {case}");
         assert_eq!(s, expected_s, "s mismatch: {case}");
         checked += 1;
@@ -216,7 +216,7 @@ fn signature257_sign_then_verify_round_trip_for_random_keys() {
         let q = g.scalar_multiply(&d.to_be_bytes()).negate();
 
         let hash = [0x42u8; 32]; // arbitrary fixed "digest"
-        let (r, s) = sign(&hash, d, e, g).expect("non-degenerate by construction");
+        let (r, s) = sign(&hash, &d, &e, g).expect("non-degenerate by construction");
         assert!(verify(&hash, &r, &s, q, g), "seed {seed}");
     }
 }
@@ -400,7 +400,7 @@ fn signature257_verify_rejects_order_2n_public_key() {
             let mut e = [0u8; 33];
             e[32] = k;
             e[12] = k.wrapping_mul(17);
-            sign(&hash, d, Scalar::from_be_bytes(&e), g)
+            sign(&hash, &d, &Scalar::from_be_bytes(&e), g)
         })
         .find(|(r, _)| r[32] & 1 == 0)
         .expect("about half of all signatures have an even r");

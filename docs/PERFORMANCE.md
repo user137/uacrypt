@@ -2489,3 +2489,22 @@ interleaved rounds per curve; Windows dev machine (200 iterations) and the Raspb
 E384/1 sits where its field size puts it: about 2.8x E256/1 and half of E512/1 on both machines
 (a 6-limb field multiply over a 384-step ladder). The KW-p step (one 128-byte wrap) does not show
 at this scale.
+
+### The cost of wiping secret temporaries — T-340 (2026-12-22)
+
+`uacrypt sign`/`box-open --iterations` with a 5-byte message, release binaries built before and
+after T-340 and T-341, Windows dev machine, 8 interleaved rounds per command, median per operation:
+
+| Command | before | after | change |
+|---|---|---|---|
+| `sign`, m=163 | 145 us | 155 us | +6% |
+| `sign`, m=257 | 424 us | 430 us | +1% |
+| `sign`, m=431 | 1167 us | 1190 us | +2% |
+| `box-open`, E256/1 | 2.69 ms | 2.67 ms | -1% |
+| `box-open`, E384/1 | 7.37 ms | 7.40 ms | +0.4% |
+| `box-open`, E512/1 | 15.92 ms | 15.97 ms | +0.3% |
+
+The rounds of one binary differ by a few percent, so only the m=163 change stands out; a second run
+(16 rounds) gave +8% by median and +4% by minimum. Compare the two columns only: the machine ran
+about 2.4 times slower than for the T-297 table above. That is the machine, not the code: a build
+of the T-297 commit, run next to these two, was as slow (`box-open`, E384/1: 8.6-9.5 ms).

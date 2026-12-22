@@ -4,13 +4,13 @@
 //! (`r || s`). No curve-tag byte here - distinct function names (`sign257_*`) are the whole
 //! dispatch mechanism, matching every other binding's own D-118-driven "no tag sniffing" rule.
 
-use crate::util::{to_array, IntoDstuError};
+use crate::util::{to_array, to_secret_array, IntoDstuError};
 use dstu_core::crypto_sign257::{Signature, SigningKey, VerifyingKey};
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 
 fn signing_key_from_bytes(bytes: &[u8]) -> PyResult<SigningKey> {
-    let d = to_array::<33>(bytes, "signing_key")?;
+    let d = to_secret_array::<33>(bytes, "signing_key")?;
     SigningKey::from_bytes(&d).ok_or_else(|| {
         PyValueError::new_err("invalid signing key: must be nonzero and less than the curve order")
     })

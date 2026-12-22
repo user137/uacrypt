@@ -7,12 +7,12 @@
 // Wraps the deprecated m=163 types on purpose; Ruby callers get a :deprecated warning instead.
 #![allow(deprecated)]
 
-use crate::util::{to_array, IntoDstuError};
+use crate::util::{to_array, to_secret_array, IntoDstuError};
 use dstu_core::crypto_sign::{Signature, SigningKey, VerifyingKey};
 use magnus::{Error, RString, Ruby};
 
 fn signing_key_from_bytes(ruby: &Ruby, bytes: &[u8]) -> Result<SigningKey, Error> {
-    let d = to_array::<21>(ruby, bytes, "signing_key")?;
+    let d = to_secret_array::<21>(ruby, bytes, "signing_key")?;
     SigningKey::from_bytes(&d).ok_or_else(|| {
         Error::new(
             ruby.exception_arg_error(),
@@ -25,7 +25,7 @@ fn signing_key_from_bytes(ruby: &Ruby, bytes: &[u8]) -> Result<SigningKey, Error
 /// rejection sampling.
 pub fn sign_keygen(ruby: &Ruby) -> Result<RString, Error> {
     let key = SigningKey::generate().dstu(ruby)?;
-    Ok(ruby.str_from_slice(&key.to_bytes()))
+    Ok(ruby.str_from_slice(&key.to_bytes()[..]))
 }
 
 /// Derives the 42-byte public verifying key for `signing_key` - safe to share/publish.

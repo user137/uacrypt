@@ -6,13 +6,13 @@
 //! carry into a Python `bytes` object regardless of wrapper shape, so there is nothing an opaque
 //! type would additionally buy here (same reasoning as `secretbox.rs`'s own module doc).
 
-use crate::util::{to_array, IntoDstuError};
+use crate::util::{to_array, to_secret_array, IntoDstuError};
 use dstu_core::crypto_box::{open, seal, PublicKey, SecretKey};
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 
 pub(crate) fn secret_key_from_bytes(bytes: &[u8]) -> PyResult<SecretKey> {
-    let e = to_array::<32>(bytes, "secret_key")?;
+    let e = to_secret_array::<32>(bytes, "secret_key")?;
     SecretKey::from_bytes(&e).ok_or_else(|| {
         PyValueError::new_err("invalid secret key: must be in the range {2, ..., n-2}")
     })

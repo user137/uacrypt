@@ -90,7 +90,7 @@ use crate::hazmat::dstu4145::scalar::Scalar;
 use crate::hazmat::dstu4145::signature;
 use crate::hazmat::kupyna::Kupyna256;
 use crate::hazmat::kupyna_kmac::Kupyna256Kmac;
-use zeroize::Zeroize;
+use zeroize::{Zeroize, Zeroizing};
 
 /// One-byte curve identifier for tagged, self-describing serialization of a
 /// [`crate::crypto_sign::VerifyingKey`] or [`crate::crypto_sign257::VerifyingKey`] - lives here
@@ -237,20 +237,17 @@ impl SigningKey {
 
     /// Returns `d`'s big-endian 21-byte encoding, so a generated key can be persisted (e.g.
     /// `uacrypt sign-keygen163`, `docs/TASKS.md` T-124) and later reloaded via [`Self::from_bytes`]. The
-    /// caller becomes responsible for zeroizing the returned array once done with it - the same
-    /// convention `hazmat::dstu4145::scalar::Scalar::to_be_bytes` and
-    /// `VerifyingKey::to_uncompressed_bytes` already have (this module has no wrapper type for a
-    /// bare byte array to hang a `Drop` impl off of).
+    /// returned array is wiped on drop (T-340); a copy made from it is the caller's to wipe.
     #[must_use]
-    pub fn to_bytes(&self) -> [u8; 21] {
-        self.0.to_be_bytes()
+    pub fn to_bytes(&self) -> Zeroizing<[u8; 21]> {
+        self.0.secret_be_bytes()
     }
 
     #[must_use]
     pub fn verifying_key(&self) -> VerifyingKey {
         let g = Point::generator();
         // T-302: the byte copy of `d` is wiped on drop.
-        let d_bytes = zeroize::Zeroizing::new(self.0.to_be_bytes());
+        let d_bytes = self.0.secret_be_bytes();
         let q = g.scalar_multiply(&d_bytes).negate();
         VerifyingKey(q)
     }
@@ -274,8 +271,8 @@ impl SigningKey {
         let g = Point::generator();
         let mut counter: u8 = 0;
         loop {
-            let mut e = derive_nonce(self.0, digest, counter);
-            let signed = signature::sign(digest, self.0, e, g);
+            let mut e = derive_nonce(&self.0, digest, counter);
+            let signed = signature::sign(digest, &self.0, &e, g);
             // T-302: the nonce plus one signature gives `d`.
             e.zeroize();
             if let Some((r, s)) = signed {
@@ -330,9 +327,9 @@ impl VerifyingKey {
 /// 21-byte big-endian value is left-padded with zeros to `Kupyna256Kmac`'s required 32-byte key
 /// length (`hazmat::kupyna_kmac`'s key length must equal its `mac_len`) - an embedding, not a
 /// truncation, so no information about `d` is lost.
-fn derive_nonce(d: Scalar, hash: &[u8; 32], counter: u8) -> Scalar {
+fn derive_nonce(d: &Scalar, hash: &[u8; 32], counter: u8) -> Scalar {
     let mut key = [0u8; 32];
-    let d_bytes = zeroize::Zeroizing::new(d.to_be_bytes());
+    let d_bytes = d.secret_be_bytes();
     key[11..].copy_from_slice(&d_bytes[..]);
     let mut message = [0u8; 33];
     message[..32].copy_from_slice(hash);

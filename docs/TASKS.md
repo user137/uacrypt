@@ -11196,7 +11196,7 @@ bounds"; picked items 1-2 now, item 3 as a draft (D-274). Facts and module map:
     sign431.sign(m)`. The capi FFI and C tests and the C++ `TestSign431` compare the two
     signatures through the public 384 hash.
 
-- [ ] **T-340** (M, from the T-338 security review 2026-12-12) **Wipe secret temporaries in the
+- [x] **T-340** (M, from the T-338 security review 2026-12-12) **Wipe secret temporaries in the
   DSTU 4145 code, every curve at once.** No attack without a memory disclosure or core dump, but
   `r*d` alone gives `d` (`r` is public). Left on the stack today in all three curves (163/257/431):
   the wide product and accumulator of `Scalar::multiply`/`reduce_mod_n`, the
@@ -11210,8 +11210,11 @@ bounds"; picked items 1-2 now, item 3 as a draft (D-274). Facts and module map:
     `hazmat::dstu9041` (crypto_box) for the same pattern and fix it there in the same pass.
   - Measure: asm-check stays green (a wipe must not add a branch), benchmark numbers recorded
     before and after (`docs/PERFORMANCE.md`), a test per type that the wipe runs (as T-242 did).
+  **Done 2026-12-22 (D-281).** All of the above, and `dstu9041`'s ladder. Checked by type and by
+  review: T-242 had no wipe test either, dead memory cannot be read safely. Open: the copies JNI,
+  PHP, Ruby and Python make of a key at the language boundary (listed in D-281).
 
-- [ ] **T-341** (S-M, from the T-338 security review 2026-12-12) **State the hazmat
+- [x] **T-341** (S-M, from the T-338 security review 2026-12-12) **State the hazmat
   preconditions and cover the ladder in asm-check, every curve.** A non-canonical field element
   (bits at or above `m`) breaks `reduce`'s width bound and makes the software and clmul multiply
   disagree; today only `is_on_curve` stops one reaching `multiply`. Add a `debug_assert!` of
@@ -11219,6 +11222,8 @@ bounds"; picked items 1-2 now, item 3 as a draft (D-274). Facts and module map:
   asm-check rows for `curve*::Point::scalar_multiply`, `cswap` and `Scalar::reduce_wide_bytes` on
   every curve, plus the missing x86_64 rows for `scalar*::Scalar::add`. Exact counts from the real
   asm, per D-229.
+  **Done 2026-12-22 (D-281).** 60 exact-count rows per profile and 6 zero-jump rows, read on rustc
+  1.99.0 and also green on 1.100.0. A branching `cswap` changes the counts everywhere but thumb `z`.
 
 - [x] **T-342** (S, from the T-338 security review 2026-12-12) **Oracle and citation tightening
   for m=431.** (1) `Dstu4145VectorGen431`'s 20 `signature_cases` use a signing formula the
@@ -11266,9 +11271,9 @@ step 7.
    reviewers.
 5c. **T-339** (M): Kupyna-384 `generichash` in the core, the C ABI and all eight bindings, so
    `sign431_digest` is usable (owner, 2026-12-12: the full fix, not a patch, before the release).
-5d. **T-340** (M): wipe secret temporaries in DSTU 4145 (all curves) and the same pattern in
+5d. **T-340** (M; done 2026-12-22): wipe secret temporaries in DSTU 4145 (all curves) and the same pattern in
    `dstu9041`.
-5e. **T-341** (S-M): hazmat canonical-input preconditions and asm-check coverage of the ladder.
+5e. **T-341** (S-M; done 2026-12-22): hazmat canonical-input preconditions and asm-check coverage of the ladder.
 5f. **T-342** (S; done 2026-12-22): BC-native signature cases for the m=431 generator; the Menezes-Qu citation.
 6. **T-334 (b)** (L, owner decision first): hybrid post-quantum `crypto_box`, from its draft.
    If the owner's decision is not ready, the release goes ahead without it.

@@ -40,3 +40,6 @@ pub mod hazmat;
 pub mod randombytes;
 #[cfg(feature = "selftest")]
 pub mod selftest;
+
+/// What a secret key's `to_bytes` returns: the bytes, wiped on drop.
+pub use zeroize::Zeroizing;

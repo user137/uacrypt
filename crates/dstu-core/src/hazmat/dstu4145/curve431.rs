@@ -10,6 +10,7 @@
 //! `scalar_multiply` is the constant-time path, used for secret and public scalars alike.
 
 use super::gf2m431::FieldElement;
+use zeroize::{Zeroize, Zeroizing};
 
 fn b() -> FieldElement {
     FieldElement::from_be_bytes(&[
@@ -115,38 +116,46 @@ impl Point {
         match self {
             Point::Infinity => Point::Infinity,
             Point::Affine(x, y) => {
-                let mut x1 = FieldElement::ONE;
-                let mut z1 = FieldElement::ZERO;
-                let mut x2 = x;
-                let mut z2 = FieldElement::ONE;
+                // T-340: projective coordinates of a secret multiple leak bits of the scalar.
+                let mut state = Zeroizing::new(Ladder {
+                    x1: FieldElement::ONE,
+                    z1: FieldElement::ZERO, // (x1 : z1) = Infinity
+                    x2: x,
+                    z2: FieldElement::ONE, // (x2 : z2) = P
+                    t1: FieldElement::ZERO,
+                    t2: FieldElement::ZERO,
+                });
+                let l = &mut *state;
 
                 for i in (0..431u32).rev() {
                     let swap = bit_at(k, i) ^ 1;
-                    cswap(swap, &mut x1, &mut x2);
-                    cswap(swap, &mut z1, &mut z2);
+                    cswap(swap, &mut l.x1, &mut l.x2);
+                    cswap(swap, &mut l.z1, &mut l.z2);
 
-                    let t1 = z1;
-                    z1 = (x1.multiply(z2) + x2.multiply(z1)).square();
-                    x1 = x.multiply(z1) + x1.multiply(x2).multiply(t1).multiply(z2);
-                    let t2 = x2;
-                    x2 = x2.square().square() + b().multiply(z2.square().square());
-                    z2 = t2.square().multiply(z2.square());
+                    l.t1 = l.z1;
+                    l.z1 = (l.x1.multiply(l.z2) + l.x2.multiply(l.z1)).square();
+                    l.x1 = x.multiply(l.z1) + l.x1.multiply(l.x2).multiply(l.t1).multiply(l.z2);
+                    l.t2 = l.x2;
+                    l.x2 = l.x2.square().square() + b().multiply(l.z2.square().square());
+                    l.z2 = l.t2.square().multiply(l.z2.square());
 
-                    cswap(swap, &mut x1, &mut x2);
-                    cswap(swap, &mut z1, &mut z2);
+                    cswap(swap, &mut l.x1, &mut l.x2);
+                    cswap(swap, &mut l.z1, &mut l.z2);
                 }
 
-                if is_zero_mask(z1) != 0 {
+                if is_zero_mask(l.z1) != 0 {
                     return Point::Infinity;
                 }
 
-                let x1_affine = x1.multiply(z1.invert());
-                let x2_affine = x2.multiply(z2.invert());
+                let z1_inv = Zeroizing::new(l.z1.invert());
+                let z2_inv = Zeroizing::new(l.z2.invert());
+                let x1_affine = l.x1.multiply(*z1_inv);
+                let x2_affine = l.x2.multiply(*z2_inv);
                 let t1 = x1_affine + x;
                 let t2 = x2_affine + x;
                 let inner = t1.multiply(t2) + x.square() + y;
                 let y1_affine_formula = x.invert().multiply(t1).multiply(inner) + y;
-                let y1_affine = select(is_zero_mask(z2), x + y, y1_affine_formula);
+                let y1_affine = select(is_zero_mask(l.z2), x + y, y1_affine_formula);
 
                 Point::Affine(x1_affine, y1_affine)
             }
@@ -184,6 +193,17 @@ fn bit_at(bytes: &[u8; 54], i: u32) -> u64 {
 }
 
 /// Constant-time conditional swap.
+/// [`Point::scalar_multiply`]'s working values, in one place so one wipe covers them.
+#[derive(Zeroize)]
+struct Ladder {
+    x1: FieldElement,
+    z1: FieldElement,
+    x2: FieldElement,
+    z2: FieldElement,
+    t1: FieldElement,
+    t2: FieldElement,
+}
+
 fn cswap(swap: u64, a: &mut FieldElement, b: &mut FieldElement) {
     // `black_box` keeps the mask from becoming a branch (D-225).
     let mask = core::hint::black_box(0u64.wrapping_sub(swap));

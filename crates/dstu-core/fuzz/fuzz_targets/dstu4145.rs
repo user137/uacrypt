@@ -38,8 +38,8 @@ macro_rules! fuzz_curve {
                 let q = g.scalar_multiply(&d).negate();
                 if let Some((r, s)) = $sig::sign(
                     hash,
-                    $scalar::Scalar::from_be_bytes(&d),
-                    $scalar::Scalar::from_be_bytes(e),
+                    &$scalar::Scalar::from_be_bytes(&d),
+                    &$scalar::Scalar::from_be_bytes(e),
                     g,
                 ) {
                     assert!($sig::verify(hash, &r, &s, q, g), "own signature rejected");

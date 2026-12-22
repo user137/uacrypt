@@ -6,11 +6,14 @@ use ext_php_rs::{
     binary::Binary, builders::ModuleBuilder, exception::PhpException, php_function, wrap_function,
 };
 
-use crate::{error::IntoDstuException, util::to_array};
+use crate::{
+    error::IntoDstuException,
+    util::{to_array, to_secret_array},
+};
 use dstu_core::crypto_box512::{open, seal, PublicKey, SecretKey};
 
 pub(crate) fn secret_key_from_bytes(bytes: &[u8]) -> Result<SecretKey, PhpException> {
-    let e = to_array::<64>(bytes, "secret_key")?;
+    let e = to_secret_array::<64>(bytes, "secret_key")?;
     SecretKey::from_bytes(&e).ok_or_else(|| {
         PhpException::new(
             "invalid secret key: must be in the range {2, ..., n-2}".to_string(),

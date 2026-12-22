@@ -1,6 +1,6 @@
 //! `crypto_kdf` wrapper - see [`dstu_core::crypto_kdf`] (Kupyna-256-KDF).
 
-use crate::util::{to_array, IntoDstuError};
+use crate::util::{to_array, to_secret_array, IntoDstuError};
 use dstu_core::crypto_kdf::MasterKey;
 use magnus::{Error, RString, Ruby};
 
@@ -26,8 +26,11 @@ pub fn kdf_derive_subkey(
             "subkey_id must be non-negative",
         ));
     }
-    let master_key =
-        MasterKey::from_bytes(to_array::<32>(ruby, &master_key.to_bytes(), "master_key")?);
+    let master_key = MasterKey::from_bytes(*to_secret_array::<32>(
+        ruby,
+        &master_key.to_bytes(),
+        "master_key",
+    )?);
     let context = to_array::<8>(ruby, &context.to_bytes(), "context")?;
     Ok(ruby.str_from_slice(&master_key.derive_subkey(subkey_id as u64, &context)))
 }

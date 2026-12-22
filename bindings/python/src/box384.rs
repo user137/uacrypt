@@ -2,13 +2,13 @@
 //! the direct sibling of [`crate::crypto_box`] at this curve size's own widths. Keys/sealed blobs
 //! cross the Python boundary as plain `bytes`, matching every other wrapper in this crate.
 
-use crate::util::{to_array, IntoDstuError};
+use crate::util::{to_array, to_secret_array, IntoDstuError};
 use dstu_core::crypto_box384::{open, seal, PublicKey, SecretKey};
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 
 pub(crate) fn secret_key_from_bytes(bytes: &[u8]) -> PyResult<SecretKey> {
-    let e = to_array::<48>(bytes, "secret_key")?;
+    let e = to_secret_array::<48>(bytes, "secret_key")?;
     SecretKey::from_bytes(&e).ok_or_else(|| {
         PyValueError::new_err("invalid secret key: must be in the range {2, ..., n-2}")
     })

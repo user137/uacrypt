@@ -5,7 +5,7 @@
 //! `Zeroize`-on-drop guarantee does not carry across the FFI boundary into a Ruby `String` object
 //! regardless of wrapper shape, so there is nothing an opaque type would additionally buy here.
 
-use crate::util::{to_array, IntoDstuError};
+use crate::util::{to_secret_array, IntoDstuError};
 use dstu_core::crypto_secretbox::{open, seal, SecretKey};
 use magnus::{Error, RString, Ruby};
 
@@ -17,7 +17,7 @@ pub fn secretbox_keygen(ruby: &Ruby) -> Result<RString, Error> {
 
 /// Encrypts and authenticates `plaintext` under `key`. Returns `version || nonce || ciphertext || tag`.
 pub fn secretbox_seal(ruby: &Ruby, key: RString, plaintext: RString) -> Result<RString, Error> {
-    let key = SecretKey::from_bytes(to_array::<32>(ruby, &key.to_bytes(), "key")?);
+    let key = SecretKey::from_bytes(*to_secret_array::<32>(ruby, &key.to_bytes(), "key")?);
     let sealed = seal(&key, &plaintext.to_bytes()).dstu(ruby)?;
     Ok(ruby.str_from_slice(&sealed))
 }
@@ -25,7 +25,7 @@ pub fn secretbox_seal(ruby: &Ruby, key: RString, plaintext: RString) -> Result<R
 /// Verifies and decrypts `sealed` (as produced by [`secretbox_seal`]) under `key`. Raises
 /// `DstuCore::Error` if authentication fails or `sealed` is too short to be valid.
 pub fn secretbox_open(ruby: &Ruby, key: RString, sealed: RString) -> Result<RString, Error> {
-    let key = SecretKey::from_bytes(to_array::<32>(ruby, &key.to_bytes(), "key")?);
+    let key = SecretKey::from_bytes(*to_secret_array::<32>(ruby, &key.to_bytes(), "key")?);
     let plaintext = open(&key, &sealed.to_bytes()).dstu(ruby)?;
     Ok(ruby.str_from_slice(&plaintext))
 }

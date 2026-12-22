@@ -10,7 +10,7 @@
 //! `FileEncryptor`/`FileDecryptor` through them and does only I/O; it no longer parses the
 //! file format itself.
 
-use crate::util::{to_array, IntoDstuError};
+use crate::util::{to_array, to_secret_array, IntoDstuError};
 use dstu_core::crypto_pwhash::passphrase_file::{self, PassphraseFileError, HEADER_BYTES};
 use dstu_core::crypto_secretstream::{
     FileDecryptor, FileEncryptor, FileError, Key, PullState, PushState, SecretstreamError, Tag,
@@ -74,7 +74,7 @@ impl SecretStreamPushState {
     /// alongside the encrypted chunks - [`SecretStreamPullState`] needs it to decrypt them.
     #[new]
     fn new(key: &[u8]) -> PyResult<Self> {
-        let key = Key::from_bytes(to_array::<32>(key, "key")?);
+        let key = Key::from_bytes(*to_secret_array::<32>(key, "key")?);
         let (inner, header) = PushState::init(&key).dstu()?;
         Ok(Self { inner, header })
     }
@@ -114,7 +114,7 @@ impl SecretStreamPullState {
     /// [`SecretStreamPushState.header`]).
     #[new]
     fn new(key: &[u8], header: &[u8]) -> PyResult<Self> {
-        let key = Key::from_bytes(to_array::<32>(key, "key")?);
+        let key = Key::from_bytes(*to_secret_array::<32>(key, "key")?);
         let header = to_array::<32>(header, "header")?;
         Ok(Self {
             inner: PullState::init(&key, &header),
@@ -157,7 +157,7 @@ pub struct SecretStreamFileEncryptor {
 impl SecretStreamFileEncryptor {
     #[new]
     fn new(key: &[u8]) -> PyResult<Self> {
-        let key = Key::from_bytes(to_array::<32>(key, "key")?);
+        let key = Key::from_bytes(*to_secret_array::<32>(key, "key")?);
         let (inner, prefix) = FileEncryptor::init(&key).dstu()?;
         Ok(Self {
             inner,
@@ -247,7 +247,7 @@ pub struct SecretStreamFileDecryptor {
 impl SecretStreamFileDecryptor {
     #[new]
     fn new(key: &[u8]) -> PyResult<Self> {
-        let key = Key::from_bytes(to_array::<32>(key, "key")?);
+        let key = Key::from_bytes(*to_secret_array::<32>(key, "key")?);
         Ok(Self {
             inner: FileDecryptor::new(&key),
         })

@@ -7,13 +7,13 @@
 //! additionally buy here (same reasoning as `secretbox.rs`'s own module doc).
 
 use crate::util::Result;
-use crate::util::{to_array, IntoDstuError};
+use crate::util::{to_array, to_secret_array, IntoDstuError};
 use dstu_core::crypto_box::{open, seal, PublicKey, SecretKey};
 use napi::bindgen_prelude::Buffer;
 use napi_derive::napi;
 
 pub(crate) fn secret_key_from_bytes(bytes: &[u8]) -> Result<SecretKey> {
-    let e = to_array::<32>(bytes, "secretKey")?;
+    let e = to_secret_array::<32>(bytes, "secretKey")?;
     SecretKey::from_bytes(&e).ok_or_else(|| {
         crate::util::argument("invalid secret key: must be in the range {2, ..., n-2}")
     })
