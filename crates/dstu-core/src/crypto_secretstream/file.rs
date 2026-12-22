@@ -117,7 +117,86 @@ impl From<SecretstreamError> for FileError {
     }
 }
 
-/// Writes stream-file records - see the module doc.
+/// Writes a stream file, the format `uacrypt encrypt` writes, chunk by chunk with bounded memory.
+///
+/// A file is `FORMAT_VERSION || header (32) || records`; a record is
+/// `tag (1) || len (u32 LE) || ciphertext (len) || auth tag (16)`.
+///
+/// Write the prefix from [`init`](Self::init), then every full [`CHUNK_BYTES`] chunk through
+/// [`seal_chunk`](Self::seal_chunk), and the last `0..=CHUNK_BYTES` bytes through
+/// [`seal_final`](Self::seal_final). An input that is an exact multiple of [`CHUNK_BYTES`] ends in
+/// a full final record, so hold the last chunk back until you know no more input comes. A file
+/// without the final record is truncated, and the reader refuses it.
+///
+/// For a file sealed to a public key, get the encryptor from
+/// [`crypto_box384::seal_stream`](crate::crypto_box384::seal_stream) instead of `init`.
+///
+/// # Example
+///
+/// ```
+/// use dstu_core::crypto_secretstream::{
+///     FileDecryptor, FileEncryptor, Key, CHUNK_BYTES, MAX_RECORD_BYTES,
+/// };
+/// use std::io::{Read, Write};
+///
+/// /// Fills `buf` unless the input ends first; returns how much was read.
+/// fn read_up_to(input: &mut impl Read, buf: &mut [u8]) -> std::io::Result<usize> {
+///     let mut n = 0;
+///     while n < buf.len() {
+///         match input.read(&mut buf[n..])? {
+///             0 => break,
+///             k => n += k,
+///         }
+///     }
+///     Ok(n)
+/// }
+///
+/// fn encrypt(key: &Key, mut input: impl Read, mut out: impl Write) -> Result<(), Box<dyn std::error::Error>> {
+///     let (mut enc, prefix) = FileEncryptor::init(key)?;
+///     out.write_all(&prefix)?;
+///     let mut record = [0u8; MAX_RECORD_BYTES];
+///     let (mut chunk, mut next) = ([0u8; CHUNK_BYTES], [0u8; CHUNK_BYTES]);
+///     let mut len = read_up_to(&mut input, &mut chunk)?;
+///     loop {
+///         let next_len = read_up_to(&mut input, &mut next)?;
+///         if next_len == 0 {
+///             let n = enc.seal_final(&chunk[..len], &mut record)?;
+///             return Ok(out.write_all(&record[..n])?);
+///         }
+///         enc.seal_chunk(&chunk, &mut record)?;
+///         out.write_all(&record)?;
+///         core::mem::swap(&mut chunk, &mut next);
+///         len = next_len;
+///     }
+/// }
+///
+/// // Write `out` to a temporary file and rename it only on `Ok`: chunks come out before the
+/// // end of the input has been checked.
+/// fn decrypt(key: &Key, mut input: impl Read, mut out: impl Write) -> Result<(), Box<dyn std::error::Error>> {
+///     let mut dec = FileDecryptor::new(key);
+///     let (mut buf, mut plain) = ([0u8; MAX_RECORD_BYTES], [0u8; CHUNK_BYTES]);
+///     loop {
+///         let want = dec.next_len();
+///         if read_up_to(&mut input, &mut buf[..want])? < want {
+///             let n = dec.finish(&mut plain)?;
+///             return Ok(out.write_all(&plain[..n])?);
+///         }
+///         let n = dec.feed(&buf[..want], &mut plain)?;
+///         out.write_all(&plain[..n])?;
+///     }
+/// }
+///
+/// let key = Key::generate()?;
+/// for len in [0, 100, CHUNK_BYTES, CHUNK_BYTES * 2 + 1] {
+///     let message = vec![7u8; len];
+///     let (mut sealed, mut opened) = (Vec::new(), Vec::new());
+///     encrypt(&key, &message[..], &mut sealed)?;
+///     decrypt(&key, &sealed[..], &mut opened)?;
+///     assert_eq!(opened, message);
+///     assert!(decrypt(&key, &sealed[..sealed.len() - 1], Vec::new()).is_err());
+/// }
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
 pub struct FileEncryptor {
     push: PushState,
 }
@@ -193,7 +272,14 @@ enum State {
     Done,
 }
 
-/// Reads a stream file - see the module doc for the calling contract.
+/// Reads a stream file, the format `uacrypt encrypt` writes; [`FileEncryptor`] has a full example.
+///
+/// Loop: read exactly [`next_len`](Self::next_len) bytes and pass them to [`feed`](Self::feed); if
+/// the input ends before that many arrive, call [`finish`](Self::finish) instead. End of input is
+/// always this explicit call, never inferred from a short slice. Non-final plaintext comes out of
+/// `feed` once its record verifies; the final record's plaintext is released only by `finish`, so a
+/// stream with trailing data never yields its last chunk. After any error every later call fails
+/// with [`FileError::Finished`].
 pub struct FileDecryptor {
     key: [u8; 32],
     pull: Option<PullState>,

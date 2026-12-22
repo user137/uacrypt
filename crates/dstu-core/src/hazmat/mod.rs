@@ -2,8 +2,8 @@
 //! forced RNG dependency and no safety rails — callers manage keys/nonces/IVs explicitly where
 //! an algorithm needs them. Available in `no_std` builds.
 //!
-//! A higher-level, harder-to-misuse API mirroring libsodium's `crypto_*` "easy" functions is
-//! planned on top of this module and will be `std`/`alloc`-gated where it needs OS randomness.
+//! The harder-to-misuse API over this module, in the shape of libsodium's `crypto_*` functions, is
+//! the crate's own `crypto_*` modules: start there unless you need a primitive they do not expose.
 //! See `docs/dstu-crypto-project.md` "Concrete API shape" and `docs/DECISIONS.md` D-09.
 
 pub mod dstu4145;

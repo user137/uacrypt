@@ -1,9 +1,57 @@
 # Persona-based user-journey gap analysis
 
-> **Snapshot, not current state (note added 2026-12-04).** The version numbers and "as of" cells
-> below stop at mid-2026 (v0.3.8). Current release state: `README.md` and `docs/CHANGELOG.md`.
-> Since then: a non-programmer persona got its own step-by-step guide (`docs/getting-started.md`,
-> `docs/getting-started-uk.md`), and a winget package is in review (`docs/TASKS.md` T-295).
+> **Read the 2026-12-22 update first.** It is the current picture (`master` before 0.10.0). The
+> persona sections after it are the original walk-through; their version numbers and "as of" cells
+> stop at mid-2026 (v0.3.8).
+
+## Update 2026-12-22: three journeys walked again (T-343)
+
+Three read-only reviewers each walked one persona's journey in this project's niche: people who
+need the Ukrainian standard, Diia and qualified signature (KEP) documents, state-sector users.
+Their main claims were re-checked by hand, the CLI ones by running the binary.
+
+**The finding all three share:** in this niche "sign" and "check a signature" mean a KEP, which this
+project does not do. Nothing said so where people decide, and the phrase "the curve Diia uses" hinted
+the opposite. Reading real qualified signatures is T-318, T-319 and T-322, held by the owner; the wording
+is fixed (T-345).
+
+### Non-programmer with the `uacrypt` program
+
+| Job | State | Gap |
+|---|---|---|
+| Lock a file with a passphrase, open it again | have | a folder must be zipped first (now in the guides) |
+| Send a file to one person by their public key | have | none |
+| Sign a file for a state body | not this project | said in the guides, `--help` and `docs/CLI.md` (T-345) |
+| Check a `.p7s`/`.asice` they were sent | not this project | the errors blamed a passphrase or an old version; now they name the file and the guides say where to check it (T-346) |
+| Use their KEP key (`Key-6.dat`) | not this project | the error suggested `key-import`; now it says not supported (T-346) |
+| Compare a download with a site's SHA-256 | partly | `hash` is Kupyna-256 and never matches it; now in the guides |
+| Understand an error | partly | messages are English only; the guides explain about 15 (T-350) |
+| Install | partly | an archive to unpack; winget is T-295 |
+
+### Rust developer with `dstu-core`
+
+| Job | State | Gap |
+|---|---|---|
+| Encrypt, hash, sign between their own systems | have | none |
+| Pick the right module | have since T-345 | the docs.rs front page had no job table, and the README taught the 256-bit box |
+| Encrypt a large file | have since T-345 | the codec's rules were in a private module docs.rs does not show; now on `FileEncryptor`, with a full example |
+| Check a real Ukrainian signature | missing | T-318, T-319, T-322 (held) |
+| Read a key file made by `uacrypt` | missing | T-348 |
+| Seal to a public key on `no_std` | missing | `crypto_box*` needs `std`; no user has asked, not filed |
+
+### Developer in another language
+
+| Job | State | Gap |
+|---|---|---|
+| Install | Python, Node.js, Ruby: have | PHP, Java, .NET, Go, C++ are not in a registry (T-164); no Python wheel for Linux ARM64, Alpine or Intel Macs, and no sdist (T-351) |
+| Exchange encrypted files with `uacrypt` | have | none |
+| Use one key in `uacrypt` and in a binding | missing | raw bytes here, a text line there; `key-import` covers one direction and not `m=431` (T-348) |
+| Use one box key in both | partly | `box-keygen` defaults to 384, the unsuffixed functions are 256; now in each README (T-345) |
+| Save a key, use a passphrase file, stream to a public key, hash then sign | partly | the functions exist, no example shows them (T-349) |
+| Catch an error by its category | have since T-347 | Node.js gave no `code` for a box or passphrase file cut inside its prefix |
+
+**Ruled out, not proposed again:** post-quantum DSTU (D-08), and the paths
+`docs/ecosystem-integration.md` rejects (D-265).
 
 Requested 2026-07-25, written 2026-07-26 (`docs/TASKS.md` T-114). Distinct from the two gap analyses
 that already exist: `docs/release-readiness.md` is organized by *construction* (is this mode of
@@ -121,7 +169,7 @@ no real linked-artifact measurement behind it (see that row) - not yet a fully c
 | Pick profile | Decide `fused` vs `small-tables` for their flash budget | `docs/resource-profiles.md` "Which one do I need?" sizing table, by target family and typical flash size | none |
 | Configure features | Know the exact Cargo invocation | `docs/resource-profiles.md` "How to build each" section gives the literal `cargo build --no-default-features --features small-tables` commands | none |
 | Cross-compile to a real target | Build (even just build, not flash) for `thumbv7em-none-eabihf` (STM32) or an Xtensa/RISC-V ESP32 target | **Closed 2026-07-26, see `docs/TASKS.md` T-116.** All 4 `no_std`/`alloc`/`small-tables` combinations, both dev and release profiles, now build clean for `thumbv7em-none-eabihf` (STM32 Cortex-M) and `riscv32imc-unknown-none-elf` (ESP32-C3-class RISC-V), both installed via plain `rustup target add` | Xtensa (the *other* ESP32 family) needs a custom toolchain (`espup`, not plain `rustup`) and was not attempted - a smaller, separately-flaggable remaining gap, not the sharp one this row used to describe |
-| Verify flash size | Confirm the ~86 KB / ~6.1 KB table numbers translate to a real linked binary on their target | T-116 also produced a real `thumbv7em-none-eabihf` release-profile `.rlib` size (1.4 MB `fused` / 1.2 MB `small-tables`) alongside `docs/resource-profiles.md`'s existing source-constant-derived table | **Still open, explicitly** - an `.rlib` isn't a linked, dead-code-eliminated firmware image, so this isn't the same number a real flashed binary would show. Closing this fully needs an actual firmware binary crate (entry point, panic handler, `memory.x`) that doesn't exist in this repo - flagged as a further candidate, not self-assigned |
+| Verify flash size | Confirm the ~86 KB / ~6.1 KB table numbers translate to a real linked binary on their target | `docs/resource-profiles.md`'s source-derived table and T-116's `.rlib` sizes. A linked firmware crate exists since D-156 (`firmware/qemu-stm32-smoketest`, run by `cargo xtask qemu-stm32`) | Its linked size has not been measured and recorded |
 | Ship | Flash and run on real hardware | Phase 4 (T-55/T-56), explicitly post-MVP | Correctly out of scope, not a gap against this roadmap |
 
 **Bottom line**: persona 3's journey now has real cross-compiled evidence behind the "compiles for
@@ -158,7 +206,7 @@ build-from-source only.
 | Discover | Find out a binding exists for their language | `README.md`'s language-bindings section (T-162); `docs/bindings-strategy.md` | none |
 | Pick language | Confirm the binding covers what they need (`crypto_secretstream`, signing, etc.) | Each `bindings/<lang>/README.md` carries the same provisional-status banner (T-112) and documents its wrapped surface | none |
 | Install | `pip install`/`npm install`/`gem install`/`composer require`/`nuget install`/a Maven dependency/`go get`/vcpkg — the normal registry path for their language | **Partially closed.** Python (`pip install dstu-core`), Node.js (`npm install dstu-core`), and Ruby (`gem install dstu_core`) are live registries since T-164/D-194 - same closure persona 2's crates.io gap got. PHP/.NET/Java/Go/C++ remain build-from-source only, still gated on a separate owner request per registry (Packagist/NuGet/Maven Central/pkg.go.dev/vcpkg each need their own setup) | **Real gap, narrower than before**: 5 of 8 languages still have no registry presence; a developer in one of those 5 finds nothing on their normal discovery path and has to know to look at GitHub |
-| Run the API | Call `crypto_*` functions idiomatically from their own language | `bindings/<lang>/examples/` plus each binding's `README.md` show real usage (standard binding steps, step 7) | none, once installed |
+| Run the API | Call `crypto_*` functions idiomatically from their own language | `bindings/<lang>/examples/` plus each binding's `README.md` show real usage (standard binding steps, step 7) | Several jobs have no example, see the 2026-12-22 update (T-349) |
 | Verify | Confirm the binding does what it claims, on their own machine | Each binding's local test suite covers all three categories (correctness/rejection/misuse, D-64/D-65) against the shared official vectors (standard binding steps, step 6) | none |
 | Ship | Depend on a stable, versioned release for their own downstream users | Python/Node.js/Ruby consumers can now depend on a stable, versioned PyPI/npm/RubyGems release (same closure as persona 2's crates.io gap). PHP/.NET/Java/Go/C++ consumers still cannot | Same root cause as "Install" above for the remaining five — not a separate gap |
 

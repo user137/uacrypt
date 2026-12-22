@@ -73,7 +73,7 @@ tools) and for verifying a downloaded release (signed checksums, provenance), an
 
 ## Language bindings
 
-The full `crypto_*` surface (`secretbox`/`secretstream`/`sign`/`auth`/`kdf`/`generichash`/`stream`/
+The full `crypto_*` surface (`secretbox`/`secretstream`/`box`/`sign`/`auth`/`kdf`/`generichash`/`stream`/
 `pwhash`, `randombytes`, `selftest`), idiomatic errors, and the same correctness/rejection/misuse
 test suite, in every language below — not a thin, partial wrapper. The **README column** is the
 full per-language docs; the **Package column** is where you'd actually run an install command.

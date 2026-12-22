@@ -10,6 +10,12 @@
 //! `docs/SECURITY.md` "Elliptic-curve exposure" (`docs/TASKS.md` T-333): nothing here is known
 //! to be broken, but a break of that problem would let an attacker forge signatures from then on.
 //!
+//! # Not a qualified electronic signature
+//!
+//! Keys and signatures are fixed-width bytes in this library's own order. This module reads no
+//! `.p7s`/`.asice` container and no certificate, and its output is not a KEP: only the curve is
+//! shared with Ukrainian qualified signatures (`docs/ecosystem-integration.md`).
+//!
 //! **Why a separate module, not a curve-selecting `crypto_sign`** (`docs/DECISIONS.md` D-186's own
 //! addendum, reversing that entry's original Decisions 1-3): converting `crypto_sign`'s
 //! `SigningKey`/`VerifyingKey`/`Signature` into curve-tagged enums would break

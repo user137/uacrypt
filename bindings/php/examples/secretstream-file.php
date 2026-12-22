@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 /**
  * crypto_secretstream: encrypt/decrypt a file incrementally, chunk by chunk, via the idiomatic
- * DstuCoreSecretStreamEncryptor/Reader wrapper (docs/DECISIONS.md D-118/D-143). The wire format
+ * DstuCoreSecretStreamEncryptor/Decryptor wrapper (docs/DECISIONS.md D-118/D-143). The wire format
  * matches `uacrypt encrypt`/`decrypt` exactly - a file this writes is decryptable by the
  * `uacrypt` CLI and vice versa.
  *

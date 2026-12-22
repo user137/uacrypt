@@ -128,3 +128,19 @@ test('interop with uacrypt both ways', async (t) => {
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('an input cut before the end of its prefix is a crypto error with a code', async () => {
+  const cut = (e) => e.code === 'ERR_DSTU_CRYPTO' && /too short/.test(e.message);
+  const D = dstu.SecretStreamDecryptor;
+  const decryptors = {
+    passphrase: () => D.forPassphrase(Buffer.from('pw')),
+    box: () => D.forBox(dstu.boxKeygen()),
+    box384: () => D.forBox384(dstu.box384Keygen()),
+    box512: () => D.forBox512(dstu.box512Keygen()),
+  };
+  for (const [name, make] of Object.entries(decryptors)) {
+    for (const input of [Buffer.alloc(0), Buffer.from([3, 0])]) {
+      await assert.rejects(runThrough(make(), [input]), cut, `${name}, ${input.length} bytes`);
+    }
+  }
+});

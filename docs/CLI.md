@@ -114,15 +114,16 @@ $ echo $?
 ```
 
 `sign-keygen` makes a key on DSTU 4145's `m=257` curve, what real Diia-issued qualified
-signatures use in production (confirmed from an actual issued certificate); `sign` writes a 66-byte
+signatures use in production (confirmed from an actual issued certificate). Only the curve is shared:
+keys and signatures have `uacrypt`'s own format, they are not a qualified signature (KEP), and
+`verify` does not check a `.p7s` or `.asice`. `sign` writes a 66-byte
 signature with it. `sign-keygen257` is an older name for the same command. The curve is chosen
 once, at key generation, and recorded in the key: `sign-pubkey`, `sign` and `verify` read it from
 there.
 
 `sign-keygen431` makes a key on DSTU 4145's `m=431` curve, about 192-bit security (the level NSA's
 CNSA suite set with P-384); `sign` hashes the file with Kupyna-384 and writes a 108-byte signature
-with it. Tools built for Diia's qualified signatures expect `m=257` and do not verify `m=431`
-signatures, so use it where both sides run `uacrypt` or `dstu-core`.
+with it. As with `m=257`, both sides need `uacrypt` or `dstu-core`.
 
 The `m=163` curve gives only about 80-bit security and is not recommended (see
 `docs/SECURITY.md` "Elliptic-curve exposure"). Use it only to interoperate with a system that

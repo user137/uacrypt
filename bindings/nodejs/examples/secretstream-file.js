@@ -11,22 +11,19 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { finished } = require('node:stream/promises');
+const { pipeline } = require('node:stream/promises');
 const dstu = require('../js/index.js');
 
 async function encryptToFile(key, plaintext, outPath) {
-  const enc = new dstu.SecretStreamEncryptor(key);
-  enc.pipe(fs.createWriteStream(outPath));
-  enc.end(plaintext);
-  await finished(enc);
+  // pipeline resolves only once the file itself is written, and rejects if any stream fails.
+  await pipeline([plaintext], new dstu.SecretStreamEncryptor(key), fs.createWriteStream(outPath));
 }
 
 async function decryptFileToBuffer(key, inPath) {
   const dec = new dstu.SecretStreamDecryptor(key);
   const chunks = [];
   dec.on('data', (chunk) => chunks.push(chunk));
-  fs.createReadStream(inPath).pipe(dec);
-  await finished(dec);
+  await pipeline(fs.createReadStream(inPath), dec);
   return Buffer.concat(chunks);
 }
 

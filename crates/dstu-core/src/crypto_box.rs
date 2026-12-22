@@ -2,6 +2,9 @@
 //! `docs/TASKS.md` T-178) - public-key encryption over `hazmat::dstu9041` (`l(p)=256`, E256/1
 //! only, T-177).
 //!
+//! New code should use [`crate::crypto_box384`]: the same API on a curve with about 192-bit
+//! security, and the default of `uacrypt box-keygen`.
+//!
 //! # Security level
 //!
 //! `l(p)=256` gives about 128 bits of security against the best known generic attack. It depends on the elliptic-curve discrete logarithm problem staying hard. See

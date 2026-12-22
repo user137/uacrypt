@@ -188,7 +188,11 @@ class SecretStreamDecryptor extends Transform {
   _flush(callback) {
     let err;
     try {
-      if (this._dec === null) throw new Error(`input too short to contain a ${this._prefixName}`);
+      if (this._dec === null) {
+        const short = new Error(`input too short to contain a ${this._prefixName}`);
+        short.code = 'ERR_DSTU_CRYPTO';
+        throw short;
+      }
       const plaintext = this._dec.finish();
       if (plaintext.length > 0) this.push(plaintext);
     } catch (e) {

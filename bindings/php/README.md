@@ -8,6 +8,15 @@ directly, as shown below. PHP has no wheel/npm-pack/gem equivalent for a native 
 (Composer never manages compiled binaries; PECL needs its own separate publish pipeline, out of
 scope for a provisional binding) — see `docs/DECISIONS.md` D-144 for the full reasoning.
 
+**Not a qualified electronic signature (КЕП).** The `sign*` functions make and check plain DSTU 4145
+signatures in this library's own byte format. They do not read `.p7s`/`.asice` files, certificates
+or KEP key files (Key-6.dat, .jks, .pfx), and the library has no state-expertise conclusion.
+
+**Working with the `uacrypt` program:** `uacrypt box-keygen` makes `box384` keys, while this
+binding's unsuffixed box functions use the smaller 256 curve. `uacrypt` key files are a text line, not
+the raw bytes used here: see
+[Key files](https://github.com/user137/uacrypt/blob/master/docs/CLI.md#key-files).
+
 ## Building (from source)
 
 ```sh
@@ -34,8 +43,7 @@ internal functions use the `vectorcall` calling convention, a nightly-only unsta
 **plus the MSVC host toolchain** (PHP's own Windows builds are MSVC — this repo's own
 `bindings/php/.cargo/config.toml` already configures `rust-lld` as the linker to avoid an
 MSVC-linker-version mismatch, and a machine-local `rustup override set
-nightly-x86_64-pc-windows-msvc --path bindings/php` is needed the first time — see
-`.claude.local.md` for the exact commands and gotchas found getting this working). On Windows,
+nightly-x86_64-pc-windows-msvc --path bindings/php` is needed the first time). On Windows,
 `ext-php-rs`'s own build script downloads a matching PHP devel pack from `windows.php.net`
 automatically at build time — no manual devel-pack management needed, just a real `php.exe` on
 `PATH`.
@@ -69,7 +77,7 @@ assert(dstu_core_secretbox_open($key, $sealed) === 'a message worth protecting')
 | `crypto_box512` | `dstu_core_box512_keygen`, `_public_key`, `_seal`, `_open`, `DstuCoreSecretStreamEncryptor::forBox512`, `DstuCoreSecretStreamDecryptor::forBox512` | `l(p)=512`/E512/1 sibling of `crypto_box` (T-193/T-204). `examples/box512.php`. |
 | `crypto_secretstream` | `dstu_core_secretstream_keygen`, `DstuCoreSecretStreamPushState`, `DstuCoreSecretStreamPullState`, `DstuCoreSecretStreamEncryptor`, `DstuCoreSecretStreamDecryptor` | Chunked streaming AEAD. The encryptor/decryptor (`lib/DstuCoreSecretStream.php`, plain PHP over a `resource`, the decryptor implementing `Iterator`) wire format matches `uacrypt encrypt`/`decrypt` exactly (D-118/D-143). `examples/secretstream-file.php`. The codec under them, `DstuCoreSecretStreamFileEncryptor`/`DstuCoreSecretStreamFileDecryptor` (`prefix`, `seal_chunk`, `seal_final`; `next_len`, `feed`, `finish`), is public for your own I/O (T-335). |
 | `crypto_sign` | `dstu_core_sign_keygen`, `_verifying_key`, `_message`, `_verify`, `_digest`, `_verify_digest` | DSTU 4145 `m=163` digital signatures (deprecated: about 80-bit security, use the `m=257` row below for new keys), deterministic nonce (no RNG dependency). `examples/sign.php`. |
-| `crypto_sign257` | `dstu_core_sign257_keygen`, `_verifying_key`, `_message`, `_verify`, `_digest`, `_verify_digest` | `m=257` sibling of `crypto_sign` (T-199/T-204) — the curve real Diia-issued qualified signatures use. `examples/sign257.php`. |
+| `crypto_sign257` | `dstu_core_sign257_keygen`, `_verifying_key`, `_message`, `_verify`, `_digest`, `_verify_digest` | `m=257` sibling of `crypto_sign` (T-199/T-204) — the curve Diia's qualified signatures use (the curve only, not the file format). `examples/sign257.php`. |
 | `crypto_sign431` | `dstu_core_sign431_keygen`, `_verifying_key`, `_message`, `_verify`, `_digest`, `_verify_digest` | `m=431` sibling of `crypto_sign257` (T-338) — about 192-bit security, Kupyna-384 digest; tools built for Diia's `m=257` signatures do not verify it. `examples/sign431.php`. |
 | `crypto_pwhash` | `dstu_core_pwhash_hash_password`, `_verify_password`, `_derive_key`, `DSTU_CORE_PWHASH_INTERACTIVE`/`_MODERATE`/`_SENSITIVE`, `DstuCoreSecretStreamEncryptor::forPassphrase`, `DstuCoreSecretStreamDecryptor::forPassphrase` | Argon2id (the one deliberately non-DSTU component, D-49/D-50). `dstu_core_pwhash_derive_key` equals libsodium's `crypto_pwhash`. The `forPassphrase` writer/reader write and read the files `uacrypt encrypt --passphrase` makes (D-219/D-240); each runs Argon2id at 256 MiB once. `examples/password-hashing.php`. |
 | `crypto_auth` | `dstu_core_auth_keygen`, `dstu_core_auth`, `_auth_verify` | Keyed message authentication (Kupyna-KMAC). `examples/misc.php`. |

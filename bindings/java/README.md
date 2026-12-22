@@ -8,6 +8,15 @@ through `crates/dstu-core-capi`'s C ABI. See `docs/DECISIONS.md` D-153 for the s
 made this choice: it joins Python/Node/Ruby/PHP's direct-binding group rather than .NET/C++/Go's
 C-ABI-consuming one, avoiding a third language (C) and a doubled native-artifact packaging surface.
 
+**Not a qualified electronic signature (КЕП).** The `sign*` functions make and check plain DSTU 4145
+signatures in this library's own byte format. They do not read `.p7s`/`.asice` files, certificates
+or KEP key files (Key-6.dat, .jks, .pfx), and the library has no state-expertise conclusion.
+
+**Working with the `uacrypt` program:** `uacrypt box-keygen` makes `box384` keys, while this
+binding's unsuffixed box functions use the smaller 256 curve. `uacrypt` key files are a text line, not
+the raw bytes used here: see
+[Key files](https://github.com/user137/uacrypt/blob/master/docs/CLI.md#key-files).
+
 Build/test toolchain is a modern JDK (17 recommended, matching this project's Raspberry Pi rig's
 Debian 12 default); the *published* artifact still targets **Java 8** bytecode
 (`maven.compiler.release` in `pom.xml`) — Java 8 has real, ongoing enterprise/PKI-adjacent
@@ -46,7 +55,7 @@ correctness/rejection/misuse suite each surface is verified against (D-64/D-65).
 | `Box512` | Same members as `Box` | `l(p)=512`/E512/1 sibling of `crypto_box` (T-193/T-204) — distinct class, not interchangeable. `examples box512`. |
 | `SecretStream`, `SecretStreamEncryptor`, `SecretStreamDecryptor`, `SecretStreamFileEncryptor`, `SecretStreamFileDecryptor` | `keygen`; `OutputStream`/`InputStream` subclasses; the stream-file codec they drive, for your own I/O | Chunked streaming AEAD. Wire format matches `uacrypt encrypt`/`decrypt` exactly (D-118). `close()` deliberately never emits the `Final` chunk — call `complete()` explicitly on the success path (it also flushes the sink); `close()` closes the sink or source, as `java.io` filter streams do (0.2.0, T-275); see the class doc comment. `examples secretstream-file`. |
 | `Sign` | `keygen`, `verifyingKey`, `sign`, `verify`, `signDigest`, `verifyDigest` | DSTU 4145 `m=163` digital signatures (deprecated: about 80-bit security, use the `m=257` row below for new keys), deterministic nonce (no RNG dependency). `examples sign`. |
-| `Sign257` | Same members as `Sign` | `m=257` sibling of `crypto_sign` (T-199/T-204) — the curve real Diia-issued qualified signatures use. Distinct class, untagged (curve dispatch stays a `uacrypt`-layer concern, D-118). `examples sign257`. |
+| `Sign257` | Same members as `Sign` | `m=257` sibling of `crypto_sign` (T-199/T-204) — the curve Diia's qualified signatures use (the curve only, not the file format). Distinct class, untagged (curve dispatch stays a `uacrypt`-layer concern, D-118). `examples sign257`. |
 | `Sign431` | Same members as `Sign` | `m=431` sibling of `crypto_sign257` (T-338) — about 192-bit security, Kupyna-384 digest; tools built for Diia's `m=257` signatures do not verify it. Distinct class, untagged (curve dispatch stays a `uacrypt`-layer concern, D-118). `examples sign431`. |
 | `Pwhash`, `PwhashStrength` | `hashPassword`, `verifyPassword`, `deriveKey`, `{INTERACTIVE,MODERATE,SENSITIVE}`; `SecretStreamEncryptor.forPassphrase`, `SecretStreamDecryptor.forPassphrase` | Argon2id (the one deliberately non-DSTU component, D-49/D-50). `deriveKey` equals libsodium's `crypto_pwhash`. The `forPassphrase` streams write and read the files `uacrypt encrypt --passphrase` makes (D-219/D-240); each runs Argon2id at 256 MiB once, on the calling thread. `examples password-hashing`. |
 | `Auth` | `keygen`, `auth`, `verify` | Keyed message authentication (Kupyna-KMAC). `examples misc`. |

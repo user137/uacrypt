@@ -20,6 +20,14 @@ All notable changes to this project are documented in this file. Format follows
   bindings. It is the digest `sign431`'s `sign_digest` and `verify_digest` take, so a large file
   can be hashed in chunks and then signed.
 
+### Fixed
+
+- `uacrypt` names a file it cannot use: `decrypt` on a ZIP-based file (`.asice`, `.docx`) or a `.p7s`,
+  `verify` on a KEP signature and `sign` with a KEP key file no longer blame a passphrase, an old
+  version or a missing `key-import`. An unquoted file name with a lone `-` gets the quotes hint.
+- Node.js: a box or passphrase stream cut inside its prefix fails with `code: 'ERR_DSTU_CRYPTO'`, like
+  every other failed check; it had no `code`.
+
 ### Removed
 
 - The binding names the shared API spec replaced in 0.9.0 (bindings 0.6.0), deprecated for one

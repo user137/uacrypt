@@ -101,8 +101,8 @@ trusting a single reference-implementation transcription (`docs/DECISIONS.md` D-
 here, and a stale "table is out of date" claim about `docs/dstu-crypto-project.md`'s own mapping
 table, are both corrected 2026-07-24; that table has been current on this point since T-48 landed) —
 `dstu_core::crypto_sign::{SigningKey, VerifyingKey, Signature}`, deterministic (Kupyna-KMAC-derived)
-nonce, no RNG dependency. Only the m=163 curve is wired up (9 other named curve sizes in Bouncy
-Castle's own enumeration are not).
+nonce, no RNG dependency. `m=257` and `m=431` have their own modules, `crypto_sign257` and
+`crypto_sign431` (T-199, T-338).
 
 Engineering infrastructure that a real release needs is genuinely in place: `no_std`/`alloc`/`std`
 feature-flag split confirmed across 8 build combinations including a `small-tables` constrained-MCU
@@ -154,7 +154,7 @@ three). Every high-level module in Step 3 is now done:
 
 `crypto_box` is now done (T-178, D-169 — hybrid via KDF, since `l(p)=256`'s 25-byte KEM payload
 can't hold a 32-byte key directly); `crypto_kx` remains empty — the underlying `hazmat::dstu9041`
-primitive exists (`l(p)=256` only, T-177), but that wrapper isn't designed yet.
+primitive exists (`l(p)=256`, `384` and `512`), but that wrapper isn't designed yet.
 `crypto_secretbox` (T-37, D-51/D-63) and `crypto_secretstream` (T-40/T-70, D-68) are both done, no
 message-length cap and genuinely chunked I/O respectively, but still provisional. The "functional
 copy of libsodium" goal has real algorithm coverage (`crypto_sign`/`crypto_auth`/`crypto_kdf`/
@@ -505,7 +505,7 @@ In rough dependency order:
    (T-99), matching the same correction already made in the "libsodium equivalent surface" table
    above.
 5. **DSTU 4145 polish**: `crypto_sign` wrapper **done** (T-48, D-46) — deterministic nonce, not
-   caller-random; decide whether the other 9 curve sizes matter for 1.0 or can stay m=163-only, and
+   caller-random; `m=257` and `m=431` landed since (T-199, T-338); decide
    whether the DSTU §6.9/§6.10 compressed point encoding is needed for 1.0 (the wrapper currently
    ships only an uncompressed 42-byte form).
 6. **DSTU 9041's `hazmat` primitive and its `crypto_box` high-level wrapper are both done**

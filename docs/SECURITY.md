@@ -115,7 +115,7 @@ of an `m=163` key (T-332). The library, the C ABI and all eight bindings depreca
 (`CLASSICAL_SECURITY_BITS`, T-334(a), D-275), so an application can enforce its own minimum.
 From 0.10.0 `uacrypt box-keygen` makes E384/1 keys, at the CNSA P-384 level; E256/1 is
 `box-keygen256` (T-338, D-279). For signatures at that level `uacrypt sign-keygen431` makes an
-`m=431` key (`crypto_sign431`, D-280); `sign-keygen` stays `m=257`, the curve Diia's tools verify.
+`m=431` key (`crypto_sign431`, D-280); `sign-keygen` stays `m=257`.
 In the library the unsuffixed `crypto_box` stays E256/1, and new
 code should pick `crypto_box384`. A hybrid `crypto_box` that adds a post-quantum KEM is proposed as T-334 and awaits the
 owner's decision. Revisit this section when details of the attack are published.

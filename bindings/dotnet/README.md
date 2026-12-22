@@ -5,6 +5,15 @@
 This binding P/Invokes the full `dstu_core::crypto_*` surface via `crates/dstu-core-capi`'s C ABI
 (T-158, `docs/bindings-strategy.md` T-52) — build from source as shown below.
 
+**Not a qualified electronic signature (КЕП).** The `sign*` functions make and check plain DSTU 4145
+signatures in this library's own byte format. They do not read `.p7s`/`.asice` files, certificates
+or KEP key files (Key-6.dat, .jks, .pfx), and the library has no state-expertise conclusion.
+
+**Working with the `uacrypt` program:** `uacrypt box-keygen` makes `box384` keys, while this
+binding's unsuffixed box functions use the smaller 256 curve. `uacrypt` key files are a text line, not
+the raw bytes used here: see
+[Key files](https://github.com/user137/uacrypt/blob/master/docs/CLI.md#key-files).
+
 Unlike the Python/Node/Ruby/PHP bindings, `DstuCore` has no Cargo workspace of its own — there is
 no Rust code here beyond what T-158 already builds. This project is pure C#, P/Invoking into the
 already-built `dstu_core_capi` shared library.
@@ -46,7 +55,7 @@ correctness/rejection/misuse suite each surface is verified against (D-64/D-65).
 | `SecretstreamKey`, `SecretStreamEncryptStream`, `SecretStreamDecryptStream` | `Generate`, `FromBytes`, `ToBytes` | Chunked streaming AEAD, `Stream`-derived (matches `CryptoStream`/`GZipStream`'s own shape). Wire format matches `uacrypt encrypt`/`decrypt` exactly (D-118). `Dispose()` deliberately never emits the final chunk — call `Complete()` explicitly on the success path; see the class doc comment. `examples secretstream-file`. |
 | `SecretStreamPushState`, `SecretStreamPullState`, `SecretStreamFileEncryptor`, `SecretStreamFileDecryptor` | `Header`, `IsFinalized`, `Push`, `Pull`; `BoxSeal`/`Box384Seal`/`Box512Seal`/`PassphraseSeal`, `Prefix`, `SealChunk`, `SealFinal`; `BoxOpen`/.../`PassphraseOpen`, `NextLen`, `Feed`, `Finish` | The chunk-level session and the stream-file codec under the two `Stream` classes, for your own framing or I/O (public since T-335). |
 | `SigningKey`, `VerifyingKey` | `Generate`, `FromBytes`, `ToBytes`, `Sign`, `SignDigest`, `Verify`, `VerifyDigest` | DSTU 4145 `m=163` digital signatures (deprecated: about 80-bit security, use the `m=257` row below for new keys), deterministic nonce (no RNG dependency). `examples sign`. |
-| `SigningKey257`, `VerifyingKey257` | Same members as `SigningKey`/`VerifyingKey` | `m=257` sibling of `crypto_sign` (T-199/T-204) — the curve real Diia-issued qualified signatures use. Distinct type, untagged (curve dispatch stays a `uacrypt`-layer concern, D-118). `examples sign257`. |
+| `SigningKey257`, `VerifyingKey257` | Same members as `SigningKey`/`VerifyingKey` | `m=257` sibling of `crypto_sign` (T-199/T-204) — the curve Diia's qualified signatures use (the curve only, not the file format). Distinct type, untagged (curve dispatch stays a `uacrypt`-layer concern, D-118). `examples sign257`. |
 | `SigningKey431`, `VerifyingKey431` | Same members as `SigningKey`/`VerifyingKey` | `m=431` sibling of `crypto_sign257` (T-338) — about 192-bit security, Kupyna-384 digest; tools built for Diia's `m=257` signatures do not verify it. Distinct type, untagged (curve dispatch stays a `uacrypt`-layer concern, D-118). `examples sign431`. |
 | `Pwhash` | `HashPassword`, `VerifyPassword`, `DeriveKey`, `PwhashStrength.{Interactive,Moderate,Sensitive}` | Argon2id (the one deliberately non-DSTU component, D-49/D-50). `DeriveKey` equals libsodium's `crypto_pwhash`. `SecretStreamEncryptStream.ForPassphrase`/`SecretStreamDecryptStream.ForPassphrase` write and read the files `uacrypt encrypt --passphrase` makes (D-219/D-240); each runs Argon2id at 256 MiB once, on the calling thread. `examples password-hashing`. |
 | `AuthKey` | `Generate`, `FromBytes`, `ToBytes`, `Compute`, `Verify` | Keyed message authentication (Kupyna-KMAC). `examples misc`. |
@@ -90,7 +99,7 @@ cd bindings/dotnet/examples
 dotnet run -- secretbox
 dotnet run -- box
 dotnet run -- secretstream-file
-dotnet run -- sign
+dotnet run -- sign257
 dotnet run -- password-hashing
 dotnet run -- misc
 ```

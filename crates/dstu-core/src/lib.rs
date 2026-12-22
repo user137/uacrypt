@@ -11,6 +11,23 @@
 //! **no claim of side-channel (SPA/DPA) resistance**. See
 //! `docs/SECURITY.md` and `docs/DECISIONS.md` in the project repository for the full threat model, citations,
 //! and per-construction status.
+//!
+//! # Which module
+//!
+//! | Job | Module |
+//! |---|---|
+//! | Encrypt a message with a shared key | [`crypto_secretbox`] |
+//! | Encrypt a file or stream with a shared key | [`crypto_secretstream`] (`FileEncryptor`) |
+//! | Encrypt to someone's public key | [`crypto_box384`] |
+//! | Sign and verify | [`crypto_sign257`], or [`crypto_sign431`] for about 192-bit security |
+//! | Authenticate with a shared key | [`crypto_auth`] |
+//! | Hash | [`crypto_generichash`] |
+//! | Derive keys from a master key | [`crypto_kdf`] |
+//! | Hash a password, derive a key from one | `crypto_pwhash` (feature `pwhash`) |
+//! | A raw DSTU primitive or mode, for interoperability | [`hazmat`] |
+//!
+//! Signatures here are not qualified electronic signatures (KEP): the crate reads no `.p7s`,
+//! `.asice` or certificate, and has no state-expertise conclusion.
 
 #![cfg_attr(not(feature = "std"), no_std)]
 #![warn(clippy::pedantic)]
@@ -43,3 +60,8 @@ pub mod selftest;
 
 /// What a secret key's `to_bytes` returns: the bytes, wiped on drop.
 pub use zeroize::Zeroizing;
+
+/// Compiles and runs every README example.
+#[cfg(all(doctest, feature = "pwhash"))]
+#[doc = include_str!("../README.md")]
+struct ReadmeDoctests;

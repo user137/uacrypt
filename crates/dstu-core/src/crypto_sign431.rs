@@ -10,8 +10,8 @@
 //! bounded by its 384-bit Kupyna-384 digest to about 192 bits ([`CLASSICAL_SECURITY_BITS`]) - the
 //! level of P-384 with SHA-384. Like every elliptic-curve scheme it depends on the discrete
 //! logarithm problem staying hard: see `docs/SECURITY.md` "Elliptic-curve exposure". `m=257`
-//! stays the default for interoperability: Ukrainian qualified signatures use it, and tools
-//! built for them will not verify an `m=431` signature.
+//! is the curve Ukrainian qualified signatures use; neither module reads or makes one of those
+//! (see [`crate::crypto_sign257`]).
 //!
 //! The digest is Kupyna-384, not `crypto_sign257`'s Kupyna-256: a 256-bit digest would cap any
 //! signature over it at about 128 bits by collisions, whatever the curve. 384 bits is below the

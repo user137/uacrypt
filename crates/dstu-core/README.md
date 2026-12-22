@@ -6,6 +6,8 @@ cipher), Kupyna (DSTU 7564:2014, hash), Strumok (DSTU 8845:2019, stream cipher),
 spirit of **libsodium** (hard, safe defaults, hard to misuse) rather than OpenSSL.
 
 **Pre-1.0, work in progress.** Not audited, not a claim of side-channel resistance.
+Signatures are not qualified electronic signatures (КЕП): the crate reads no `.p7s`, `.asice` or
+certificate, and has no state-expertise conclusion.
 Kalyna, Kupyna, and Strumok are dual-oracle-verified against official test vectors (Strumok
 directly against DSTU 8845:2019's own Annex Д since 2026-09-16); Kalyna's modes of operation
 follow the DSTU 7624:2014 text as read from its draft edition, including where UAPKI and Bouncy
@@ -20,8 +22,8 @@ tamper, and misuse tests instead.
 - **`dstu_core::hazmat::*`** — direct algorithm implementations. No forced RNG dependency, no
   auto-generated nonces; the caller passes keys/nonces/IVs explicitly. `no_std`-compatible.
   Covers Kalyna (all 5 block/key-size variants) and its 12 DSTU 7624 modes of operation
-  (ECB/CBC/OFB/CFB/CTR/CMAC/CCM/KW/KW-P/GCM/GMAC/XTS), Kupyna (256/512, one-shot and streaming), Kupyna-KMAC
-  and Kupyna-KDF, Strumok (256/512-bit key), DSTU 4145 (`m=163` and `m=257` curves), and DSTU 9041
+  (ECB/CBC/OFB/CFB/CTR/CMAC/CCM/KW/KW-P/GCM/GMAC/XTS), Kupyna (256/384/512, one-shot and streaming), Kupyna-KMAC
+  and Kupyna-KDF, Strumok (256/512-bit key), DSTU 4145 (`m=163`, `m=257` and `m=431` curves), and DSTU 9041
   hybrid asymmetric encryption over a twisted Edwards curve (`l(p)=256`/E256/1, `l(p)=384`/E384/1
   and `l(p)=512`/E512/1).
 - **`dstu_core::crypto_*`** — libsodium-style ergonomic wrappers over `hazmat`: auto-generated
@@ -34,11 +36,12 @@ tamper, and misuse tests instead.
 
 | Feature | Default | Effect |
 |---|---|---|
-| `std` | on | Enables `getrandom`-backed key/nonce generation and any module needing `Vec`/`String` (`crypto_secretbox`, `crypto_secretstream`, `crypto_stream`). Assumes a real OS — `getrandom` picks its OS backend automatically. |
+| `std` | on | Enables `getrandom`-backed key/nonce generation and any module needing `Vec`/`String` (`crypto_secretbox`, `crypto_box*`, `crypto_stream`). Assumes a real OS — `getrandom` picks its OS backend automatically. |
 | `getrandom` | off | The narrower half of `std`'s RNG support, without pulling in `std`/`alloc`: enables `randombytes`/`Key::generate`-style key generation on a `no_std` target that has configured one of `getrandom`'s own non-OS backends (most commonly `custom` — `--cfg getrandom_backend="custom"` plus your own `extern "Rust" fn __getrandom_v03_custom`; see [`getrandom`'s own docs](https://docs.rs/getrandom/latest/getrandom/#custom-backend)). `std` implies this. |
 | `alloc` | off | Placeholder for `alloc`-only (no `std`) builds — not yet load-bearing for any code path. |
 | `small-tables` | off | Swaps the fused S-box+MDS lookup tables (~86 KB) for a smaller `gf_mul`-based path (~6 KB), for flash-constrained microcontroller targets. Real memory/speed trade-off, same output. Combines with any of the above. |
 | `pwhash` | off | Enables `crypto_pwhash` (Argon2id via the `argon2` crate). Off by default — most targets have no use for a password-hashing KDF and its heavier dependency surface. |
+| `selftest` | off | Enables `selftest::run()`, which re-checks one official vector per primitive in the compiled build. |
 
 `cargo build --no-default-features` builds a bare `no_std` core with no allocator dependency at
 all — this crate targets both full OSes (Windows/Linux/macOS) and bare-metal microcontrollers from
@@ -46,9 +49,8 @@ the same codebase, no CPU-family or OS lock-in by design.
 
 ## Examples
 
-Every example below is wired in as a real rustdoc doctest (`cargo test -p dstu-core --doc`), so it
-is compiled and run on every test pass, not just eyeballed once and left to bit-rot — copy-pasted
-here verbatim, not paraphrased. `pwhash`'s example needs `--features pwhash` to compile; all others
+Every example below is compiled and run as a doctest (`cargo test -p dstu-core --doc
+--all-features`). `pwhash`'s example needs `--features pwhash` to compile; all others
 run under the default build, and identically under `--features small-tables` too (the two resource
 profiles are drop-in swaps for each other — same API, same output, only internal table size and
 speed differ, `docs/resource-profiles.md`).
@@ -134,14 +136,14 @@ let other_key = SigningKey::generate().expect("OS CSPRNG should not fail");
 assert!(!other_key.verifying_key().verify(message, &signature));
 ```
 
-### `crypto_box` — public-key encryption, no shared secret needed
+### `crypto_box384` — public-key encryption, no shared secret needed
 
 Unlike `crypto_secretbox`, the sender only needs the recipient's *public* key — no symmetric key
-ever has to be exchanged first. Hybrid via KDF over `hazmat::dstu9041` (a KEM wraps a random seed,
+ever has to be exchanged first. Hybrid via KDF over `hazmat::dstu9041` on the `l(p)=384` curve (a KEM wraps a random seed,
 which then derives a `crypto_secretstream` key for the actual message, of any length).
 
 ```rust
-use dstu_core::crypto_box::{seal, open, SecretKey};
+use dstu_core::crypto_box384::{seal, open, SecretKey};
 
 let secret = SecretKey::generate().expect("OS CSPRNG should not fail");
 let public = secret.public_key(); // safe to share/publish

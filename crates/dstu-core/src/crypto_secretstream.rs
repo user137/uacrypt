@@ -71,15 +71,16 @@
 //!
 //! Per-item `std` gating (the [`crate::crypto_auth`]/[`crate::crypto_kdf`] pattern, not
 //! [`crate::crypto_stream`]'s whole-module gating): only [`PushState::init`] (needs
-//! [`crate::randombytes::randombytes_buf`] for the header) is `#[cfg(feature = "std")]`.
+//! [`crate::randombytes::randombytes_buf`] for the header) is gated,
+//! on `std` or `getrandom`.
 //! [`PullState::init`], [`PushState::push`], and [`PullState::pull`] are unconditional - caller-
 //! supplied buffers mean no `Vec`/`alloc` is needed anywhere in the actual push/pull path. The
 //! `push`/`pull` step machinery itself is a stricter `no_std` fit than any other high-level
 //! `crypto_*` module's equivalent step, **but `PushState::init` is `PushState`'s only
-//! constructor**, so under `no_std` a caller can build a [`PullState`] but has no way to start a
-//! new stream - this module is decrypt-only without `std` (D-09's "`hazmat` never generates its
+//! constructor**, so without either feature a caller can build a [`PullState`] but has no way to start a
+//! new stream - this module is then decrypt-only (D-09's "`hazmat` never generates its
 //! own randomness" reasoning, unchanged, but worth stating plainly rather than implying the whole
-//! module is symmetric under `no_std`).
+//! module is symmetric there).
 //!
 //! # Example
 //!

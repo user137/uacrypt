@@ -6,6 +6,15 @@ per-construction status. This binding wraps the full `dstu_core::crypto_*` surfa
 `crates/dstu-core-capi`'s C ABI (T-158, `docs/bindings-strategy.md` T-163, `docs/DECISIONS.md`
 D-155) — build from source as shown below.
 
+**Not a qualified electronic signature (КЕП).** The `sign*` functions make and check plain DSTU 4145
+signatures in this library's own byte format. They do not read `.p7s`/`.asice` files, certificates
+or KEP key files (Key-6.dat, .jks, .pfx), and the library has no state-expertise conclusion.
+
+**Working with the `uacrypt` program:** `uacrypt box-keygen` makes `box384` keys, while this
+binding's unsuffixed box functions use the smaller 256 curve. `uacrypt` key files are a text line, not
+the raw bytes used here: see
+[Key files](https://github.com/user137/uacrypt/blob/master/docs/CLI.md#key-files).
+
 Like `bindings/dotnet`/`bindings/java`, `dstu` has no Cargo workspace of its own — there is no Rust
 code here beyond what T-158 already builds. **Unlike every other binding in this project, this one
 is repo-relative by construction, not a standalone package a consumer can `go get` on its own**:
@@ -29,7 +38,11 @@ library) — see `docs/DECISIONS.md` D-155 for the exact `-Wl,-Bstatic ... -lws2
 `-lsynchronization` (D-266).
 
 ```go
-import "github.com/user137/uacrypt/bindings/go/dstu"
+import (
+    "fmt"
+
+    "github.com/user137/uacrypt/bindings/go/dstu"
+)
 
 if err := dstu.SelfTest(); err != nil {
     // re-verifies official KAT vectors against this exact compiled build
@@ -42,6 +55,10 @@ if err != nil {
 }
 defer key.Close()
 sealed, err := key.Seal([]byte("a message worth protecting"))
+if err != nil {
+    panic(err)
+}
+fmt.Println(len(sealed))
 ```
 
 ## Usage
@@ -58,7 +75,7 @@ correctness/rejection/misuse suite each surface is verified against (D-64/D-65).
 | `SecretstreamKey`, `SecretStreamEncryptWriter`, `SecretStreamDecryptReader` | `GenerateSecretstreamKey`, `SecretstreamKeyFromBytes`, `Bytes` | Chunked streaming AEAD, `io.Writer`/`io.Reader`-shaped. Wire format matches `uacrypt encrypt`/`decrypt` exactly (D-118). `Close()` deliberately never emits the Final chunk — call `Complete()` explicitly on the success path; see the type doc comment. `examples secretstream-file`. |
 | `SecretStreamPushState`, `SecretStreamPullState`, `SecretStreamFileEncryptor`, `SecretStreamFileDecryptor` | `NewSecretStreamPushState`, `Header`, `IsFinalized`, `Push`, `NewSecretStreamPullState`, `Pull`; `NewSecretStreamFileEncryptor`(`BoxSeal`/`Box384Seal`/`Box512Seal`/`PassphraseSeal`), `Prefix`, `SealChunk`, `SealFinal`; `NewSecretStreamFileDecryptor`(`BoxOpen`/.../`PassphraseOpen`), `NextLen`, `Feed`, `Finish` | The chunk-level session and the stream-file codec under the writer/reader, for your own framing or I/O (public since T-335). |
 | `SigningKey`, `VerifyingKey` | `GenerateSigningKey`, `SigningKeyFromBytes`, `Bytes`, `Sign`, `SignDigest`, `Verify`, `VerifyDigest` | DSTU 4145 `m=163` digital signatures (deprecated: about 80-bit security, use the `m=257` row below for new keys), deterministic nonce (no RNG dependency). `examples sign`. |
-| `SigningKey257`, `VerifyingKey257` | Same members as `SigningKey`/`VerifyingKey` | `m=257` sibling of `crypto_sign` (T-199/T-204) — the curve real Diia-issued qualified signatures use. Distinct type, untagged (curve dispatch stays a `uacrypt`-layer concern, D-118). `examples sign257`. |
+| `SigningKey257`, `VerifyingKey257` | Same members as `SigningKey`/`VerifyingKey` | `m=257` sibling of `crypto_sign` (T-199/T-204) — the curve Diia's qualified signatures use (the curve only, not the file format). Distinct type, untagged (curve dispatch stays a `uacrypt`-layer concern, D-118). `examples sign257`. |
 | `SigningKey431`, `VerifyingKey431` | Same members as `SigningKey`/`VerifyingKey` | `m=431` sibling of `crypto_sign257` (T-338) — about 192-bit security, Kupyna-384 digest; tools built for Diia's `m=257` signatures do not verify it. Distinct type, untagged (curve dispatch stays a `uacrypt`-layer concern, D-118). `examples sign431`. |
 | `HashPassword`, `VerifyPassword`, `DeriveKey`, `NewPassphraseEncryptWriter`, `NewPassphraseDecryptReader` | `PwhashInteractive`/`PwhashModerate`/`PwhashSensitive` | Argon2id (the one deliberately non-DSTU component, D-49/D-50). `DeriveKey` equals libsodium's `crypto_pwhash`. The passphrase writer/reader write and read the files `uacrypt encrypt --passphrase` makes (D-219/D-240); each runs Argon2id at 256 MiB once, on the calling goroutine. `examples password-hashing`. |
 | `AuthKey` | `GenerateAuthKey`, `AuthKeyFromBytes`, `Bytes`, `Compute`, `Verify` | Keyed message authentication (Kupyna-KMAC). `examples misc`. |
@@ -100,7 +117,7 @@ cd bindings/go/examples
 go run . secretbox
 go run . box
 go run . secretstream-file
-go run . sign
+go run . sign257
 go run . password-hashing
 go run . misc
 ```

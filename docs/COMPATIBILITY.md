@@ -57,10 +57,10 @@ doesn't matter for them: these are this library's own formats, not a standard in
 | Function | dstu-core | UAPKI | Bouncy Castle |
 |---|---|---|---|
 | Kupyna-256/512 (byte input, annex Б examples) | standard | same | same where tested |
-| Kupyna-384 (annex Б, N = 760) | standard, `hazmat::kupyna::Kupyna384` (T-254) | - | same (`DSTU7564Digest(384)`) |
+| Kupyna-384 (annex Б, N = 760) | standard, `crypto_generichash::Kupyna384` (T-254, T-339) | - | same (`DSTU7564Digest(384)`) |
 | Kupyna-48/304 (annex Б) | rightmost bytes of the 256/512 cores match; no public API | - | - |
 | Kupyna-KMAC 256/384/512 (annex В.5) | standard | same | same |
 
 ## DSTU 4145-2002
 
-The curve parameters for `m = 163` and `m = 257` (annex Г) match the standard exactly.
+The curve parameters for `m = 163`, `m = 257` and `m = 431` (annex Г) match the standard exactly.

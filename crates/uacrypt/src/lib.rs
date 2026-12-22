@@ -333,7 +333,8 @@ impl fmt::Display for CliError {
             CliError::FlagTakesNoValue(flag) => write!(f, "{flag} takes no value"),
             CliError::UnexpectedArgument(arg) => write!(
                 f,
-                "unexpected argument: {arg} - every input is a named flag, e.g. --in <path>"
+                "unexpected argument: {arg} - every input is a named flag, e.g. --in <path>; put a \
+                 file name with spaces in quotes"
             ),
             CliError::InvalidIterations(v) => write!(f, "invalid --iterations value: {v}"),
             CliError::Io { path, message } => {
@@ -413,7 +414,16 @@ impl fmt::Display for CliError {
                 what,
                 expected,
                 actual,
-            } => write!(f, "{what} must be exactly {expected} bytes, got {actual}"),
+            } => {
+                write!(f, "{what} must be exactly {expected} bytes, got {actual}")?;
+                if matches!(what, LengthOf::Signature) {
+                    f.write_str(
+                        " - only `uacrypt sign` output can be checked, not a KEP signature \
+                         (.p7s, .asice)",
+                    )?;
+                }
+                Ok(())
+            }
             CliError::EmptyInput(command) => write!(
                 f,
                 "{command}: --in is empty - DSTU 7624:2014 does not define this mode for an empty message"
@@ -479,6 +489,16 @@ impl fmt::Display for CliError {
                 };
                 write!(f, "--passphrase-file {}: {what}", path.display())
             }
+            // `PK\x03\x04`: the first byte is this format's own (`P`), the next two are a ZIP's.
+            CliError::PassphraseFormatUnsupported {
+                version: b'K',
+                kdf: 3,
+            } => write!(
+                f,
+                "decrypt: --in is a ZIP-based file (.zip, .asice, .docx, .xlsx), not an \
+                 `uacrypt encrypt` output - it is not encrypted by uacrypt, open it with its own \
+                 program"
+            ),
             CliError::PassphraseFormatUnsupported { version, kdf } => write!(
                 f,
                 "decrypt: --in is a passphrase file of an unsupported kind (container version \
@@ -538,6 +558,12 @@ impl fmt::Display for CliError {
                  probably saved through Windows PowerShell 5.1's `>` or a text pipe, which \
                  corrupts binary data; encrypt again with --out <file>, or use PowerShell 7 or cmd"
             ),
+            // A DER `SEQUENCE`: a CMS signature or a key container.
+            CliError::SecretstreamUnsupportedVersion(0x30) => write!(
+                f,
+                "decrypt: --in is not an `uacrypt encrypt` output - it looks like a .p7s \
+                 signature or a key container (DER), which uacrypt does not read"
+            ),
             CliError::SecretstreamUnsupportedVersion(v) => write!(
                 f,
                 "decrypt: unsupported stream format version {v} in --in - this build reads version {} only; files from uacrypt 0.3.x and earlier cannot be read",
@@ -557,7 +583,7 @@ impl fmt::Display for CliError {
             ),
             CliError::KeyFileNotTyped(path) => write!(
                 f,
-                "{} is not a uacrypt key file - a raw key file from uacrypt 0.4 or older can be converted with `uacrypt key-import`",
+                "{} is not a uacrypt key file - a raw key file from uacrypt 0.4 or older can be converted with `uacrypt key-import`; KEP keys (Key-6.dat, .jks, .pfx) are not supported",
                 path.display()
             ),
             CliError::KeyFileMalformed { path, kind } => write!(
@@ -630,7 +656,7 @@ impl fmt::Display for CliError {
                 f,
                 "box-open: --in is in a different format version, not a version-3 box - an \
                  `encrypt` output (open it with `decrypt`), or a box from uacrypt 0.3.x or 0.4-0.6 \
-                 (uacrypt 0.7.x opens 0.4-0.6 boxes)"
+                 (uacrypt 0.7.x opens 0.4-0.6 boxes), or not a uacrypt file at all"
             ),
             CliError::StdioNotAccepted(flag) => write!(
                 f,
@@ -1016,7 +1042,7 @@ impl ArgScanner {
                 if values.insert(flag, value.to_string()).is_some() {
                     return Err(CliError::RepeatedFlag(flag));
                 }
-            } else if token.starts_with('-') {
+            } else if token.starts_with('-') && token != "-" {
                 let candidates = value_flags.iter().chain(bool_flags).copied();
                 return Err(CliError::UnknownFlag {
                     flag: name.to_string(),
@@ -2703,7 +2729,18 @@ fn run_secretstream_decrypt(
     read_exact_or_truncated(&mut raw, &mut first, source)?;
     let (mut dec, by_passphrase) = match (first[0], secret) {
         (CONTAINER_TYPE, StreamSecret::Key(_)) => {
-            return Err(CliError::DecryptKeyForPassphraseFile)
+            // A ZIP starts with the same `P`: "encrypted with a passphrase" would be false.
+            let mut next = [0u8; 2];
+            return Err(match read_exact_or_truncated(&mut raw, &mut next, source) {
+                Ok(()) if next == *b"K\x03" => CliError::PassphraseFormatUnsupported {
+                    version: next[0],
+                    kdf: next[1],
+                },
+                Ok(()) | Err(CliError::SecretstreamTruncated) => {
+                    CliError::DecryptKeyForPassphraseFile
+                }
+                Err(e) => return Err(e),
+            });
         }
         (CONTAINER_TYPE, StreamSecret::Passphrase(given)) => {
             let mut header = [0u8; HEADER_BYTES];
@@ -4762,7 +4799,7 @@ EVERYDAY COMMANDS:
                     streamed).
     decrypt         Decrypt a file produced by `encrypt` (asks for the passphrase if it needs one).
     hash            Print a file's Kupyna-256 digest, or --check a list of them.
-    sign-keygen     Generate a fresh signing key (DSTU 4145, m=257, what Diia signatures use).
+    sign-keygen     Generate a fresh signing key (DSTU 4145, m=257; not a KEP).
     sign-keygen431  Generate a signing key on the larger m=431 curve (about 192-bit; Diia tools
                     do not verify it).
     sign-keygen163  Generate a legacy m=163 signing key (about 80-bit security, not recommended).
@@ -4974,8 +5011,11 @@ Draws from the OS CSPRNG via rejection sampling against the DSTU 4145 curve orde
 reduction, which would bias the result) and writes it to --out as a typed key file
 (docs/CLI.md 'Key files'). A separate command from `keygen` - a signing key and an `encrypt`/`decrypt` key
 are different, incompatible things, not two settings of the same command. m=257 is the curve
-real Diia-issued qualified signatures use. The curve is recorded in the key: `sign-pubkey`,
-`sign` and `verify` read it from there.
+qualified signatures use, but keys and signatures have uacrypt's own format. The curve is recorded
+in the key: `sign-pubkey`, `sign` and `verify` read it from there.
+
+This is not a qualified electronic signature (KEP, from Diia or a trust service provider) and does
+not replace one for state bodies. KEP keys (Key-6.dat, .jks, .pfx) cannot be used here.
 
 USAGE:
     uacrypt sign-keygen --out <path>
@@ -5020,6 +5060,9 @@ digest (deterministic nonce - no RNG involved in signing itself, only in `sign-k
 is the key's: writes a 66-byte signature to --out for an m=257 key, 108 bytes for an m=431 key,
 42 bytes for an m=163 key (with a warning: m=163 is not recommended).
 
+This is not a qualified electronic signature (KEP, from Diia or a trust service provider) and does
+not replace one for state bodies. KEP keys (Key-6.dat, .jks, .pfx) cannot be used here.
+
 USAGE:
     uacrypt sign --key <path> --in <path> --out <path> [--force]
 
@@ -5042,6 +5085,8 @@ any curve). The key file names its curve, so you never need to tell `verify` whi
 valid signature; exits with an error
 (nothing written) if the message, signature, or key do not match - a tampered file or a wrong key
 is detected, not silently accepted. An m=163 key works, with a warning on stderr.
+
+Checks only signatures made by `uacrypt sign`, not a KEP signature (.p7s, .asice).
 
 USAGE:
     uacrypt verify --key <path> --in <path> --sig <path>

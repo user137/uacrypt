@@ -110,6 +110,10 @@ and only the owner of `my.key` can open it:
 
 ## 6. Sign a file
 
+> **This is not a qualified electronic signature (KEP)** from Diia or a trust service provider. It is
+> not accepted for documents sent to government bodies, and KEP keys (`Key-6.dat`, `.jks`, `.pfx`) do
+> not work here.
+
 A signature does not hide a file. It proves two things: the file comes from you, and not a single
 byte of it has changed since you signed it. Once, make yourself a signing key pair:
 
@@ -140,14 +144,26 @@ file was changed by even one letter, or the signature or key is the wrong one, y
 
 The recipient should get your public key from you by a trusted route, for example in person, not
 in the same email as the file: otherwise a forger could send their own key along with a forged
-file. This is not a qualified electronic signature (such as one from Diia or a qualified trust
-service provider), and it does not replace one for documents sent to government bodies.
+file.
+
+## Good to know
+
+- **Folders.** The program encrypts one file at a time. To encrypt a folder, make a `.zip` of it first.
+- **A key file is plain text.** Whoever reads it can open your files. Do not keep it in a shared or
+  cloud folder, and encrypt a backup copy with a passphrase: `encrypt --passphrase`.
+- **A decrypted file** can be read by everyone with access to the folder you saved it in.
+- **`hash` computes Kupyna-256, not SHA-256.** It never matches a SHA-256 sum shown on a website.
 
 ## When something goes wrong
 
 | Message (beginning) | What it means | What to do |
 |---|---|---|
 | `wrong passphrase, or --in was changed after it was encrypted` | The passphrase is wrong, or the file was damaged or altered | Check the passphrase (keyboard language, Caps Lock); get a fresh copy of the file |
+| `... only uacrypt sign output can be checked, not a KEP signature` | You were sent a qualified signature (`.p7s`, `.asice`), not a `uacrypt` one | Check it at [czo.gov.ua](https://czo.gov.ua/verify) |
+| `... is a ZIP-based file` / `... looks like a .p7s` | `uacrypt` did not encrypt this file | Open it with the program it was made for |
+| `... KEP keys (Key-6.dat, .jks, .pfx) are not supported` | You gave a qualified-signature key | This program works only with its own keys; for a qualified signature use Diia or your provider's site |
+| `box-open: authentication failed` | The file was not encrypted for your key, or it was changed | Ask the sender to encrypt it again with your `.pub` file |
+| `... was encrypted with a key file, not a passphrase` | The file was encrypted with a key file, not a passphrase | Ask the sender for a passphrase instead, or for the key |
 | `unexpected argument: ...` | A file name has spaces and is not in quotes | Put the name in double quotes: `"October report.pdf"` |
 | `the two passphrases do not match` | The two passphrases you typed differ | Run the command again |
 | `... already exists - pass --force to replace it` | A file with the `--out` name is already there | Pick another name, or delete the old file first |
@@ -155,7 +171,7 @@ service provider), and it does not replace one for documents sent to government 
 | `... is a box secret key ... but box-seal needs a box public key` | You gave the secret key where the public one goes | Use the `.pub` file for `box-seal` |
 | `signature does not verify` | The file was changed after signing, or the signature or key is the wrong one | Ask the sender for a fresh copy of the file and signature; check the key is their `.pub` |
 | `... is a signing key ... but verify needs a verifying key` | You gave the secret signing key where the public one goes | Use the `.pub` file for `verify` |
-| `no terminal to ask for the passphrase on` | The program cannot show the passphrase prompt here (for example in Git Bash) | Use Windows Terminal, PowerShell or cmd |
+| `cannot ask for the passphrase inside mintty` / `no terminal to ask for the passphrase on` | The program cannot show the passphrase prompt here (for example in Git Bash) | Use Windows Terminal, PowerShell or cmd |
 | `'uacrypt' is not recognized` / `command not found` | The terminal is not in the program's folder, or `.\` / `./` is missing | Go back to step 2 |
 
 ## Next steps
