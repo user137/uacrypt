@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-0ea04acf.js";
+            window.path_to_searchindex_js = "searchindex-36dba718.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-29b37263.js"></script>
@@ -15993,7 +15993,7 @@ while it ignored the status. Either way a program could send a signature that wa
 <code>[[nodiscard]]</code> in C++17, <code>warn_unused_result</code> in GCC and Clang, nothing elsewhere. MSVC in C mode
 therefore stays silent, and the documentation says so.</p>
 <p><strong>Rejected.</strong> <code>#[must_use]</code> on <code>DstuStatus</code> itself: it marks every status function at once, a wider change than
-the one decided.</p>
+the one decided. (D-290 later marked them all, one by one.)</p>
 <p><strong>Verified.</strong> <code>refused_signing*_is_reported</code> in <code>ffi_overlap.rs</code> for the three curves; returning
 <code>DSTU_OK</code> in place of either error turns all three red. <code>cargo xtask capi</code> compiles
 <code>c-tests/ignored_status.c</code> once as it is, without a warning, and once with every status dropped, when each
@@ -16014,8 +16014,19 @@ caller’s program. No binding’s API changed.</p>
 <p><strong>Verified.</strong> <code>ffi_refused_calls.rs</code>: <code>DSTU_OK</code> in place of each of the three errors turns it red.
 The key exporters also give back the key that went in. <code>c-tests/ignored_status.c</code> has all 34 functions, compiled as
 C11 and as C++17; <code>cargo xtask capi</code> fails when one of them loses <code>#[must_use]</code>, when the header marks a
-function that the file does not list, and on a new <code>void</code> function. It cannot tell that a new function
-with a status should have been marked.</p>
+function that the file does not list, and on a new <code>void</code> function. D-290 widened both the marks
+and the check.</p>
+<h2 id="d-290-ignoring-any-status-or-verify-in-c-is-a-compiler-warning-2026-12-23"><a class="header" href="#d-290-ignoring-any-status-or-verify-in-c-is-a-compiler-warning-2026-12-23">D-290: ignoring any status or <code>verify</code> in C is a compiler warning (2026-12-23)</a></h2>
+<p><strong>Context.</strong> T-358. After D-289, 34 functions carried <code>DSTU_MUST_USE</code>, and the other 57 with a <code>DstuStatus</code> did
+not, <code>dstu_auth_verify</code> among them: a program that ignores that one accepts a forged message.</p>
+<p><strong>Decision</strong> (owner, 2026-12-23). All 91 functions with a <code>DstuStatus</code> are marked, and so are the seven that
+answer a <code>verify</code> with <code>bool</code> (<code>dstu_verify*</code>, <code>dstu_pwhash_verify_password</code>), for the same reason. The mark
+stays on each function: GCC in C has no such attribute for a type.</p>
+<p><strong>Not marked.</strong> The two <code>*_is_finalized</code> questions and the constructors that return a pointer: ignoring
+them accepts nothing and reads nothing that was not written.</p>
+<p><strong>Verified.</strong> <code>cargo xtask capi</code> reads the header and refuses an unmarked status or <code>verify</code>, and compiles
+<code>c-tests/ignored_status.c</code> with all 98. The first run found eight unread results in our own C examples and
+tests, two of them the stream encryption and decryption in <code>examples/misc.c</code>.</p>
 
                     </main>
 

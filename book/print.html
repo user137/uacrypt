@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-0ea04acf.js";
+            window.path_to_searchindex_js = "searchindex-36dba718.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-29b37263.js"></script>
@@ -12781,10 +12781,20 @@ push. No wheel for Intel Macs (owner): the sdist covers them, with a Rust toolch
 </ul>
 </li>
 <li>
+<p><input disabled="" type="checkbox"> <strong>T-359</strong> (S; found by <code>canary</code> on 2026-12-22) <strong><code>asm-check</code> with Rust 1.100.1: one jump in
+<code>scalar::Scalar::reduce_wide_bytes</code>, where 2 are expected</strong> (x86-64 and ARM64, O3, both table profiles). The
+daily run stays red until it is settled. Read the new assembly first (D-229), then change the row and
+<code>AUDITED_RUSTC</code>.</p>
+</li>
+<li>
 <p><input disabled="" type="checkbox"> <strong>T-354</strong> (S; from the independent review of 2026-12-22) <strong><code>asm-check</code> builds only without <code>std</code></strong>, so it never
 sees the hardware multiplication (PCLMULQDQ, PMULL) that a hosted x86-64 or ARM64 build uses for DSTU 4145.
 The reviewer read that code on x86-64 at O3: no conditional jump except one fixed loop counter. Add a <code>std</code>
 build and rows for the <code>poly_mul_wide_hw</code> functions.</p>
+</li>
+<li>
+<p><input disabled="" type="checkbox" checked=""> <strong>T-358</strong> (S; done 2026-12-23, D-290) <strong>Ignoring any C status or <code>verify</code> is a compiler warning.</strong> All 98 such
+functions carry <code>DSTU_MUST_USE</code>, and <code>cargo xtask capi</code> refuses an unmarked one.</p>
 </li>
 <li>
 <p><input disabled="" type="checkbox" checked=""> <strong>T-357</strong> (S-M; done 2026-12-23, D-289) <strong>The other C functions that returned nothing for a NULL or an
@@ -37129,7 +37139,7 @@ while it ignored the status. Either way a program could send a signature that wa
 <code>[[nodiscard]]</code> in C++17, <code>warn_unused_result</code> in GCC and Clang, nothing elsewhere. MSVC in C mode
 therefore stays silent, and the documentation says so.</p>
 <p><strong>Rejected.</strong> <code>#[must_use]</code> on <code>DstuStatus</code> itself: it marks every status function at once, a wider change than
-the one decided.</p>
+the one decided. (D-290 later marked them all, one by one.)</p>
 <p><strong>Verified.</strong> <code>refused_signing*_is_reported</code> in <code>ffi_overlap.rs</code> for the three curves; returning
 <code>DSTU_OK</code> in place of either error turns all three red. <code>cargo xtask capi</code> compiles
 <code>c-tests/ignored_status.c</code> once as it is, without a warning, and once with every status dropped, when each
@@ -37150,8 +37160,19 @@ caller’s program. No binding’s API changed.</p>
 <p><strong>Verified.</strong> <code>ffi_refused_calls.rs</code>: <code>DSTU_OK</code> in place of each of the three errors turns it red.
 The key exporters also give back the key that went in. <code>c-tests/ignored_status.c</code> has all 34 functions, compiled as
 C11 and as C++17; <code>cargo xtask capi</code> fails when one of them loses <code>#[must_use]</code>, when the header marks a
-function that the file does not list, and on a new <code>void</code> function. It cannot tell that a new function
-with a status should have been marked.</p>
+function that the file does not list, and on a new <code>void</code> function. D-290 widened both the marks
+and the check.</p>
+<h2 id="d-290-ignoring-any-status-or-verify-in-c-is-a-compiler-warning-2026-12-23"><a class="header" href="#d-290-ignoring-any-status-or-verify-in-c-is-a-compiler-warning-2026-12-23">D-290: ignoring any status or <code>verify</code> in C is a compiler warning (2026-12-23)</a></h2>
+<p><strong>Context.</strong> T-358. After D-289, 34 functions carried <code>DSTU_MUST_USE</code>, and the other 57 with a <code>DstuStatus</code> did
+not, <code>dstu_auth_verify</code> among them: a program that ignores that one accepts a forged message.</p>
+<p><strong>Decision</strong> (owner, 2026-12-23). All 91 functions with a <code>DstuStatus</code> are marked, and so are the seven that
+answer a <code>verify</code> with <code>bool</code> (<code>dstu_verify*</code>, <code>dstu_pwhash_verify_password</code>), for the same reason. The mark
+stays on each function: GCC in C has no such attribute for a type.</p>
+<p><strong>Not marked.</strong> The two <code>*_is_finalized</code> questions and the constructors that return a pointer: ignoring
+them accepts nothing and reads nothing that was not written.</p>
+<p><strong>Verified.</strong> <code>cargo xtask capi</code> reads the header and refuses an unmarked status or <code>verify</code>, and compiles
+<code>c-tests/ignored_status.c</code> with all 98. The first run found eight unread results in our own C examples and
+tests, two of them the stream encryption and decryption in <code>examples/misc.c</code>.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="changelog"><a class="header" href="#changelog">Changelog</a></h1>
 <p>All notable changes to this project are documented in this file. Format follows
@@ -37251,9 +37272,11 @@ empty one fails with an argument error, and <code>verify</code> returns false. I
 return without signing and without saying so. So do <code>dstu_auth</code>, <code>dstu_kdf_derive_subkey</code>,
 <code>dstu_generichash_256</code>/<code>_384</code>/<code>_512</code>, <code>dstu_kupyna*_hasher_update</code> (<code>DSTU_ERR_FINALIZED</code> after the
 finalize) and every function that copies a key out (<code>dstu_*_bytes</code>). Only <code>dstu_*_free</code> and
-<code>dstu_memzero</code> still return nothing. GCC, Clang and C++17 warn when a program ignores the status of
-these functions, <code>dstu_kupyna*_hasher_finalize</code> or <code>dstu_sign*</code> (<code>DSTU_MUST_USE</code> in the header; a <code>(void)</code> cast does not silence
-GCC). MSVC has no such warning for plain C, so check your calls there by hand.</li>
+<code>dstu_memzero</code> still return nothing.</li>
+<li>C ABI: GCC, Clang and C++17 now warn when a program ignores the result of a function that returns a
+<code>DstuStatus</code>, or of a signature or password <code>verify</code> (<code>DSTU_MUST_USE</code> in the header). A build with <code>-Werror</code>
+stops there: read the result; a <code>(void)</code> cast does not silence GCC. MSVC has no such warning for plain C,
+so check your calls there by hand.</li>
 <li><code>uacrypt box-keygen</code> makes an E384/1 (<code>l(p)=384</code>, about 192-bit) key, at the level NSA’s CNSA
 suite set with P-384; up to 0.9.0 it made an E256/1 key. <strong>Upgrade note:</strong> a script that needs
 an E256/1 key calls the new <code>box-keygen256</code>. Existing keys of every curve keep working:

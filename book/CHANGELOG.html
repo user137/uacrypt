@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-0ea04acf.js";
+            window.path_to_searchindex_js = "searchindex-36dba718.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-29b37263.js"></script>
@@ -278,9 +278,11 @@ empty one fails with an argument error, and <code>verify</code> returns false. I
 return without signing and without saying so. So do <code>dstu_auth</code>, <code>dstu_kdf_derive_subkey</code>,
 <code>dstu_generichash_256</code>/<code>_384</code>/<code>_512</code>, <code>dstu_kupyna*_hasher_update</code> (<code>DSTU_ERR_FINALIZED</code> after the
 finalize) and every function that copies a key out (<code>dstu_*_bytes</code>). Only <code>dstu_*_free</code> and
-<code>dstu_memzero</code> still return nothing. GCC, Clang and C++17 warn when a program ignores the status of
-these functions, <code>dstu_kupyna*_hasher_finalize</code> or <code>dstu_sign*</code> (<code>DSTU_MUST_USE</code> in the header; a <code>(void)</code> cast does not silence
-GCC). MSVC has no such warning for plain C, so check your calls there by hand.</li>
+<code>dstu_memzero</code> still return nothing.</li>
+<li>C ABI: GCC, Clang and C++17 now warn when a program ignores the result of a function that returns a
+<code>DstuStatus</code>, or of a signature or password <code>verify</code> (<code>DSTU_MUST_USE</code> in the header). A build with <code>-Werror</code>
+stops there: read the result; a <code>(void)</code> cast does not silence GCC. MSVC has no such warning for plain C,
+so check your calls there by hand.</li>
 <li><code>uacrypt box-keygen</code> makes an E384/1 (<code>l(p)=384</code>, about 192-bit) key, at the level NSA’s CNSA
 suite set with P-384; up to 0.9.0 it made an E256/1 key. <strong>Upgrade note:</strong> a script that needs
 an E256/1 key calls the new <code>box-keygen256</code>. Existing keys of every curve keep working:

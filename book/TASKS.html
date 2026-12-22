@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-0ea04acf.js";
+            window.path_to_searchindex_js = "searchindex-36dba718.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-29b37263.js"></script>
@@ -11749,10 +11749,20 @@ push. No wheel for Intel Macs (owner): the sdist covers them, with a Rust toolch
 </ul>
 </li>
 <li>
+<p><input disabled="" type="checkbox"> <strong>T-359</strong> (S; found by <code>canary</code> on 2026-12-22) <strong><code>asm-check</code> with Rust 1.100.1: one jump in
+<code>scalar::Scalar::reduce_wide_bytes</code>, where 2 are expected</strong> (x86-64 and ARM64, O3, both table profiles). The
+daily run stays red until it is settled. Read the new assembly first (D-229), then change the row and
+<code>AUDITED_RUSTC</code>.</p>
+</li>
+<li>
 <p><input disabled="" type="checkbox"> <strong>T-354</strong> (S; from the independent review of 2026-12-22) <strong><code>asm-check</code> builds only without <code>std</code></strong>, so it never
 sees the hardware multiplication (PCLMULQDQ, PMULL) that a hosted x86-64 or ARM64 build uses for DSTU 4145.
 The reviewer read that code on x86-64 at O3: no conditional jump except one fixed loop counter. Add a <code>std</code>
 build and rows for the <code>poly_mul_wide_hw</code> functions.</p>
+</li>
+<li>
+<p><input disabled="" type="checkbox" checked=""> <strong>T-358</strong> (S; done 2026-12-23, D-290) <strong>Ignoring any C status or <code>verify</code> is a compiler warning.</strong> All 98 such
+functions carry <code>DSTU_MUST_USE</code>, and <code>cargo xtask capi</code> refuses an unmarked one.</p>
 </li>
 <li>
 <p><input disabled="" type="checkbox" checked=""> <strong>T-357</strong> (S-M; done 2026-12-23, D-289) <strong>The other C functions that returned nothing for a NULL or an
