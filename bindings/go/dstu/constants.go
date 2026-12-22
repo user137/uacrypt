@@ -21,6 +21,7 @@ const (
 	AuthKeyBytes          = int(C.DSTU_AUTH_KEY_BYTES)
 	AuthTagBytes          = int(C.DSTU_AUTH_TAG_BYTES)
 	GenericHash256Bytes   = int(C.DSTU_GENERICHASH_256_BYTES)
+	GenericHash384Bytes   = int(C.DSTU_GENERICHASH_384_BYTES)
 	GenericHash512Bytes   = int(C.DSTU_GENERICHASH_512_BYTES)
 	KdfKeyBytes           = int(C.DSTU_KDF_KEY_BYTES)
 	KdfContextBytes       = int(C.DSTU_KDF_CONTEXT_BYTES)

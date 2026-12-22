@@ -109,6 +109,8 @@
 
 #define DSTU_GENERICHASH_256_BYTES 32
 
+#define DSTU_GENERICHASH_384_BYTES 48
+
 #define DSTU_GENERICHASH_512_BYTES 64
 
 #define DSTU_KDF_KEY_BYTES 32
@@ -412,6 +414,11 @@ typedef struct DstuKdfMasterKey DstuKdfMasterKey;
  * Opaque streaming Kupyna-256 hasher handle.
  */
 typedef struct DstuKupyna256Hasher DstuKupyna256Hasher;
+
+/**
+ * Opaque streaming Kupyna-384 hasher handle. Same shape as [`DstuKupyna256Hasher`].
+ */
+typedef struct DstuKupyna384Hasher DstuKupyna384Hasher;
 
 /**
  * Opaque streaming Kupyna-512 hasher handle. Same shape as [`DstuKupyna256Hasher`].
@@ -1117,6 +1124,17 @@ DstuStatus dstu_box_open_stream(const DstuBoxSecretKey *secret,
  void dstu_generichash_256(const uint8_t *message, size_t message_len, uint8_t *out);
 
 /**
+ * One-shot Kupyna-384 digest of `message`. Same null/zero-length convention as
+ * [`dstu_generichash_256`].
+ *
+ * # Safety
+ *
+ * `message` must be valid for reads of `message_len` bytes when non-null and `message_len > 0`;
+ * `out` must be valid for writes of `DSTU_GENERICHASH_384_BYTES` bytes when non-null.
+ */
+ void dstu_generichash_384(const uint8_t *message, size_t message_len, uint8_t *out);
+
+/**
  * One-shot Kupyna-512 digest of `message`. Same null/zero-length convention as
  * [`dstu_generichash_256`].
  *
@@ -1164,6 +1182,43 @@ DstuStatus dstu_box_open_stream(const DstuBoxSecretKey *secret,
  */
 
 void dstu_kupyna256_hasher_free(DstuKupyna256Hasher *hasher);
+
+/**
+ * Creates a new streaming hasher - infallible.
+ */
+ DstuKupyna384Hasher *dstu_kupyna384_hasher_new(void);
+
+/**
+ * Feeds `data` into the hasher. Same convention as [`dstu_kupyna256_hasher_update`].
+ *
+ * # Safety
+ *
+ * `hasher` must be a valid, non-null pointer from `dstu_kupyna384_hasher_new`; `data` must be
+ * valid for reads of `len` bytes when non-null and `len > 0`.
+ */
+ void dstu_kupyna384_hasher_update(DstuKupyna384Hasher *hasher, const uint8_t *data, size_t len);
+
+/**
+ * Consumes the hasher's accumulated state into `out`. Same convention as
+ * [`dstu_kupyna256_hasher_finalize`].
+ *
+ * # Safety
+ *
+ * `hasher` must be a valid, non-null pointer from `dstu_kupyna384_hasher_new`; `out` must be
+ * valid for writes of `DSTU_GENERICHASH_384_BYTES` bytes when non-null.
+ */
+ DstuStatus dstu_kupyna384_hasher_finalize(DstuKupyna384Hasher *hasher, uint8_t *out);
+
+/**
+ * Frees a hasher (finalized or not). NULL is a no-op.
+ *
+ * # Safety
+ *
+ * `hasher` must be either NULL or a pointer previously returned by `dstu_kupyna384_hasher_new`,
+ * not already freed - freeing an already-freed pointer is undefined behavior, not merely unsupported; this fn cannot detect or reject it.
+ */
+
+void dstu_kupyna384_hasher_free(DstuKupyna384Hasher *hasher);
 
 /**
  * Creates a new streaming hasher - infallible.

@@ -315,6 +315,67 @@
       "note": "Java: finish, because a public byte[] finalize() does not compile against Object.finalize()"
     },
     {
+      "id": "generichash.hash384",
+      "errors": [],
+      "names": {
+        "python": "generichash_hash384",
+        "nodejs": "generichashHash384",
+        "ruby": "generichash_hash384",
+        "php": "dstu_core_generichash_hash384",
+        "java": "GenericHash.hash384",
+        "dotnet": "GenericHash.Hash384",
+        "go": "GenericHash384",
+        "cpp": "GenericHash384"
+      }
+    },
+    {
+      "id": "generichash.kupyna384_hasher.new",
+      "errors": [],
+      "names": {
+        "python": "Kupyna384Hasher",
+        "nodejs": "Kupyna384Hasher",
+        "ruby": "Kupyna384Hasher.new",
+        "php": "DstuCoreKupyna384Hasher.__construct",
+        "java": "Kupyna384Hasher",
+        "dotnet": "Kupyna384Hasher",
+        "go": "NewKupyna384Hasher",
+        "cpp": "Kupyna384Hasher"
+      }
+    },
+    {
+      "id": "generichash.kupyna384_hasher.update",
+      "errors": [
+        "state"
+      ],
+      "names": {
+        "python": "Kupyna384Hasher.update",
+        "nodejs": "Kupyna384Hasher.update",
+        "ruby": "Kupyna384Hasher.update",
+        "php": "DstuCoreKupyna384Hasher.update",
+        "java": "Kupyna384Hasher.update",
+        "dotnet": "Kupyna384Hasher.Update",
+        "go": "Kupyna384Hasher.Update",
+        "cpp": "Kupyna384Hasher::Update"
+      }
+    },
+    {
+      "id": "generichash.kupyna384_hasher.finalize",
+      "errors": [
+        "state"
+      ],
+      "names": {
+        "python": "Kupyna384Hasher.finalize",
+        "nodejs": "Kupyna384Hasher.finalize",
+        "ruby": "Kupyna384Hasher.finalize",
+        "php": "DstuCoreKupyna384Hasher.finalize",
+        "java": "Kupyna384Hasher.finish",
+        "dotnet": "Kupyna384Hasher.Finalize",
+        "go": "Kupyna384Hasher.Finalize",
+        "cpp": "Kupyna384Hasher::Finalize"
+      },
+      "note": "Java: finish, because a public byte[] finalize() does not compile against Object.finalize()"
+    },
+    {
       "id": "generichash.hash512",
       "errors": [],
       "names": {
@@ -1721,6 +1782,22 @@
         "dotnet": "DstuConstants.GenericHash256Bytes",
         "go": "GenericHash256Bytes",
         "cpp": "kGenericHash256Bytes"
+      }
+    },
+    {
+      "id": "GENERICHASH384_BYTES",
+      "value": 48,
+      "core": "crypto_generichash::HASH384_BYTES",
+      "capi": "DSTU_GENERICHASH_384_BYTES",
+      "names": {
+        "python": "GENERICHASH384_BYTES",
+        "nodejs": "GENERICHASH384_BYTES",
+        "ruby": "GENERICHASH384_BYTES",
+        "php": "DSTU_CORE_GENERICHASH384_BYTES",
+        "java": "GenericHash.HASH384_BYTES",
+        "dotnet": "DstuConstants.GenericHash384Bytes",
+        "go": "GenericHash384Bytes",
+        "cpp": "kGenericHash384Bytes"
       }
     },
     {

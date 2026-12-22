@@ -101,6 +101,15 @@ internal sealed class Kupyna256HasherHandle : DstuNativeHandle
     }
 }
 
+internal sealed class Kupyna384HasherHandle : DstuNativeHandle
+{
+    protected override bool ReleaseHandle()
+    {
+        NativeMethods.dstu_kupyna384_hasher_free(handle);
+        return true;
+    }
+}
+
 internal sealed class Kupyna512HasherHandle : DstuNativeHandle
 {
     protected override bool ReleaseHandle()

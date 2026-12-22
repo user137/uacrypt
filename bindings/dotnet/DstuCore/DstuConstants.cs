@@ -43,6 +43,7 @@ public static class DstuConstants
     public const int PwhashKeyBytes = 32;
 
     public const int GenericHash256Bytes = 32;
+    public const int GenericHash384Bytes = 48;
     public const int GenericHash512Bytes = 64;
 
     public const int KdfKeyBytes = 32;

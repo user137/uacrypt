@@ -55,7 +55,7 @@ bidirectional `uacrypt` CLI interop.
 | `HashPassword`, `VerifyPassword`, `DeriveKey`, `SecretStreamEncryptor::ForPassphrase`, `SecretStreamDecryptor::ForPassphrase` | `PwhashStrength::{kInteractive,kModerate,kSensitive}` | Argon2id (the one deliberately non-DSTU component, D-49/D-50). `DeriveKey` equals libsodium's `crypto_pwhash`. The `ForPassphrase` streams write and read the files `uacrypt encrypt --passphrase` makes (D-219/D-240); each runs Argon2id at 256 MiB once, on the calling thread. `examples/password_hashing.cpp`. |
 | `AuthKey` | `Generate`, `FromBytes`, `Bytes`, `Compute`, `Verify` | Keyed message authentication (Kupyna-KMAC). `examples/misc.cpp`. |
 | `KdfMasterKey` | `Generate`, `FromBytes`, `Bytes`, `DeriveSubkey` | Deterministic subkey derivation. `examples/misc.cpp`. |
-| `GenericHash256`, `GenericHash512`, `Kupyna256Hasher`, `Kupyna512Hasher` | `Update`, `Finalize` | One-shot and streaming Kupyna hashing. `examples/misc.cpp`. |
+| `GenericHash256`, `GenericHash384`, `GenericHash512`, `Kupyna256Hasher`, `Kupyna384Hasher`, `Kupyna512Hasher` | `Update`, `Finalize` | One-shot and streaming Kupyna hashing; Kupyna-384 is the digest `crypto_sign431` signs. `examples/misc.cpp`. |
 | `StreamCipherKey` | `Generate`, `FromBytes`, `Bytes`, `Encrypt`, `Decrypt` | Strumok-256 keystream — **unauthenticated**, `Decrypt` never fails on tampered input. `examples/misc.cpp`. |
 | `RandomBytes` | — | CSPRNG-backed random bytes. `examples/misc.cpp`. |
 | — | `SelfTest`, `Memzero`, `CryptoError`, `ArgumentError`, `InternalError` | Runtime KAT self-check (T-161); the three error types every failure surfaces as (cross-language style guide principle 4) — see `include/dstu/status.hpp`. |

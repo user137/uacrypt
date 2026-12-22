@@ -213,6 +213,7 @@ const DSTU_CORE_BOX512_OPEN_MIN_OVERHEAD = 311;
 const DSTU_CORE_BOX512_SEAL_STREAM_PREFIX_BYTES = 290;
 const DSTU_CORE_BOX512_OPEN_STREAM_PREFIX_BYTES = 257;
 const DSTU_CORE_GENERICHASH256_BYTES = 32;
+const DSTU_CORE_GENERICHASH384_BYTES = 48;
 const DSTU_CORE_GENERICHASH512_BYTES = 64;
 const DSTU_CORE_KDF_KEY_BYTES = 32;
 const DSTU_CORE_KDF_CONTEXT_BYTES = 8;
@@ -260,9 +261,22 @@ function dstu_core_kdf_derive_subkey(string $master_key, int $subkey_id, string 
 
 // --- crypto_generichash ---
 function dstu_core_generichash_hash256(string $message): string {}
+function dstu_core_generichash_hash384(string $message): string {}
 function dstu_core_generichash_hash512(string $message): string {}
 
 class DstuCoreKupyna256Hasher
+{
+    public function __construct() {}
+
+    public function update(string $data): void {}
+
+    public function finalize(): string
+    {
+        return '';
+    }
+}
+
+class DstuCoreKupyna384Hasher
 {
     public function __construct() {}
 

@@ -40,6 +40,14 @@ def test_streaming_hasher_matches_one_shot() -> None:
     assert hasher.finalize() == whole
 
 
+def test_kupyna384_streaming_hasher_matches_one_shot() -> None:
+    whole = d.generichash_hash384(b"hello world")
+    hasher = d.Kupyna384Hasher()
+    hasher.update(b"hello ")
+    hasher.update(b"world")
+    assert hasher.finalize() == whole
+
+
 def test_kupyna512_streaming_hasher_matches_one_shot() -> None:
     whole = d.generichash_hash512(b"hello world")
     hasher = d.Kupyna512Hasher()

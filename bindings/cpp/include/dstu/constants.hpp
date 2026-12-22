@@ -25,6 +25,7 @@ inline constexpr std::size_t kBox512OpenMinOverhead = DSTU_BOX512_OPEN_MIN_OVERH
 inline constexpr std::size_t kAuthKeyBytes = DSTU_AUTH_KEY_BYTES;
 inline constexpr std::size_t kAuthTagBytes = DSTU_AUTH_TAG_BYTES;
 inline constexpr std::size_t kGenericHash256Bytes = DSTU_GENERICHASH_256_BYTES;
+inline constexpr std::size_t kGenericHash384Bytes = DSTU_GENERICHASH_384_BYTES;
 inline constexpr std::size_t kGenericHash512Bytes = DSTU_GENERICHASH_512_BYTES;
 inline constexpr std::size_t kKdfKeyBytes = DSTU_KDF_KEY_BYTES;
 inline constexpr std::size_t kKdfContextBytes = DSTU_KDF_CONTEXT_BYTES;

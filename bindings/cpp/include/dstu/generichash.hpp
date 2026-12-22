@@ -18,6 +18,13 @@ inline std::vector<std::uint8_t> GenericHash256(ByteView message) {
   return out;
 }
 
+/// Computes the one-shot Kupyna-384 digest of message.
+inline std::vector<std::uint8_t> GenericHash384(ByteView message) {
+  std::vector<std::uint8_t> out(kGenericHash384Bytes);
+  dstu_generichash_384(message.data(), message.size(), out.data());
+  return out;
+}
+
 /// Computes the one-shot Kupyna-512 digest of message.
 inline std::vector<std::uint8_t> GenericHash512(ByteView message) {
   std::vector<std::uint8_t> out(kGenericHash512Bytes);
@@ -59,6 +66,39 @@ class Kupyna256Hasher {
 
  private:
   std::unique_ptr<DstuKupyna256Hasher, void (*)(DstuKupyna256Hasher *)> ptr_;
+  bool finalized_ = false;
+};
+
+/// An incremental Kupyna-384 hasher. Same shape as Kupyna256Hasher.
+class Kupyna384Hasher {
+ public:
+  Kupyna384Hasher() : ptr_(dstu_kupyna384_hasher_new(), &dstu_kupyna384_hasher_free) {}
+
+  Kupyna384Hasher(const Kupyna384Hasher &) = delete;
+  Kupyna384Hasher &operator=(const Kupyna384Hasher &) = delete;
+  Kupyna384Hasher(Kupyna384Hasher &&) noexcept = default;
+  Kupyna384Hasher &operator=(Kupyna384Hasher &&) noexcept = default;
+  ~Kupyna384Hasher() = default;
+
+  void Update(ByteView data) {
+    if (finalized_) {
+      throw ArgumentError("this hasher has already been finalized");
+    }
+    dstu_kupyna384_hasher_update(ptr_.get(), data.data(), data.size());
+  }
+
+  std::vector<std::uint8_t> Finalize() {
+    if (finalized_) {
+      throw ArgumentError("this hasher has already been finalized");
+    }
+    std::vector<std::uint8_t> out(kGenericHash384Bytes);
+    CheckStatus(dstu_kupyna384_hasher_finalize(ptr_.get(), out.data()));
+    finalized_ = true;
+    return out;
+  }
+
+ private:
+  std::unique_ptr<DstuKupyna384Hasher, void (*)(DstuKupyna384Hasher *)> ptr_;
   bool finalized_ = false;
 };
 

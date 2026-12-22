@@ -51,7 +51,7 @@ correctness/rejection/misuse suite each surface is verified against (D-64/D-65).
 | `Pwhash`, `PwhashStrength` | `hashPassword`, `verifyPassword`, `deriveKey`, `{INTERACTIVE,MODERATE,SENSITIVE}`; `SecretStreamEncryptor.forPassphrase`, `SecretStreamDecryptor.forPassphrase` | Argon2id (the one deliberately non-DSTU component, D-49/D-50). `deriveKey` equals libsodium's `crypto_pwhash`. The `forPassphrase` streams write and read the files `uacrypt encrypt --passphrase` makes (D-219/D-240); each runs Argon2id at 256 MiB once, on the calling thread. `examples password-hashing`. |
 | `Auth` | `keygen`, `auth`, `verify` | Keyed message authentication (Kupyna-KMAC). `examples misc`. |
 | `Kdf` | `keygen`, `deriveSubkey` | Deterministic subkey derivation. `examples misc`. |
-| `GenericHash`, `Kupyna256Hasher`, `Kupyna512Hasher` | `hash256`, `hash512`, `update`, `finish` | One-shot and streaming Kupyna hashing. `examples misc`. |
+| `GenericHash`, `Kupyna256Hasher`, `Kupyna384Hasher`, `Kupyna512Hasher` | `hash256`, `hash384`, `hash512`, `update`, `finish` | One-shot and streaming Kupyna hashing; Kupyna-384 is the digest `crypto_sign431` signs. `examples misc`. |
 | `StreamCipher` | `keygen`, `encrypt`, `decrypt` | Strumok-256 keystream — **unauthenticated**, `decrypt` never fails on tampered input. Named to avoid colliding with `java.util.stream.Stream`. `examples misc`. |
 | `RandomBytes` | `buf` | CSPRNG-backed random bytes. `examples misc`. |
 | — | `SelfTest.run`, `DstuException` | Runtime KAT self-check (T-161); the exception type every crypto-operation failure raises (`IllegalArgumentException`/`IllegalStateException` cover caller-input/call-sequence mistakes instead — see `native/src/util.rs`). |

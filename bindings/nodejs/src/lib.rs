@@ -134,6 +134,8 @@ pub const BOX512_SEAL_STREAM_PREFIX_BYTES: u32 =
 #[napi]
 pub const GENERICHASH256_BYTES: u32 = dstu_core::crypto_generichash::HASH256_BYTES as u32;
 #[napi]
+pub const GENERICHASH384_BYTES: u32 = dstu_core::crypto_generichash::HASH384_BYTES as u32;
+#[napi]
 pub const GENERICHASH512_BYTES: u32 = dstu_core::crypto_generichash::HASH512_BYTES as u32;
 #[napi]
 pub const KDF_KEY_BYTES: u32 = dstu_core::crypto_kdf::KEY_BYTES as u32;

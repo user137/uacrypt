@@ -192,6 +192,9 @@ internal static partial class NativeMethods
     internal static partial void dstu_generichash_256(byte[]? message, nuint messageLen, byte[] outBytes);
 
     [LibraryImport(LibName)]
+    internal static partial void dstu_generichash_384(byte[]? message, nuint messageLen, byte[] outBytes);
+
+    [LibraryImport(LibName)]
     internal static partial void dstu_generichash_512(byte[]? message, nuint messageLen, byte[] outBytes);
 
     [LibraryImport(LibName)]
@@ -205,6 +208,18 @@ internal static partial class NativeMethods
 
     [LibraryImport(LibName)]
     internal static partial void dstu_kupyna256_hasher_free(IntPtr hasher);
+
+    [LibraryImport(LibName)]
+    internal static partial Kupyna384HasherHandle dstu_kupyna384_hasher_new();
+
+    [LibraryImport(LibName)]
+    internal static partial void dstu_kupyna384_hasher_update(Kupyna384HasherHandle hasher, byte[]? data, nuint len);
+
+    [LibraryImport(LibName)]
+    internal static partial DstuStatus dstu_kupyna384_hasher_finalize(Kupyna384HasherHandle hasher, byte[] outBytes);
+
+    [LibraryImport(LibName)]
+    internal static partial void dstu_kupyna384_hasher_free(IntPtr hasher);
 
     [LibraryImport(LibName)]
     internal static partial Kupyna512HasherHandle dstu_kupyna512_hasher_new();

@@ -51,7 +51,7 @@ correctness/rejection/misuse suite each surface is verified against (D-64/D-65).
 | `Pwhash` | `HashPassword`, `VerifyPassword`, `DeriveKey`, `PwhashStrength.{Interactive,Moderate,Sensitive}` | Argon2id (the one deliberately non-DSTU component, D-49/D-50). `DeriveKey` equals libsodium's `crypto_pwhash`. `SecretStreamEncryptStream.ForPassphrase`/`SecretStreamDecryptStream.ForPassphrase` write and read the files `uacrypt encrypt --passphrase` makes (D-219/D-240); each runs Argon2id at 256 MiB once, on the calling thread. `examples password-hashing`. |
 | `AuthKey` | `Generate`, `FromBytes`, `ToBytes`, `Compute`, `Verify` | Keyed message authentication (Kupyna-KMAC). `examples misc`. |
 | `KdfMasterKey` | `Generate`, `FromBytes`, `ToBytes`, `DeriveSubkey` | Deterministic subkey derivation. `examples misc`. |
-| `GenericHash`, `Kupyna256Hasher`, `Kupyna512Hasher` | `Hash256`, `Hash512`, `Update`, `Finalize` | One-shot and streaming Kupyna hashing. `examples misc`. |
+| `GenericHash`, `Kupyna256Hasher`, `Kupyna384Hasher`, `Kupyna512Hasher` | `Hash256`, `Hash384`, `Hash512`, `Update`, `Finalize` | One-shot and streaming Kupyna hashing; Kupyna-384 is the digest `crypto_sign431` signs. `examples misc`. |
 | `StreamCipherKey` | `Generate`, `FromBytes`, `ToBytes`, `Encrypt`, `Decrypt` | Strumok-256 keystream — **unauthenticated**, `Decrypt` never fails on tampered input. Named to avoid colliding with `System.IO.Stream`. `examples misc`. |
 | `RandomBytes` | `Buf` | CSPRNG-backed random bytes. `examples misc`. |
 | — | `SelfTest.Run`, `DstuException` | Runtime KAT self-check (T-161); the exception type every crypto-operation failure raises (`ArgumentException` covers caller-input mistakes instead — see `Native/NativeStatus.cs`). |

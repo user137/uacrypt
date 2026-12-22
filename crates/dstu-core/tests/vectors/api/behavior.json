@@ -2190,6 +2190,42 @@
       ]
     },
     {
+      "name": "generichash: hash384 is 48 bytes",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "generichash.hash384",
+          "args": [
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "expect": {
+            "length": 48
+          }
+        }
+      ]
+    },
+    {
+      "name": "generichash: hash384 matches the DSTU 7564 annex example",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "generichash.hash384",
+          "args": [
+            {
+              "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e"
+            }
+          ],
+          "expect": {
+            "equals": {
+              "hex": "d9021692d84e5175735654846ba751e6d0ed0fac36dfbc0841287dcb0b5584c75016c3decc2a6e47c50b2f3811e351b8"
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "generichash: hash512 is 64 bytes",
       "layer": "core",
       "steps": [
@@ -2270,6 +2306,108 @@
         },
         {
           "op": "generichash.kupyna256_hasher.update",
+          "on": "h",
+          "args": [
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "expect": {
+            "error": "state"
+          }
+        }
+      ]
+    },
+    {
+      "name": "generichash: a finalized kupyna384 hasher equals hash384 and refuses another finalize",
+      "layer": "binding",
+      "steps": [
+        {
+          "op": "generichash.hash384",
+          "args": [
+            {
+              "hex": "68656c6c6f776f726c64"
+            }
+          ],
+          "save": "whole",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "generichash.kupyna384_hasher.new",
+          "args": [],
+          "save": "h",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "generichash.kupyna384_hasher.update",
+          "on": "h",
+          "args": [
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "generichash.kupyna384_hasher.update",
+          "on": "h",
+          "args": [
+            {
+              "hex": "776f726c64"
+            }
+          ],
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "generichash.kupyna384_hasher.finalize",
+          "on": "h",
+          "args": [],
+          "expect": {
+            "equals": {
+              "ref": "whole"
+            }
+          }
+        },
+        {
+          "op": "generichash.kupyna384_hasher.finalize",
+          "on": "h",
+          "args": [],
+          "expect": {
+            "error": "state"
+          }
+        }
+      ]
+    },
+    {
+      "name": "generichash: a finalized kupyna384 hasher refuses update",
+      "layer": "binding",
+      "steps": [
+        {
+          "op": "generichash.kupyna384_hasher.new",
+          "args": [],
+          "save": "h",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "generichash.kupyna384_hasher.finalize",
+          "on": "h",
+          "args": [],
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "generichash.kupyna384_hasher.update",
           "on": "h",
           "args": [
             {
@@ -4262,6 +4400,92 @@
             },
             {
               "ref": "dsig"
+            }
+          ],
+          "expect": {
+            "returns": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "sign431: digest signature of hash384 equals the message signature",
+      "layer": "core",
+      "steps": [
+        {
+          "op": "sign431.keygen",
+          "args": [],
+          "save": "sk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign431.verifying_key",
+          "args": [
+            {
+              "ref": "sk"
+            }
+          ],
+          "save": "vk",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "generichash.hash384",
+          "args": [
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "save": "digest",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign431.sign",
+          "args": [
+            {
+              "ref": "sk"
+            },
+            {
+              "hex": "68656c6c6f"
+            }
+          ],
+          "save": "sig",
+          "expect": {
+            "ok": true
+          }
+        },
+        {
+          "op": "sign431.sign_digest",
+          "args": [
+            {
+              "ref": "sk"
+            },
+            {
+              "ref": "digest"
+            }
+          ],
+          "expect": {
+            "equals": {
+              "ref": "sig"
+            }
+          }
+        },
+        {
+          "op": "sign431.verify_digest",
+          "args": [
+            {
+              "ref": "vk"
+            },
+            {
+              "ref": "digest"
+            },
+            {
+              "ref": "sig"
             }
           ],
           "expect": {

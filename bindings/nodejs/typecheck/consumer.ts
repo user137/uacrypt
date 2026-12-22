@@ -22,6 +22,7 @@ const authKey: Buffer = dstu.authKeygen();
 dstu.authVerify(authKey, message, dstu.auth(authKey, message));
 const subkey: Buffer = dstu.kdfDeriveSubkey(dstu.kdfKeygen(), 1, Buffer.from('context!'));
 const digest: Buffer = dstu.generichashHash256(message);
+const digest384: Buffer = dstu.generichashHash384(message);
 const digest512: Buffer = dstu.generichashHash512(message);
 const streamKey: Buffer = dstu.streamKeygen();
 const decrypted: Buffer = dstu.streamDecrypt(streamKey, dstu.streamEncrypt(streamKey, message));

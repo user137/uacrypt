@@ -26,6 +26,14 @@ RSpec.describe "DstuCore generichash" do
     expect(hasher.finalize).to eq(whole)
   end
 
+  it "matches one-shot with a streaming Kupyna384Hasher" do
+    whole = DstuCore.generichash_hash384("hello world")
+    hasher = DstuCore::Kupyna384Hasher.new
+    hasher.update("hello ")
+    hasher.update("world")
+    expect(hasher.finalize).to eq(whole)
+  end
+
   it "matches one-shot with a streaming Kupyna512Hasher" do
     whole = DstuCore.generichash_hash512("hello world")
     hasher = DstuCore::Kupyna512Hasher.new

@@ -27,6 +27,7 @@ __all__ = [
     "BOX_SEAL_STREAM_PREFIX_BYTES",
     "BOX_SECRET_KEY_BYTES",
     "GENERICHASH256_BYTES",
+    "GENERICHASH384_BYTES",
     "GENERICHASH512_BYTES",
     "KDF_CONTEXT_BYTES",
     "KDF_KEY_BYTES",
@@ -71,6 +72,7 @@ __all__ = [
     "STREAM_OVERHEAD",
     "DstuError",
     "Kupyna256Hasher",
+    "Kupyna384Hasher",
     "Kupyna512Hasher",
     "SecretStreamFileDecryptor",
     "SecretStreamFileEncryptor",
@@ -92,6 +94,7 @@ __all__ = [
     "box_public_key",
     "box_seal",
     "generichash_hash256",
+    "generichash_hash384",
     "generichash_hash512",
     "kdf_derive_subkey",
     "kdf_keygen",
@@ -148,6 +151,7 @@ BOX_PUBLIC_KEY_BYTES: int
 BOX_SEAL_STREAM_PREFIX_BYTES: int
 BOX_SECRET_KEY_BYTES: int
 GENERICHASH256_BYTES: int
+GENERICHASH384_BYTES: int
 GENERICHASH512_BYTES: int
 KDF_CONTEXT_BYTES: int
 KDF_KEY_BYTES: int
@@ -196,6 +200,12 @@ class DstuError(Exception): ...
 @final
 class Kupyna256Hasher:
     def __new__(cls) -> Kupyna256Hasher: ...
+    def update(self, data: bytes) -> None: ...
+    def finalize(self) -> bytes: ...
+
+@final
+class Kupyna384Hasher:
+    def __new__(cls) -> Kupyna384Hasher: ...
     def update(self, data: bytes) -> None: ...
     def finalize(self) -> bytes: ...
 
@@ -270,6 +280,7 @@ def box_open(secret_key: bytes, sealed: bytes) -> bytes: ...
 def box_public_key(secret_key: bytes) -> bytes: ...
 def box_seal(public_key: bytes, message: bytes) -> bytes: ...
 def generichash_hash256(message: bytes) -> bytes: ...
+def generichash_hash384(message: bytes) -> bytes: ...
 def generichash_hash512(message: bytes) -> bytes: ...
 def kdf_derive_subkey(master_key: bytes, subkey_id: int, context: bytes) -> bytes: ...
 def kdf_keygen() -> bytes: ...

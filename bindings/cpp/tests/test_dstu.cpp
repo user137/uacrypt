@@ -151,6 +151,14 @@ void TestGenerichash() {
   CHECK(whole == streamed, "one-shot and streaming should agree");
   CHECK(Throws<dstu::ArgumentError>([&] { hasher.Finalize(); }), "a second Finalize() should throw, not misbehave");
 
+  auto whole384 = dstu::GenericHash384(ToBytes(message));
+  dstu::Kupyna384Hasher hasher384;
+  hasher384.Update(ToBytes(message));
+  auto streamed384 = hasher384.Finalize();
+  CHECK(whole384 == streamed384, "384 one-shot and streaming should agree");
+  CHECK(Throws<dstu::ArgumentError>([&] { hasher384.Finalize(); }),
+        "a second Finalize() on the 384 hasher should throw too, not just the 256 one");
+
   auto whole512 = dstu::GenericHash512(ToBytes(message));
   dstu::Kupyna512Hasher hasher512;
   hasher512.Update(ToBytes(message));
@@ -900,8 +908,9 @@ void TestSign431() {
   auto roundTripped = dstu::VerifyingKey431::FromBytes(pubBytes);
   CHECK(roundTripped.Bytes() == pubBytes, "VerifyingKey431::Bytes should round-trip FromBytes");
 
-  std::vector<std::uint8_t> digest(dstu::kSign431DigestBytes, 0x11);
+  auto digest = dstu::GenericHash384(ToBytes(message));
   auto digestSig = key.SignDigest(digest);
+  CHECK(digestSig == sig, "SignDigest(GenericHash384(msg)) should equal Sign(msg) exactly - both are deterministic");
   CHECK(verifying.VerifyDigest(digest, digestSig), "VerifyDigest should accept its own digest signature");
 
   auto tamperedDigest = digest;

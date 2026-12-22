@@ -1,4 +1,4 @@
-//! `crypto_generichash` wrapper - see [`dstu_core::crypto_generichash`] (Kupyna-256/512). One-shot
+//! `crypto_generichash` wrapper - see [`dstu_core::crypto_generichash`] (Kupyna-256/384/512). One-shot
 //! functions for a whole in-memory message, plus incremental `*Hasher` classes for a large or
 //! streamed one - both produce the same digest for the same bytes.
 //!
@@ -27,6 +27,23 @@ pub extern "system" fn Java_ua_dstucrypto_dstucore_GenericHash_hash256<'local>(
     guard(&mut env, std_ptr::null_mut(), |env| {
         let message_bytes = env.convert_byte_array(&message).expect("convert message");
         let digest = core::Kupyna256::digest(&message_bytes);
+        Ok(env
+            .byte_array_from_slice(&digest)
+            .expect("byte_array_from_slice")
+            .into_raw())
+    })
+}
+
+/// Computes the 48-byte Kupyna-384 digest of `message`.
+#[no_mangle]
+pub extern "system" fn Java_ua_dstucrypto_dstucore_GenericHash_hash384<'local>(
+    mut env: JNIEnv<'local>,
+    _class: JClass<'local>,
+    message: JByteArray<'local>,
+) -> jbyteArray {
+    guard(&mut env, std_ptr::null_mut(), |env| {
+        let message_bytes = env.convert_byte_array(&message).expect("convert message");
+        let digest = core::Kupyna384::digest(&message_bytes);
         Ok(env
             .byte_array_from_slice(&digest)
             .expect("byte_array_from_slice")
@@ -121,6 +138,14 @@ incremental_hasher!(
     Java_ua_dstucrypto_dstucore_Kupyna256Hasher_nativeFinalize,
     Java_ua_dstucrypto_dstucore_Kupyna256Hasher_nativeFree,
     core::Kupyna256Hasher
+);
+
+incremental_hasher!(
+    Java_ua_dstucrypto_dstucore_Kupyna384Hasher_nativeCreate,
+    Java_ua_dstucrypto_dstucore_Kupyna384Hasher_nativeUpdate,
+    Java_ua_dstucrypto_dstucore_Kupyna384Hasher_nativeFinalize,
+    Java_ua_dstucrypto_dstucore_Kupyna384Hasher_nativeFree,
+    core::Kupyna384Hasher
 );
 
 incremental_hasher!(

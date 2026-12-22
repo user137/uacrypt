@@ -63,7 +63,7 @@ correctness/rejection/misuse suite each surface is verified against (D-64/D-65).
 | `HashPassword`, `VerifyPassword`, `DeriveKey`, `NewPassphraseEncryptWriter`, `NewPassphraseDecryptReader` | `PwhashInteractive`/`PwhashModerate`/`PwhashSensitive` | Argon2id (the one deliberately non-DSTU component, D-49/D-50). `DeriveKey` equals libsodium's `crypto_pwhash`. The passphrase writer/reader write and read the files `uacrypt encrypt --passphrase` makes (D-219/D-240); each runs Argon2id at 256 MiB once, on the calling goroutine. `examples password-hashing`. |
 | `AuthKey` | `GenerateAuthKey`, `AuthKeyFromBytes`, `Bytes`, `Compute`, `Verify` | Keyed message authentication (Kupyna-KMAC). `examples misc`. |
 | `KdfMasterKey` | `GenerateKdfMasterKey`, `KdfMasterKeyFromBytes`, `Bytes`, `DeriveSubkey` | Deterministic subkey derivation. `examples misc`. |
-| `GenericHash256`, `GenericHash512`, `Kupyna256Hasher`, `Kupyna512Hasher` | `Update`, `Finalize` | One-shot and streaming Kupyna hashing. `examples misc`. |
+| `GenericHash256`, `GenericHash384`, `GenericHash512`, `Kupyna256Hasher`, `Kupyna384Hasher`, `Kupyna512Hasher` | `Update`, `Finalize` | One-shot and streaming Kupyna hashing; Kupyna-384 is the digest `crypto_sign431` signs. `examples misc`. |
 | `StreamCipherKey` | `GenerateStreamCipherKey`, `StreamCipherKeyFromBytes`, `Bytes`, `Encrypt`, `Decrypt` | Strumok-256 keystream — **unauthenticated**, `Decrypt` never fails on tampered input. `examples misc`. |
 | `RandomBytes` | — | CSPRNG-backed random bytes. `examples misc`. |
 | — | `SelfTest`, `CryptoError`, `ArgumentError`, `InternalError` | Runtime KAT self-check (T-161); the three error types every failure surfaces as (cross-language style guide principle 4) — see `dstu/status.go`. |

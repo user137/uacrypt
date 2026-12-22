@@ -38,6 +38,21 @@ func TestStreamingHasherMatchesOneShot256(t *testing.T) {
 	}
 }
 
+func TestStreamingHasherMatchesOneShot384(t *testing.T) {
+	whole := GenericHash384([]byte("hello world"))
+	h := NewKupyna384Hasher()
+	defer h.Close()
+	_ = h.Update([]byte("hello "))
+	_ = h.Update([]byte("world"))
+	got, err := h.Finalize()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(got, whole) {
+		t.Fatalf("got %x, want %x", got, whole)
+	}
+}
+
 func TestStreamingHasherMatchesOneShot512(t *testing.T) {
 	whole := GenericHash512([]byte("hello world"))
 	h := NewKupyna512Hasher()

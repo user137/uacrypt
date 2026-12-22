@@ -179,6 +179,22 @@ fn generichash_one_shot_matches_streaming() {
 }
 
 #[test]
+fn generichash_384_one_shot_matches_streaming() {
+    let mut whole = [0u8; DSTU_GENERICHASH_384_BYTES];
+    unsafe { dstu_generichash_384(b"hello world".as_ptr(), 11, whole.as_mut_ptr()) };
+
+    let hasher = dstu_kupyna384_hasher_new();
+    unsafe { dstu_kupyna384_hasher_update(hasher, b"hello world".as_ptr(), 11) };
+    let mut streamed = [0u8; DSTU_GENERICHASH_384_BYTES];
+    assert_eq!(
+        unsafe { dstu_kupyna384_hasher_finalize(hasher, streamed.as_mut_ptr()) },
+        DstuStatus::DSTU_OK
+    );
+    assert_eq!(whole, streamed);
+    unsafe { dstu_kupyna384_hasher_free(hasher) };
+}
+
+#[test]
 fn generichash_512_one_shot_matches_streaming() {
     let mut whole = [0u8; DSTU_GENERICHASH_512_BYTES];
     unsafe { dstu_generichash_512(b"hello world".as_ptr(), 11, whole.as_mut_ptr()) };
@@ -767,8 +783,9 @@ fn sign431_digest_matches_sign_of_the_same_hash() {
     let verifying_ptr = unsafe { dstu_sign431_verifying_key(key_ptr) };
 
     let message = b"a message";
-    let digest = dstu_core::hazmat::kupyna::Kupyna384::digest(message);
-    assert_eq!(digest.len(), DSTU_SIGN431_DIGEST_BYTES);
+    let mut digest = [0u8; DSTU_SIGN431_DIGEST_BYTES];
+    assert_eq!(digest.len(), DSTU_GENERICHASH_384_BYTES);
+    unsafe { dstu_generichash_384(message.as_ptr(), message.len(), digest.as_mut_ptr()) };
 
     let mut sig = [0u8; DSTU_SIGN431_SIGNATURE_BYTES];
     unsafe { dstu_sign431_digest(key_ptr, digest.as_ptr(), sig.as_mut_ptr()) };

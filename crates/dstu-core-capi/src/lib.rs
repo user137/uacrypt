@@ -153,6 +153,10 @@ const _: () = {
             == dstu_core::crypto_generichash::HASH256_BYTES as u64
     );
     assert!(
+        generichash::DSTU_GENERICHASH_384_BYTES as u64
+            == dstu_core::crypto_generichash::HASH384_BYTES as u64
+    );
+    assert!(
         generichash::DSTU_GENERICHASH_512_BYTES as u64
             == dstu_core::crypto_generichash::HASH512_BYTES as u64
     );

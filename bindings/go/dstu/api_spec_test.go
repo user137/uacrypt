@@ -129,8 +129,9 @@ func TestEverySpecConstantHasTheSpecValue(t *testing.T) {
 		"Box512SecretKeyBytes": Box512SecretKeyBytes, "Box512PublicKeyBytes": Box512PublicKeyBytes,
 		"Box512ClassicalSecurityBits": Box512ClassicalSecurityBits, "Box512OpenMinOverhead": Box512OpenMinOverhead,
 		"Box512SealStreamPrefixBytes": Box512SealStreamPrefixBytes, "Box512OpenStreamPrefixBytes": Box512OpenStreamPrefixBytes,
-		"GenericHash256Bytes": GenericHash256Bytes, "GenericHash512Bytes": GenericHash512Bytes,
-		"KdfKeyBytes": KdfKeyBytes, "KdfContextBytes": KdfContextBytes, "KdfSubkeyBytes": KdfSubkeyBytes,
+		"GenericHash256Bytes": GenericHash256Bytes, "GenericHash384Bytes": GenericHash384Bytes,
+		"GenericHash512Bytes": GenericHash512Bytes,
+		"KdfKeyBytes":         KdfKeyBytes, "KdfContextBytes": KdfContextBytes, "KdfSubkeyBytes": KdfSubkeyBytes,
 		"PwhashSaltBytes": PwhashSaltBytes, "PwhashKeyBytes": PwhashKeyBytes, "PwhashStrBytes": PwhashStrBytes,
 		"PassphraseFileHeaderBytes": PassphraseFileHeaderBytes, "PassphraseFileSealStreamPrefixBytes": PassphraseFileSealStreamPrefixBytes,
 		"SecretboxKeyBytes": SecretboxKeyBytes, "SecretboxOverhead": SecretboxOverhead,
@@ -259,6 +260,7 @@ func specOps(t *testing.T) map[string]specOp {
 		"box512.open": keyed(Box512SecretKeyFromBytes, func(k *Box512SecretKey, a []any) (any, error) { return k.Open(b(a[0])) }),
 
 		"generichash.hash256": func(t *testing.T, _ any, a []any) (any, error) { return GenericHash256(b(a[0])), nil },
+		"generichash.hash384": func(t *testing.T, _ any, a []any) (any, error) { return GenericHash384(b(a[0])), nil },
 		"generichash.hash512": func(t *testing.T, _ any, a []any) (any, error) { return GenericHash512(b(a[0])), nil },
 		"generichash.kupyna256_hasher.new": func(*testing.T, any, []any) (any, error) {
 			return NewKupyna256Hasher(), nil
@@ -268,6 +270,15 @@ func specOps(t *testing.T) map[string]specOp {
 		},
 		"generichash.kupyna256_hasher.finalize": func(t *testing.T, h any, _ []any) (any, error) {
 			return h.(*Kupyna256Hasher).Finalize()
+		},
+		"generichash.kupyna384_hasher.new": func(*testing.T, any, []any) (any, error) {
+			return NewKupyna384Hasher(), nil
+		},
+		"generichash.kupyna384_hasher.update": func(t *testing.T, h any, a []any) (any, error) {
+			return nil, h.(*Kupyna384Hasher).Update(b(a[0]))
+		},
+		"generichash.kupyna384_hasher.finalize": func(t *testing.T, h any, _ []any) (any, error) {
+			return h.(*Kupyna384Hasher).Finalize()
 		},
 		"generichash.kupyna512_hasher.new": func(*testing.T, any, []any) (any, error) {
 			return NewKupyna512Hasher(), nil

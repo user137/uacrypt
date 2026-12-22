@@ -157,6 +157,14 @@ static void test_generichash(void) {
         "a second finalize() should report DSTU_ERR_FINALIZED, not panic");
   dstu_kupyna256_hasher_free(hasher);
 
+  uint8_t whole384[DSTU_GENERICHASH_384_BYTES];
+  dstu_generichash_384((const uint8_t *)message, strlen(message), whole384);
+  DstuKupyna384Hasher *hasher384 = dstu_kupyna384_hasher_new();
+  dstu_kupyna384_hasher_update(hasher384, (const uint8_t *)message, strlen(message));
+  uint8_t streamed384[DSTU_GENERICHASH_384_BYTES];
+  CHECK(dstu_kupyna384_hasher_finalize(hasher384, streamed384) == DSTU_OK, "384 finalize should succeed");
+  CHECK(memcmp(whole384, streamed384, sizeof(whole384)) == 0, "384 one-shot and streaming should agree");
+  dstu_kupyna384_hasher_free(hasher384);
   uint8_t whole512[DSTU_GENERICHASH_512_BYTES];
   dstu_generichash_512((const uint8_t *)message, strlen(message), whole512);
   DstuKupyna512Hasher *hasher512 = dstu_kupyna512_hasher_new();
@@ -398,6 +406,13 @@ static void test_sign431(void) {
   dstu_sign431(key, (const uint8_t *)message, strlen(message), sig);
   CHECK(dstu_verify431(verifying, (const uint8_t *)message, strlen(message), sig),
         "verify431 should accept its own signature");
+
+  uint8_t digest[DSTU_GENERICHASH_384_BYTES];
+  dstu_generichash_384((const uint8_t *)message, strlen(message), digest);
+  uint8_t digest_sig[DSTU_SIGN431_SIGNATURE_BYTES];
+  dstu_sign431_digest(key, digest, digest_sig);
+  CHECK(memcmp(digest_sig, sig, sizeof(sig)) == 0, "sign431_digest(generichash_384(m)) should equal sign431(m)");
+  CHECK(dstu_verify431_digest(verifying, digest, sig), "verify431_digest should accept the message signature");
 
   const char *other = "a different message";
   CHECK(!dstu_verify431(verifying, (const uint8_t *)other, strlen(other), sig),

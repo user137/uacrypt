@@ -71,7 +71,7 @@ assert d.secretbox_open(key, sealed) == b"a message worth protecting"
 | `crypto_pwhash` | `pwhash_hash_password`, `pwhash_verify_password`, `pwhash_derive_key`, `PWHASH_INTERACTIVE`/`PWHASH_MODERATE`/`PWHASH_SENSITIVE`, `SecretStreamEncryptor.for_passphrase`, `SecretStreamDecryptor.for_passphrase` | Argon2id (the one deliberately non-DSTU component, D-49/D-50). `pwhash_derive_key` equals libsodium's `crypto_pwhash`. `SecretStreamEncryptor.for_passphrase`/`SecretStreamDecryptor.for_passphrase` write and read the files `uacrypt encrypt --passphrase` makes (D-219/D-240); each runs Argon2id at 256 MiB once. `examples/password_hashing.py`. |
 | `crypto_auth` | `auth_keygen`, `auth`, `auth_verify` | Keyed message authentication (Kupyna-KMAC). `examples/misc.py`. |
 | `crypto_kdf` | `kdf_keygen`, `kdf_derive_subkey` | Deterministic subkey derivation. `examples/misc.py`. |
-| `crypto_generichash` | `generichash_hash256`, `generichash_hash512`, `Kupyna256Hasher`, `Kupyna512Hasher` | One-shot and streaming Kupyna hashing. `examples/misc.py`. |
+| `crypto_generichash` | `generichash_hash256`, `generichash_hash384`, `generichash_hash512`, `Kupyna256Hasher`, `Kupyna384Hasher`, `Kupyna512Hasher` | One-shot and streaming Kupyna hashing; Kupyna-384 is the digest `crypto_sign431` signs. `examples/misc.py`. |
 | `crypto_stream` | `stream_keygen`, `stream_encrypt`, `stream_decrypt` | Strumok-256 keystream — **unauthenticated**, `stream_decrypt` never fails on tampered input. `examples/misc.py`. |
 | `randombytes` | `randombytes_buf` | CSPRNG-backed random bytes. `examples/misc.py`. |
 | — | `self_test`, `DstuError` | Runtime KAT self-check (T-161); the one exception type every crypto-operation failure raises. |

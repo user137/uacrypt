@@ -1,14 +1,17 @@
-//! `crypto_generichash` C ABI (`dstu_core::crypto_generichash`) - one-shot Kupyna-256/512, plus
-//! streaming `Kupyna{256,512}Hasher` wrappers. `finalize` consumes the wrapped Rust `Hasher` by
+//! `crypto_generichash` C ABI (`dstu_core::crypto_generichash`) - one-shot Kupyna-256/384/512, plus
+//! streaming `Kupyna{256,384,512}Hasher` wrappers. `finalize` consumes the wrapped Rust `Hasher` by
 //! value, so the opaque handle here holds an `Option<Hasher>`, `.take()`n on finalize - a second
 //! `finalize()` call returns `DSTU_ERR_FINALIZED` rather than panicking (matches Python's own
 //! `pyclass` wrapper precedent, D-148's own file-layout note).
 
 use crate::error::DstuStatus;
 use crate::util::{guard_ptr, guard_status, guard_void, overlaps, slice_from_raw};
-use dstu_core::crypto_generichash::{Kupyna256, Kupyna256Hasher, Kupyna512, Kupyna512Hasher};
+use dstu_core::crypto_generichash::{
+    Kupyna256, Kupyna256Hasher, Kupyna384, Kupyna384Hasher, Kupyna512, Kupyna512Hasher,
+};
 
 pub const DSTU_GENERICHASH_256_BYTES: usize = 32;
+pub const DSTU_GENERICHASH_384_BYTES: usize = 48;
 pub const DSTU_GENERICHASH_512_BYTES: usize = 64;
 
 /// One-shot Kupyna-256 digest of `message`. A NULL `message` with `message_len > 0`, or a NULL
@@ -41,6 +44,40 @@ pub unsafe extern "C" fn dstu_generichash_256(
         };
         let digest = Kupyna256::digest(message);
         let out = unsafe { std::slice::from_raw_parts_mut(out, DSTU_GENERICHASH_256_BYTES) };
+        out.copy_from_slice(&digest);
+    })
+}
+
+/// One-shot Kupyna-384 digest of `message`. Same null/zero-length convention as
+/// [`dstu_generichash_256`].
+///
+/// # Safety
+///
+/// `message` must be valid for reads of `message_len` bytes when non-null and `message_len > 0`;
+/// `out` must be valid for writes of `DSTU_GENERICHASH_384_BYTES` bytes when non-null.
+#[no_mangle]
+pub unsafe extern "C" fn dstu_generichash_384(
+    message: *const u8,
+    message_len: usize,
+    out: *mut u8,
+) {
+    guard_void(|| {
+        if overlaps(
+            message.cast::<u8>(),
+            message_len,
+            out.cast_const().cast::<u8>(),
+            DSTU_GENERICHASH_384_BYTES,
+        ) {
+            return;
+        }
+        if out.is_null() {
+            return;
+        }
+        let Some(message) = (unsafe { slice_from_raw(message, message_len) }) else {
+            return;
+        };
+        let digest = Kupyna384::digest(message);
+        let out = unsafe { std::slice::from_raw_parts_mut(out, DSTU_GENERICHASH_384_BYTES) };
         out.copy_from_slice(&digest);
     })
 }
@@ -150,6 +187,83 @@ pub unsafe extern "C" fn dstu_kupyna256_hasher_finalize(
 /// not already freed - freeing an already-freed pointer is undefined behavior, not merely unsupported; this fn cannot detect or reject it.
 #[no_mangle]
 pub unsafe extern "C" fn dstu_kupyna256_hasher_free(hasher: *mut DstuKupyna256Hasher) {
+    guard_void(|| {
+        if !hasher.is_null() {
+            drop(unsafe { Box::from_raw(hasher) });
+        }
+    })
+}
+
+/// Opaque streaming Kupyna-384 hasher handle. Same shape as [`DstuKupyna256Hasher`].
+pub struct DstuKupyna384Hasher(Option<Kupyna384Hasher>);
+
+/// Creates a new streaming hasher - infallible.
+#[no_mangle]
+pub extern "C" fn dstu_kupyna384_hasher_new() -> *mut DstuKupyna384Hasher {
+    guard_ptr(|| Box::into_raw(Box::new(DstuKupyna384Hasher(Some(Kupyna384Hasher::new())))))
+}
+
+/// Feeds `data` into the hasher. Same convention as [`dstu_kupyna256_hasher_update`].
+///
+/// # Safety
+///
+/// `hasher` must be a valid, non-null pointer from `dstu_kupyna384_hasher_new`; `data` must be
+/// valid for reads of `len` bytes when non-null and `len > 0`.
+#[no_mangle]
+pub unsafe extern "C" fn dstu_kupyna384_hasher_update(
+    hasher: *mut DstuKupyna384Hasher,
+    data: *const u8,
+    len: usize,
+) {
+    guard_void(|| {
+        if hasher.is_null() {
+            return;
+        }
+        let Some(data) = (unsafe { slice_from_raw(data, len) }) else {
+            return;
+        };
+        let hasher = unsafe { &mut *hasher };
+        if let Some(inner) = hasher.0.as_mut() {
+            inner.update(data);
+        }
+    })
+}
+
+/// Consumes the hasher's accumulated state into `out`. Same convention as
+/// [`dstu_kupyna256_hasher_finalize`].
+///
+/// # Safety
+///
+/// `hasher` must be a valid, non-null pointer from `dstu_kupyna384_hasher_new`; `out` must be
+/// valid for writes of `DSTU_GENERICHASH_384_BYTES` bytes when non-null.
+#[no_mangle]
+pub unsafe extern "C" fn dstu_kupyna384_hasher_finalize(
+    hasher: *mut DstuKupyna384Hasher,
+    out: *mut u8,
+) -> DstuStatus {
+    guard_status(|| {
+        if hasher.is_null() || out.is_null() {
+            return DstuStatus::DSTU_ERR_NULL_POINTER;
+        }
+        let hasher = unsafe { &mut *hasher };
+        let Some(inner) = hasher.0.take() else {
+            return DstuStatus::DSTU_ERR_FINALIZED;
+        };
+        let digest = inner.finalize();
+        let out = unsafe { std::slice::from_raw_parts_mut(out, DSTU_GENERICHASH_384_BYTES) };
+        out.copy_from_slice(&digest);
+        DstuStatus::DSTU_OK
+    })
+}
+
+/// Frees a hasher (finalized or not). NULL is a no-op.
+///
+/// # Safety
+///
+/// `hasher` must be either NULL or a pointer previously returned by `dstu_kupyna384_hasher_new`,
+/// not already freed - freeing an already-freed pointer is undefined behavior, not merely unsupported; this fn cannot detect or reject it.
+#[no_mangle]
+pub unsafe extern "C" fn dstu_kupyna384_hasher_free(hasher: *mut DstuKupyna384Hasher) {
     guard_void(|| {
         if !hasher.is_null() {
             drop(unsafe { Box::from_raw(hasher) });

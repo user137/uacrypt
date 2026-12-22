@@ -36,6 +36,15 @@ final class GenerichashTest extends TestCase
         $this->assertSame($whole, $hasher->finalize());
     }
 
+    public function testMatchesOneShotWithAStreamingKupyna384Hasher(): void
+    {
+        $whole = dstu_core_generichash_hash384('hello world');
+        $hasher = new DstuCoreKupyna384Hasher();
+        $hasher->update('hello ');
+        $hasher->update('world');
+        $this->assertSame($whole, $hasher->finalize());
+    }
+
     public function testMatchesOneShotWithAStreamingKupyna512Hasher(): void
     {
         $whole = dstu_core_generichash_hash512('hello world');

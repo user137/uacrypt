@@ -147,6 +147,10 @@ const SPEC_CONSTANTS: &[(&str, i64)] = &[
         dstu_core::crypto_generichash::HASH256_BYTES as i64,
     ),
     (
+        "DSTU_CORE_GENERICHASH384_BYTES",
+        dstu_core::crypto_generichash::HASH384_BYTES as i64,
+    ),
+    (
         "DSTU_CORE_GENERICHASH512_BYTES",
         dstu_core::crypto_generichash::HASH512_BYTES as i64,
     ),

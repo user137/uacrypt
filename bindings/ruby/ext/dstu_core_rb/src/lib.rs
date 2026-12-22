@@ -210,6 +210,10 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
         dstu_core::crypto_generichash::HASH256_BYTES,
     )?;
     module.const_set(
+        "GENERICHASH384_BYTES",
+        dstu_core::crypto_generichash::HASH384_BYTES,
+    )?;
+    module.const_set(
         "GENERICHASH512_BYTES",
         dstu_core::crypto_generichash::HASH512_BYTES,
     )?;

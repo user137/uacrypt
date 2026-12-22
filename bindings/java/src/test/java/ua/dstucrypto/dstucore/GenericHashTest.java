@@ -55,6 +55,16 @@ class GenericHashTest {
     }
 
     @Test
+    void kupyna384StreamingHasherMatchesOneShot() throws Exception {
+        byte[] whole = GenericHash.hash384("hello world".getBytes("UTF-8"));
+        try (Kupyna384Hasher hasher = new Kupyna384Hasher()) {
+            hasher.update("hello ".getBytes("UTF-8"));
+            hasher.update("world".getBytes("UTF-8"));
+            assertArrayEquals(whole, hasher.finish());
+        }
+    }
+
+    @Test
     void kupyna512StreamingHasherMatchesOneShot() throws Exception {
         byte[] whole = GenericHash.hash512("hello world".getBytes("UTF-8"));
         try (Kupyna512Hasher hasher = new Kupyna512Hasher()) {

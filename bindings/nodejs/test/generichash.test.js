@@ -37,6 +37,14 @@ test('streaming Kupyna256Hasher matches one-shot', () => {
   assert.deepStrictEqual(hasher.finalize(), whole);
 });
 
+test('streaming Kupyna384Hasher matches one-shot', () => {
+  const whole = dstu.generichashHash384(Buffer.from('hello world'));
+  const hasher = new dstu.Kupyna384Hasher();
+  hasher.update(Buffer.from('hello '));
+  hasher.update(Buffer.from('world'));
+  assert.deepStrictEqual(hasher.finalize(), whole);
+});
+
 test('streaming Kupyna512Hasher matches one-shot', () => {
   const whole = dstu.generichashHash512(Buffer.from('hello world'));
   const hasher = new dstu.Kupyna512Hasher();

@@ -1,4 +1,4 @@
-//! `crypto_generichash` wrapper - see [`dstu_core::crypto_generichash`] (Kupyna-256/512). One-shot
+//! `crypto_generichash` wrapper - see [`dstu_core::crypto_generichash`] (Kupyna-256/384/512). One-shot
 //! functions for a whole in-memory message, plus incremental `*Hasher` classes for a large or
 //! streamed one - both produce the same digest for the same bytes. Class names are prefixed
 //! `DstuCore*` (not namespaced - `docs/DECISIONS.md` D-142) to avoid colliding with an unrelated
@@ -23,6 +23,14 @@ use dstu_core::crypto_generichash as core;
 #[php(name = "dstu_core_generichash_hash256")]
 pub fn dstu_core_generichash_hash256(message: Binary<u8>) -> Binary<u8> {
     Binary::from(core::Kupyna256::digest(&message).to_vec())
+}
+
+/// Computes the 48-byte Kupyna-384 digest of `message`. See
+/// [`dstu_core_generichash_hash256`]'s doc comment for why `#[php(name = ...)]` is pinned.
+#[php_function]
+#[php(name = "dstu_core_generichash_hash384")]
+pub fn dstu_core_generichash_hash384(message: Binary<u8>) -> Binary<u8> {
+    Binary::from(core::Kupyna384::digest(&message).to_vec())
 }
 
 /// Computes the 64-byte Kupyna-512 digest of `message`. See
@@ -74,6 +82,38 @@ impl Kupyna256Hasher {
     }
 }
 
+/// Incremental Kupyna-384 hasher - call `update` any number of times, then `finalize` once.
+#[php_class]
+#[php(name = "DstuCoreKupyna384Hasher")]
+pub struct Kupyna384Hasher(RefCell<Option<core::Kupyna384Hasher>>);
+
+#[php_impl]
+#[php(change_method_case = "snake_case")]
+impl Kupyna384Hasher {
+    pub fn __construct() -> Self {
+        Self(RefCell::new(Some(core::Kupyna384Hasher::new())))
+    }
+
+    pub fn update(&self, data: Binary<u8>) -> Result<(), PhpException> {
+        match self.0.borrow_mut().as_mut() {
+            Some(hasher) => {
+                hasher.update(&data);
+                Ok(())
+            }
+            None => Err(already_finalized()),
+        }
+    }
+
+    /// Consumes the accumulated state and returns the 48-byte digest. Throws `\ValueError`
+    /// if called more than once.
+    pub fn finalize(&self) -> Result<Binary<u8>, PhpException> {
+        match self.0.borrow_mut().take() {
+            Some(hasher) => Ok(Binary::from(hasher.finalize().to_vec())),
+            None => Err(already_finalized()),
+        }
+    }
+}
+
 /// Incremental Kupyna-512 hasher - call `update` any number of times, then `finalize` once.
 #[php_class]
 #[php(name = "DstuCoreKupyna512Hasher")]
@@ -111,7 +151,9 @@ impl Kupyna512Hasher {
 pub fn register(module: ModuleBuilder) -> ModuleBuilder {
     module
         .function(wrap_function!(dstu_core_generichash_hash256))
+        .function(wrap_function!(dstu_core_generichash_hash384))
         .function(wrap_function!(dstu_core_generichash_hash512))
         .class::<Kupyna256Hasher>()
+        .class::<Kupyna384Hasher>()
         .class::<Kupyna512Hasher>()
 }

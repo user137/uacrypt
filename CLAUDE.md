@@ -104,7 +104,7 @@ canonical source (`docs/TASKS.md`/`docs/DECISIONS.md`) — this section states c
     nonce (D-63) and the true length (defence in depth since D-204; D-200/D-202).
     No message-length cap (T-37/D-51).
   - `crypto_generichash`/`crypto_auth`/`crypto_kdf` — Kupyna hash/KMAC/KDF wrappers (hash also
-    re-exports Kupyna-512; MAC/KDF 256-bit only), `Zeroize`-on-drop key types (T-105/D-66).
+    Kupyna-384, `crypto_sign431`'s digest, and 512; MAC/KDF 256-bit only), `Zeroize` keys (T-105/D-66).
   - `crypto_stream` (`encrypt`/`decrypt`/`Key`) — `Strumok256` only, hidden internal IV, **no
     authentication** (`decrypt` never fails on tampered input) — hence `encrypt`/`decrypt` naming,
     not `seal`/`open` (T-106/D-67).

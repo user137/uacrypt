@@ -97,7 +97,7 @@ dstu_secretbox_key_free(key);
 | `crypto_pwhash` | `dstu_pwhash_hash_password`, `_verify_password`, `_derive_key`, `DstuPwhashStrength`, `dstu_passphrase_file_seal_stream`, `_open_stream`, `_check_header` | Argon2id (the one deliberately non-DSTU component, D-49/D-50). `dstu_pwhash_derive_key` equals libsodium's `crypto_pwhash`; the `dstu_passphrase_file_*` functions write and read the files `uacrypt encrypt --passphrase` makes (D-219/D-240). `examples/misc.c`. |
 | `crypto_auth` | `dstu_auth_key_*`, `dstu_auth`, `_verify` | Keyed message authentication (Kupyna-KMAC). `examples/misc.c`. |
 | `crypto_kdf` | `dstu_kdf_master_key_*`, `dstu_kdf_derive_subkey` | Deterministic subkey derivation. `examples/misc.c`. |
-| `crypto_generichash` | `dstu_generichash_256`, `_512`, `DstuKupyna256Hasher`/`512Hasher` | One-shot and streaming Kupyna hashing. `examples/misc.c`. |
+| `crypto_generichash` | `dstu_generichash_256`, `_384`, `_512`, `DstuKupyna256Hasher`/`384Hasher`/`512Hasher` | One-shot and streaming Kupyna hashing; Kupyna-384 is the digest `crypto_sign431` signs. `examples/misc.c`. |
 | `crypto_stream` | `dstu_stream_key_*`, `dstu_stream_encrypt`, `_decrypt` | Strumok-256 keystream — **unauthenticated**, `_decrypt` never fails on tampered input. `examples/misc.c`. |
 | `randombytes` | `dstu_randombytes_buf` | CSPRNG-backed random bytes. `examples/misc.c`. |
 | — | `dstu_selftest`, `dstu_memzero`, `DstuStatus` | Runtime KAT self-check (T-161); `dstu_memzero` is libsodium's `sodium_memzero` equivalent. |

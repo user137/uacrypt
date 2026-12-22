@@ -11127,7 +11127,54 @@ bounds"; picked items 1-2 now, item 3 as a draft (D-274). Facts and module map:
   - Docs: `docs/CLI.md`, `docs/SECURITY.md`'s table, both getting-started guides (step 5, box),
     CHANGELOG with an upgrade note; a D-entry with the sources.
 
-- [ ] **T-339** (M, from the T-338 reviews 2026-12-12; owner chose option A) **Kupyna-384 as a
+- [ ] **T-343** (M, owner request 2026-12-12; first task of the post-T-338 wave; run only when
+  the owner says go, it spends tokens) **What a real user wants vs. what we have, from three
+  read-only persona agents.** `docs/user-journey-gaps.md` (T-114/T-166) is a v0.3.8 snapshot. Run
+  fresh read-only reviewers (opus, no edits), each given the repo and only its own persona, in the
+  project's niche: Ukrainian DSTU cryptography, Diia and qualified e-signature (KEP) documents,
+  state-sector and compliance users, people who need "the Ukrainian standard" rather than generic
+  crypto.
+  - **Rust developer** using `dstu-core` from crates.io: what they come to do (sign or verify a
+    document, encrypt for a counterparty, hash for an audit log, check a Diia signature, embedded
+    use), what the docs and API let them do, where they get stuck.
+  - **Developer in another language** through a binding (at least Python, Node.js, Java, .NET,
+    PHP, Go): install, first program, the same jobs, what is missing or awkward per language.
+  - **Non-programmer using the `uacrypt` binary** (an accountant, a "domohospodarka", a small
+    business owner): install on Windows/macOS/Linux, the jobs they would actually try (sign a PDF
+    for a state body, check a signed file they received, encrypt a file for someone, keep a
+    password-protected archive), what the getting-started guides and error messages give them.
+  - Each report: the persona's top jobs, have / partly / missing per job with `path:line` evidence,
+    and the gaps ranked by how many such users they stop. Out of scope by default: things D-08,
+    D-265 or the never-do list in `docs/ecosystem-integration.md` already rule out (say so, don't
+    re-propose them).
+  - Result: a dated update of `docs/user-journey-gaps.md` (the persona tables, not a fourth feature
+    list), and new numbered tasks for the gaps the owner picks, placed in this wave.
+
+- [ ] **T-344** (M-L, owner request 2026-12-12; right after T-343; agents run only on the owner's
+  word) **Audit the existing tests for tests that pass without checking what they claim.** It keeps
+  happening: D-25 (a vector fix that masked a bug), D-21 (a vector supplying the value it should
+  derive), D-63 (a missing negative test), and in T-338 a capi test named "digest matches sign of
+  the same hash" that hashed with the wrong Kupyna and never compared, plus a C++ test that dropped
+  the equality its m=257 twin had. Every layer: core (vectors, proptests, Kani), `uacrypt` smoke
+  matrices, capi Rust and C tests, the shared spec cases, all eight bindings' suites.
+  - **Mechanical pass first (cheapest reliable check):** mutation testing on `dstu-core` and
+    `uacrypt` (`cargo-mutants`, after the registry check the global rules ask for; owner decides on
+    adding it as a CI layer). A surviving mutant in a crypto path names a test that does not test
+    it. Plus scripted checks: a test whose name claims an equality/rejection with no matching
+    assert, negative tests that pass for an earlier, unrelated reason (wrong length instead of the
+    check they target, as `smoke_off_curve_attack` guards against), `ignore`d or `cfg`-skipped tests
+    nothing else covers.
+  - **Then three read-only reviewers, each its own slice, opus:** a QA/test-design engineer (does
+    each test fail if the behavior it names breaks; checkbox tests; the four categories per
+    feature), a security specialist (crypto vectors: derived vs supplied values, negative tests
+    reaching the intended check, active-attack cases, constant-time claims vs what asm-check
+    covers), a senior developer (bindings and CLI: cross-binding drift, tests copied from a sibling
+    with the key assertion lost, cleanup/error paths).
+  - Result: a findings list with `path:line` and a failure scenario per item, verified by hand
+    before fixing; fixes in the test's owner, siblings per the invariant rule; a D-entry for any
+    finding that changes how tests are written here.
+
+- [x] **T-339** (M, from the T-338 reviews 2026-12-12; owner chose option A) **Kupyna-384 as a
   `generichash` everywhere, so `sign431_digest` is usable outside Rust.** `crypto_sign431` signs a
   48-byte Kupyna-384 digest, but `crypto_generichash` re-exports only Kupyna-256/512, the C ABI has
   only `dstu_generichash_256`/`_512`, and no binding has Kupyna-384. A binding or C user who hashes
@@ -11142,6 +11189,12 @@ bounds"; picked items 1-2 now, item 3 as a draft (D-274). Facts and module map:
     the C++ `TestSign431` regains the equality the m=257 test has. Docs: each binding README's
     generichash row, `docs/CLI.md` nothing (the CLI already streams Kupyna-384 itself).
   - Done when: every binding's suite runs the new spec cases green and its README lists hash384.
+  - **Done 2026-12-22.** Core, C ABI and all eight bindings, an exact mirror of the 512 surface. The
+    shared spec gained `generichash.hash384`, `generichash.kupyna384_hasher.*`,
+    `GENERICHASH384_BYTES` and five cases: length, the DSTU 7564 annex example, streaming equals
+    one-shot, the finalized-hasher refusals, and `sign431.sign_digest(hash384(m)) ==
+    sign431.sign(m)`. The capi FFI and C tests and the C++ `TestSign431` compare the two
+    signatures through the public 384 hash.
 
 - [ ] **T-340** (M, from the T-338 security review 2026-12-12) **Wipe secret temporaries in the
   DSTU 4145 code, every curve at once.** No attack without a memory disclosure or core dump, but
@@ -11199,12 +11252,18 @@ step 7.
    the release.
 5. **T-338** (box part S, signature part L): the box default goes to E384/1; the `m=431`
    signature curve comes as an option, the default stays `m=257` (owner).
-5a. **T-339** (M): Kupyna-384 `generichash` in the core, the C ABI and all eight bindings, so
+5a. **T-343** (M, first, run on the owner's word): three read-only persona agents (Rust developer,
+   binding developer, non-programmer CLI user) on what a real user in this niche wants vs. what
+   we have; result updates `docs/user-journey-gaps.md` and becomes tasks the owner picks.
+5b. **T-344** (M-L, run on the owner's word): audit of the existing tests for ones that pass
+   without checking what they claim; mutation testing first, then QA, security and senior-dev
+   reviewers.
+5c. **T-339** (M): Kupyna-384 `generichash` in the core, the C ABI and all eight bindings, so
    `sign431_digest` is usable (owner, 2026-12-12: the full fix, not a patch, before the release).
-5b. **T-340** (M): wipe secret temporaries in DSTU 4145 (all curves) and the same pattern in
+5d. **T-340** (M): wipe secret temporaries in DSTU 4145 (all curves) and the same pattern in
    `dstu9041`.
-5c. **T-341** (S-M): hazmat canonical-input preconditions and asm-check coverage of the ladder.
-5d. **T-342** (S): BC-native signature cases for the m=431 generator; the Menezes-Qu citation.
+5e. **T-341** (S-M): hazmat canonical-input preconditions and asm-check coverage of the ladder.
+5f. **T-342** (S): BC-native signature cases for the m=431 generator; the Menezes-Qu citation.
 6. **T-334 (b)** (L, owner decision first): hybrid post-quantum `crypto_box`, from its draft.
    If the owner's decision is not ready, the release goes ahead without it.
 7. **Release 0.10.0** (bindings 0.7.0) with everything above. Same flow as 0.9.0: green CI on

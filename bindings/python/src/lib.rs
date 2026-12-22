@@ -83,8 +83,10 @@ fn _dstu_core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(kdf::kdf_derive_subkey, m)?)?;
 
     m.add_function(wrap_pyfunction!(generichash::generichash_hash256, m)?)?;
+    m.add_function(wrap_pyfunction!(generichash::generichash_hash384, m)?)?;
     m.add_function(wrap_pyfunction!(generichash::generichash_hash512, m)?)?;
     m.add_class::<generichash::Kupyna256Hasher>()?;
+    m.add_class::<generichash::Kupyna384Hasher>()?;
     m.add_class::<generichash::Kupyna512Hasher>()?;
 
     m.add_function(wrap_pyfunction!(stream::stream_keygen, m)?)?;
@@ -198,6 +200,10 @@ fn _dstu_core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add(
         "GENERICHASH256_BYTES",
         dstu_core::crypto_generichash::HASH256_BYTES,
+    )?;
+    m.add(
+        "GENERICHASH384_BYTES",
+        dstu_core::crypto_generichash::HASH384_BYTES,
     )?;
     m.add(
         "GENERICHASH512_BYTES",

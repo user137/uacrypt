@@ -14,6 +14,11 @@ All notable changes to this project are documented in this file. Format follows
   and `uacrypt sign-keygen431`. The message digest is Kupyna-384, so `sign_digest` takes 48 bytes;
   keys are 54 bytes secret, 108 public, signatures 108. `sign-keygen` still makes `m=257` keys,
   the curve Diia's tools verify; they do not verify `m=431` signatures.
+- Kupyna-384 as a one-shot and streaming hash: `dstu_core::crypto_generichash::Kupyna384` and
+  `Kupyna384Hasher`, `dstu_generichash_384` and `dstu_kupyna384_hasher_*` in the C ABI,
+  `generichash_hash384` and `Kupyna384Hasher` (in each language's own naming) in all eight
+  bindings. It is the digest `sign431`'s `sign_digest` and `verify_digest` take, so a large file
+  can be hashed in chunks and then signed.
 
 ### Removed
 

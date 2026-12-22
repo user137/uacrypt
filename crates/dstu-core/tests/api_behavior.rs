@@ -9,7 +9,7 @@
 
 use dstu_core::{
     crypto_auth, crypto_box, crypto_box384, crypto_box512,
-    crypto_generichash::{self, Kupyna256, Kupyna512},
+    crypto_generichash::{self, Kupyna256, Kupyna384, Kupyna512},
     crypto_kdf, crypto_pwhash, crypto_secretbox, crypto_secretstream, crypto_sign, crypto_sign257,
     crypto_sign431, crypto_stream, randombytes, selftest,
 };
@@ -347,6 +347,7 @@ fn call(op: &str, a: &[Arg]) -> Outcome {
         },
         "generichash" => match rest {
             "hash256" => Ok(Out::Bytes(Kupyna256::digest(bytes(&a[0])).to_vec())),
+            "hash384" => Ok(Out::Bytes(Kupyna384::digest(bytes(&a[0])).to_vec())),
             "hash512" => Ok(Out::Bytes(Kupyna512::digest(bytes(&a[0])).to_vec())),
             other => panic!("unknown op {other}"),
         },
@@ -585,7 +586,7 @@ fn every_case_uses_known_operations_and_every_operation_is_named_in_every_bindin
 
 #[test]
 fn every_spec_constant_equals_the_core_constant() {
-    let core: [(&str, u64); 56] = [
+    let core: [(&str, u64); 57] = [
         ("AUTH_KEY_BYTES", crypto_auth::KEY_BYTES as u64),
         ("AUTH_TAG_BYTES", crypto_auth::TAG_BYTES as u64),
         ("BOX_SECRET_KEY_BYTES", crypto_box::SECRET_KEY_BYTES as u64),
@@ -657,6 +658,10 @@ fn every_spec_constant_equals_the_core_constant() {
         (
             "GENERICHASH256_BYTES",
             crypto_generichash::HASH256_BYTES as u64,
+        ),
+        (
+            "GENERICHASH384_BYTES",
+            crypto_generichash::HASH384_BYTES as u64,
         ),
         (
             "GENERICHASH512_BYTES",

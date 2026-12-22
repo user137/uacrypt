@@ -200,6 +200,8 @@ assert_eq!(encryption_subkey, master_key.derive_subkey(0, b"encrypt_"));
 Useful for checking a file wasn't corrupted or changed, but (unlike `crypto_auth`) it needs no
 secret key, so anyone can compute or forge one — it is not proof of origin. One-shot for a whole
 in-memory message, or incremental for a large/streamed one (both produce the same digest).
+`Kupyna384` and `Kupyna512` have the same shape; `crypto_sign431`'s `sign_digest` takes a Kupyna-384
+digest.
 
 ```rust
 use dstu_core::crypto_generichash::{Kupyna256, Kupyna256Hasher};
