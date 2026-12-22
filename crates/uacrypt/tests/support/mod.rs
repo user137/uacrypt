@@ -110,28 +110,15 @@ pub fn write_large_file(path: &std::path::Path, len: usize) {
     }
 }
 
-/// Spawns the real `uacrypt` binary the same way [`uacrypt`] does, but keeps sampling the child
-/// process's real OS-reported resident memory while it runs, returning the peak observed value in
-/// bytes alongside the normal [`Run`] result. `None` means no sample landed before the process
-/// exited - callers must treat that as "not measured", never as "measured zero" (a command that
-/// finishes faster than the first sample interval is not evidence of anything).
+/// Spawns the real `uacrypt` binary the same way [`uacrypt`] does, and returns its peak resident
+/// memory in bytes, as the OS reports it, alongside the normal [`Run`] result.
 ///
-/// All three platforms read live OS-reported state, not `--in`'s size - this is a real measurement,
-/// not a proxy:
-/// - Linux: a background thread re-reads `/proc/<pid>/status`'s `VmRSS:` line directly (cheap
-///   enough, no subprocess spawn per sample, to sample every 5ms).
-/// - Windows/macOS: a helper watcher process polls the target's memory in a loop and streams one
-///   sample per stdout line, read by a background thread; the watcher notices the target process
-///   is gone on its own (`Get-Process`/`kill -0` failing) and exits, which closes the pipe and ends
-///   the reader thread naturally - no explicit stop signal needed. Windows uses the same
-///   `Get-Process`-based liveness idiom this project's own `CLAUDE.md` already documents for
-///   watching a long-running process (there: CPU time; here: `WorkingSet64`).
+/// - Windows: the kernel's own peak counter, read once after the process has ended.
+/// - Linux: a background thread re-reads the `VmRSS:` line of `/proc/<pid>/status` every 5 ms.
+/// - macOS: a watcher process runs `ps -o rss=` in a loop until the process is gone.
 ///
-/// Only the Windows path is empirically verified on this project's own dev machine (T-200) - the
-/// Linux/macOS paths rely on well-established, stable OS text conventions (`/proc/PID/status`'s
-/// field names, `ps -o rss=`'s output format) but were not run locally; CI
-/// (`.github/workflows/rust.yml`'s `ubuntu-latest`/`macos-latest` legs) is the first real
-/// confirmation for those two.
+/// `None` means no sample landed before the process exited (Linux, macOS): callers must treat that
+/// as "not measured", never as "measured zero".
 pub fn uacrypt_with_peak_rss<I, S>(args: I) -> (Run, Option<u64>)
 where
     I: IntoIterator<Item = S>,
@@ -169,23 +156,53 @@ fn peak_rss_of(mut command: Command) -> (Run, Option<u64>) {
         .stderr(std::process::Stdio::piped())
         .spawn()
         .expect("spawn the real uacrypt binary");
-    let pid = child.id();
-
+    #[cfg(not(target_os = "windows"))]
     let peak = std::sync::Arc::new(std::sync::atomic::AtomicU64::new(0));
-    let sampler = spawn_rss_sampler(pid, std::sync::Arc::clone(&peak));
+    #[cfg(not(target_os = "windows"))]
+    let sampler = spawn_rss_sampler(child.id(), std::sync::Arc::clone(&peak));
 
+    #[cfg(target_os = "windows")]
+    let process = {
+        use std::os::windows::io::AsHandle;
+        child
+            .as_handle()
+            .try_clone_to_owned()
+            .expect("duplicate the process handle")
+    };
     let output = child
         .wait_with_output()
         .expect("wait for uacrypt subprocess");
-    let _ = sampler.join();
-
-    let peak_bytes = peak.load(std::sync::atomic::Ordering::Relaxed);
+    #[cfg(target_os = "windows")]
+    let peak_bytes = peak_working_set(&process);
+    #[cfg(not(target_os = "windows"))]
+    let peak_bytes = {
+        let _ = sampler.join();
+        peak.load(std::sync::atomic::Ordering::Relaxed)
+    };
     let run = Run {
         code: output.status.code(),
         stdout: String::from_utf8_lossy(&output.stdout).into_owned(),
         stderr: String::from_utf8_lossy(&output.stderr).into_owned(),
     };
     (run, (peak_bytes != 0).then_some(peak_bytes))
+}
+
+/// The peak the kernel counted for the whole life of the process. An open handle keeps it readable
+/// after the exit, so a fast command cannot end before the first sample.
+#[cfg(target_os = "windows")]
+fn peak_working_set(process: &std::os::windows::io::OwnedHandle) -> u64 {
+    use std::os::windows::io::AsRawHandle;
+    use windows_sys::Win32::System::ProcessStatus::{
+        K32GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS,
+    };
+
+    let size = u32::try_from(std::mem::size_of::<PROCESS_MEMORY_COUNTERS>()).expect("small");
+    // SAFETY: all-zero is a valid value of this plain C struct of integers.
+    let mut counters: PROCESS_MEMORY_COUNTERS = unsafe { std::mem::zeroed() };
+    // SAFETY: the handle is open for the whole call and `counters` is `size` writable bytes.
+    let ok = unsafe { K32GetProcessMemoryInfo(process.as_raw_handle(), &mut counters, size) };
+    assert_ne!(ok, 0, "{}", std::io::Error::last_os_error());
+    counters.PeakWorkingSetSize as u64
 }
 
 #[cfg(target_os = "linux")]
@@ -199,7 +216,7 @@ fn spawn_rss_sampler(
     std::thread::spawn(move || {
         let path = format!("/proc/{pid}/status");
         // Stops on its own once /proc/<pid> is gone (the process exited and was reaped) - no
-        // separate stop signal needed, same self-terminating shape as the Windows/macOS watcher.
+        // separate stop signal needed, same self-terminating shape as the macOS watcher.
         while let Ok(text) = std::fs::read_to_string(&path) {
             if let Some(kb) = parse_proc_status_vm_rss_kb(&text) {
                 peak.fetch_max(kb.saturating_mul(1024), Ordering::Relaxed);
@@ -219,7 +236,7 @@ fn parse_proc_status_vm_rss_kb(status_text: &str) -> Option<u64> {
     None
 }
 
-#[cfg(any(target_os = "windows", target_os = "macos"))]
+#[cfg(target_os = "macos")]
 fn spawn_rss_sampler(
     pid: u32,
     peak: std::sync::Arc<std::sync::atomic::AtomicU64>,
@@ -228,18 +245,6 @@ fn spawn_rss_sampler(
     use std::process::Stdio;
     use std::sync::atomic::Ordering;
 
-    #[cfg(target_os = "windows")]
-    let mut watcher = {
-        let script = format!(
-            "while ($true) {{ try {{ (Get-Process -Id {pid} -ErrorAction Stop).WorkingSet64 }} catch {{ break }}; Start-Sleep -Milliseconds 15 }}"
-        );
-        Command::new("powershell")
-            .args(["-NoProfile", "-NonInteractive", "-Command", &script])
-            .stdout(Stdio::piped())
-            .spawn()
-            .expect("spawn powershell RSS watcher")
-    };
-    #[cfg(target_os = "macos")]
     let mut watcher = {
         let script = format!(
             "while kill -0 {pid} 2>/dev/null; do ps -o rss= -p {pid} 2>/dev/null; sleep 0.02; done"
@@ -256,14 +261,11 @@ fn spawn_rss_sampler(
         let lines = BufReader::new(stdout).lines();
         for line in lines.map_while(Result::ok) {
             if let Ok(value) = line.trim().parse::<u64>() {
-                #[cfg(target_os = "windows")]
-                let bytes = value; // WorkingSet64 is already bytes
-                #[cfg(target_os = "macos")]
                 let bytes = value.saturating_mul(1024); // `ps -o rss=` reports KB
                 peak.fetch_max(bytes, Ordering::Relaxed);
             }
         }
-        // The watcher self-terminates once the target process is gone (Get-Process/kill -0
+        // The watcher self-terminates once the target process is gone (kill -0
         // failing), which is what closed its stdout and ended the loop above - this is a safety
         // net for the rare case it didn't, not the expected path.
         let _ = watcher.kill();

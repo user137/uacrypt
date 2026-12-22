@@ -36,3 +36,7 @@ libc = "0.2.189"
 # through rpassword, with a subset of its features. Owner-only file creation (T-300, D-250) adds
 # the Authorization and Threading API sets.
 windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Authorization", "Win32_Storage_FileSystem", "Win32_System_Console", "Win32_System_Threading"] }
+
+[target.'cfg(windows)'.dev-dependencies]
+# The peak memory of a finished process, for tests/smoke_streaming_boundedness.rs.
+windows-sys = { version = "0.61.2", features = ["Win32_System_ProcessStatus"] }

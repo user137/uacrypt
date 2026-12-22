@@ -206,7 +206,9 @@ fn every_stream_state_is_wiped_on_drop() {
         dec.feed(now, &mut out).expect("feed");
         rest = later;
     }
-    wiped("FileDecryptor holding a final chunk", dec, 25);
+    // Three words are no secret: the finished flag, and the two of `State`, a tag and a length. Their
+    // padding holds whatever the stack held. The smallest secret here, a 32-byte key, is four words.
+    wiped_but("FileDecryptor holding a final chunk", dec, 25, 3);
 }
 
 #[test]
