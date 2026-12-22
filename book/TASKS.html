@@ -35,10 +35,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-9687565a.js";
+            window.path_to_searchindex_js = "searchindex-4910c4cf.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-beb5549c.js"></script>
+        <script src="toc-29b37263.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -4949,7 +4949,7 @@ command reference (<code>sign</code>/<code>verify</code>, <code>box-seal</code>/
 tools) and for verifying a downloaded release (signed checksums, provenance), and
 <a href="https://docs.rs/dstu-core">docs.rs</a> for the full library API.</p>
 <h2 id="language-bindings"><a class="header" href="#language-bindings">Language bindings</a></h2>
-<p>The full <code>crypto_*</code> surface (<code>secretbox</code>/<code>secretstream</code>/<code>sign</code>/<code>auth</code>/<code>kdf</code>/<code>generichash</code>/<code>stream</code>/
+<p>The full <code>crypto_*</code> surface (<code>secretbox</code>/<code>secretstream</code>/<code>box</code>/<code>sign</code>/<code>auth</code>/<code>kdf</code>/<code>generichash</code>/<code>stream</code>/
 <code>pwhash</code>, <code>randombytes</code>, <code>selftest</code>), idiomatic errors, and the same correctness/rejection/misuse
 test suite, in every language below — not a thin, partial wrapper. The <strong>README column</strong> is the
 full per-language docs; the <strong>Package column</strong> is where you’d actually run an install command.</p>
@@ -11707,7 +11707,60 @@ CHANGELOG with an upgrade note; a D-entry with the sources.</li>
 </ul>
 </li>
 <li>
-<p><input disabled="" type="checkbox"> <strong>T-343</strong> (M, owner request 2026-12-12; first task of the post-T-338 wave; run only when
+<p><input disabled="" type="checkbox" checked=""> <strong>T-345</strong> (S-M, from T-343; done 2026-12-22) <strong>Say what the library is not, and fix what the docs
+got wrong.</strong> “Not a KEP” in the guides, sign help, <code>docs/CLI.md</code>, the crate docs and every binding
+README; a job table on the docs.rs front page; the stream-file rules moved onto
+<code>FileEncryptor</code>/<code>FileDecryptor</code> with a full example; the crate README teaches <code>crypto_box384</code> and
+its examples now run as doctests (it only claimed so before); stale statements corrected.</p>
+</li>
+<li>
+<p><input disabled="" type="checkbox" checked=""> <strong>T-346</strong> (S, from T-343; done 2026-12-22) <strong>Name a foreign file.</strong> <code>decrypt</code> on a <code>.asice</code>/ZIP or
+<code>.p7s</code>, <code>verify</code> on a <code>.p7s</code>, <code>sign</code> with <code>Key-6.dat</code>, and an unquoted name with a lone <code>-</code>
+now say what is wrong. Tests: <code>crates/uacrypt/tests/smoke_foreign_files.rs</code>.</p>
+</li>
+<li>
+<p><input disabled="" type="checkbox" checked=""> <strong>T-347</strong> (S, from T-343; done 2026-12-22) <strong>Node.js: <code>ERR_DSTU_CRYPTO</code> for an input cut inside its
+box or passphrase prefix.</strong> It was a plain <code>Error</code>, against <code>docs/api-spec.md</code>. The file example
+uses <code>pipeline</code>, so it waits for the file and reports a failed read.</p>
+</li>
+<li>
+<p><input disabled="" type="checkbox" checked=""> <strong>T-348</strong> (M, done 2026-12-22; from T-343; approved by the owner) <strong>One key in <code>uacrypt</code> and in the
+library.</strong> The key line of D-212 is now <code>dstu_core::key_line</code>, with the C ABI and all eight bindings;
+<code>docs/DECISIONS.md</code> D-285. <code>uacrypt</code> uses it too, and no byte of the format changed. <code>key-import</code> still
+refuses <code>m=431</code> (D-280): no raw <code>m=431</code> file was ever written.</p>
+</li>
+<li>
+<p><input disabled="" type="checkbox" checked=""> <strong>T-349</strong> (S-M, done 2026-12-22; from T-343) <strong>Binding examples for the missing jobs</strong>, all eight:
+one <code>keys_and_files</code> example saves and loads a key, writes a passphrase file, encrypts to a public key
+and signs a large file by its hash. It and <code>secretstream_file</code> read and write in parts. Each binding’s
+suite now runs every example and checks the new one’s files with the real <code>uacrypt</code>.</p>
+</li>
+<li>
+<p><input disabled="" type="checkbox"> <strong>T-350</strong> (M, from T-343; postponed by the owner 2026-12-22, not in this wave) <strong>Ukrainian messages in <code>uacrypt</code>.</strong> The guide
+explains about 15 of them. Open: how the language is chosen, and that scripts match English text today.</p>
+</li>
+<li>
+<p><input disabled="" type="checkbox" checked=""> <strong>T-351</strong> (S-M, code done 2026-12-22; from T-343; CI change approved by the owner) <strong>Python wheels for
+Linux ARM64 and Alpine, and an sdist.</strong> <code>release.yml</code> builds four Linux wheels (glibc and musl, x86-64
+and ARM64) and the sdist; <code>bindings-python.yml</code> builds, installs and self-tests the same five on every
+push. No wheel for Intel Macs (owner): the sdist covers them, with a Rust toolchain.</p>
+<ul>
+<li><input disabled="" type="checkbox"> Read the first CI run of these jobs after the push; the containers were not run locally.</li>
+</ul>
+</li>
+<li>
+<p><input disabled="" type="checkbox" checked=""> <strong>T-352</strong> (M-L, done 2026-12-22; owner request after D-282, confirmed for before 0.10.0) <strong>Read the core against the text
+of the standards, clause by clause.</strong> Result: <code>docs/DECISIONS.md</code> D-284. DSTU 7624, 7564 and 8845 hold;
+two defects in <code>hazmat::dstu9041</code> fixed; two differences from DSTU 4145 wait for the owner:</p>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>Owner decision before 0.10.0:</strong> the order in a signature (<code>r || s</code> today, <code>S || R</code> in §5.10,
+byte-reversed <code>D</code> in Ukrainian documents).</li>
+<li><input disabled="" type="checkbox"> <strong>Owner decision before 0.10.0:</strong> whether to refuse an empty message, as §12 and §13 do.</li>
+<li><code>docs/pseudocode/*.md</code> now gives the clause for each step; stale “provisional” labels are gone.</li>
+</ul>
+</li>
+<li>
+<p><input disabled="" type="checkbox" checked=""> <strong>T-343</strong> (M, done 2026-12-22; owner request 2026-12-12; first task of the post-T-338 wave; run only when
 the owner says go, it spends tokens) <strong>What a real user wants vs. what we have, from three
 read-only persona agents.</strong> <code>docs/user-journey-gaps.md</code> (T-114/T-166) is a v0.3.8 snapshot. Run
 fresh read-only reviewers (opus, no edits), each given the repo and only its own persona, in the
@@ -11733,7 +11786,36 @@ list), and new numbered tasks for the gaps the owner picks, placed in this wave.
 </ul>
 </li>
 <li>
-<p><input disabled="" type="checkbox"> <strong>T-344</strong> (M-L, owner request 2026-12-12; right after T-343; agents run only on the owner’s
+<p><input disabled="" type="checkbox" checked=""> <strong>T-353</strong> (M, done 2026-12-22; the rest of T-344’s findings; none is a known way to break the library) <strong>Weak
+spots left in the tests.</strong> By area:</p>
+<ul>
+<li>Constant time, done 2026-12-22: 72 <code>asm-check</code> rows for DSTU 9041 <code>Point::scalar_multiply</code>,
+<code>gf2m_wide::poly_mul_wide</code> and the scalar <code>multiply</code> functions, each seen red on a secret branch.</li>
+<li>Core, done 2026-12-22: degenerate <code>r</code> of DSTU 9041 with a genuine <code>t</code>; the <code>kalyna_*</code> and <code>dstu9041</code>
+fuzz targets compare the round trip, <code>dstu4145</code> covers <code>m=431</code>; the Kani comments of <code>fp256</code> claim
+only the bound; <code>signature257</code> against Bouncy Castle with a 32-byte digest.</li>
+<li><code>uacrypt</code>, done 2026-12-22: the four tests that asserted less than their name (help fallback,
+<code>run_secretstream</code> against the library, the <code>verify</code> help claim, the key-kind labels).</li>
+<li>Bindings, done 2026-12-22: Go checks the error’s category, not <code>err != nil</code>; the box v3 vectors
+compare the reason; filtered vector loops fail on zero matches; failing-sink tests in Go and Ruby
+(PHP had one); thread tests on <code>m=257</code>; hasher misuse in the C harness for all three sizes.</li>
+<li>Shared spec: 27 cases more. <code>every_declared_error_has_a_case_and_every_expected_error_is_declared</code>
+makes <code>operations.json</code> and <code>behavior.json</code> agree; the errors no case can produce are listed there
+with the reason. It found <code>stream.decrypt</code>’s missing <code>crypto</code>.</li>
+<li>Leaks: every type that owns a native handle, in Go, .NET, C++ and Java, run on the Raspberry Pi and
+seen red with one release call removed in each language.</li>
+<li>Behavior fixed on the way: a write after close and a number out of range follow <code>docs/api-spec.md</code>
+in Python, Ruby and PHP; a size no buffer can have is an <code>ArgumentError</code> in C++ too; Ruby refuses
+<code>0.5</code> as a strength. <code>cargo xtask go</code> no longer accepts Go’s cached result, which ignored changes
+to the shared vectors and to the C library.</li>
+<li>Core: <code>core/wipe_on_drop.rs</code> reads the memory of every secret type after its drop; a refusal before
+Argon2 is also checked by time.</li>
+<li>Left as it is: the “every old name still works” tests loop over <code>deprecated_aliases</code>, which is empty
+between renames. PHPUnit now reports a skip; the others pass on nothing until the next rename.</li>
+</ul>
+</li>
+<li>
+<p><input disabled="" type="checkbox" checked=""> <strong>T-344</strong> (M-L, done 2026-12-22; owner request 2026-12-12; right after T-343; agents run only on the owner’s
 word) <strong>Audit the existing tests for tests that pass without checking what they claim.</strong> It keeps
 happening: D-25 (a vector fix that masked a bug), D-21 (a vector supplying the value it should
 derive), D-63 (a missing negative test), and in T-338 a capi test named “digest matches sign of
@@ -11757,6 +11839,10 @@ with the key assertion lost, cleanup/error paths).</li>
 <li>Result: a findings list with <code>path:line</code> and a failure scenario per item, verified by hand
 before fixing; fixes in the test’s owner, siblings per the invariant rule; a D-entry for any
 finding that changes how tests are written here.</li>
+<li><strong>Done.</strong> Three reviewers, then the owner’s change of method: the list of weakness types first,
+tests from it. Result: <code>docs/test-catalog.md</code> with its <code>docs-check</code> lint, D-282 and D-283, the
+fixes in <code>ed79a00d</code>, <code>62025e8d</code> and after. A whole <code>cargo-mutants</code> run takes hours here, so breaks
+were made one at a time by a script. Left over: T-353 (T-352 is done).</li>
 </ul>
 </li>
 <li>
@@ -11863,12 +11949,13 @@ the release.</p>
 <li>
 <p><strong>T-338</strong> (box part S, signature part L): the box default goes to E384/1; the <code>m=431</code>
 signature curve comes as an option, the default stays <code>m=257</code> (owner).
-5a. <strong>T-343</strong> (M, first, run on the owner’s word): three read-only persona agents (Rust developer,
+5a. <strong>T-343</strong> (M; done 2026-12-22, with T-345, T-346, T-347; T-348 to T-351 filed: T-348, T-349 and T-351 go before the release, T-350 is postponed): three read-only persona agents (Rust developer,
 binding developer, non-programmer CLI user) on what a real user in this niche wants vs. what
 we have; result updates <code>docs/user-journey-gaps.md</code> and becomes tasks the owner picks.
-5b. <strong>T-344</strong> (M-L, run on the owner’s word): audit of the existing tests for ones that pass
+5b. <strong>T-344</strong> (M-L, done 2026-12-22): audit of the existing tests for ones that pass
 without checking what they claim; mutation testing first, then QA, security and senior-dev
 reviewers.
+5b1. <strong>T-353</strong> (M): the weak spots T-344 left. <strong>T-352</strong> (M-L, done 2026-12-22): the core read against the text of the standards; two owner decisions left (D-284).
 5c. <strong>T-339</strong> (M): Kupyna-384 <code>generichash</code> in the core, the C ABI and all eight bindings, so
 <code>sign431_digest</code> is usable (owner, 2026-12-12: the full fix, not a patch, before the release).
 5d. <strong>T-340</strong> (M; done 2026-12-22): wipe secret temporaries in DSTU 4145 (all curves) and the same pattern in
@@ -11878,10 +11965,15 @@ reviewers.
 </li>
 <li>
 <p><strong>T-334 (b)</strong> (L, owner decision first): hybrid post-quantum <code>crypto_box</code>, from its draft.
-If the owner’s decision is not ready, the release goes ahead without it.</p>
+If the owner’s decision is not ready, the release goes ahead without it.
+6a. <strong>Two owner decisions on DSTU 4145</strong> (T-352, D-284), before step 7: the order of <code>r</code> and <code>s</code> in a
+signature, and whether an empty message is refused. Both change the API or the format, so they are
+cheaper before the release than after it.</p>
 </li>
 <li>
-<p><strong>Release 0.10.0</strong> (bindings 0.7.0) with everything above. Same flow as 0.9.0: green CI on
+<p><strong>Release 0.10.0</strong> (bindings 0.7.0) with everything above. <strong>Bump the Python version before the tag:</strong>
+0.6.0 is live on PyPI, and an unbumped tag would add today’s ARM64, Alpine and source files to it
+beside the old wheels (T-351). Same flow as 0.9.0: green CI on
 all three OSes, tag, three environment approvals, live registry pages, <code>registry-smoke</code>.
 Bump the files the 0.9.0 release commit touched plus <code>bindings/ruby/Gemfile.lock</code>, and the
 gh-pages version marker. With it, name <code>uacrypt-windows-aarch64.zip</code> in <code>docs/CLI.md</code> and both

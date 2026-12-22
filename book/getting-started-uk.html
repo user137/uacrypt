@@ -35,10 +35,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-9687565a.js";
+            window.path_to_searchindex_js = "searchindex-4910c4cf.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-beb5549c.js"></script>
+        <script src="toc-29b37263.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -275,6 +275,10 @@
 <pre><code>.\uacrypt.exe box-open --key мій.key --in звіт.pdf.box --out звіт-з-box.pdf
 </code></pre>
 <h2 id="6-підпишіть-файл"><a class="header" href="#6-підпишіть-файл">6. Підпишіть файл</a></h2>
+<blockquote>
+<p><strong>Це не КЕП.</strong> Такий підпис не є кваліфікованим електронним підписом із Дії чи від АЦСК. Для
+документів у держустанови він не підходить, а ключі КЕП (<code>Key-6.dat</code>, <code>.jks</code>, <code>.pfx</code>) тут не працюють.</p>
+</blockquote>
 <p>Підпис не ховає вміст файлу. Він доводить дві речі: файл від вас, і після підпису в ньому не
 змінили жодного байта. Один раз зробіть собі пару ключів для підпису:</p>
 <pre><code>.\uacrypt.exe sign-keygen --out мій-підпис.key
@@ -291,9 +295,15 @@
 <p><code>Signature OK</code> означає, що файл від власника <code>мій-підпис.key</code> і не змінений. Якщо файл змінили хоч
 на літеру, або підпис чи ключ не той, буде помилка <code>signature does not verify</code>.</p>
 <p>Відкритий ключ отримувач має взяти у вас надійним шляхом, наприклад особисто, а не з того самого
-листа, що й файл: інакше підробник надіслав би разом із підробленим файлом і свій ключ. Це не
-кваліфікований електронний підпис (КЕП) з Дії чи від АЦСК, і для документів у держустанови він
-його не замінює.</p>
+листа, що й файл: інакше підробник надіслав би разом із підробленим файлом і свій ключ.</p>
+<h2 id="корисно-знати"><a class="header" href="#корисно-знати">Корисно знати</a></h2>
+<ul>
+<li><strong>Тека.</strong> Програма шифрує по одному файлу. Щоб зашифрувати теку, спершу зробіть із неї архів <code>.zip</code>.</li>
+<li><strong>Файл-ключ — це звичайний текст.</strong> Хто його прочитає, той відкриє ваші файли. Не тримайте його в
+спільній чи хмарній теці. Резервну копію зашифруйте паролем: <code>encrypt --passphrase</code>.</li>
+<li><strong>Розшифрований файл</strong> бачать усі, хто має доступ до теки, у яку ви його зберегли.</li>
+<li><strong><code>hash</code> рахує «Купину-256», а не SHA-256.</strong> Із сумою SHA-256 на сайті вона не збігатиметься ніколи.</li>
+</ul>
 <h2 id="якщо-щось-пішло-не-так"><a class="header" href="#якщо-щось-пішло-не-так">Якщо щось пішло не так</a></h2>
 <p>Програма відповідає англійською. Ось що означають найчастіші повідомлення:</p>
 <div class="table-wrapper">
@@ -303,6 +313,11 @@
 </thead>
 <tbody>
 <tr><td><code>wrong passphrase, or --in was changed after it was encrypted</code></td><td>Пароль неправильний, або файл пошкоджено чи змінено</td><td>Перевірте пароль (розкладку клавіатури, Caps Lock); візьміть свіжу копію файлу</td></tr>
+<tr><td><code>... only uacrypt sign output can be checked, not a KEP signature</code></td><td>Вам надіслали підпис КЕП (<code>.p7s</code>, <code>.asice</code>), а не підпис <code>uacrypt</code></td><td>Перевірте його на <a href="https://czo.gov.ua/verify">czo.gov.ua</a></td></tr>
+<tr><td><code>... is a ZIP-based file</code> / <code>... looks like a .p7s</code></td><td>Цей файл не зашифровано програмою <code>uacrypt</code></td><td>Відкрийте його тією програмою, для якої він призначений</td></tr>
+<tr><td><code>... KEP keys (Key-6.dat, .jks, .pfx) are not supported</code></td><td>Ви дали ключ КЕП</td><td>Ця програма працює лише зі своїми ключами; для КЕП скористайтеся Дією або сайтом вашого надавача</td></tr>
+<tr><td><code>box-open: authentication failed</code></td><td>Файл зашифровано не для вашого ключа, або його змінено</td><td>Попросіть відправника зашифрувати файл вашим файлом <code>.pub</code> ще раз</td></tr>
+<tr><td><code>... was encrypted with a key file, not a passphrase</code></td><td>Файл зашифровано файлом-ключем, а не паролем</td><td>Попросіть у відправника пароль замість ключа або сам ключ</td></tr>
 <tr><td><code>unexpected argument: ...</code></td><td>У назві файлу є пробіли, а лапок немає</td><td>Візьміть назву в подвійні лапки: <code>"звіт за жовтень.pdf"</code></td></tr>
 <tr><td><code>the two passphrases do not match</code></td><td>Два введені паролі відрізняються</td><td>Запустіть команду ще раз</td></tr>
 <tr><td><code>... already exists - pass --force to replace it</code></td><td>Файл з ім’ям із <code>--out</code> уже існує</td><td>Виберіть інше ім’я або спершу видаліть старий файл</td></tr>
@@ -310,7 +325,7 @@
 <tr><td><code>... is a box secret key ... but box-seal needs a box public key</code></td><td>Ви дали таємний ключ там, де потрібен відкритий</td><td>Для <code>box-seal</code> використовуйте файл <code>.pub</code></td></tr>
 <tr><td><code>signature does not verify</code></td><td>Файл змінено після підпису, або підпис чи ключ не той</td><td>Попросіть у відправника свіжу копію файлу й підпису; перевірте, що ключ — його <code>.pub</code></td></tr>
 <tr><td><code>... is a signing key ... but verify needs a verifying key</code></td><td>Ви дали таємний ключ підпису там, де потрібен відкритий</td><td>Для <code>verify</code> використовуйте файл <code>.pub</code></td></tr>
-<tr><td><code>no terminal to ask for the passphrase on</code></td><td>Програма не може тут спитати пароль (наприклад, у Git Bash)</td><td>Відкрийте Windows Terminal, PowerShell або cmd</td></tr>
+<tr><td><code>cannot ask for the passphrase inside mintty</code> / <code>no terminal to ask for the passphrase on</code></td><td>Програма не може тут спитати пароль (наприклад, у Git Bash)</td><td>Відкрийте Windows Terminal, PowerShell або cmd</td></tr>
 <tr><td><code>'uacrypt' is not recognized</code> / <code>command not found</code></td><td>Термінал відкрито не в теці з програмою, або бракує <code>.\</code> / <code>./</code></td><td>Поверніться до кроку 2</td></tr>
 </tbody>
 </table>

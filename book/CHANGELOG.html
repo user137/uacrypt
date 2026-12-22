@@ -35,10 +35,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-9687565a.js";
+            window.path_to_searchindex_js = "searchindex-4910c4cf.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-beb5549c.js"></script>
+        <script src="toc-29b37263.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -188,6 +188,12 @@
 <ul>
 <li><code>dstu_core::crypto_pwhash::passphrase_file::open_stream(header, passphrase)</code>: opens a
 passphrase file in one call, checking the passphrase before the header.</li>
+<li>A program can read and write the key files of <code>uacrypt</code>: <code>dstu_core::key_line</code>,
+<code>dstu_key_line_encode</code> and <code>dstu_key_line_decode</code> in the C ABI, <code>key_line_encode</code> and
+<code>key_line_decode</code> (in each language’s own naming) in all eight bindings. The caller names the kind it
+expects, and a damaged line or a key of another kind is refused. The file format is the same.</li>
+<li>Python: wheels for Linux on ARM64 and for Alpine (x86-64 and ARM64), and a source package for every
+other platform. <code>pip install dstu-core</code> failed there.</li>
 <li>DSTU 4145 signatures on the <code>m=431</code> curve, about 192-bit security: <code>dstu_core::crypto_sign431</code>,
 <code>dstu_sign431_*</code> in the C ABI, <code>sign431_*</code> (in each language’s own naming) in all eight bindings,
 and <code>uacrypt sign-keygen431</code>. The message digest is Kupyna-384, so <code>sign_digest</code> takes 48 bytes;
@@ -198,6 +204,45 @@ the curve Diia’s tools verify; they do not verify <code>m=431</code> signature
 <code>generichash_hash384</code> and <code>Kupyna384Hasher</code> (in each language’s own naming) in all eight
 bindings. It is the digest <code>sign431</code>’s <code>sign_digest</code> and <code>verify_digest</code> take, so a large file
 can be hashed in chunks and then signed.</li>
+</ul>
+<h3 id="fixed"><a class="header" href="#fixed">Fixed</a></h3>
+<ul>
+<li>Kalyna CTR, GCM and CCM: the block counter covers the low half of the block, as DSTU 7624:2014
+§7.2, §12.3 and §13.3 say. It carried across the whole block in CTR and CCM, and stopped at 64 bits
+in GCM with a 256- or 512-bit block. Output changes only for a message whose counter crosses that
+boundary: about 1 in 2^56 for an 8 KiB chunk of an encrypted file, 1 in 2^52 for 64 KiB of CTR with a
+128-bit block.</li>
+<li><code>dstu_core::hazmat::dstu9041</code>, all three sizes: <code>decrypt</code> refuses a hash identifier other than
+Kupyna’s and a message with a bit set above its stated length, as DSTU 9041:2020 clause 12, steps 10
+and 17, says; <code>encrypt</code> refuses such a message too. Only messages whose length is not a whole number
+of bytes are affected: <code>crypto_box*</code> and everything built on it always seals whole bytes.</li>
+<li>Node.js: <code>randombytesBuf</code>, <code>kdfDeriveSubkey</code>, the password-hash strength and the secretstream tag
+take a whole number in range or fail with <code>code: 'ERR_DSTU_ARGUMENT'</code>. Before, <code>NaN</code> became 0, a
+fraction was dropped and a large size wrapped around, so a mistake gave another subkey, the weakest
+strength or a shorter buffer without an error. <code>subkeyId</code> goes up to <code>Number.MAX_SAFE_INTEGER</code>.</li>
+<li>Java: <code>SecretStreamPullState.pull</code> refuses a <code>tagByte</code> outside 0 to 255 instead of keeping its low
+8 bits.</li>
+<li>.NET: the native library is loaded only from the package, the application and the system
+directories, never from the current directory or <code>PATH</code>.</li>
+<li>Python, Ruby, PHP, Node.js, Java: a random-bytes size no buffer can have is an ordinary argument
+error. It was a panic, or in Ruby and PHP the end of the process.</li>
+<li><code>uacrypt</code> names a file it cannot use: <code>decrypt</code> on a ZIP-based file (<code>.asice</code>, <code>.docx</code>) or a <code>.p7s</code>,
+<code>verify</code> on a KEP signature and <code>sign</code> with a KEP key file no longer blame a passphrase, an old
+version or a missing <code>key-import</code>. An unquoted file name with a lone <code>-</code> gets the quotes hint.</li>
+<li>Node.js: a box or passphrase stream cut inside its prefix fails with <code>code: 'ERR_DSTU_CRYPTO'</code>, like
+every other failed check; it had no <code>code</code>.</li>
+<li>Go, C++: a key, hasher or stream state used after <code>Close</code> (Go) or after being moved from (C++) is
+refused with an <code>ArgumentError</code>. Go methods that return no error, such as <code>Bytes</code>, <code>Sign</code> and
+<code>Compute</code>, panic with it. Before, such a call returned a zeroed buffer and no error.</li>
+<li>Go, .NET: writing to a secretstream writer after <code>Close</code>/<code>Dispose</code> is refused instead of dropped.</li>
+<li>Ruby, PHP: writing to a secretstream writer after <code>close</code> raises the argument error of the shared API
+(<code>ArgumentError</code>, <code>ValueError</code>), as every other misuse does. It was <code>IOError</code> in Ruby and
+<code>DstuCoreException</code> in PHP.</li>
+<li>Python, Ruby, PHP: a password-hash strength, a secretstream tag, a size or a subkey id out of range is
+the same argument error, not <code>OverflowError</code>, <code>RangeError</code> or <code>TypeError</code>. Ruby also refuses a
+<code>Float</code>: it dropped the fraction, so a strength of <code>0.5</code> was the weakest preset.</li>
+<li>C++: <code>RandomBytes</code> with a length no vector can have throws <code>ArgumentError</code>, not a standard library
+exception.</li>
 </ul>
 <h3 id="removed"><a class="header" href="#removed">Removed</a></h3>
 <ul>
@@ -279,7 +324,7 @@ per-source stream classes (<code>BoxEncryptor</code>, Ruby’s <code>BoxWriter</
 names (<code>PWHASH_SALTBYTES</code>, …). The full list is <code>deprecated_aliases</code> in
 <code>crates/dstu-core/tests/vectors/api/operations.json</code>.</li>
 </ul>
-<h3 id="fixed"><a class="header" href="#fixed">Fixed</a></h3>
+<h3 id="fixed-1"><a class="header" href="#fixed-1">Fixed</a></h3>
 <ul>
 <li><strong>Node.js: TypeScript sees the package’s types.</strong> <code>package.json</code> named no typings file, so
 TypeScript found none; <code>js/index.d.ts</code> now covers every export, the stream classes included.</li>
@@ -323,7 +368,7 @@ published only its platform packages, not <code>dstu-core</code> itself, which s
 <li>The Python, Node.js and Ruby packages are 0.5.2, built on <code>dstu-core</code> 0.8.1. No API change; the
 Node.js and Ruby packages now actually load (below).</li>
 </ul>
-<h3 id="fixed-1"><a class="header" href="#fixed-1">Fixed</a></h3>
+<h3 id="fixed-2"><a class="header" href="#fixed-2">Fixed</a></h3>
 <ul>
 <li><strong>Go binding on Windows links with Rust 1.100</strong> (<code>docs/DECISIONS.md</code> D-266): the cgo link line
 adds <code>-lsynchronization</code>, needed by the Rust standard library’s <code>WaitOnAddress</code> on
@@ -367,7 +412,7 @@ both <code>LEGACY_FORMAT_VERSION</code> constants are gone, and <code>uacrypt bo
 as an unsupported version, like every other <code>open</code> already did. To keep such data, open it
 with uacrypt 0.7.x (<code>box-open</code>) or dstu-core 0.7.x (<code>open_v2_legacy</code>) and seal it again.</li>
 </ul>
-<h3 id="fixed-2"><a class="header" href="#fixed-2">Fixed</a></h3>
+<h3 id="fixed-3"><a class="header" href="#fixed-3">Fixed</a></h3>
 <ul>
 <li><strong><code>dstu-core</code> <code>small-tables</code>: no secret-dependent branch in the <code>GF(2^8)</code> multiply</strong> (T-312,
 <code>docs/DECISIONS.md</code> D-259): <code>gf_mul</code>, which every Kalyna/Kupyna round and Strumok’s <code>T</code> call in that profile,
@@ -479,7 +524,7 @@ public key once, when it is built, instead of on every <code>open</code>; <code>
 <code>uacrypt.exe</code> no longer needs the Visual C++ redistributable (<code>VCRUNTIME140.dll</code>).</p>
 </li>
 </ul>
-<h3 id="fixed-3"><a class="header" href="#fixed-3">Fixed</a></h3>
+<h3 id="fixed-4"><a class="header" href="#fixed-4">Fixed</a></h3>
 <p>Security advisory GHSA-6x5f-x3rf-6r48 covers T-298, T-299, T-300, T-301 and T-303 below.</p>
 <ul>
 <li><strong><code>dstu-core</code>: DSTU 4145 verifying keys with a coordinate &gt;= 2^m are refused</strong> (T-299,
@@ -530,7 +575,7 @@ extra bytes.</li>
 forwards, and <code>close()</code> closes the sink (<code>SecretStreamDecryptor.close()</code> closes its source), as
 <code>java.io</code> filter streams do. <code>close()</code> still never writes the <code>Final</code> chunk.</li>
 </ul>
-<h3 id="fixed-4"><a class="header" href="#fixed-4">Fixed</a></h3>
+<h3 id="fixed-5"><a class="header" href="#fixed-5">Fixed</a></h3>
 <ul>
 <li><strong>C ABI: overlapping input and output buffers are refused</strong> (T-244, D-236): a function returning
 <code>DstuStatus</code> gives <code>DSTU_ERR_INVALID_ARGUMENT</code>, a <code>void</code> one writes nothing. In-place calls were
@@ -806,7 +851,7 @@ before a human notices. Escalates to a GitHub Issue only after 3 consecutive sch
 (self-closes once green again). See <code>docs/DECISIONS.md</code> D-196.</p>
 </li>
 </ul>
-<h3 id="fixed-5"><a class="header" href="#fixed-5">Fixed</a></h3>
+<h3 id="fixed-6"><a class="header" href="#fixed-6">Fixed</a></h3>
 <ul>
 <li>
 <p>v0.3.8’s RubyGems publish (Ruby bindings, <code>dstu_core</code>) actually completed - blocked by a pending
@@ -893,7 +938,7 @@ status blurb the README pass above hadn’t reached. See <code>docs/DECISIONS.md
 </li>
 </ul>
 <h2 id="038---2026-08-13"><a class="header" href="#038---2026-08-13">[0.3.8] - 2026-08-13</a></h2>
-<h3 id="fixed-6"><a class="header" href="#fixed-6">Fixed</a></h3>
+<h3 id="fixed-7"><a class="header" href="#fixed-7">Fixed</a></h3>
 <ul>
 <li><code>publish to RubyGems</code> failed instantly on v0.3.7’s real release run (after all four
 <code>build-ruby-gems</code> platforms passed): <code>rubygems/configure-rubygems-credentials@v1</code> doesn’t exist
@@ -905,7 +950,7 @@ for this same step (<code>v2.1.0</code>). See <code>docs/DECISIONS.md</code> D-1
 </li>
 </ul>
 <h2 id="037---2026-08-13"><a class="header" href="#037---2026-08-13">[0.3.7] - 2026-08-13</a></h2>
-<h3 id="fixed-7"><a class="header" href="#fixed-7">Fixed</a></h3>
+<h3 id="fixed-8"><a class="header" href="#fixed-8">Fixed</a></h3>
 <ul>
 <li>Root <code>README.md</code>’s “Language bindings” table and the website’s “Bindings” section both still
 said “not published to any package registry” and linked only this repo’s own README, even though
@@ -932,7 +977,7 @@ native gem publishing for <code>dstu_core</code> (<code>x86_64-linux</code>, <co
 pre-registered pending publisher. Dormant behind the <code>rubygems</code> GitHub Environment approval
 gate until the next tag. See <code>docs/DECISIONS.md</code> D-190.</li>
 </ul>
-<h3 id="fixed-8"><a class="header" href="#fixed-8">Fixed</a></h3>
+<h3 id="fixed-9"><a class="header" href="#fixed-9">Fixed</a></h3>
 <ul>
 <li>The already-live PyPI and npm package pages (<code>dstu-core</code>) still had README/description text
 written pre-publish, claiming “provisional, not yet published” and offering only from-source
@@ -952,7 +997,7 @@ publish - fixed ahead of that first publish. See <code>docs/DECISIONS.md</code> 
 (<code>aarch64-unknown-linux-gnu</code>), built natively on GitHub’s <code>ubuntu-24.04-arm</code> hosted runner (GA for
 public repos since 2025-08-07), no cross-compile toolchain needed.</li>
 </ul>
-<h3 id="fixed-9"><a class="header" href="#fixed-9">Fixed</a></h3>
+<h3 id="fixed-10"><a class="header" href="#fixed-10">Fixed</a></h3>
 <ul>
 <li>v0.3.4’s npm publish (with the idempotency fix from that release) correctly skipped the two
 already-published platform packages and reached <code>dstu-core-win32-x64-msvc</code>, but that package hit
@@ -965,7 +1010,7 @@ this class of npm block (contacting npm support - renaming doesn’t, per a real
 what un-defers it once support clears the name.</li>
 </ul>
 <h2 id="034---2026-08-13"><a class="header" href="#034---2026-08-13">[0.3.4] - 2026-08-13</a></h2>
-<h3 id="fixed-10"><a class="header" href="#fixed-10">Fixed</a></h3>
+<h3 id="fixed-11"><a class="header" href="#fixed-11">Fixed</a></h3>
 <ul>
 <li>v0.3.3’s npm publish got past the provenance/access fix but hit npm’s own spam-detection
 heuristic on the 3rd platform subpackage (<code>dstu-core-win32-x64-msvc</code>) after two succeeded
@@ -983,7 +1028,7 @@ npm’s external spam heuristic and rate limits are outside this workflow’s co
 wherever the previous attempt stopped.</li>
 </ul>
 <h2 id="033---2026-08-12"><a class="header" href="#033---2026-08-12">[0.3.3] - 2026-08-12</a></h2>
-<h3 id="fixed-11"><a class="header" href="#fixed-11">Fixed</a></h3>
+<h3 id="fixed-12"><a class="header" href="#fixed-12">Fixed</a></h3>
 <ul>
 <li><code>publish-npm</code>’s <code>napi prepublish</code> step failed publishing every platform subpackage
 (<code>Can't generate provenance for new or private package, you must set access to public</code>) - <code>npm publish --provenance</code> refuses to guess the intended access level for a package that’s never been
@@ -1003,7 +1048,7 @@ failed attempt before retrying (<code>registry.npmjs.org/dstu-core*</code> still
 0.1.0 - the 0.3.1 tag’s <code>publish-pypi</code> run actually went through (see Fixed, below), so this is
 the first release to reflect that as real instead of “prepared, not yet live.”</li>
 </ul>
-<h3 id="fixed-12"><a class="header" href="#fixed-12">Fixed</a></h3>
+<h3 id="fixed-13"><a class="header" href="#fixed-13">Fixed</a></h3>
 <ul>
 <li><code>environment: pypi</code>/<code>npm</code> in <code>release.yml</code> were referenced but never actually protected -
 GitHub auto-creates an environment with zero protection rules the first time a workflow
@@ -1049,7 +1094,7 @@ Packagist is deliberately not part of this pass -
 <code>bindings/php</code> is a compiled <code>ext-php-rs</code> extension, and Packagist only distributes Composer
 (PHP-source) packages (<code>docs/DECISIONS.md</code> D-144).</li>
 </ul>
-<h3 id="fixed-13"><a class="header" href="#fixed-13">Fixed</a></h3>
+<h3 id="fixed-14"><a class="header" href="#fixed-14">Fixed</a></h3>
 <ul>
 <li><code>docs/TASKS.md</code> T-17 and <code>CLAUDE.md</code>’s “MVP scope” both still read “not started” for the
 crates.io publish that actually happened at 0.3.0 above - corrected to reflect reality
@@ -1115,7 +1160,7 @@ measurement can actually detect unbounded growth. <code>#[ignore]</code>d by def
 5 minutes and was killed before finishing); wired into <code>cargo xtask ci</code>’s optional layers and a
 new CI job matrixed across all three OSes (<code>docs/TASKS.md</code> T-200).</li>
 </ul>
-<h3 id="fixed-14"><a class="header" href="#fixed-14">Fixed</a></h3>
+<h3 id="fixed-15"><a class="header" href="#fixed-15">Fixed</a></h3>
 <ul>
 <li><code>crypto_sign</code>/<code>hazmat::dstu4145</code> (<code>m=163</code>): <code>VerifyingKey::from_uncompressed_bytes</code> accepted a
 caller-supplied public key with no on-curve check, and <code>verify</code> never validated its own <code>q</code>
@@ -1157,7 +1202,7 @@ checked exhaustively over all 2^384 possible inputs (T-145).</li>
 <li>CodeQL advanced-setup CI migration, explicit least-privilege CI permissions (T-143); SonarCloud
 static analysis wired into CI (T-140).</li>
 </ul>
-<h3 id="fixed-15"><a class="header" href="#fixed-15">Fixed</a></h3>
+<h3 id="fixed-16"><a class="header" href="#fixed-16">Fixed</a></h3>
 <ul>
 <li>DSTU 4145 <code>scalar_multiply</code> returned a wrong result for scalars at/near the curve’s own group
 order - reachable in-contract at exactly one boundary value (<code>k == n-1</code>). No forgery risk

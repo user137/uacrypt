@@ -35,10 +35,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-9687565a.js";
+            window.path_to_searchindex_js = "searchindex-4910c4cf.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-beb5549c.js"></script>
+        <script src="toc-29b37263.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -205,13 +205,13 @@ non-primary sources agreeing mode-for-mode (this project’s own already-vendore
 ten-mode self-test list, and Ukrainian Wikipedia’s independently-sourced ten-mode table for the
 “Калина (шифр)” article — see <code>docs/DECISIONS.md</code> D-05’s 2026-07-24 revision for the full table and
 sourcing caveats), on top of D-41’s existing UAPKI+Bouncy-Castle reference-implementation evidence.
-<strong>This is still not a reading of the priced primary DSTU 7624:2014 text</strong> — it remains unpurchased,
+<strong>(Superseded: the draft text was read, T-234 and D-284, and confirms Kalyna-alone.)</strong> At the time
+this was not a reading of the priced primary DSTU 7624:2014 text — it remained unpurchased,
 and this decision is explicitly provisional, to be revised again (not silently) if that text is
 ever acquired and contradicts it. The practical effect: what was a hard blocker is now a “build
 against this working hypothesis” situation:</p>
 <ul>
-<li><code>hazmat::kalyna_ccm</code> (D-41) is unchanged — still dual-oracle-verified, still not
-primary-text-confirmed, but now also matches the standard’s own official mode list per both
+<li><code>hazmat::kalyna_ccm</code> (D-41; follows §13 of the text since D-205) also matches the standard’s own official mode list per both
 sources above (mode #8, “Вироблення імітовставки і гамування”).</li>
 <li><strong>Updated 2026-09-16 (D-197)</strong>: Strumok’s vector set — UAPKI-attributed, plus (D-104)
 independently confirmed against two state-sourced supplementary vectors from Держспецзв’язку/
@@ -227,8 +227,7 @@ byte and length-bound AAD since T-232, D-200/D-202), no caller-facing AAD parame
 (<code>SecretboxError::MessageTooLong</code> was removed, not left dormant) — GCM encodes no length into its
 construction the way CCM’s header did. This does not make <code>uacrypt encrypt</code>/<code>decrypt</code> streaming:
 <code>--in</code> is still read whole into memory, so a large file now means a correspondingly large buffer
-rather than a rejection. Still provisional (inherits <code>hazmat::kalyna_gcm</code>’s D-56
-not-primary-confirmed status). One security-relevant detail the migration surfaced: unlike CCM,
+rather than a rejection. The mode follows §12 of the text (D-204, D-282). One security-relevant detail the migration surfaced: unlike CCM,
 DSTU Kalyna-GCM’s tag does not cover the IV/nonce at all (D-56 divergence 3) — for a
 self-contained <code>nonce || ciphertext || tag</code> blob that would have silently regressed
 tamper-evidence on the nonce prefix, so <code>seal</code>/<code>open</code> now pass the nonce itself as <code>kalyna_gcm</code>’s
@@ -244,18 +243,12 @@ blocks rather than the whole file at once, closing the gap this bullet used to d
 <code>uacrypt encrypt</code>/<code>decrypt</code> were rewired onto it the same session (breaking wire-format change
 from the old <code>crypto_secretbox</code>-backed blob format, called out explicitly, acceptable pre-1.0).
 <code>crypto_secretbox</code> itself is unchanged and not removed - still the whole-buffer primitive for
-small/one-shot messages, still inherits <code>hazmat::kalyna_gcm</code>’s D-56 not-primary-confirmed status,
-same as <code>crypto_secretstream</code> does. <code>hazmat::kalyna_ccm</code>’s own 255-byte plaintext/AAD cap (D-41)
+small/one-shot messages. <code>hazmat::kalyna_ccm</code>’s own 255-byte plaintext/AAD cap (D-41)
 remains real and unrelated - neither <code>crypto_secretbox</code> nor <code>crypto_secretstream</code> uses it.</li>
 </ul>
-<p>A release billed as “current, safe modes” still cannot honestly ship on top of an
-assumption-adopted, non-primary-confirmed construction without saying so exactly as loudly as
-<code>docs/DECISIONS.md</code>/<code>docs/TASKS.md</code> already do internally — closing that gap fully still needs either (a)
-acquiring the primary DSTU 7624:2014/8845:2019 texts and re-verifying against them, or (b) shipping
-1.0 with the provisional status stated prominently in the public API/docs. (a) got meaningfully
-cheaper to consider today (two new corroborating sources, no purchase) but hasn’t happened; (b) is
-what D-47 names as a reusable fallback rather than an ad hoc one. The choice between “keep looking
-for the primary text” and “ship on the current assumption” remains the owner’s to make explicitly.</p>
+<p>This was the headline gap: the modes rested on an assumption. It is closed as far as the draft editions
+of DSTU 7624 and 7564 and the published DSTU 8845 reach (T-234, D-197, D-284). What a release still has to
+say aloud: the final 7624 and 7564 editions were not compared, and nobody has audited the code.</p>
 <h2 id="whats-actually-done-the-solid-part"><a class="header" href="#whats-actually-done-the-solid-part">What’s actually done (the solid part)</a></h2>
 <p>Three primitives are implemented and confirmed against official test vectors, each with an
 independent second-oracle cross-check (Bouncy Castle, Java and .NET):</p>
@@ -266,7 +259,7 @@ independent second-oracle cross-check (Bouncy Castle, Java and .NET):</p>
 </thead>
 <tbody>
 <tr><td>Kalyna</td><td>DSTU 7624:2014</td><td>All 5 block/key-size variants, single-block encrypt/decrypt, <code>ExpandedKey</code> API. Vector-confirmed + dual-oracle. <strong>Mode of operation: all 10/10 DSTU 7624 modes now implemented at <code>hazmat</code></strong>, updated 2026-07-25 (T-99) — ECB/CBC/OFB/CTR/CFB (Stage A), CMAC/KW/GCM/GMAC (Stage B-D, D-54-D-57), XTS (Stage E, T-96/D-58) all landed since this table’s last real update. CCM/GCM/KW are the three combined (confidentiality+integrity) modes and the only ones eligible for a public <code>crypto_secretbox</code>-style entry point (D-47); ECB/CBC/OFB/CTR/CFB/XTS are confidentiality-only, bare CMAC/GMAC are integrity-only — none of those six may become a public <code>encrypt</code>/<code>decrypt</code> entry point on their own. All ten still share CCM’s original caveat: dual-oracle-verified (UAPKI + Bouncy Castle where available), not primary-DSTU-7624:2014-text-confirmed.</td></tr>
-<tr><td>Kupyna</td><td>DSTU 7564:2014</td><td>Both 256/512 variants, one-shot <code>digest()</code> and streaming <code>Hasher</code>. Vector-confirmed + dual-oracle. KMAC (<code>crypto_auth</code> equivalent) now implemented too — <code>hazmat::kupyna_kmac</code>, dual-oracle with both constructions read (<code>docs/TASKS.md</code> T-38, <code>docs/DECISIONS.md</code> D-44), same provisional-pending-primary-text caveat. KDF (<code>crypto_kdf</code> equivalent) built on top of that KMAC — <code>hazmat::kupyna_kdf</code> (T-39, D-45); no DSTU standard or reference implementation exists for this construction at all, so unlike the KMAC row there is no oracle vector, ever — verified by determinism/distinctness property tests only.</td></tr>
+<tr><td>Kupyna</td><td>DSTU 7564:2014</td><td>Both 256/512 variants, one-shot <code>digest()</code> and streaming <code>Hasher</code>. Vector-confirmed + dual-oracle. KMAC (<code>crypto_auth</code> equivalent) now implemented too — <code>hazmat::kupyna_kmac</code>, dual-oracle with both constructions read (<code>docs/TASKS.md</code> T-38, <code>docs/DECISIONS.md</code> D-44), confirmed by annex В of the text (T-234, D-284). KDF (<code>crypto_kdf</code> equivalent) built on top of that KMAC — <code>hazmat::kupyna_kdf</code> (T-39, D-45); no DSTU standard or reference implementation exists for this construction at all, so unlike the KMAC row there is no oracle vector, ever — verified by determinism/distinctness property tests only.</td></tr>
 <tr><td>Strumok</td><td>DSTU 8845:2019</td><td>Both 256/512-bit key variants, keystream <code>apply_keystream</code>. UAPKI-attributed vectors, plus (D-104) two independently-sourced supplementary vectors from Держспецзв’язку/ДНДІ ТКЗІ, <strong>and now (2026-09-16, D-197) confirmed against the primary standard text itself</strong> (Додаток Д, all 8 official cases byte-for-byte) — the former provenance ceiling (D-15/D-16) is closed. Constant tables derived in full by unit tests (T-316, D-263).</td></tr>
 </tbody>
 </table>
@@ -281,8 +274,8 @@ trusting a single reference-implementation transcription (<code>docs/DECISIONS.m
 here, and a stale “table is out of date” claim about <code>docs/dstu-crypto-project.md</code>’s own mapping
 table, are both corrected 2026-07-24; that table has been current on this point since T-48 landed) —
 <code>dstu_core::crypto_sign::{SigningKey, VerifyingKey, Signature}</code>, deterministic (Kupyna-KMAC-derived)
-nonce, no RNG dependency. Only the m=163 curve is wired up (9 other named curve sizes in Bouncy
-Castle’s own enumeration are not).</p>
+nonce, no RNG dependency. <code>m=257</code> and <code>m=431</code> have their own modules, <code>crypto_sign257</code> and
+<code>crypto_sign431</code> (T-199, T-338).</p>
 <p>Engineering infrastructure that a real release needs is genuinely in place: <code>no_std</code>/<code>alloc</code>/<code>std</code>
 feature-flag split confirmed across 8 build combinations including a <code>small-tables</code> constrained-MCU
 resource profile (D-35/D-38/D-39); <code>cargo audit</code>/<code>cargo deny</code> in CI; a cross-platform <code>cargo xtask</code>
@@ -323,8 +316,8 @@ three). Every high-level module in Step 3 is now done:</p>
 <tr><td><code>crypto_stream</code></td><td>Strumok</td><td><strong>Done</strong> (roadmap Step 3 item 3, D-67) — <code>dstu_core::crypto_stream</code>, single 256-bit variant, hidden/internally-generated IV (confirmed with the project owner), <code>iv || ciphertext</code> output, <strong>no authentication</strong> (<code>decrypt</code> never fails on tampered input) — hazmat vectors still provisional (D-18)</td></tr>
 <tr><td><code>crypto_sign</code></td><td>DSTU 4145</td><td><strong>Done</strong> (T-48, D-46) — hazmat (m=163 only) plus a high-level <code>dstu_core::crypto_sign</code> wrapper; deterministic (Kupyna-KMAC-derived, RFC-6979-style) nonce, not caller-random, eliminating nonce-reuse key recovery from the wrapper’s surface. Public-key encoding is a plain uncompressed 42-byte form, explicitly not the DSTU §6.9/§6.10 compressed format</td></tr>
 <tr><td><code>crypto_box</code></td><td>DSTU 9041</td><td><strong>Done</strong> (T-178, D-169) — <code>dstu_core::crypto_box::{seal,open,SecretKey,PublicKey}</code>, hybrid via KDF over the <code>hazmat::dstu9041</code> <code>l(p)=256</code>/E256/1 primitive (T-177); <code>uacrypt box-*</code> CLI surface</td></tr>
-<tr><td><code>crypto_secretbox</code></td><td>Kalyna-GCM, provisionally</td><td><strong>Done</strong> (T-37, D-51), <strong>migrated 2026-07-25 from Kalyna-CCM to Kalyna-GCM</strong> (roadmap Step 3 item 1, D-63) — single fixed <code>Kalyna256_256Gcm</code> construction, internal nonce, combined output, no caller-facing AAD (nonce passed as AAD internally to bind it into the tag, D-63); no message-length cap, still not primary-text-confirmed</td></tr>
-<tr><td><code>crypto_auth</code>/<code>crypto_onetimeauth</code></td><td>Kupyna-based KMAC</td><td><strong>Done</strong> (T-38, D-44) — provisional pending the primary text, but dual-oracle with both constructions read. High-level wrapper (T-105, D-66) added 2026-07-25: <code>dstu_core::crypto_auth</code>, single 256-bit variant, opaque <code>Zeroize</code>-on-drop <code>Key</code> type</td></tr>
+<tr><td><code>crypto_secretbox</code></td><td>Kalyna-GCM</td><td><strong>Done</strong> (T-37, D-51), <strong>migrated 2026-07-25 from Kalyna-CCM to Kalyna-GCM</strong> (roadmap Step 3 item 1, D-63) — single fixed <code>Kalyna256_256Gcm</code> construction, internal nonce, combined output, no caller-facing AAD (nonce passed as AAD internally to bind it into the tag, D-63); no message-length cap; the mode follows the text (D-204, D-282)</td></tr>
+<tr><td><code>crypto_auth</code>/<code>crypto_onetimeauth</code></td><td>Kupyna-based KMAC</td><td><strong>Done</strong> (T-38, D-44), confirmed by annex В of the text (D-284). High-level wrapper (T-105, D-66) added 2026-07-25: <code>dstu_core::crypto_auth</code>, single 256-bit variant, opaque <code>Zeroize</code>-on-drop <code>Key</code> type</td></tr>
 <tr><td><code>crypto_kdf</code></td><td>Kupyna-based KDF (libsodium <code>crypto_kdf</code>-shaped, not HKDF)</td><td><strong>Done</strong> (T-39, D-45) — no DSTU standard or reference implementation exists for this at all, so unlike every other “provisional” row above, there is no oracle vector, ever; verification is determinism + distinctness property tests only. High-level wrapper (T-105, D-66) added 2026-07-25: <code>dstu_core::crypto_kdf</code>, same single-variant/opaque-key shape as <code>crypto_auth</code></td></tr>
 <tr><td><code>crypto_kx</code></td><td>DH on the DSTU 4145/9041 curve</td><td>Not started (T-47); both underlying curves now exist (<code>hazmat::dstu4145</code>, <code>hazmat::dstu9041</code> T-177), the <code>crypto_kx</code> construction itself isn’t designed yet</td></tr>
 <tr><td><code>crypto_secretstream</code></td><td>Chunked authenticated encryption over Kalyna-GCM</td><td><strong>Done</strong> (T-40/T-70, D-68) — <code>dstu_core::crypto_secretstream</code> (<code>PushState</code>/<code>PullState</code>), a from-scratch tag-per-chunk framing (full MESSAGE/PUSH/REKEY/FINAL tag set, libsodium’s shape per D-47’s tie-breaker — no DSTU streaming-AEAD standard exists) over <code>hazmat::kalyna_gcm</code>/<code>hazmat::kupyna_kmac</code>, caller-buffer <code>no_std</code>-capable API; <code>uacrypt encrypt</code>/<code>decrypt</code> rewired onto it the same session (breaking wire-format change from the old <code>crypto_secretbox</code>-backed blob format)</td></tr>
@@ -335,7 +328,7 @@ three). Every high-level module in Step 3 is now done:</p>
 </div>
 <p><code>crypto_box</code> is now done (T-178, D-169 — hybrid via KDF, since <code>l(p)=256</code>’s 25-byte KEM payload
 can’t hold a 32-byte key directly); <code>crypto_kx</code> remains empty — the underlying <code>hazmat::dstu9041</code>
-primitive exists (<code>l(p)=256</code> only, T-177), but that wrapper isn’t designed yet.
+primitive exists (<code>l(p)=256</code>, <code>384</code> and <code>512</code>), but that wrapper isn’t designed yet.
 <code>crypto_secretbox</code> (T-37, D-51/D-63) and <code>crypto_secretstream</code> (T-40/T-70, D-68) are both done, no
 message-length cap and genuinely chunked I/O respectively, but still provisional. The “functional
 copy of libsodium” goal has real algorithm coverage (<code>crypto_sign</code>/<code>crypto_auth</code>/<code>crypto_kdf</code>/
@@ -531,7 +524,7 @@ doesn’t need re-deriving from the table alone next time.</p>
 <tr><td><code>crypto_generichash</code> (BLAKE2b)</td><td><code>crypto_generichash</code> (Kupyna)</td><td>Done</td></tr>
 <tr><td><code>crypto_shorthash</code> (SipHash)</td><td>none</td><td>No DSTU angle, no consumer - not scheduled</td></tr>
 <tr><td>XOF (extendable-output hash)</td><td>none</td><td>Kupyna has no XOF mode, no DSTU angle</td></tr>
-<tr><td><code>crypto_secretbox</code></td><td><code>crypto_secretbox</code> (Kalyna-GCM)</td><td>Done, provisional (D-56)</td></tr>
+<tr><td><code>crypto_secretbox</code></td><td><code>crypto_secretbox</code> (Kalyna-GCM)</td><td>Done (D-204, D-282)</td></tr>
 <tr><td><code>crypto_secretstream</code></td><td><code>crypto_secretstream</code></td><td>Done</td></tr>
 <tr><td><code>crypto_auth</code>/<code>crypto_onetimeauth</code></td><td><code>crypto_auth</code> (Kupyna-KMAC)</td><td>Done (Poly1305-shaped one-time-key MAC specifically has no DSTU analogue)</td></tr>
 <tr><td>AEAD family (ChaCha20-Poly1305/AEGIS-256/AEGIS-128L/AES256-GCM)</td><td>Kalyna-CCM/GCM</td><td>Not a gap - alternative cipher <em>choices</em>, already decided (D-47)</td></tr>
@@ -661,7 +654,8 @@ Wikipedia’s independently-sourced ten-mode table), still not a reading of the 
 DSTU 7624:2014 text. Acquiring that text (or another authoritative source) and confirming or
 revising against it remains open and would upgrade this from “assumption” to “confirmed” —
 <code>crypto_secretbox</code> (T-37, migrated to Kalyna-GCM 2026-07-25 by D-63) is built against it,
-inheriting the same provisional status, not a resolution of it.</li>
+inheriting the same provisional status, not a resolution of it. <strong>Superseded: the draft text was
+read and confirms it (T-234, D-204-D-206, D-284).</strong></li>
 <li><strong>Done 2026-09-16, see <code>docs/DECISIONS.md</code> D-197 - Strumok’s provenance gap (D-15/D-16) is
 closed.</strong> The primary DSTU 8845:2019 text was obtained (a genuine library scan via the National
 Library of Ukraine’s EDD service), and all 8 official worked examples (Додаток Д) confirmed
@@ -672,7 +666,7 @@ state-sourced supplementary vectors, rather than replacing them. Constant tables
 <li><strong>Build the missing constructions</strong>: <code>crypto_auth</code> (T-38, D-44), <code>crypto_kdf</code> (T-39, D-45), and
 <code>crypto_secretbox</code> (T-37, D-51) all done, none blocked on external material — the Kalyna-alone
 working hypothesis (only CCM/GCM/KW eligible, per D-47, see the headline finding) is what
-<code>crypto_secretbox</code> is built against, inheriting its provisional status.
+<code>crypto_secretbox</code> is built against; the text has since confirmed it (D-204).
 <strong>Updated 2026-07-25 (T-99/D-63)</strong>: <code>hazmat::kalyna_gcm</code> (D-56) and <code>hazmat::kalyna_kw</code> (D-55) -
 the two constructions this step originally meant by “missing” for <code>crypto_secretstream</code> - are
 both built at the <code>hazmat</code> level, and <code>crypto_secretbox</code> itself has now migrated onto
@@ -686,7 +680,7 @@ done too - a stale “don’t have high-level wrappers yet either” claim here 
 (T-99), matching the same correction already made in the “libsodium equivalent surface” table
 above.</li>
 <li><strong>DSTU 4145 polish</strong>: <code>crypto_sign</code> wrapper <strong>done</strong> (T-48, D-46) — deterministic nonce, not
-caller-random; decide whether the other 9 curve sizes matter for 1.0 or can stay m=163-only, and
+caller-random; <code>m=257</code> and <code>m=431</code> landed since (T-199, T-338); decide
 whether the DSTU §6.9/§6.10 compressed point encoding is needed for 1.0 (the wrapper currently
 ships only an uncompressed 42-byte form).</li>
 <li><strong>DSTU 9041’s <code>hazmat</code> primitive and its <code>crypto_box</code> high-level wrapper are both done</strong>

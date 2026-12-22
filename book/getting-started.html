@@ -35,10 +35,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-9687565a.js";
+            window.path_to_searchindex_js = "searchindex-4910c4cf.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-beb5549c.js"></script>
+        <script src="toc-29b37263.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -271,6 +271,11 @@ can send to anyone, even publicly.</p>
 <pre><code>.\uacrypt.exe box-open --key my.key --in report.pdf.box --out report-from-box.pdf
 </code></pre>
 <h2 id="6-sign-a-file"><a class="header" href="#6-sign-a-file">6. Sign a file</a></h2>
+<blockquote>
+<p><strong>This is not a qualified electronic signature (KEP)</strong> from Diia or a trust service provider. It is
+not accepted for documents sent to government bodies, and KEP keys (<code>Key-6.dat</code>, <code>.jks</code>, <code>.pfx</code>) do
+not work here.</p>
+</blockquote>
 <p>A signature does not hide a file. It proves two things: the file comes from you, and not a single
 byte of it has changed since you signed it. Once, make yourself a signing key pair:</p>
 <pre><code>.\uacrypt.exe sign-keygen --out my-signing.key
@@ -290,8 +295,15 @@ file was changed by even one letter, or the signature or key is the wrong one, y
 <code>signature does not verify</code>.</p>
 <p>The recipient should get your public key from you by a trusted route, for example in person, not
 in the same email as the file: otherwise a forger could send their own key along with a forged
-file. This is not a qualified electronic signature (such as one from Diia or a qualified trust
-service provider), and it does not replace one for documents sent to government bodies.</p>
+file.</p>
+<h2 id="good-to-know"><a class="header" href="#good-to-know">Good to know</a></h2>
+<ul>
+<li><strong>Folders.</strong> The program encrypts one file at a time. To encrypt a folder, make a <code>.zip</code> of it first.</li>
+<li><strong>A key file is plain text.</strong> Whoever reads it can open your files. Do not keep it in a shared or
+cloud folder, and encrypt a backup copy with a passphrase: <code>encrypt --passphrase</code>.</li>
+<li><strong>A decrypted file</strong> can be read by everyone with access to the folder you saved it in.</li>
+<li><strong><code>hash</code> computes Kupyna-256, not SHA-256.</strong> It never matches a SHA-256 sum shown on a website.</li>
+</ul>
 <h2 id="when-something-goes-wrong"><a class="header" href="#when-something-goes-wrong">When something goes wrong</a></h2>
 <div class="table-wrapper">
 <table>
@@ -300,6 +312,11 @@ service provider), and it does not replace one for documents sent to government 
 </thead>
 <tbody>
 <tr><td><code>wrong passphrase, or --in was changed after it was encrypted</code></td><td>The passphrase is wrong, or the file was damaged or altered</td><td>Check the passphrase (keyboard language, Caps Lock); get a fresh copy of the file</td></tr>
+<tr><td><code>... only uacrypt sign output can be checked, not a KEP signature</code></td><td>You were sent a qualified signature (<code>.p7s</code>, <code>.asice</code>), not a <code>uacrypt</code> one</td><td>Check it at <a href="https://czo.gov.ua/verify">czo.gov.ua</a></td></tr>
+<tr><td><code>... is a ZIP-based file</code> / <code>... looks like a .p7s</code></td><td><code>uacrypt</code> did not encrypt this file</td><td>Open it with the program it was made for</td></tr>
+<tr><td><code>... KEP keys (Key-6.dat, .jks, .pfx) are not supported</code></td><td>You gave a qualified-signature key</td><td>This program works only with its own keys; for a qualified signature use Diia or your provider’s site</td></tr>
+<tr><td><code>box-open: authentication failed</code></td><td>The file was not encrypted for your key, or it was changed</td><td>Ask the sender to encrypt it again with your <code>.pub</code> file</td></tr>
+<tr><td><code>... was encrypted with a key file, not a passphrase</code></td><td>The file was encrypted with a key file, not a passphrase</td><td>Ask the sender for a passphrase instead, or for the key</td></tr>
 <tr><td><code>unexpected argument: ...</code></td><td>A file name has spaces and is not in quotes</td><td>Put the name in double quotes: <code>"October report.pdf"</code></td></tr>
 <tr><td><code>the two passphrases do not match</code></td><td>The two passphrases you typed differ</td><td>Run the command again</td></tr>
 <tr><td><code>... already exists - pass --force to replace it</code></td><td>A file with the <code>--out</code> name is already there</td><td>Pick another name, or delete the old file first</td></tr>
@@ -307,7 +324,7 @@ service provider), and it does not replace one for documents sent to government 
 <tr><td><code>... is a box secret key ... but box-seal needs a box public key</code></td><td>You gave the secret key where the public one goes</td><td>Use the <code>.pub</code> file for <code>box-seal</code></td></tr>
 <tr><td><code>signature does not verify</code></td><td>The file was changed after signing, or the signature or key is the wrong one</td><td>Ask the sender for a fresh copy of the file and signature; check the key is their <code>.pub</code></td></tr>
 <tr><td><code>... is a signing key ... but verify needs a verifying key</code></td><td>You gave the secret signing key where the public one goes</td><td>Use the <code>.pub</code> file for <code>verify</code></td></tr>
-<tr><td><code>no terminal to ask for the passphrase on</code></td><td>The program cannot show the passphrase prompt here (for example in Git Bash)</td><td>Use Windows Terminal, PowerShell or cmd</td></tr>
+<tr><td><code>cannot ask for the passphrase inside mintty</code> / <code>no terminal to ask for the passphrase on</code></td><td>The program cannot show the passphrase prompt here (for example in Git Bash)</td><td>Use Windows Terminal, PowerShell or cmd</td></tr>
 <tr><td><code>'uacrypt' is not recognized</code> / <code>command not found</code></td><td>The terminal is not in the program’s folder, or <code>.\</code> / <code>./</code> is missing</td><td>Go back to step 2</td></tr>
 </tbody>
 </table>

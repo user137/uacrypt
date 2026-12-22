@@ -1,0 +1,400 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Test catalogue - uacrypt</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="Ukrainian DSTU cryptography in Rust - the full docs/ knowledge base as one navigable, searchable book.">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="favicon-8114d1fc.png">
+        <link rel="stylesheet" href="css/variables-8adf115d.css">
+        <link rel="stylesheet" href="css/general-e96d0476.css">
+        <link rel="stylesheet" href="css/chrome-d279d366.css">
+        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "searchindex-4910c4cf.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="toc-29b37263.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">uacrypt</h1>
+
+                    <div class="right-buttons">
+                        <a href="print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/user137/uacrypt" title="Git repository" aria-label="Git repository">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/user137/uacrypt/edit/master/docs/test-catalog.md" title="Suggest an edit" aria-label="Suggest an edit" rel="edit">
+                            <span class=fa-svg id="git-edit-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M421.7 220.3l-11.3 11.3-22.6 22.6-205 205c-6.6 6.6-14.8 11.5-23.8 14.1L30.8 511c-8.4 2.5-17.5 .2-23.7-6.1S-1.5 489.7 1 481.2L38.7 353.1c2.6-9 7.5-17.2 14.1-23.8l205-205 22.6-22.6 11.3-11.3 33.9 33.9 62.1 62.1 33.9 33.9zM96 353.9l-9.3 9.3c-.9 .9-1.6 2.1-2 3.4l-25.3 86 86-25.3c1.3-.4 2.5-1.1 3.4-2l9.3-9.3H112c-8.8 0-16-7.2-16-16V353.9zM453.3 19.3l39.4 39.4c25 25 25 65.5 0 90.5l-14.5 14.5-22.6 22.6-11.3 11.3-33.9-33.9-62.1-62.1L314.3 67.7l11.3-11.3 22.6-22.6 14.5-14.5c25-25 65.5-25 90.5 0z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="test-catalogue"><a class="header" href="#test-catalogue">Test catalogue</a></h1>
+<p>What the tests check, starting from the known types of weakness and not from the code (T-344). Two
+parts: the weakness map (which test fails if a weakness of this type gets in) and the suites (what
+goes in, what comes out, who says the answer is right).</p>
+<p><strong>A test counts only if a named break turns it red</strong> (D-283). A new test enters the map after someone
+broke the code it guards, or ran it against the code before the fix, and saw it fail. Tests older
+than that rule were checked by reading, and only part of them by a break (T-344). A test that only
+shows that good input works proves nothing in the map.</p>
+<p><strong>An oracle’s agreement covers the compared inputs, no more.</strong> Every published example passed while
+the counter of three modes was wrong (D-282). For each formula of a standard, look for the internal
+state where a wrong reading would differ, and compute the expected value from the formula.</p>
+<p><code>cargo xtask docs-check</code> fails when a test named here does not exist. References are
+<code>area/file::test</code>: <code>core</code> = <code>crates/dstu-core/tests</code>, <code>src</code> = <code>crates/dstu-core/src</code>, <code>cli</code> =
+<code>crates/uacrypt/tests</code>, <code>clisrc</code> = <code>crates/uacrypt/src</code>, <code>capi</code> = <code>crates/dstu-core-capi/tests</code>,
+<code>py</code>, <code>node</code>, <code>go</code>, <code>java</code>, <code>net</code>, <code>ruby</code>, <code>php</code> = the tests of that binding. <code>api::name</code> is a case of
+<code>crates/dstu-core/tests/vectors/api/behavior.json</code>, which all eight bindings run.</p>
+<h2 id="weakness-map"><a class="header" href="#weakness-map">Weakness map</a></h2>
+<p>Sources of the list: the advisories for cryptographic libraries and their bindings in OSV (304 read),
+the bug types and flags of Wycheproof, OWASP ASVS 5.0 chapter V11, and the CWE software view (699).
+A hole in the map that could be a vulnerability is not listed here; it is handled as
+<a href="SECURITY.html">SECURITY.md</a> “Reporting vulnerabilities” says.</p>
+<h3 id="cryptographic-checks"><a class="header" href="#cryptographic-checks">Cryptographic checks</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Weakness</th><th>CWE, Wycheproof</th><th>Tests</th></tr>
+</thead>
+<tbody>
+<tr><td>A forged signature is accepted</td><td>347; ModifiedSignature, WrongMessage</td><td><code>core/crypto_sign257.rs::tampered_signature_is_rejected</code>, <code>core/crypto_sign431.rs::wrong_verifying_key_is_rejected</code>, <code>api::sign257: a flipped signature verifies false</code></td></tr>
+<tr><td>Forgery through a weak public key (small order, infinity, off the curve)</td><td>184, 347, 354; NotOnCurve, NotInSubgroup, SmallOrderPublicKey</td><td><code>core/dstu4145_m431.rs::verify_rejects_small_subgroup_and_off_curve_keys</code>, <code>core/dstu4145_signature.rs::order_two_public_key_forgery_is_rejected</code>, <code>core/dstu4145_signature257.rs::signature257_verify_rejects_order_2n_public_key</code>, <code>cli/smoke_off_curve_attack.rs::verify_rejects_order_two_public_key_m431</code></td></tr>
+<tr><td>Signature halves out of range, or a second valid form</td><td>347; RangeCheck, SignatureMalleability</td><td><code>core/crypto_sign257.rs::verify_rejects_s_plus_the_group_order</code>, <code>core/dstu4145_m431.rs::verify_rejects_out_of_range_signature_halves</code></td></tr>
+<tr><td>Two encodings of one key</td><td>347, 436; NonCanonicalPublic</td><td><code>core/crypto_sign257.rs::t299_non_canonical_verifying_key_is_rejected</code>, <code>core/dstu4145_curve.rs::t299_non_canonical_coordinate_is_not_on_curve</code></td></tr>
+<tr><td>Signing nonce reused or biased</td><td>323, 330, 338, 1023; SmallRandS</td><td><code>core/crypto_sign.rs::nonce_is_derived_from_the_key_and_the_message</code>, <code>core/crypto_sign431.rs::sign_is_deterministic</code></td></tr>
+<tr><td>A zero <code>r</code> or <code>s</code> leaves the signer</td><td>682; EdgeCaseSignature</td><td><code>core/dstu4145_signature.rs::sign_rejects_when_r_would_be_zero</code>, <code>core/dstu4145_signature.rs::sign_rejects_when_s_would_be_zero</code></td></tr>
+<tr><td>Invalid-curve or small-subgroup point in encryption</td><td>354, 1240; InvalidCurveAttack, LowOrderPublic, Twist</td><td><code>core/dstu9041_curve.rs::point_from_x_rejects_a_point_outside_the_prime_order_subgroup</code>, <code>core/dstu9041_encryption.rs::a_degenerate_r_is_rejected_even_when_t_is_genuine</code>, <code>core/dstu9041_encryption.rs::negated_r_is_rejected_under_an_even_private_key</code>, <code>cli/smoke_crypto_box_attack.rs::box_open_rejects_r_equals_p_minus_one_order_two_point</code></td></tr>
+<tr><td>Degenerate recipient key gives a known shared secret</td><td>1240; ZeroSharedSecret</td><td><code>core/crypto_box.rs::public_key_rejects_degenerate_x_values</code>, <code>core/dstu9041_encryption.rs::t307_degenerate_recipient_point_is_rejected</code></td></tr>
+<tr><td>Tampered ciphertext, tag, nonce or AAD opens</td><td>345, 354; ModifiedCiphertext, ModifiedTag, ModifiedIv, WrongAad</td><td><code>core/crypto_secretbox.rs::tampered_nonce_is_rejected</code>, <code>core/kalyna_ccm.rs::tampered_aad_is_rejected</code>, <code>core/kalyna_gcm.rs::tampered_tag_is_rejected</code>, <code>core/crypto_box.rs::a_flipped_byte_in_any_region_is_rejected</code>, <code>api::secretbox: open fails closed, first byte flipped</code></td></tr>
+<tr><td>Truncated or oversized tag is accepted</td><td>354, 130, 697; InsecureTagSize, InvalidTagSize</td><td><code>core/crypto_secretstream.rs::truncated_8_byte_auth_tag_prefix_is_rejected</code>, <code>core/kalyna_gcm.rs::tag_length_out_of_range_is_rejected</code>, <code>cli/smoke_strict_parser.rs::wrong_length_tag_is_a_rejection_not_a_file_problem</code></td></tr>
+<tr><td>Message length not authenticated: padding appended to the ciphertext</td><td>354; AppendedByteCiphertext, ModifiedPadding</td><td><code>core/kalyna_gcm.rs::ciphertext_and_its_padded_extension_have_different_tags</code>, <code>core/crypto_secretstream.rs::appended_gcm_padding_never_verifies</code>, <code>cli/smoke_secretstream_attack.rs::final_record_extended_with_gcm_padding_is_verify_failure</code></td></tr>
+<tr><td>Unverified plaintext leaves a failed <code>open</code></td><td>200, 354</td><td><code>core/failed_open_releases_nothing.rs::secretstream_pull</code>, <code>core/failed_open_releases_nothing.rs::kw_leaves_the_output_as_it_was</code>, <code>cli/smoke_overwrite.rs::a_failed_command_leaves_no_output_placeholder_or_temp_file</code></td></tr>
+<tr><td>State moves after a rejected chunk</td><td>354, 440, 670; RetryAfterFailedOpen</td><td><code>core/crypto_secretstream.rs::a_rejected_chunk_leaves_the_pull_state_as_it_was</code>, <code>core/crypto_secretstream_file.rs::a_failed_decryptor_stays_failed</code></td></tr>
+<tr><td>Records dropped, reordered, replayed, spliced, or the stream cut</td><td>345, 924; ChunkReordering, ReplayedCiphertext, Truncation</td><td><code>core/crypto_secretstream.rs::swapped_chunks_are_rejected</code>, <code>core/crypto_secretstream.rs::spliced_chunk_from_a_different_stream_is_rejected</code>, <code>core/crypto_secretstream_file.rs::any_cut_is_truncated</code>, <code>core/crypto_box.rs::reordered_records_are_rejected</code></td></tr>
+<tr><td>Data after the end is ignored</td><td>130; TrailingData</td><td><code>core/crypto_secretstream_file.rs::trailing_data_never_releases_the_final_plaintext</code>, <code>core/crypto_box.rs::trailing_garbage_after_valid_ciphertext_is_rejected</code>, <code>go/secretstream_test.go::TestSecretstreamTrailingDataNeverYieldsTheFinalChunk</code></td></tr>
+<tr><td>Block counter wraps the wrong way</td><td>190, 682; CounterCarry, CounterWrap</td><td><code>core/kalyna_counter_wrap.rs::ctr</code>, <code>core/kalyna_counter_wrap.rs::gcm</code>, <code>core/kalyna_counter_wrap.rs::ccm</code>, <code>src/hazmat/strumok.rs::mid_word_carry_crosses_bulk_boundary_within_one_call</code></td></tr>
+<tr><td>Padding or a length field wrong at a length no example has</td><td>190, 682</td><td><code>src/hazmat/kupyna.rs::digest_of_every_length_follows_the_padding_formula</code>, <code>src/hazmat/kupyna.rs::message_length_does_not_stop_at_64_bits</code>, <code>src/hazmat/kupyna_kmac.rs::mac_of_every_length_is_the_hash_of_the_three_parts</code></td></tr>
+<tr><td>Padding checked by bytes where the standard counts bits; an algorithm identifier ignored</td><td>354, 1287</td><td><code>core/dstu9041_message.rs::every_bit_above_the_message_length_must_be_zero</code>, <code>core/dstu9041_encryption.rs::an_unknown_hash_identifier_is_rejected</code> (the same in the <code>_384</code> and <code>_512</code> files)</td></tr>
+<tr><td>Message counter wraps and a nonce repeats</td><td>323, 190; CounterOverflow, CounterWrapRekey</td><td><code>src/crypto_secretstream.rs::push_and_pull_refuse_to_wrap_the_chunk_counter</code></td></tr>
+<tr><td>Rekey does nothing</td><td>325</td><td><code>src/crypto_secretstream.rs::a_rekey_chunk_replaces_the_subkey_on_both_sides</code></td></tr>
+<tr><td>Nonce or salt repeats between calls</td><td>323, 330</td><td><code>core/crypto_secretbox.rs::two_calls_use_different_nonces</code>, <code>core/crypto_box.rs::two_calls_use_different_ephemeral_material</code>, <code>core/crypto_pwhash_passphrase_file.rs::each_seal_draws_a_fresh_salt</code></td></tr>
+<tr><td>Random buffer only partly filled, or a constant</td><td>330, 331, 332, 338</td><td><code>core/randombytes.rs::every_byte_of_the_buffer_is_filled</code>, <code>core/randombytes.rs::two_calls_produce_different_output</code></td></tr>
+<tr><td>Generated keys miss part of the range</td><td>331, 334</td><td><code>core/crypto_sign257.rs::generate_covers_the_full_range_below_n</code>, <code>core/crypto_sign431.rs::generate_covers_the_full_range_below_n</code></td></tr>
+<tr><td>A failed check tells which check failed</td><td>203, 209; InvalidPadding</td><td><code>core/crypto_box.rs::kem_failure_and_secretstream_failure_are_indistinguishable</code>, <code>core/kalyna_kw_p.rs::malformed_padding_is_one_integrity_error</code></td></tr>
+<tr><td>Key and context not bound into the derived key</td><td>325, 345; RawEncInKemContext</td><td><code>src/crypto_box.rs::stream_key_binds_kem_ciphertext_recipient_and_seed</code>, <code>src/crypto_box.rs::stream_key_separates_the_format_versions</code></td></tr>
+<tr><td>A key of one kind used as another</td><td>1391, 843; WrongPrimitive, WrongCurve</td><td><code>core/key_line.rs::decode_refuses_every_shared_rejection_with_its_reason</code>, <code>capi/ffi_key_line.rs::every_shared_rejection_has_its_status</code>, <code>api::key_line: a valid line of another kind of the same length is refused</code>, <code>cli/smoke_typed_keys.rs::every_command_rejects_every_other_key_kind_by_name</code>, <code>cli/smoke_key_confusion.rs::same_length_keys_of_another_kind_are_rejected_by_name</code>, <code>core/crypto_box.rs::a_blob_for_the_other_curve_is_rejected</code></td></tr>
+<tr><td>Downgrade to an old or weaker format</td><td>757, 327, 328; OldVersion</td><td><code>core/crypto_box.rs::legacy_v2_fixtures_are_unsupported_version</code>, <code>core/crypto_secretbox.rs::unknown_version_byte_is_rejected_with_its_own_error</code>, <code>cli/smoke_weak_curve_warning.rs::every_m163_command_warns_once_and_m257_never_does</code></td></tr>
+<tr><td>Weak password hashing, or a wrong password accepted</td><td>916, 326</td><td><code>src/crypto_pwhash.rs::argon2_dependency_matches_rfc9106_argon2id_vector</code>, <code>src/crypto_pwhash.rs::sensitive_preset_has_libsodiums_sensitive_params</code>, <code>core/crypto_pwhash.rs::verify_password_matches_shared_accept_reject_vectors</code></td></tr>
+</tbody>
+</table>
+</div>
+<h3 id="arithmetic-memory-and-state"><a class="header" href="#arithmetic-memory-and-state">Arithmetic, memory and state</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Weakness</th><th>CWE, Wycheproof</th><th>Tests</th></tr>
+</thead>
+<tbody>
+<tr><td>Wrong field or scalar arithmetic at the edges</td><td>682, 190, 191, 193, 665; AddSubChain, FieldBoundary, ModularInverse</td><td><code>src/hazmat/limb.rs::adc_and_sbb_match_u128_on_the_edge_grid</code>, <code>src/hazmat/dstu9041/fp256.rs::reduce_wide_is_always_fully_reduced</code>, <code>src/hazmat/dstu4145/gf2m431.rs::reduce_matches_naive_at_boundaries</code>, <code>core/dstu4145_curve.rs::scalar_multiply_at_order_boundary_matches_bouncy_castle</code></td></tr>
+<tr><td>The hardware path and the software path differ</td><td>682, 1310</td><td><code>src/hazmat/gf2m_wide.rs::clmul_poly_mul_wide_matches_software_reference</code>, <code>src/hazmat/dstu4145/gf2m163.rs::poly_mul_wide_hw_matches_software_reference</code></td></tr>
+<tr><td>A bit length overflows</td><td>190, 131</td><td><code>src/hazmat/mod.rs::checked_bit_len_refuses_lengths_whose_bit_count_overflows</code></td></tr>
+<tr><td>Endless loop or panic on a zero or degenerate value</td><td>835, 834, 369, 248; ZeroInverse</td><td><code>core/dstu9041_field.rs::invert_of_zero_is_zero_and_does_not_panic</code>, <code>core/dstu4145_curve.rs::verify_combine_handles_mid_loop_infinity</code>, <code>core/crypto_sign.rs::from_bytes_rejects_zero_scalar</code></td></tr>
+<tr><td>Out-of-bounds read or write, use after free</td><td>119, 121, 122, 125, 126, 129, 787, 416</td><td><code>capi/ffi_overlap.rs::overlapping_codec_feed_is_refused</code>, <code>capi/ffi_secretstream_file.rs::undersized_buffers_and_wrong_lengths_are_rejected_before_any_work</code>, <code>core/randombytes.rs::does_not_touch_bytes_outside_the_given_buffer</code>. Safe Rust elsewhere; <code>cargo miri test</code> and the ASan job of <code>rust.yml</code> cover the rest</td></tr>
+<tr><td>Null pointer at the C boundary</td><td>476</td><td><code>capi/ffi_tests.rs::null_handles_are_rejected_or_return_safe_defaults</code>, <code>capi/ffi_passphrase_file.rs::null_pointers_are_refused</code></td></tr>
+<tr><td>An impossible size aborts the host process</td><td>248, 755, 770</td><td><code>py/test_randombytes.py::test_an_impossible_size_is_a_value_error</code>, <code>ruby/randombytes_spec.rb::refuses a size no buffer can have with an ordinary error</code>, <code>php/RandombytesTest.php::testRefusesASizeNoBufferCanHave</code></td></tr>
+<tr><td>A number is rounded or cut on the way in</td><td>681, 195, 197, 704, 1287</td><td><code>api::pwhash: strength 256 is an argument error, not a wrapped preset</code>, <code>py/test_secretstream.py::test_a_number_out_of_range_is_an_argument_error</code>, <code>ruby/secretstream_spec.rb::refuses a tag that is not a whole number in range as an argument error</code>, <code>php/SecretstreamTest.php::testMisuseIsAValueError</code>, <code>java/SecretStreamTest.java::aTagOutsideAByteIsRefused</code>, <code>node/kdf.test.js::a subkeyId that is not a whole safe number is refused, not rounded to another id</code>, <code>node/pwhash.test.js::a strength that is not a whole number is refused, not taken as the weakest preset</code>, <code>node/secretstream.test.js::a tag that is not a whole byte is refused, not taken as MESSAGE</code>, <code>node/randombytes.test.js::a size that is not a whole number in range is refused, not wrapped or rounded</code>, <code>go/randombytes_test.go::TestRandomBytesNegativeLengthIsRejected</code></td></tr>
+<tr><td>Use after close, dispose or finalize</td><td>672, 416</td><td><code>go/closed_handle_test.go::TestEveryUseOfAClosedHandleIsRefused</code>, <code>net/DisposedHandleTests.cs::TheReflectionFindsTheHandles</code>, <code>api::generichash: a finalized kupyna256 hasher refuses update</code>, <code>py/test_secretstream.py::test_write_after_close_is_rejected</code></td></tr>
+<tr><td>An error path finishes the stream as if it were complete</td><td>754, 703</td><td><code>py/test_secretstream.py::test_exception_mid_write_leaves_stream_unfinalized</code>, <code>go/secretstream_test.go::TestSecretstreamNotCallingCompleteLeavesStreamUnfinalized</code></td></tr>
+<tr><td>Race on a shared key</td><td>362</td><td><code>py/test_thread_safety.py::test_concurrent_sign_on_shared_key_is_safe</code>, <code>go/thread_safety_test.go::TestConcurrentVerifyOnSharedKeyIsSafe</code>, <code>net/ThreadSafetyTests.cs::ConcurrentVerifyOnSharedKeyIsSafe</code></td></tr>
+<tr><td>Garbage collector frees native memory in use</td><td>416</td><td><code>net/GcStressTests.cs::SecretstreamPushPullSurvivesForcedGcBetweenEveryCall</code></td></tr>
+<tr><td>Memory leak</td><td>401, 772</td><td><code>py/test_memory_leak.py::test_secretstream_and_box_loop_does_not_leak</code>, <code>net/MemoryLeakTests.cs::LeakControlIsDetected</code>, <code>go/memory_leak_test.go::TestSecretstreamAndBoxLoopDoesNotLeak</code>, <code>go/memory_leak_test.go::TestEveryHandleTypeIsFreedByClose</code>, <code>net/MemoryLeakTests.cs::EveryHandleTypeIsFreedByDispose</code></td></tr>
+<tr><td>Deep recursion</td><td>674</td><td>By type: no function of the core or <code>uacrypt</code> calls itself; the file formats are flat</td></tr>
+</tbody>
+</table>
+</div>
+<h3 id="secrets"><a class="header" href="#secrets">Secrets</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Weakness</th><th>CWE</th><th>Tests</th></tr>
+</thead>
+<tbody>
+<tr><td>Timing depends on a secret</td><td>208, 385, 1240</td><td>Tool: <code>cargo xtask asm-check</code> counts the jumps of the listed functions on 4 targets, <code>subtle</code> compares tags. Software discipline only, no side-channel claim</td></tr>
+<tr><td>A secret stays in memory after use</td><td>226, 244, 316</td><td><code>core/wipe_on_drop.rs::every_key_type_is_wiped_on_drop</code>, <code>core/wipe_on_drop.rs::every_cipher_and_hash_state_is_wiped_on_drop</code>, <code>core/secret_wiping.rs::zeroize_clears_scalars</code>, <code>capi/zeroize_on_free.rs::stream_states_are_wiped</code>, <code>capi/zeroize_on_free.rs::negative_control_a_plain_box_keeps_its_secret</code></td></tr>
+<tr><td>A secret is printed</td><td>532, 209, 497</td><td><code>core/key_line.rs::nothing_printed_holds_the_key</code>, <code>core/debug_redaction.rs::secret_carrying_types_do_not_print_their_value</code>, <code>core/debug_redaction.rs::dstu9041_messages_do_not_print_their_plaintext</code>, <code>cli/smoke_no_secret_in_stderr.rs::box_open_wrong_key_does_not_leak_key</code>, <code>cli/smoke_passphrase.rs::passphrase_never_appears_in_output</code></td></tr>
+<tr><td>Secret file readable by others</td><td>732, 276</td><td><code>cli/smoke_overwrite.rs::every_output_is_owner_only_even_when_force_replaces_a_0644_file</code>, <code>cli/smoke_overwrite.rs::outputs_are_owner_only_on_windows</code>, <code>cli/smoke_typed_keys.rs::key_import_writes_a_secret_key_with_mode_0600</code></td></tr>
+</tbody>
+</table>
+</div>
+<h3 id="files-input-and-packages"><a class="header" href="#files-input-and-packages">Files, input and packages</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Weakness</th><th>CWE</th><th>Tests</th></tr>
+</thead>
+<tbody>
+<tr><td>A declared length drives an allocation or a read</td><td>770, 789, 1284, 400</td><td><code>core/crypto_secretstream_file.rs::t224_declared_lengths_at_the_32_bit_boundaries</code>, <code>cli/smoke_secretstream_attack.rs::oversized_chunk_length_field_is_rejected_before_reading_that_much</code>, <code>cli/smoke_hash.rs::the_check_file_read_is_bounded</code>, <code>cli/smoke_streaming_boundedness.rs::verify_reads_a_bounded_prefix_of_sig</code></td></tr>
+<tr><td>Attacker-chosen hashing cost</td><td>400, 770</td><td><code>core/crypto_pwhash_passphrase_file.rs::a_refused_header_or_passphrase_costs_no_argon2_run</code>, <code>cli/smoke_passphrase.rs::unsupported_parameters_are_refused_before_any_argon2_work</code>, <code>src/crypto_pwhash.rs::verify_context_accepts_exactly_up_to_each_bound</code>, <code>capi/ffi_passphrase_file.rs::derive_key_refuses_bad_arguments_before_argon2</code></td></tr>
+<tr><td>Memory grows with the file</td><td>400</td><td><code>cli/smoke_streaming_boundedness.rs::encrypt_and_decrypt_stay_memory_bounded_on_a_large_file</code>, <code>cli/smoke_streaming_boundedness.rs::box_seal_benchmark_is_not_memory_bounded_control_case</code></td></tr>
+<tr><td>Malformed text: encodings, control characters, line ends</td><td>20, 176, 150</td><td><code>core/key_line.rs::any_changed_byte_is_refused</code>, <code>cli/smoke_hash.rs::a_path_with_a_control_character_is_refused</code>, <code>cli/smoke_hash.rs::a_utf16_check_file_is_named_and_a_utf8_bom_is_accepted</code>, <code>cli/smoke_typed_keys.rs::malformed_key_files_are_refused_with_a_specific_message</code>, <code>cli/smoke_strict_parser.rs::a_non_unicode_argument_is_a_usage_error_not_a_panic</code></td></tr>
+<tr><td>Output replaces a file it should not, link following</td><td>59, 73, 367</td><td><code>cli/smoke_overwrite.rs::a_symlink_output_is_refused_and_force_replaces_the_link_not_its_target</code>, <code>cli/smoke_overwrite.rs::an_existing_output_is_refused_without_force_and_left_untouched</code>, <code>cli/smoke_key_output_guard.rs::no_command_replaces_a_key_file_of_any_kind_even_with_force</code></td></tr>
+<tr><td>A check list reaches files outside its purpose</td><td>22, 918</td><td><code>cli/smoke_hash.rs::check_refuses_entries_that_are_not_local_regular_files</code></td></tr>
+<tr><td>Partial output is left after a failure or Ctrl-C</td><td>459, 377</td><td><code>cli/smoke_interrupt.rs::an_interrupted_decrypt_leaves_no_temp_file_and_no_placeholder</code>, <code>cli/smoke_stdio.rs::a_full_stdout_is_an_io_error_and_says_incomplete</code>, <code>clisrc/lib.rs::output_flush_failure_at_finish_leaves_no_output</code></td></tr>
+<tr><td>A failure is reported as success</td><td>252, 391, 392</td><td><code>cli/smoke_hash.rs::check_names_every_changed_or_missing_file_and_exits_1</code>, <code>cli/smoke_strict_parser.rs::tampered_ciphertext_exits_1</code>, <code>src/selftest.rs::every_check_reports_a_wrong_vector_under_its_own_name</code></td></tr>
+<tr><td>Ambiguous arguments</td><td>88, 694</td><td><code>cli/smoke_strict_parser.rs::repeated_flag_is_a_usage_error_and_writes_nothing</code>, <code>cli/smoke_overwrite.rs::two_outputs_naming_one_file_is_a_usage_error_even_with_force</code></td></tr>
+<tr><td>A native library is loaded from the current directory or <code>PATH</code>, or its load error is hidden</td><td>426, 427, 755</td><td><code>net/NativeLibraryPathTests.cs::OnlyTheApplicationAndSystemDirectoriesAreSearched</code>, <code>ruby/loader_spec.rb::reports a real load failure of the per-minor extension instead of masking it</code></td></tr>
+<tr><td>A vulnerable dependency or a tampered release</td><td>1395, 494</td><td>Tool: <code>cargo audit</code> and <code>cargo deny</code> in <code>rust.yml</code>; checksums, signature, provenance and SBOM in <code>release.yml</code></td></tr>
+</tbody>
+</table>
+</div>
+<h3 id="not-applicable"><a class="header" href="#not-applicable">Not applicable</a></h3>
+<p>No code of this kind exists here: certificates and TLS (155, 281, 295, 297, 471), plugins started by name (25), web, SQL, XML, LDAP and template
+injection (79, 89, 90, 91, 601, 611, 915, 1321, 1333), authentication and authorization of users (285,
+287, 303, 862, 863), deserialization into objects (470, 502), RSA, ASN.1 and JSON Web formats, primality
+testing.</p>
+<h2 id="suites"><a class="header" href="#suites">Suites</a></h2>
+<p>“Expected value from” is what makes the answer independent of our code. Suites that have only the
+code itself there find crashes and broken rejections, never a wrong reading of a standard.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Suite</th><th>What it checks</th><th>In</th><th>Out</th><th>Expected value from</th></tr>
+</thead>
+<tbody>
+<tr><td>examples, one suite per binding</td><td>every example program; the files of <code>keys_and_files</code></td><td>a generated report, a key file that is already there</td><td>exit status; the real <code>uacrypt</code> decrypts and verifies the files; the old key stays</td><td>the <code>uacrypt</code> binary</td></tr>
+<tr><td><code>core</code> vector tests</td><td>each primitive and mode</td><td><code>tests/vectors/&lt;algorithm&gt;/*.json</code></td><td>exact bytes</td><td>the standard’s annex examples; Bouncy Castle or UAPKI where marked (<a href="ORACLES.html">ORACLES.md</a>)</td></tr>
+<tr><td><code>core/kalyna_counter_wrap.rs</code></td><td>the counter at its wrap</td><td>a chosen <code>s0</code></td><td>keystream bytes</td><td>the formula of the clause</td></tr>
+<tr><td><code>src</code> formula tests (Kupyna, KMAC)</td><td>padding and length fields</td><td>every length 0-300 bytes, a length above 2^64 bits</td><td>equality</td><td>the formula of the clause, written in the test</td></tr>
+<tr><td><code>core/crypto_*.rs</code></td><td>the high-level API</td><td>random keys, tampered blobs</td><td>the exact error, or the message back</td><td>rejection properties, golden files of older versions</td></tr>
+<tr><td><code>src</code> unit tests</td><td>internals: tables, limbs, reduction</td><td>edge grids, <code>proptest</code></td><td>equality</td><td>a slow reference written from the definition</td></tr>
+<tr><td>Kani (<code>cargo xtask kani</code>)</td><td>reduction and carry</td><td>every input of the type</td><td>proof</td><td>the arithmetic definition</td></tr>
+<tr><td>Miri (<code>cargo xtask miri</code>)</td><td>undefined behaviour</td><td>the core and capi tests</td><td>no report</td><td>the Rust memory model</td></tr>
+<tr><td><code>cargo fuzz</code>, 30 targets</td><td>parsers, <code>open</code>, <code>verify</code></td><td>mutated bytes</td><td>no crash, no accepted forgery</td><td>the negative property</td></tr>
+<tr><td><code>asm-check</code></td><td>jumps on secrets</td><td>emitted assembly, 4 targets</td><td>jump counts</td><td>counts read by hand</td></tr>
+<tr><td><code>tests/oracle-harness</code></td><td>the vectors themselves</td><td>the same JSON</td><td>equality</td><td>Bouncy Castle (Java, .NET), UAPKI, the reference code</td></tr>
+<tr><td><code>cli/smoke_*.rs</code></td><td>the built binary</td><td>files, flags, stdin</td><td>exit code, exact message, no leftovers</td><td><a href="CLI.html">CLI.md</a>, the stream file description</td></tr>
+<tr><td><code>cli/smoke_streaming_boundedness.rs</code></td><td>peak memory</td><td>a large file</td><td>memory below a limit</td><td>a control case that must exceed it</td></tr>
+<tr><td><code>capi/*.rs</code> and the C harness</td><td>the C ABI</td><td>handles, null, overlaps</td><td><code>DstuStatus</code></td><td>the core’s own results</td></tr>
+<tr><td><code>api</code> spec, 8 bindings</td><td>same names, same outcome</td><td><code>operations.json</code>, <code>behavior.json</code></td><td>value or error category</td><td><a href="api-spec.html">api-spec.md</a></td></tr>
+<tr><td>binding interop tests</td><td>the file format across languages</td><td>files made by <code>uacrypt</code> and by the binding</td><td>the plaintext back</td><td>the other implementation</td></tr>
+<tr><td>binding leak, GC and thread tests</td><td>memory and handles</td><td>loops, forced collections, threads</td><td>stable memory, right results</td><td>a control that leaks on purpose (.NET)</td></tr>
+<tr><td>QEMU smoke test</td><td>Kalyna and Kupyna on Cortex-M</td><td>annex vectors</td><td>exact bytes</td><td>the standard’s annex examples</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="adding-a-test"><a class="header" href="#adding-a-test">Adding a test</a></h2>
+<ol>
+<li>Find the row of the weakness; add one if the type is new.</li>
+<li>Break the code the way the row says and see the test fail. Put the code back.</li>
+<li>Assert the exact error and that nothing was written, not only that something failed.</li>
+<li>Name the test here if it is the one that fails first.</li>
+</ol>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="ORACLES.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="resource-profiles.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="ORACLES.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="resource-profiles.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="elasticlunr-ef4e11c1.min.js"></script>
+        <script src="mark-09e88c2c.min.js"></script>
+        <script src="searcher-09f2665d.js"></script>
+
+        <script src="clipboard-1626706a.min.js"></script>
+        <script src="highlight-abc7f01d.js"></script>
+        <script src="book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+
+
+
+    </div>
+    </body>
+</html>

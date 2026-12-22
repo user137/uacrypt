@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-9687565a.js";
+            window.path_to_searchindex_js = "../searchindex-4910c4cf.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-beb5549c.js"></script>
+        <script src="../toc-29b37263.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -180,43 +180,15 @@
 
                 <div id="mdbook-content" class="content">
                     <main>
-                        <h1 id="dstu-90412020--verified-extraction-from-the-primary-text"><a class="header" href="#dstu-90412020--verified-extraction-from-the-primary-text">DSTU 9041:2020 — verified extraction from the primary text</a></h1>
-<p><strong>Supersedes the previous version of this file (2026-08-03, T-148), which was built from a single
-secondary source (a bachelor’s thesis) with no primary text and no oracle at all.</strong> As of
-2026-08-04 (T-173/T-174), the project obtained a partial scan of the primary standard itself
-(purchased/library-sourced, <code>docs/papers/DSTU_9041-2020.pdf</code>, never committed — redistribution
-rights aren’t ours to grant) and OCR-transcribed it (<code>docs/papers/DSTU_9041-2020_ocr.md</code>, also
-gitignored, same reason). <strong>This file is the committable distillation of that primary text</strong>: the
-algorithm’s structure, the recommended curve parameters, and the worked test vectors are facts and
-data about the algorithm, not the standard’s own copyrighted prose — see <code>docs/DECISIONS.md</code> D-163
-for the citation/copyright reasoning this rests on.</p>
-<p><strong>The scan is explicitly partial, not the full 36-page document</strong> (confirmed 2026-08-06 as exactly
-36 pages, page 36 being the last — see “Open gaps” below) — sections 1–2 and Додаток Б.1/Б.2’s
-actual content are still absent. See “Open gaps” below for exactly what that means for
-implementation readiness.</p>
-<p><strong>2026-08-05 update (T-176): a targeted supplement closes the single biggest gap.</strong> A second,
-smaller purchase from the same source (National Library of Ukraine EDD service,
-<code>docs/papers/DSTU_9041-2020_supplement.pdf</code>, 8 pages, gitignored — same redistribution reasoning as
-the main scan) specifically targeted the clauses this file had flagged as missing. Result: <strong>clauses
-6.5–6.12 (the actual random-element/modpow/sqrt/inverse/random-point/primality/MOV/scalar-mult
-algorithms) are now fully present and verified against the page images</strong> — this was the priority
-item and it’s resolved. Додаток А’s RNG algorithm body is also now fully present (resolved, was
-previously “reference only, not blocking”). Section 3’s remaining terms (3.1–3.26) are now present
-too, joining the 3.27/3.28 this file already had — section 3 is complete. Додаток Б.1/Б.2 came back
-only as the appendix’s introductory historical prose (Edwards/Bernstein–Lange/Bessalov literature
-survey) — the actual math content of Б.1/Б.2 (if any beyond that prose) is still not in hand; Б.3/
-Б.4’s operative content was already covered from the first scan. Додаток Д (bibliography, 9
-references) is now present too — reference-only, not implementation-relevant, but resolves
-citation <code>[1]</code> (Joye &amp; Yen, “The Montgomery Powering Ladder”) referenced from 6.6/6.12’s own
-side-channel notes below.</p>
-<p><strong>Status: no longer “zero source material, hard-blocked” (D-08/T-46’s original framing).</strong> The scan
-includes Додаток Г — three fully worked numeric examples (encryption <em>and</em> decryption) for
-<code>l(p) ∈ {256, 384, 512}</code>. One of them (<code>l(p)=256</code>) has been arithmetically verified end-to-end
-against this project’s own <code>hazmat::kupyna</code>/<code>hazmat::kalyna_kw</code> and a from-scratch reference
-implementation of the curve’s point arithmetic (below) — this is now comparable in strength to how
-DSTU 4145’s Annex B example serves as this project’s own oracle for that algorithm, not weaker.
-<strong>Still not sufficient to call <code>hazmat::dstu9041</code> “verified” once written</strong> — see “What remains
-before implementation” — but the primitive is no longer blocked on missing source material.</p>
+                        <h1 id="dstu-90412020---extraction-from-the-primary-text"><a class="header" href="#dstu-90412020---extraction-from-the-primary-text">DSTU 9041:2020 - extraction from the primary text</a></h1>
+<p>Read from the standard’s own text: <code>docs/papers/DSTU_9041-2020_Part of.pdf</code> and
+<code>DSTU_9041-2020_supplement.pdf</code> (library scans, not committed). Together they hold clauses 3 to 12,
+annexes А, Б.3, Б.4, В, Г and Д. Sections 1 and 2 (scope, references) and the mathematics of Б.1 and
+Б.2 are missing; nothing below needs them. This file holds facts about the algorithm, its parameters
+and test values, not the standard’s prose (D-163).</p>
+<p>Clauses 5 to 12 were read against the code for all three sizes in T-352 (<code>docs/DECISIONS.md</code> D-284).
+Curves E384/1 and E512/1 differ from E256/1 only in widths and constants. How the text was obtained and
+which misreadings were corrected on the way: D-163, D-165, D-166.</p>
 <h2 id="what-kind-of-construction-this-is"><a class="header" href="#what-kind-of-construction-this-is">What kind of construction this is</a></h2>
 <p>A hybrid (ECIES-style) scheme: ephemeral-key Diffie-Hellman-like agreement over a twisted Edwards
 curve over <code>F_p</code> (prime field, <strong>not</strong> the binary field <code>F_{2^m}</code> that <code>hazmat::dstu4145</code> uses —
@@ -224,8 +196,7 @@ this is new field-arithmetic territory for this project), feeding the resulting 
 x-coordinate into a Kalyna key-wrap stage. The <code>KIVREP</code> mode named by the secondary source (now
 superseded) is confirmed to be exactly <code>hazmat::kalyna_kw</code>’s underlying construction: DSTU 9041
 clause 6.3 names it directly as “Калина-l/k-KW” / “Калина-l/k-KW-p”, <strong>the DSTU 7624:2014 clause
-15 key-protection mode already implemented in this crate</strong> — no new cipher-mode research needed,
-only a possible new <code>-p</code> (padding) variant (see below).</p>
+15 key-protection mode</strong>: <code>hazmat::kalyna_kw</code>, and <code>hazmat::kalyna_kw_p</code> for the <code>-p</code> form.</p>
 <h2 id="notation-clause-4-познаки--confirmed-against-the-primary-text"><a class="header" href="#notation-clause-4-познаки--confirmed-against-the-primary-text">Notation (clause 4, Познаки — confirmed against the primary text)</a></h2>
 <ul>
 <li><code>M</code> — message to encrypt; <code>l(M)</code> — its length in bits; <code>l_max(p)</code> — max encryptable length for a
@@ -393,34 +364,17 @@ scan-level single-character drop, not a transcription artifact on this project�
 identically across two independent manual re-reads of the page image before concluding it’s the
 source, not us) — and simultaneously the strongest evidence yet that <code>hazmat::kalyna_kw</code>’s
 Kalyna-256/256-KW is bit-exact with the standard’s own construction.</p>
-<p><strong>Open question, re-confirmed but still not resolved (2026-08-05, T-176):</strong> <em>why</em> the actual
-Kalyna-KW input is 64 bytes (2 blocks) rather than the 32 bytes (<code>i_H‖H‖l_M~‖M~</code> =
-8+32+16+200 = 256 bits) clause 5.7/5.8/Table 1 imply on their own. <strong>This is not a transcription
-error</strong> — re-checked twice more this session, independently of T-174’s original finding: (1)
-re-ran <code>Kalyna256_256Kw::wrap</code> directly against <code>κ</code>/<code>M'</code>/<code>t</code> re-read fresh from the page image
-(not copied from this file or the vector JSON) — <code>wrap(κ, M')</code> alone does <strong>not</strong> reproduce the
-printed <code>t</code>; <code>wrap(κ, M' ‖ 0×32)</code> does, byte-for-byte; (2) cross-checked the same worked example
-against an independent Gemini transcription the owner supplied — <code>t</code>/<code>C</code> matched exactly (same
-single dropped hex digit, confirming that erratum is in the source, not a transcription artifact
-by either engine), and Gemini’s own reading of <code>M'</code> differed from this file’s by one extra
-zero-byte, resolved in favor of this file’s 256-bit value because the standard’s <em>own prose</em>
-states the recovered string’s length as <code>l(p)=256</code> in the same sentence — a stated fact, not a
-count either side could get wrong.
-<strong>The two still-open hypotheses, neither confirmed</strong>: (a) DSTU 7624’s own KW mode has an
-unstated minimum input length of 2 blocks regardless of payload size (Bouncy Castle’s
-<code>DSTU7624WrapEngine</code> imposes no such minimum, <code>n=2(1+r)</code> accepts <code>r=1</code> freely — <strong>and this crate’s
-own <code>hazmat::kalyna_kw::Kalyna256_256Kw::wrap</code> doesn’t either</strong>, checked directly while planning
-T-177: <code>wrap</code>’s own length validation only bounds the <em>upper</em> end at <code>MAX_R</code> blocks, nothing
-rejects a 1-block input — so this hypothesis would be a DSTU 9041-specific rule layered on top of
-generic KW, not inherited from DSTU 7624 itself, and not something either reference implementation
-already in this repo enforces on its own); (b)
-<code>M'</code> itself has an additional all-zero padding field this document’s clause-11 reading missed,
-bringing it to a full 2-block minimum before the KW step. <strong>Clauses 6.5–6.12 (now in hand, above)
-do not settle this</strong> — they’re pure field/point arithmetic, nothing about message formatting or
-KW invocation. What would settle it is either clause 6.3 itself (already in hand — cites
-“Калина-l/k-KW” but not this apparent minimum) or a closer re-read of clause 11’s existing 15
-steps (also already in hand) for a step this file’s transcription may have compressed or missed -
-not a new scan, a re-read of what’s already here.</p>
+<p><strong>The text and the examples disagree about the zero block (T-352, D-284).</strong> Clause 11 step 14 gives
+<code>M'</code> to Kalyna-KW as it is. DSTU 7624 §15.2 accepts any whole number of blocks and itself appends one
+zero block (<code>M* = M || 0^l</code>), so for <code>l(p)=256</code> the text gives a <code>t</code> of 64 bytes. Examples Г.1 and Г.3
+print one block more: their <code>t</code> is KW over <code>M' || 0^l</code>, that is, the zero block added twice. The likely
+cause is that it was added once by hand and once more inside the KW implementation; the text gives
+no reason for it. (An earlier idea here, that KW needs at least two blocks, is wrong: §15.2 has no
+such minimum.)</p>
+<p>What the code does: 256 and 512 follow the examples, the only published check values, and 384
+follows the text, because the padding of Г.2 fits no clause (D-241). The extra block costs one block of
+length and does not weaken the wrap. An implementation that follows clause 11 literally will not
+exchange ciphertexts with ours at 256 and 512 (<code>docs/COMPATIBILITY.md</code>).</p>
 <h2 id="message-formatting-clause-11-encryption-clause-5758table-1"><a class="header" href="#message-formatting-clause-11-encryption-clause-5758table-1">Message formatting (clause 11, encryption; clause 5.7/5.8/Table 1)</a></h2>
 <pre><code>M~ = M, left-padded with zeros to l_max(p) bits (clause 5.2's padding convention: new zeros are the
      *high-order* bits; the original message's own bits stay as the low-order tail — confirmed
@@ -428,7 +382,7 @@ not a new scan, a re-read of what’s already here.</p>
      stays recognizable as "...0007" after padding)
 l_M~ = l(M), as a fixed-16-bit big-endian-ish field (clause 5.2)
 M'  = i_H (8 bits) || H(l_M~ ‖ M~) truncated to l_H bits, taken from the hash's *low-order* end
-      (verified above) || l_M~ (16 bits) || M~ (l_max(p) bits)
+      (clause 5.7: the string is (h_{l_H-1},...,h_0); verified above) || l_M~ (16 bits) || M~ (l_max(p) bits)
 </code></pre>
 <p><code>l_max(p)</code> (Table 1 — the older pseudocode’s “never given a formula” gap is now resolved, from the
 worked examples directly rather than the table’s own jumbled-by-OCR cell order):</p>
@@ -441,20 +395,19 @@ worked examples directly rather than the table’s own jumbled-by-OCR cell order
 <tr><td>256</td><td>200</td><td>32</td><td>256/256</td><td>KW (no padding — <code>M'</code> lands exactly 256 bits)</td></tr>
 <tr><td>384</td><td>296</td><td>64</td><td>256/256</td><td>KW-<strong>p</strong> (padding — <code>M'</code> is 384 bits, not a multiple of 256)</td></tr>
 <tr><td>512</td><td>424</td><td>64</td><td>512/512</td><td>KW (no padding — <code>M'</code> lands exactly 512 bits)</td></tr>
-<tr><td>768</td><td><em>(616, unconfirmed — no worked example for this level in the scan)</em></td><td>128</td><td><em>(not in scan)</em></td><td>—</td></tr>
+<tr><td>768</td><td>616</td><td>128</td><td>512/512</td><td>KW-<strong>p</strong> by Table 2 (<code>M'</code> is 768 bits); no worked example, not implemented</td></tr>
 </tbody>
 </table>
 </div>
 <p>The KW-vs-KW-p split is <strong>not arbitrary</strong> — confirmed by checking <code>8 + l_H + 16 + l_max(p)</code> against
 the Kalyna block length <code>l</code> from Table 2 for each row: it’s a clean multiple of <code>l</code> exactly when
-plain KW (no padding) is used, and isn’t when KW-p is used. This resolves the older pseudocode’s
-“KIVREP never defined” gap along with it: there’s no separate “KIVREP” mode at all — it’s exactly
-<code>hazmat::kalyna_kw</code>, plus (for the 384-bit row, and presumably any case that isn’t block-aligned)
-a <strong>padding variant this project has not implemented yet</strong> — see below.</p>
+plain KW (no padding) is used, and isn’t when KW-p is used.</p>
 <h2 id="encryption-algorithm-clause-11--full-primary-text-15-steps-matches-the-older-secondary-source"><a class="header" href="#encryption-algorithm-clause-11--full-primary-text-15-steps-matches-the-older-secondary-source">Encryption algorithm (clause 11 — full primary text, 15 steps; matches the older secondary-source</a></h2>
 <p>pseudocode’s shape, now clause-cited instead of thesis-cited)</p>
 <pre><code>1)  Validate general parameters (clause 8.1-8.3); validate i_H against the user group if used.
 2)  Compute l(M); require 0 &lt; l(M) &lt;= l_max(p).
+    // M is a string of l(M) bits. In whole bytes, any bit above l(M) must be zero, or step 17 of
+    // the decryption fails; the code refuses such a message.
 3)  M~ = M.
 4)  If l(M) &lt; l_max(p): left-pad M~ to l_max(p) bits (clause 5.2).
 5)  l_M = bit-string encoding of the integer l(M) (clause 5.1).
@@ -462,7 +415,7 @@ a <strong>padding variant this project has not implemented yet</strong> — see 
 7)  H(l_M~ || M~) = (h_{lH-1},...,h_0), using the hash named by i_H, length lH per clause 5.7.
 8)  M' = i_H || H(l_M~ || M~) || l_M~ || M~.
 9)  Compute one-time key ε (clause 9.3).
-10) R = εP = (x_R, y_R) (clause 6.12 - point scalar multiplication, not in the scan; see above).
+10) R = εP = (x_R, y_R) (clause 6.12).
 11) r = x_R, as an l(p)-bit string.
 12) T = εQ = (x_T, y_T).
 13) κ = x_T, as the Kalyna-KW key (clause 5.2).
@@ -480,13 +433,15 @@ a <strong>padding variant this project has not implemented yet</strong> — see 
 8)  κ = x_T'.
 9)  (u_{l(p)-1},...,u_0) = D^(κ)_{l,k}(t).
 10) i_H = (u_{l(p)-1},...,u_{l(p)-8}); validate against the user group.
-11) Look up H named by i_H.
+11) Look up H named by i_H.             // only 00000001 (Kupyna-256) exists here; others are refused
 12) Compute l_max(p).
 13) l_M~ = (u_{l_max(p)+15},...,u_{l_max(p)}).
 14) l(M) = sum_i u_{l_max(p)+i}·2^i, read from l_M~.
-15) M' = (u_{l_max(p)+15},...,u_0).
-16) Verify H(M') matches the extracted hash field; on mismatch: "Invalid hash value", abort.
-17) b = l_max(p) - l(M); if b != 0, verify the padding is all-zero; on mismatch: abort.
+15) M' = (u_{l_max(p)+15},...,u_0).      // l_M~ || M~, the hash input; not the M' of clause 11
+16) Verify H(M') matches the extracted hash field (u_{l(p)-9},...,u_{l_max(p)+16}); on mismatch:
+    "Invalid hash value", abort.
+17) If l(M) &lt; l_max(p), verify (u_{l_max(p)-1},...,u_{l(M)}) = 0, every bit of it, not whole bytes;
+    on mismatch: abort.
 18) M = (u_{l(M)-1},...,u_0).
 19) Output M.
 </code></pre>
@@ -499,31 +454,12 @@ is correct, and that the <em><code>x</code></em>-coordinate of the result is sig
 is exactly why <code>κ=x_T'</code> recovers the right key regardless of which of <code>R</code>/<code>-R</code> the square-root step
 happened to reconstruct. Not just “reads as the same slip” (the older file’s own hedge) — this is
 now a clause citation (Додаток Б.3), not an inference.</p>
-<h2 id="open-gaps-still-not-answerable-from-this-scan--supplement"><a class="header" href="#open-gaps-still-not-answerable-from-this-scan--supplement">Open gaps (still not answerable from this scan + supplement)</a></h2>
+<h2 id="limits-of-the-source"><a class="header" href="#limits-of-the-source">Limits of the source</a></h2>
 <ul>
-<li><del>Clauses 6.5–6.12</del> <strong>resolved 2026-08-05 (T-176)</strong> — see “Computational algorithms, clauses
-6.4–6.12” above, cited directly from the page images.</li>
-<li><del>Додаток А’s RNG algorithm body</del> <strong>resolved 2026-08-05 (T-176)</strong> — full body now in hand
-(Kalyna-l/k-CTR per DSTU 7624 §7, Table А.1’s <code>l</code>/<code>k</code> choices per <code>λ</code>). Not adopted as-is: this
-project’s existing <code>randombytes::randombytes_buf</code> (<code>getrandom</code>-backed, D-48) remains the simpler
-choice, and clause 6.1 explicitly permits any equivalent generator as an alternative — Додаток А
-is now a documented option, not a hard requirement.</li>
-<li><strong>Додаток Б.1/Б.2’s actual math content is still not in hand</strong> — the supplement’s one relevant
-page only reached the appendix’s introductory historical prose (Edwards/Bernstein–Lange/Bessalov
-literature survey), cutting off before whatever Б.1/Б.2 themselves define. Likely low-value even
-if obtained — Б.3 (correctness proof) and Б.4 (the actual projective addition law) are the
-operative parts of Додаток Б and both were already in hand from the first scan.</li>
-<li><strong>Sections 1–2</strong> (scope, normative references) remain absent — administrative content, zero
-implementation impact.</li>
-<li><strong>Corrected stale bullet (this file previously contradicted itself here):</strong> <code>t</code>/<code>C</code> in Додаток
-Г.1 (<code>l(p)=256</code>) <strong>are</strong> arithmetically verified — see “Verification performed” above, done the
-same day as T-174’s first pass, just not reflected in this list until now. Додаток Г.3
-(<code>l(p)=512</code>) is now verified too (T-192, D-180) - <code>Q</code>/<code>R</code>/<code>T</code>/<code>kappa</code>/<code>H</code> all match the document’s
-own printed hex exactly, <code>t</code>/<code>C</code> match to within a 2-hex-digit discrepancy attributed to the same
-printing-erratum pattern already documented for Додаток Г.1’s own <code>t</code> (<code>g1-worked-example.json</code>’s
-<code>t_ciphertext_note</code>). Додаток Г.2 (<code>l(p)=384</code>) is checked too (T-297, D-241): <code>Q</code>/<code>R</code>/<code>T</code>/
-<code>kappa</code>/<code>H</code>/<code>M'</code> exactly; its printed <code>t</code> (one dropped <code>0</code> restored) inverts to a KW input that
-is not DSTU 7624 §15.4’s KW-p padding - recorded as a divergence, not reproduced.</li>
+<li>Annex А’s generator is an option, not a requirement: clause 6.1 allows an equivalent one, and this
+project uses <code>getrandom</code> (D-48).</li>
+<li>The examples have misprints. Г.1 drops one hex digit of <code>t</code>, Г.3 two; both are described in
+<code>tests/vectors/dstu9041/*.json</code>. <code>Q</code>, <code>R</code>, <code>T</code>, <code>kappa</code> and <code>H</code> match exactly in all three.</li>
 <li><strong>No worked example exists for <code>l(p)=768</code> (<code>λ=383</code>) anywhere in this standard — confirmed
 2026-08-06, owner-supplied photos of the document’s final pages.</strong> The document is genuinely 36
 pages total (not the 40 the store listing implies, <code>docs/ORACLES.md</code>); page 36 is the last page,
@@ -533,19 +469,6 @@ worked example. This is not a purchasing gap — there is nothing more to buy. <
 parameters are permanently unverifiable against any worked arithmetic from this standard; an
 eventual implementation would need a from-scratch verification strategy (property/tamper tests,
 no vector oracle), the same posture as <code>crypto_secretstream</code> (D-68) or Strumok (D-15).</li>
-<li><strong>Kalyna-l/k-KW-<strong>p</strong> (the padding variant, needed for the <code>l(p)=384</code> row of the mode table
-above) does not exist in this crate.</strong> <code>hazmat::kalyna_kw</code>’s own module doc is explicit that it
-deliberately has “no padding scheme of this module’s own” (a cited Bouncy-Castle-matching design
-choice, D-55) — meaning DSTU 9041 needs a genuinely new sibling primitive, not a parameter tweak,
-before the <code>l(p)=384</code> case (or any non-block-aligned <code>M'</code>) can be implemented.</li>
-<li><strong>Prime-field (<code>F_p</code>, up to at least 512 bits) bignum arithmetic and twisted-Edwards point
-arithmetic were new to this crate as of T-176 — <code>hazmat::dstu9041::fp256</code>/<code>curve256</code> now cover the
-<code>l(p)=256</code> case (T-177).</strong> <code>hazmat::dstu4145</code>’s existing <code>gf2m163</code>/<code>curve163</code> modules are
-binary-field (<code>GF(2^m)</code>) arithmetic for a completely different curve family and were not reused
-beyond the general engineering pattern (fixed-iteration loops, no secret-dependent branching,
-<code>subtle::ConstantTimeEq</code>). The <code>l(p)=384/512/768</code> cases still need their own sibling
-<code>fp384</code>/<code>fp512</code>/<code>fp768</code>-shaped modules (different modulus, different reduction constant) plus
-<code>hazmat::kalyna_kw_p</code> (below) — out of scope for T-177’s “ship the recommended curve first” pass.</li>
 </ul>
 <h2 id="implementation-status-t-177-t-192"><a class="header" href="#implementation-status-t-177-t-192">Implementation status (T-177, T-192)</a></h2>
 <p><code>hazmat::dstu9041</code> (<code>l(p)=256</code>/E256/1, D-47’s “ship the recommended curve first” precedent) is
@@ -572,7 +495,7 @@ Hasse-interval method, not copied). <code>l(p)=512</code> needed no new Kalyna-K
 <code>t</code> is KW over <code>M' || 00×11 01 10 00×3 || 00×32</code>, not DSTU 7624 §15.4’s padding, so this crate
 does not reproduce it (owner’s choice, D-241).</p>
 <p><strong>Still not done</strong>: <code>l(p)=768</code> (no worked-example oracle exists at all in the standard, confirmed
-2026-08-06, not just missing from this scan — see “Open gaps” above). Picking it up should follow
+2026-08-06, not just missing from this scan — see “Limits of the source” above). Picking it up should follow
 the same phased, test-first pattern T-177/T-192/T-297 used, with its own plan and <code>advisor()</code> pass.</p>
 
                     </main>

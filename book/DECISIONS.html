@@ -35,10 +35,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-9687565a.js";
+            window.path_to_searchindex_js = "searchindex-4910c4cf.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-beb5549c.js"></script>
+        <script src="toc-29b37263.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -1946,7 +1946,8 @@ D-03/D-04) and carries no cross-reboot state requirement. Matches this project�
 stateful alternative would.</li>
 </ol>
 <p><strong>One caveat that makes the safety claim actually hold, not just the bare birthday bound</strong>:
-<code>increment_counter</code> (<code>kalyna_ccm.rs</code>) carries over the <em>full</em> block width - there is no reserved,
+<code>increment_counter</code> (<code>kalyna_ccm.rs</code>) carries over the <em>full</em> block width (only its low half since
+D-282) - there is no reserved,
 zeroed counter suffix the way classical CCM’s <code>L</code>-parameter framing implies. Two independently-
 random nonces that happen to land numerically close therefore produce keystreams that <em>overlap</em>
 partway through, not just collide outright on an exact match. What keeps this safe in practice is
@@ -3088,7 +3089,8 @@ the same source, all transcribed as found rather than completed from familiar-co
 <li><strong>Double-encrypted counter.</strong> <code>gamma_old = E_K(iv)</code> once; each keystream block is
 <code>E_K(gamma_old_incremented)</code>, not <code>E_K(iv_incremented)</code> directly the way NIST GCM’s <code>J0</code>-based
 counter works. The increment touches only the low 64 bits of <code>gamma_old</code> (as a little-endian
-integer), never the rest of the block. Independent implementation from <code>hazmat::kalyna_ctr</code>’s own
+integer), never the rest of the block (<strong>corrected by D-282</strong>: §12.3 covers the low half of the
+block, wider than 64 bits for a 256- or 512-bit block). Independent implementation from <code>hazmat::kalyna_ctr</code>’s own
 counter logic - not shared code, same “three similar lines beats a premature abstraction across an
 already-verified boundary” reasoning applied to every prior mode’s counter in this roadmap.</li>
 <li><strong>Horner-accumulate over AAD then ciphertext, with an asymmetric padding scheme, and no length
@@ -8264,7 +8266,10 @@ round-trip test asserting the binary contract.</li>
 <code>finalized?</code> on both <code>SecretStreamPushState</code>/<code>PullState</code> (D-126’s “casing is per-language” note
 applies to predicate-naming conventions too, not just casing).</li>
 <li><strong>Write-after-close raised <code>ArgumentError</code>; Ruby’s own <code>IO</code> contract for that is <code>IOError</code></strong>
-(<code>"closed stream"</code>) - aligned before step 6 could pin the wrong exception class in a misuse spec.</li>
+(<code>"closed stream"</code>) - aligned before step 6 could pin the wrong exception class in a misuse spec.
+<strong>Superseded 2026-12-22 (T-353):</strong> the shared API of D-276 has one <code>state</code> category for every
+object that no longer allows a call, and Ruby reports it as <code>ArgumentError</code>, so this is
+<code>ArgumentError</code> again.</li>
 <li>Two gaps flagged for step 6 to pre-plan rather than fix now: the future <code>uacrypt</code> interop spec
 must fail loudly on a silent <code>skip</code>/<code>pending</code> (RSpec’s equivalent of Node’s <code>grep -q "not ok"</code>
 gate), and locate the <code>uacrypt</code> binary relative to the repo root with an explicit <code>.exe</code> suffix
@@ -10280,6 +10285,9 @@ of being indistinguishable from the other two crates’ results inside a single 
 exact diagnostic friction this incident actually had.</p>
 <h2 id="d-165-t-176---targeted-dstu-9041-supplement-purchase-closes-clauses-65-612-the-biggest-gap"><a class="header" href="#d-165-t-176---targeted-dstu-9041-supplement-purchase-closes-clauses-65-612-the-biggest-gap">D-165: T-176 - targeted DSTU 9041 supplement purchase closes clauses 6.5-6.12, the biggest gap</a></h2>
 <p>D-163 left open</p>
+<blockquote>
+<p>The zero-block question left open here is answered in D-284; its “two-block minimum” idea is wrong.</p>
+</blockquote>
 <p><strong>What was bought and why.</strong> D-163/T-174’s extraction explicitly listed clauses 6.5-6.12 (the actual
 random-element/modpow/sqrt/inverse/random-point/primality/MOV/scalar-mult algorithms) as the single
 biggest hole in the scan - present only as call sites (“відповідно до 6.9/6.10/…”), never as
@@ -11978,7 +11986,7 @@ command reference (<code>sign</code>/<code>verify</code>, <code>box-seal</code>/
 tools) and for verifying a downloaded release (signed checksums, provenance), and
 <a href="https://docs.rs/dstu-core">docs.rs</a> for the full library API.</p>
 <h2 id="language-bindings"><a class="header" href="#language-bindings">Language bindings</a></h2>
-<p>The full <code>crypto_*</code> surface (<code>secretbox</code>/<code>secretstream</code>/<code>sign</code>/<code>auth</code>/<code>kdf</code>/<code>generichash</code>/<code>stream</code>/
+<p>The full <code>crypto_*</code> surface (<code>secretbox</code>/<code>secretstream</code>/<code>box</code>/<code>sign</code>/<code>auth</code>/<code>kdf</code>/<code>generichash</code>/<code>stream</code>/
 <code>pwhash</code>, <code>randombytes</code>, <code>selftest</code>), idiomatic errors, and the same correctness/rejection/misuse
 test suite, in every language below — not a thin, partial wrapper. The <strong>README column</strong> is the
 full per-language docs; the <strong>Package column</strong> is where you’d actually run an install command.</p>
@@ -12655,7 +12663,9 @@ standard’s <code>N_B</code>-byte LE fields are now written in full.</li>
 <li>(f) The standard requires uniqueness only of the nonce prefix <code>L_{l/8-(N_B+1)}(S)</code> (11 bytes for a
 128-bit block): D-40’s “128-bit nonce, ~2^48 messages” figure overstated the margin.</li>
 <li>(g) §13.3 increments only the low half of the counter; the port carries across the block. Differs
-only after <code>2^(l/2)</code> blocks, unreachable under the 255-byte cap - left as is.</li>
+only after <code>2^(l/2)</code> blocks, unreachable under the 255-byte cap - left as is. <strong>Superseded by
+D-282</strong>: <code>s0 = E_K(S)</code> is a random value, so a short message can wrap too, with probability about
+blocks / <code>2^(l/2)</code>.</li>
 <li>BC 1.85 <code>KCCMBlockCipher</code> fails annex В.9.2 (AAD 12, M 15: ciphertext right, tag wrong): its own
 tests cover only block-aligned CCM, so D-41’s BC cross-check was aligned-only. Not an oracle for
 partial-block CCM.</li>
@@ -12885,7 +12895,8 @@ error flag over every digit and tests it once. The check is compared with
 <code>subtle::ConstantTimeEq</code>, and the file text, decoded key and fixed-size key arrays are held in
 <code>zeroize::Zeroizing</code>. Branches depend only on public data: file length, prefix, separator
 positions. Errors never echo file content.</p>
-<p><strong>Decision 4 - supersedes D-186 Decision 1’s file tag.</strong> Verifying-key files no longer start with
+<p><strong>Decision 4 - supersedes D-186 Decision 1’s file tag (amended by D-285: the library can read and
+write the line too).</strong> Verifying-key files no longer start with
 a curve byte; the prefix names the curve, and <code>verify</code> still takes both curves. The library stays
 untagged, as D-186 decided. <code>CliError::SignVerifyUnsupportedCurve</code> and <code>smoke_verify_key_tag.rs</code>
 are removed; the adversarial-key-file cases moved to <code>smoke_typed_keys.rs</code>.</p>
@@ -15812,6 +15823,124 @@ also hold on 1.100.0. <code>AUDITED_RUSTC</code> stays 1.97.1 for the older rows
 <p><strong>What the counts can and cannot catch.</strong> Control: <code>cswap</code> rewritten as <code>if swap == 1</code> changes the
 count in 7 of the 8 cells. On thumb <code>z</code> it does not, because one secret branch replaces one loop
 jump. A count is a tripwire, not a proof.</p>
+<h2 id="d-282-ctr-gcm-and-ccm-count-in-the-low-half-of-the-block-as-the-standard-says-t-344-2026-12-22"><a class="header" href="#d-282-ctr-gcm-and-ccm-count-in-the-low-half-of-the-block-as-the-standard-says-t-344-2026-12-22">D-282: CTR, GCM and CCM count in the low half of the block, as the standard says (T-344, 2026-12-22)</a></h2>
+<p><strong>Found</strong> by asking which test covers Wycheproof’s <code>CounterCarry</code>/<code>CounterWrap</code> class: none did.</p>
+<p><strong>The text.</strong> DSTU 7624:2014 (draft) §7.2, §12.3 and §13.3/§13.4 give one formula for the counter:
+<code>L_{l,l/2}(s0 + i) || R_{l,l/2}(s0)</code>, <code>s0 = T(S)</code>. By §4, <code>L</code> is the low bits, <code>R</code> the high bits,
+<code>+</code> is addition mod <code>2^l</code>. So the low half of the block counts and the high half never changes.</p>
+<p><strong>What the code did.</strong> CTR and CCM carried across the whole block (<code>gamma_gen</code> of the UAPKI port).
+GCM dropped the carry at 64 bits, which is the low half only for a 128-bit block. 13 of the 15
+mode/variant pairs were wrong; GCM with a 128-bit block was right. D-205 (g) had seen the CCM case and
+left it as unreachable below <code>2^(l/2)</code> blocks. That argument was wrong: <code>s0</code> is a cipher output, so
+the wrap can fall in any message, with probability about blocks / <code>2^(l/2)</code> (/ <code>2^64</code> for GCM).</p>
+<p><strong>Decision.</strong> One function, <code>limb::increment_low_half</code>, for all three modes. It walks every word: the
+old early return branched on a value derived from the key. UAPKI’s current <code>half_ctr_crypt</code> (GCM and
+CCM) implements the same reading; its CTR and Bouncy Castle’s three modes still carry across the block
+(<code>docs/COMPATIBILITY.md</code>).</p>
+<p><strong>Compatibility.</strong> <code>crypto_secretbox</code>, <code>crypto_secretstream</code> and <code>crypto_box</code> use GCM with a 256-bit
+block. A message sealed by an earlier version decrypts to the same bytes unless its counter crossed a
+64-bit boundary, about <code>2^-56</code> per 8 KiB chunk of a stream
+file, <code>2^-53</code> for a 64 KiB <code>crypto_secretbox</code> message. Such a chunk would pass its tag, which covers the
+ciphertext, and give wrong bytes. That does not justify a format version.</p>
+<p><strong>Tests.</strong> <code>tests/kalyna_counter_wrap.rs</code>: chosen <code>s0</code>, <code>S = U(s0)</code>, the expected keystream computed in
+the test from the formula. Before the fix 13 of its 15 tests failed.</p>
+<p><strong>Siblings.</strong> Invariant: a mode computes what its clause’s formula says for every value of the
+internal state, not only for those an example reaches. CBC (§10), CFB (§8), OFB (§11), XTS (§14), KW
+(§15.2, §15.3) and CMAC (§9) were read against the clause text line by line and hold. An oracle
+agreeing on the examples says nothing here: UAPKI &lt;= 2.0.2 and Bouncy Castle had the same slip in CTR
+and CCM, and the port came from UAPKI.</p>
+<h2 id="d-283-tests-are-written-from-a-list-of-weaknesses-and-count-only-if-a-named-break-turns-them-red-t-344-2026-12-22"><a class="header" href="#d-283-tests-are-written-from-a-list-of-weaknesses-and-count-only-if-a-named-break-turns-them-red-t-344-2026-12-22">D-283: Tests are written from a list of weaknesses, and count only if a named break turns them red (T-344, 2026-12-22)</a></h2>
+<p><strong>Context.</strong> Several tests passed without checking what their name said, and new ones were written by
+intuition. The owner asked for the list of weakness types first, and tests from it.</p>
+<p><strong>Decision.</strong></p>
+<ul>
+<li><code>docs/test-catalog.md</code> is the list: advisories of cryptographic libraries and bindings (OSV),
+Wycheproof’s bug types, OWASP ASVS 5.0 V11 and CWE, collapsed to one row per weakness, each with the
+tests that guard it. A second part says for each suite where its expected value comes from.</li>
+<li>A new test is broken on purpose once: the break is named, the test is seen to fail, the code goes
+back. Tests of interop fail in CI when the other program is missing; they skip only on a developer’s
+machine.</li>
+<li><code>cargo xtask docs-check</code> checks that every named test exists. It cannot check that the test still
+guards the row; that stays a review question.</li>
+<li>A hole that could be a vulnerability is not written into the public file.</li>
+</ul>
+<p><strong>What the list found that intuition had not.</strong> The counter of three Kalyna modes (D-282). Numbers in
+the Node.js binding: <code>NaN</code> as the strength chose the weakest Argon2id preset, <code>NaN</code> as a subkey id gave
+subkey 0, <code>2^32 + 16</code> random bytes gave 16. Java’s <code>pull</code> cut the tag byte to 8 bits. An impossible
+random size ended the Ruby or PHP process. Go, C++, .NET: use after close (T-344).</p>
+<p><strong>Rule for bindings.</strong> A number is used exactly as given or refused, in one helper per binding. Ruby
+converts <code>1.5</code> to <code>1</code> everywhere by its own convention; that was left
+at first, and is refused since T-353, because <code>0.5</code> as a strength chose the weakest preset.</p>
+<p><strong>Rejected.</strong> One document per layer (a weakness crosses layers); generating the map from test names
+(a name is not evidence); whole-crate mutation runs as a gate (hours per run; targeted breaks find the
+same in minutes).</p>
+<h2 id="d-284-the-core-read-against-the-text-of-the-five-standards-t-352-2026-12-22"><a class="header" href="#d-284-the-core-read-against-the-text-of-the-five-standards-t-352-2026-12-22">D-284: The core read against the text of the five standards (T-352, 2026-12-22)</a></h2>
+<p><strong>Context.</strong> Much of <code>hazmat</code> was written from the designers’ papers, UAPKI and Bouncy Castle, before
+the texts were here. D-282 showed what that can hide. This time each clause was read next to the code,
+looking for internal states that no example reaches.</p>
+<p><strong>Holds.</strong></p>
+<ul>
+<li>DSTU 7624 clause 6 and annexes А and Б: cipher, key schedule, padding.</li>
+<li>DSTU 7564 clauses 5-8 and annex В: hash and KMAC.</li>
+<li>DSTU 8845 clause 7: key and IV loading, 32 + 1 start steps, both state updates, output.</li>
+<li>DSTU 4145 §5-§13 and annex Г for the three curves, apart from the two points below.</li>
+<li>DSTU 9041 clauses 5-12 for the three sizes, apart from the two defects below.</li>
+</ul>
+<p><strong>Two defects in <code>hazmat::dstu9041</code>, fixed.</strong> Clause 12 step 17 asks for zero in every bit above <code>l(M)</code>;
+the code checked whole bytes. Steps 10-11 choose the hash by <code>i_H</code>; the code ignored the field. The key
+wrap covers both, so only the sender can produce such a ciphertext. <code>crypto_box*</code> is not affected: it
+always seals whole bytes under Kupyna-256.</p>
+<p><strong>The zero block of DSTU 9041 (D-165) is explained as far as the text allows.</strong> Clause 11 gives <code>M'</code> to
+the key wrap, which appends one zero block itself (DSTU 7624 §15.2). Examples Г.1 and Г.3 have two. The
+hypothesis of D-165 that KW needs two blocks is refuted: §15.2 has no minimum. The code does not change:
+256 and 512 follow the examples, 384 the text (D-241).</p>
+<p><strong>Open, for the owner, before 0.10.0.</strong> Both are differences from the text of DSTU 4145 that nobody had
+decided on:</p>
+<ol>
+<li>The order in a signature. §5.10 says <code>D = S || R</code>; ours is <code>BE(r) || BE(s)</code>. Ukrainian documents use
+<code>LE(r) || LE(s)</code>, which is <code>D</code> with its bytes reversed. Today’s order matches neither.</li>
+<li>The empty message. §12 step 5 and §13 step 6 require <code>L_T &gt; 0</code>; ours signs and verifies it. CMAC
+refuses it for the same reason (D-206). A refusal makes <code>sign</code> fallible in the core, the C ABI and the
+eight bindings, and <code>sign_digest</code> cannot see the case at all.</li>
+</ol>
+<p><strong>Tests.</strong> Kupyna’s padding and the KMAC at every length from 0 to 300 bytes and above 2^64 bits, against
+the formula. DSTU 9041: every bit above <code>l(M)</code>, and the unknown <code>i_H</code>. Strumok needed no new test: six
+named breaks each turn annex Д red.</p>
+<p><strong>What reading cannot show.</strong> The 7624 and 7564 texts are draft editions. Whether the final ones differ is
+not known.</p>
+<h2 id="d-285-the-key-line-of-uacrypt-moves-into-the-library-the-c-abi-and-the-bindings-t-348-2026-12-22"><a class="header" href="#d-285-the-key-line-of-uacrypt-moves-into-the-library-the-c-abi-and-the-bindings-t-348-2026-12-22">D-285: The key line of <code>uacrypt</code> moves into the library, the C ABI and the bindings (T-348, 2026-12-22)</a></h2>
+<p><strong>Context.</strong> A <code>uacrypt</code> key file is a line of text (D-212); the library and the bindings knew only raw
+bytes. A user of both had <code>key-import</code> for one direction and nothing for the other. T-269 had the same
+gap for passphrase files and closed it by moving the format into the core.</p>
+<p><strong>Decision.</strong></p>
+<ul>
+<li><code>dstu_core::key_line</code> (<code>no_std</code>, fixed buffers): <code>encode(kind, key)</code>, <code>decode(expected kind, line)</code>,
+<code>decode_any(line)</code>. The format does not change by a byte. <code>uacrypt</code> uses it and keeps only the reading of
+files and its own wording of errors.</li>
+<li><strong>The reader names the kind it expects.</strong> Many kinds have the same length, so a decoder that returned
+bytes and a kind would leave the check to each caller, and the mistake D-212 removed would come back.
+<code>decode_any</code> is for a program that takes several kinds, as <code>uacrypt sign</code> does; the bindings do not
+have it.</li>
+<li><strong><code>encode</code> cannot check the kind.</strong> Raw bytes carry none: 32 bytes of a box secret key encoded as
+<code>symmetric</code> give a valid line. Only the length is checked, and the documentation says so.</li>
+<li>A kind is its name (<code>box384-public</code>), the same string in <code>key-import --kind</code>, the C ABI and the eight
+bindings. An unknown name is an <code>argument</code> error on the first run. Thirteen constants in each language
+would add nothing but another list to keep in step.</li>
+<li>Errors: <code>argument</code> for an unknown kind or a raw key of another length; <code>crypto</code> for a line that is
+damaged, or of another kind. Two new C statuses, <code>DSTU_ERR_BAD_KEY_LINE</code> and <code>DSTU_ERR_WRONG_KEY_KIND</code>.
+No error shows any text of the line.</li>
+<li>The line goes in and out as bytes, not as a string: a string of a secret key cannot be wiped in most of
+these languages.</li>
+<li>Decoding does not validate the key. The key type’s constructor does, as with raw bytes.</li>
+</ul>
+<p><strong>Changes.</strong> D-186 and D-212 Decision 4 said the library stays untagged. That still holds for every
+<code>from_bytes</code>/<code>to_bytes</code>; the line is a separate, optional form. D-212 rejected a public encoder in the
+<code>uacrypt</code> crate; this one is in <code>dstu-core</code>.</p>
+<p><strong>Verified.</strong> <code>tests/vectors/key-line/lines.json</code>: the 13 lines computed outside the code (D-212, T-297,
+T-338) and 30 edits of them with the reason each must be refused, read by the core and the C ABI. The
+13 lines and the main refusals are also cases of <code>behavior.json</code>, so every binding runs them. <code>smoke_typed_keys.rs</code> passes unchanged. A fuzz target checks that a key has one form.</p>
+<p><strong>Rejected.</strong> <code>uacrypt key-export</code> (writes raw secrets to a file and helps no program); PEM or PKCS#8
+(no registered identifiers for these keys, D-265).</p>
 
                     </main>
 

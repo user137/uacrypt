@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-9687565a.js";
+            window.path_to_searchindex_js = "../searchindex-4910c4cf.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-beb5549c.js"></script>
+        <script src="../toc-29b37263.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -180,70 +180,48 @@
 
                 <div id="mdbook-content" class="content">
                     <main>
-                        <h1 id="kupyna-based-kmac-dstu-75642014s-mac-mode"><a class="header" href="#kupyna-based-kmac-dstu-75642014s-mac-mode">Kupyna-based KMAC (DSTU 7564:2014’s MAC mode)</a></h1>
-<p><strong>Confirmed (T-234, 2026-09-23):</strong> DSTU 7564:2014 (draft edition) annex В defines this mode as
-<code>phi(M, K) = H(Pad(K) || Pad(M) || ~K)</code>, and its В.5 examples equal this project’s vectors. The
-earlier note below is kept for history.</p>
-<p><strong>Provenance note (before T-234):</strong> <code>docs/papers/Kupyna.pdf</code> (the
-designers’ own paper, otherwise this project’s highest-trust Kupyna source) states in its
-introduction that “the new standard defines both the hash function and its additional mode for
-message authentication code generation” but does not itself describe that mode anywhere in its
-536 lines (checked directly, not assumed - <code>grep</code>-scanned for “authentication”/“PAD(K)”/“invert”,
-one hit, the sentence just quoted). This pseudocode is therefore transcribed from two independent
-reference implementations, not the primary standard text - see <code>docs/DECISIONS.md</code> D-44 for the full
-provenance discussion, including why the dual-oracle agreement here is stronger evidence than
-Strumok’s or Kalyna-CCM’s equivalent caveats.</p>
-<h2 id="sources"><a class="header" href="#sources">Sources</a></h2>
+                        <h1 id="kupyna-kmac-dstu-75642014-annex-в---pseudocode"><a class="header" href="#kupyna-kmac-dstu-75642014-annex-в---pseudocode">Kupyna-KMAC (DSTU 7564:2014, annex В) - pseudocode</a></h1>
+<p>Read from annex В of the standard’s text (draft edition). Checked against the code in T-352
+(<code>docs/DECISIONS.md</code> D-284). Before that text was available the mode was taken from two
+implementations, UAPKI’s <code>dstu7564.c</code> and Bouncy Castle’s <code>DSTU7564Mac.java</code> (D-44); both agree with
+the annex.</p>
+<h2 id="construction-в4"><a class="header" href="#construction-в4">Construction (В.4)</a></h2>
+<pre><code>phi(M, K) = H(Pad(K) || Pad(M) || ~K)
+</code></pre>
 <ul>
-<li><code>oracles/uapki/library/uapkic/src/dstu7564.c</code>, <code>dstu7564_init_kmac</code>/<code>dstu7564_update_kmac</code>/
-<code>dstu7564_final_kmac</code> (~line 731) - the C reference, whose own comment states the construction
-directly: <code>HMAC(M,K) = H(PAD(K) || PAD(M) || (~K))</code>.</li>
-<li><code>oracles/bouncycastle-java/core/src/main/java/org/bouncycastle/crypto/macs/DSTU7564Mac.java</code> - an
-independent Java implementation of the same construction (not a port of the C above - different
-vendor, different language, structured differently). Read directly, not just vector-matched.</li>
-<li>Cross-check: both implementations’ self-test/unit-test vectors (<code>dstu7564_self_test_kmac</code>;
-<code>DSTU7564Test.java</code>’s <code>macTests()</code>) use byte-identical key/message/expected-MAC triples for all
-three MAC sizes (256/384/512-bit) and agree on the output — see <code>crates/dstu-core/tests/vectors/ kupyna-kmac/kmac-{256,384,512}.json</code>.</li>
+<li><code>H</code> is the whole hash of clause 6 with its own padding, whose length field counts everything fed to
+it: <code>Pad(K)</code>, <code>Pad(M)</code> and <code>~K</code>.</li>
+<li><code>Pad</code> is clause 7’s padding (<code>docs/pseudocode/kupyna.md</code>). The length field of <code>Pad(K)</code> is the
+length of <code>K</code>, that of <code>Pad(M)</code> is the length of <code>M</code> alone.</li>
+<li><code>~K</code> is <code>K</code> with every bit inverted.</li>
 </ul>
-<h2 id="construction"><a class="header" href="#construction">Construction</a></h2>
-<p>Given a key <code>K</code> (exactly <code>mac_len</code> bytes - <strong>enforced, not merely conventional</strong>: both oracles’
-test data uses <code>len(K) == mac_len</code> in every case, and the UAPKI C source has a hard
-<code>CHECK_PARAM(key_buf_len == mac_len)</code>; Bouncy Castle’s <code>DSTU7564Mac</code> is more permissive in its own
-code but no vector anywhere exercises a different key length, so this project deliberately matches
-the <em>stricter</em> of the two rather than building an untested code path) and a message <code>M</code>:</p>
-<ol>
-<li>Let <code>~K</code> be the bitwise complement of every byte of <code>K</code> (same length as <code>K</code>).</li>
-<li>Let <code>PAD(K)</code> be <code>K</code> followed by Kupyna’s own message-padding scheme (<code>0x80</code>, zero bytes, then a
-96-bit little-endian bit-length field - the same padding <code>hazmat::kupyna</code>’s own <code>finalize</code>
-already implements, see <code>docs/pseudocode/kupyna.md</code>), using <code>len(K)</code> (in bits) as the length
-field, sized up to a whole number of Kupyna blocks. For all three MAC sizes this is always
-exactly <strong>one</strong> block (<code>len(K) + 13 &lt;= block_bytes</code> holds for 32+13≤64, 48+13≤128, 64+13≤128).</li>
-<li>Let <code>PAD(M)</code> be <code>M</code> followed by the same padding scheme, using <code>len(M)</code> (in bits, <code>M</code>’s own
-length - <strong>not</strong> <code>len(K) + len(M)</code>) as the length field.</li>
-<li>The MAC is: <code>H(PAD(K) || PAD(M) || ~K)</code>, where <code>H</code> is Kupyna’s <strong>own, completely standard</strong>
-compression-and-finalize (its own length field in this outermost finalize is the <em>true</em> total
-byte count of everything just fed to it: <code>PAD(K)</code>’s one block + <code>M</code>’s raw bytes + <code>PAD(M)</code>’s own
-padding suffix + <code>~K</code>’s raw bytes).</li>
-<li>Truncate <code>H</code>’s output to <code>mac_len</code> bytes from the <strong>tail</strong> (least-significant end) of the full
-internal-state-sized digest, exactly as <code>hazmat::kupyna</code>’s own <code>KupynaCore::finalize</code> already
-does for any <code>output_bytes &lt; block_bytes</code> (<code>flat[block_bytes - output_bytes .. block_bytes]</code>) -
-this is the one place a truncation-direction mistake would silently produce a wrong-but-
-plausible-looking value, which is why the 384-bit vector (the only one of the three where
-<code>mac_len</code> is smaller than the underlying 512-bit/1024-bit-block digest size) is load-bearing,
-not redundant with the other two.</li>
-</ol>
-<p><strong>Block-size selection</strong> (same rule as the standalone hash, <code>docs/pseudocode/kupyna.md</code>): <code>mac_len &lt;= 32</code> bytes uses the 512-bit/8-column internal state (Kupyna-256’s structure); <code>mac_len &gt; 32</code>
-(both 384 and 512-bit MAC) uses the 1024-bit/16-column state (Kupyna-512’s structure) - KMAC-384 is
-<strong>not</strong> a separate “Kupyna-384” hash, it’s Kupyna-512’s own compression truncated further.</p>
-<h2 id="implementation-note-this-projects-specific-realization-not-part-of-the-construction-itself"><a class="header" href="#implementation-note-this-projects-specific-realization-not-part-of-the-construction-itself">Implementation note (this project’s specific realization, not part of the construction itself)</a></h2>
-<p><code>PAD(M)</code>’s suffix can be fed through the <em>existing</em> <code>KupynaCore::update</code> exactly like ordinary
-streamed message bytes - the only subtlety is that the <em>already-buffered</em> tail of <code>M</code> (whatever
-didn’t fill a complete block) must not be duplicated: only the <em>new</em> padding suffix bytes (<code>0x80</code>
-onward) get passed to <code>update</code>, since the buffered <code>M</code> bytes are already sitting in <code>KupynaCore</code>’s
-internal buffer from the preceding <code>update(M)</code> call. <code>PAD(K)</code>’s padding is computed the same way but
-with an empty “already buffered” prefix (a fresh <code>KupynaCore</code>), so its full padded block is fed in
-directly. Both padding computations reuse the exact same tail-formula <code>KupynaCore::finalize</code> already
-has - factored out so there is one implementation of “Kupyna’s own padding formula,” not three.</p>
+<h2 id="parameters-в3"><a class="header" href="#parameters-в3">Parameters (В.3)</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Mode</th><th>MAC and key, bits</th><th>state <code>l</code></th></tr>
+</thead>
+<tbody>
+<tr><td>Kupyna-256(КАП)</td><td>256</td><td>512</td></tr>
+<tr><td>Kupyna-384(КАП)</td><td>384</td><td>1024</td></tr>
+<tr><td>Kupyna-512(КАП)</td><td>512</td><td>1024</td></tr>
+</tbody>
+</table>
+</div>
+<p>The key is as long as the MAC; any other key length is refused. The message is up to <code>2^96 - 2048</code>
+bits. <code>Pad(K)</code> is always one block: 32 + 13 ≤ 64, 48 + 13 ≤ 128, 64 + 13 ≤ 128 bytes.</p>
+<p>The result is the last bytes of the state, as in <code>R_{l,n}</code>. KMAC-384 is the one whose MAC is
+shorter than half the state, so its vector is the one that would show a cut from the wrong end.</p>
+<h2 id="implementation-note"><a class="header" href="#implementation-note">Implementation note</a></h2>
+<p><code>KupynaCore::update</code> takes the bytes that <code>Pad(M)</code> adds like any other input. The tail of <code>M</code> is in
+the core’s buffer already, so only the new bytes go in. One function computes the padding in all three
+places.</p>
+<h2 id="tests"><a class="header" href="#tests">Tests</a></h2>
+<ul>
+<li>В.5: <code>crates/dstu-core/tests/vectors/kupyna-kmac/kmac-{256,384,512}.json</code>, one message per size.</li>
+<li>Every message length from 0 to 300 bytes, against <code>H</code> over the three parts joined by the test:
+<code>mac_of_every_length_is_the_hash_of_the_three_parts</code> in <code>hazmat/kupyna_kmac.rs</code>.</li>
+</ul>
 
                     </main>
 

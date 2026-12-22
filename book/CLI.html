@@ -35,10 +35,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-9687565a.js";
+            window.path_to_searchindex_js = "searchindex-4910c4cf.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-beb5549c.js"></script>
+        <script src="toc-29b37263.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -275,14 +275,15 @@ $ echo $?
 1
 </code></pre>
 <p><code>sign-keygen</code> makes a key on DSTU 4145’s <code>m=257</code> curve, what real Diia-issued qualified
-signatures use in production (confirmed from an actual issued certificate); <code>sign</code> writes a 66-byte
+signatures use in production (confirmed from an actual issued certificate). Only the curve is shared:
+keys and signatures have <code>uacrypt</code>’s own format, they are not a qualified signature (KEP), and
+<code>verify</code> does not check a <code>.p7s</code> or <code>.asice</code>. <code>sign</code> writes a 66-byte
 signature with it. <code>sign-keygen257</code> is an older name for the same command. The curve is chosen
 once, at key generation, and recorded in the key: <code>sign-pubkey</code>, <code>sign</code> and <code>verify</code> read it from
 there.</p>
 <p><code>sign-keygen431</code> makes a key on DSTU 4145’s <code>m=431</code> curve, about 192-bit security (the level NSA’s
 CNSA suite set with P-384); <code>sign</code> hashes the file with Kupyna-384 and writes a 108-byte signature
-with it. Tools built for Diia’s qualified signatures expect <code>m=257</code> and do not verify <code>m=431</code>
-signatures, so use it where both sides run <code>uacrypt</code> or <code>dstu-core</code>.</p>
+with it. As with <code>m=257</code>, both sides need <code>uacrypt</code> or <code>dstu-core</code>.</p>
 <p>The <code>m=163</code> curve gives only about 80-bit security and is not recommended (see
 <code>docs/SECURITY.md</code> “Elliptic-curve exposure”). Use it only to interoperate with a system that
 accepts nothing else: <code>sign-keygen163</code> makes such a key, <code>sign</code> writes a 42-byte signature with
@@ -617,6 +618,8 @@ edited key is reported as damaged instead of becoming a key nobody holds. For ex
 key <code>00 01 .. 1f</code> as a box public key is:</p>
 <pre><code>uacrypt-box256-public:000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f:4614d28c
 </code></pre>
+<p>Programs read and write the same line with <code>dstu_core::key_line</code> in Rust, <code>dstu_key_line_encode</code> and
+<code>dstu_key_line_decode</code> in C, and the key-line functions of each language binding.</p>
 <p>A command given a key of another kind stops before doing any work and names both kinds and the
 command that makes the right one (exit 3). A key file is at most a few hundred bytes; a larger
 file is refused without being read whole. The lower-level commands (<code>kalyna-*</code>, <code>strumok-crypt</code>,

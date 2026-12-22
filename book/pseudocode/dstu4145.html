@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-9687565a.js";
+            window.path_to_searchindex_js = "../searchindex-4910c4cf.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-beb5549c.js"></script>
+        <script src="../toc-29b37263.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -181,19 +181,10 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="dstu-4145-2002--pseudocode"><a class="header" href="#dstu-4145-2002--pseudocode">DSTU 4145-2002 — pseudocode</a></h1>
-<p><strong>Re-derived 2026-07-22 from the official standard text</strong> at <code>docs/papers/DSTU_4145-2002.pdf</code>
-(a scan, no text layer — rendered page-by-page and read as images, see <code>.claude.local.md</code>).
-Previously this document was a straight transcription of Bouncy Castle’s
-<code>DSTU4145Signer.java</code> (<code>oracles/bouncycastle-java/core/src/main/java/org/bouncycastle/crypto /signers/DSTU4145Signer.java</code>), with a note that re-deriving it from Sections 5-13 was a
-follow-up. That follow-up is this pass: every algorithm below cites its own section/page of the
-official text directly, cross-checked against both BC’s code and this project’s own Rust
-implementation (<code>crates/dstu-core/src/hazmat/dstu4145/</code>). <strong>Two real discrepancies were found and
-fixed doing this</strong> — both are called out inline below rather than only in <code>docs/DECISIONS.md</code> D-25,
-since this is exactly the kind of thing this doc’s own “flag ambiguity/discrepancy inline”
-convention exists for.</p>
-<p>Section numbers below (<code>§5.8</code>, <code>§9.2</code>, etc.) refer to the standard’s own numbering; PDF page
-numbers are the document’s own page number <strong>+5</strong> (e.g. §9 is on the document’s page 14, PDF page
-19 — see the front-matter table of contents, PDF pages 3-4).</p>
+<p>Read from the standard’s own text (<code>docs/papers/</code>, not committed), sections 4 to 13 and annexes Б
+and Г. Section numbers (<code>§5.8</code>, <code>§9.2</code>) are the standard’s. First derived from the text in D-25,
+which corrected two slips of the earlier Bouncy Castle transcription, called out below; read again
+against the code for <code>m = 163</code>, <code>257</code> and <code>431</code> in T-352 (<code>docs/DECISIONS.md</code> D-284).</p>
 <h2 id="domain-parameters-4-54-55"><a class="header" href="#domain-parameters-4-54-55">Domain parameters (§4, §5.4, §5.5)</a></h2>
 <p>Curve over a binary field <code>GF(2^m)</code> (not the twisted-Edwards curves of DSTU 9041 — a different
 algorithm, see the algorithms table in <code>CLAUDE.md</code>):</p>
@@ -224,8 +215,8 @@ takes <code>Q</code> as given and cannot enforce the negation for you.</p>
    If no such i: return 0.
 4. Return the integer (a_j,...,a_0)       // i.e. x mod 2^k, as an integer
 </code></pre>
-<p>This is exactly “keep the low <code>k = L(n) - 1</code> bits of <code>x</code>, as an integer” — <code>L(n) = 163</code> for the
-m=163 curve, so <code>k = 162</code>. Matches BC’s <code>fieldElement2Integer</code> (<code>truncate(fe.toBigInteger(), n.bitLength() - 1)</code>) and this project’s <code>truncate_162</code> exactly — no discrepancy found here.</p>
+<p>This is exactly “keep the low <code>k = L(n) - 1</code> bits of <code>x</code>, as an integer”. <code>L(n)</code> belongs to the curve’s <code>n</code>, not to
+<code>m</code>: <code>k</code> is 162 for <code>m = 163</code>, 255 for <code>m = 257</code> and 429 for <code>m = 431</code>. Matches BC’s <code>fieldElement2Integer</code> (<code>truncate(fe.toBigInteger(), n.bitLength() - 1)</code>) and this project’s <code>truncate_162</code> exactly — no discrepancy found here.</p>
 <h3 id="59--hash-code--field-element-hash2fieldelement-bcs-name"><a class="header" href="#59--hash-code--field-element-hash2fieldelement-bcs-name">§5.9 — hash-code → field element (<code>hash2FieldElement</code>, BC’s name)</a></h3>
 <p>Given a hash-code <code>H</code>, represented per §5.6 as a bit-string <code>(h_{L_H-1},...,h_0)</code> (same
 “rightmost = index 0 = least significant” convention <code>§5.1</code> establishes for integers generally),
@@ -257,6 +248,20 @@ their Kupyna/GOST digest bytes as computed, no special convention to remember. V
 <code>gf2m163.json</code>’s <code>hash_h_of_t</code> directly (<code>crates/dstu-core/tests/dstu4145_signature.rs</code>) — both
 <code>sign</code> (with the vector’s pinned ephemeral) and <code>verify</code> reproduce the vector exactly with this
 fix, no reversal anywhere in the test.</p>
+<h3 id="510-511---the-pair-r-s-and-the-signature-string-d"><a class="header" href="#510-511---the-pair-r-s-and-the-signature-string-d">§5.10, §5.11 - the pair <code>(r, s)</code> and the signature string <code>D</code></a></h3>
+<p><code>D</code> is <code>L_D</code> bits, <code>L_D ≥ 2·L(n)</code>, a multiple of 16. <code>R</code> and <code>S</code> are <code>r</code> and <code>s</code> padded with zeros on the
+senior side to <code>L_D / 2</code> bits, and <strong><code>D = S || R</code></strong>, with <code>S</code> the senior half. Annex Б.1 prints it so for
+our own test vector: a 512-bit <code>D</code>, <code>s</code> first, then <code>r</code>.</p>
+<p><strong>This library writes <code>BE(r) || BE(s)</code>, which is not that order.</strong> Converting, each half being
+<code>N / 2</code> bytes of an <code>N</code>-byte signature:</p>
+<ul>
+<li>to <code>D</code> as §5.10 writes it, <code>BE(s) || BE(r)</code>: swap the halves;</li>
+<li>to the form in Ukrainian signed documents, <code>LE(r) || LE(s)</code>, which is <code>D</code> with its bytes reversed:
+reverse the bytes of each half and keep the order of the halves. For <code>m = 257</code> those documents use
+32-byte halves; ours are 33 bytes whose first byte is always zero (<code>n</code> has 256 bits), so drop that byte
+first: 66 bytes become 64.</li>
+</ul>
+<p>Whether to change the library’s own order before 0.10.0 is an open owner decision (D-284).</p>
 <h2 id="11--digital-pre-signature"><a class="header" href="#11--digital-pre-signature">§11 — Digital pre-signature</a></h2>
 <pre><code>compute_presignature(n, G):
     loop:
@@ -268,6 +273,7 @@ fix, no reversal anywhere in the test.</p>
 </code></pre>
 <h2 id="12--digital-signature"><a class="header" href="#12--digital-signature">§12 — Digital signature</a></h2>
 <pre><code>generate_signature(T, d, n, G):
+    // Step 5 requires L_T &gt; 0, a non-empty T. This library signs an empty message too (D-284).
     h ← hash_to_field(H(T))                               // §5.9
     if h == 0: h ← 1
 
@@ -286,6 +292,7 @@ fix, no reversal anywhere in the test.</p>
 terms in the other order; no discrepancy, addition commutes.</p>
 <h2 id="13--signature-verification"><a class="header" href="#13--signature-verification">§13 — Signature verification</a></h2>
 <pre><code>verify_signature(T, r, s, Q, n, G):
+    // Step 6 requires L_T &gt; 0 as well; see above.
     if not (0 &lt; r &lt; n and 0 &lt; s &lt; n): return "invalid"
 
     h ← hash_to_field(H(T))                               // §5.9
@@ -327,19 +334,16 @@ random curve point, point compression <code>§6.9</code>/decompression <code>§6
 primality check, the Menezes-Okamoto-Vanstone condition <code>§6.13</code>) — none of these are needed for
 sign/verify against an already-validated, fixed curve (which is all this project does so far);
 relevant if/when domain-parameter <em>generation</em> or compressed point encoding is implemented.</li>
-<li><strong>§7/§8</strong> (choosing and validating domain parameters — field, curve, base point) — this project
-uses the m=163 curve from <code>gf2m163.json</code>/Annex B directly (already dual-sourced, §7.1’s Table 1
-lists <code>x^163+x^7+x^6+x^3+1</code> as its first recommended field, matching <code>gf2m163::FieldElement</code>’s
-reduction polynomial exactly), rather than generating or validating parameters from scratch.</li>
+<li><strong>§7/§8</strong> (choosing and validating domain parameters - field, curve, base point): this project uses
+three recommended curves as they stand. Table 1 gives the fields <code>x^163+x^7+x^6+x^3+1</code>,
+<code>x^257+x^12+1</code> and <code>x^431+x^5+x^3+x+1</code>, which are the reduction polynomials of <code>gf2m163</code>, <code>gf2m257</code> and
+<code>gf2m431</code>; annex Г gives the curves.</li>
+<li><strong>§6.1, §6.3</strong>: the standard draws <code>e</code> at random. <code>crypto_sign*</code> derives it from the key and the
+message (D-46) and covers all of <code>0 &lt; e &lt; n</code>, where §6.3 draws one bit less.</li>
 <li><strong>Annex A</strong> (the standard’s own DSTU 28147-based RNG) — this project uses <code>d</code>/<code>e</code> as
 caller-supplied parameters at the <code>hazmat</code> layer (see <code>docs/DECISIONS.md</code> D-04: OS <code>getrandom</code> is the
 CSPRNG choice, once a higher-level layer exists to call it from).</li>
-<li>Curve domain-parameter tables beyond m=163 (<code>DSTU4145NamedCurves.java</code>, Annex Г’s recommended
-curves), compressed/precomputed point encoding for interoperable serialization
-(<code>DSTU4145PointEncoder.java</code>, <code>DSTU4145ECBinary.java</code>) — separate concerns from the sign/verify
-core above. <code>m=257</code> specifically is now implemented (<code>crypto_sign257</code>, <code>docs/TASKS.md</code> T-199,
-<code>docs/DECISIONS.md</code> D-185/D-186), not just enumerated by BC — real Diia-issued certificates, not
-just the standard allowing it, motivated pulling the domain parameters from them.</li>
+<li>Point compression and the ASN.1 forms of keys and signatures.</li>
 </ul>
 <h2 id="test-vectors"><a class="header" href="#test-vectors">Test vectors</a></h2>
 <p><code>crates/dstu-core/tests/vectors/dstu4145/gf2m163.json</code> — the official text’s own Annex B.1 worked

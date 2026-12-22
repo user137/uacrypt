@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-9687565a.js";
+            window.path_to_searchindex_js = "../searchindex-4910c4cf.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-beb5549c.js"></script>
+        <script src="../toc-29b37263.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -185,8 +185,7 @@
 primitive in this project, stated precisely rather than reusing another entry’s wording.</strong>
 <code>docs/dstu-crypto-project.md</code>’s own libsodium API mapping says <code>crypto_kdf</code> “needs to be constructed
 from existing primitives” since “there’s no separate national KDF standard” - unlike Kupyna-KMAC
-(<code>docs/pseudocode/kupyna-kmac.md</code>), which DSTU 7564:2014 itself defines (even though this project
-hasn’t read that definition directly), there is no DSTU text, UAPKI code, or Bouncy Castle code that
+(<code>docs/pseudocode/kupyna-kmac.md</code>), which DSTU 7564:2014 defines in annex В, there is no DSTU text, UAPKI code, or Bouncy Castle code that
 specifies “a KDF using Kupyna” - because nobody has built one before this. There is therefore no
 byte-for-byte oracle vector to verify against, anywhere. What follows is a design decision, not a
 transcription, and its testing is limited to what property tests (determinism, distinctness) can

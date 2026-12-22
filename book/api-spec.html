@@ -35,10 +35,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-9687565a.js";
+            window.path_to_searchindex_js = "searchindex-4910c4cf.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-beb5549c.js"></script>
+        <script src="toc-29b37263.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -233,7 +233,7 @@ stream-file codec (<code>SecretStreamFileEncryptor</code>/<code>SecretStreamFile
 <tbody>
 <tr><td><code>argument</code></td><td>the caller passed something the operation never accepts</td><td>a 31-byte key, a secretstream auth tag that is not 16 bytes, a <code>feed</code> of other than <code>next_len</code> bytes, an empty passphrase</td></tr>
 <tr><td><code>crypto</code></td><td>the input was well-formed but failed a check</td><td>a tampered ciphertext, a wrong key, a truncated stream, an unsupported format version</td></tr>
-<tr><td><code>state</code></td><td>the object no longer allows the call</td><td>a hasher used after <code>finalize</code>, a secretstream state or stream-file codec after its <code>Final</code> chunk, a stream-file decryptor after an error (a chunk-session pull state stays usable after a failed <code>pull</code>)</td></tr>
+<tr><td><code>state</code></td><td>the object no longer allows the call</td><td>a closed, disposed or moved-from object, a hasher used after <code>finalize</code>, a secretstream state or stream-file codec after its <code>Final</code> chunk, a stream-file decryptor after an error (a chunk-session pull state stays usable after a failed <code>pull</code>)</td></tr>
 </tbody>
 </table>
 </div>
@@ -257,6 +257,10 @@ stream-file codec (<code>SecretStreamFileEncryptor</code>/<code>SecretStreamFile
 </div>
 <p><code>state</code> is reported as the binding’s argument error unless the language has its own exception for
 it (Java, .NET) or the binding tags errors with codes (Node.js).</p>
+<p>A number (a size, a strength, a tag byte, a subkey id) is used exactly as given or refused as an
+<code>argument</code> error. It is never rounded, wrapped or cut to fit (D-283). A PHP <code>float</code> or a Python <code>int</code>
+beyond 128 bits is refused by the language’s own conversion instead, with a <code>TypeError</code> or an
+<code>OverflowError</code>.</p>
 <p>When one call breaks more than one rule, the category is picked in this order: <code>argument</code>, then
 <code>state</code>, then <code>crypto</code>. The caller’s own mistake comes first, whatever the object’s state or the
 data: a 15-byte auth tag after <code>Final</code> is an <code>argument</code> error, and so is an empty passphrase

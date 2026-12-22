@@ -35,10 +35,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-9687565a.js";
+            window.path_to_searchindex_js = "searchindex-4910c4cf.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-beb5549c.js"></script>
+        <script src="toc-29b37263.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -196,7 +196,8 @@ modes”), not yet in a tagged release. Built from <code>master</code> <code>0bf
 <code>37039b1</code> (2026-10-18): same results, except that an empty CMAC message is now rejected (<code>62a1bdf</code>).</li>
 <li><strong>Bouncy Castle</strong>: <code>bcprov-jdk18on</code> 1.85 (<code>KGCMBlockCipher</code>, <code>KGMac</code>, <code>KCCMBlockCipher</code>,
 <code>DSTU7624Mac</code>), run directly.</li>
-<li><strong>Standard</strong>: DSTU 7624:2014 (draft edition), DSTU 7564:2014 (draft edition), DSTU 4145-2002.</li>
+<li><strong>Standard</strong>: DSTU 7624:2014 (draft edition), DSTU 7564:2014 (draft edition), DSTU 4145-2002,
+DSTU 9041:2020.</li>
 </ul>
 <p>“Same” means byte-identical output on the tested inputs. Details and citations are in
 <a href="DECISIONS.html">DECISIONS.md</a> D-204–D-206.</p>
@@ -221,6 +222,9 @@ modes”), not yet in a tagged release. Built from <code>master</code> <code>0bf
 <tr><td>CCM</td><td><code>AAD mod l &gt; l/8 − N_Б</code> (e.g. 13–15 bytes for a 128-bit block)</td><td>G2 per §13.2</td><td>shorter G2</td><td>same as dstu-core</td><td>different G2 layout</td></tr>
 <tr><td>CCM</td><td>AAD not block-aligned, otherwise</td><td>standard</td><td>same</td><td>same</td><td>differs (<code>len‖AAD‖0</code>, not <code>len‖0‖AAD</code>)</td></tr>
 <tr><td>CCM</td><td>empty plaintext</td><td>rejected (outside §13.1’s domain)</td><td>accepted</td><td>rejected</td><td>accepted</td></tr>
+<tr><td>CTR</td><td>the low half of the counter wraps, probability about blocks / 2^(l/2) per message</td><td>high half kept (§7.2, D-282)</td><td>carry goes on into the high half (read)</td><td>same as ≤ 2.0.2 (read)</td><td>same as UAPKI (read)</td></tr>
+<tr><td>GCM</td><td>the counter carries out of its low 64 bits, about blocks / 2^64</td><td>carry through the low half (§12.3, D-282)</td><td>carry dropped at 64 bits, right for a 128-bit block only (read)</td><td>same as dstu-core (read)</td><td>carry through the whole block (read)</td></tr>
+<tr><td>CCM</td><td>the low half of the counter wraps</td><td>high half kept (§13.3, D-282)</td><td>carry goes on into the high half (read)</td><td>same as dstu-core (read)</td><td>carry through the whole block (read)</td></tr>
 <tr><td>CMAC</td><td>message not block-aligned (annex В.5.2)</td><td>standard</td><td>same</td><td>same</td><td>throws</td></tr>
 <tr><td>CMAC</td><td>security (any input)</td><td>not EUF-CMA: <code>MAC(0^l ‖ Y) = E_K(Y)</code>; <code>hazmat</code> only, removed from <code>uacrypt</code> (T-298, D-247)</td><td>same</td><td>same</td><td>same (aligned branch)</td></tr>
 <tr><td>CMAC</td><td>empty message</td><td>rejected (outside §9’s domain)</td><td><code>MAC(ε) = MAC(0^l)</code></td><td>rejected (<code>62a1bdf</code>, 2026-10-06)</td><td><code>MAC(ε) = MAC(0^l)</code></td></tr>
@@ -242,14 +246,49 @@ doesn’t matter for them: these are this library’s own formats, not a standar
 </thead>
 <tbody>
 <tr><td>Kupyna-256/512 (byte input, annex Б examples)</td><td>standard</td><td>same</td><td>same where tested</td></tr>
-<tr><td>Kupyna-384 (annex Б, N = 760)</td><td>standard, <code>hazmat::kupyna::Kupyna384</code> (T-254)</td><td>-</td><td>same (<code>DSTU7564Digest(384)</code>)</td></tr>
+<tr><td>Kupyna-384 (annex Б, N = 760)</td><td>standard, <code>crypto_generichash::Kupyna384</code> (T-254, T-339)</td><td>-</td><td>same (<code>DSTU7564Digest(384)</code>)</td></tr>
 <tr><td>Kupyna-48/304 (annex Б)</td><td>rightmost bytes of the 256/512 cores match; no public API</td><td>-</td><td>-</td></tr>
 <tr><td>Kupyna-KMAC 256/384/512 (annex В.5)</td><td>standard</td><td>same</td><td>same</td></tr>
 </tbody>
 </table>
 </div>
 <h2 id="dstu-4145-2002"><a class="header" href="#dstu-4145-2002">DSTU 4145-2002</a></h2>
-<p>The curve parameters for <code>m = 163</code> and <code>m = 257</code> (annex Г) match the standard exactly.</p>
+<p>The curve parameters for <code>m = 163</code>, <code>m = 257</code> and <code>m = 431</code> (annex Г) match the standard exactly.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Point</th><th>Standard</th><th>dstu-core</th><th>Ukrainian signed documents (UAPKI, IIT)</th></tr>
+</thead>
+<tbody>
+<tr><td>Order in the signature</td><td>§5.10: <code>D = S || R</code>, each half padded with zeros on the senior side</td><td><code>BE(r) || BE(s)</code></td><td><code>LE(r) || LE(s)</code>, that is <code>D</code> with its bytes reversed</td></tr>
+<tr><td>Empty message</td><td>outside the domain (§12 step 5, §13 step 6: <code>L_T &gt; 0</code>)</td><td>signed and verified</td><td>not checked</td></tr>
+<tr><td>Per-signature secret <code>e</code></td><td>random (§6.1, §6.3)</td><td>derived from the key and the message (D-46)</td><td>not checked</td></tr>
+</tbody>
+</table>
+</div>
+<p>To convert a dstu-core signature, for <code>D</code> swap its halves; for a Ukrainian document reverse the bytes of
+each half and keep their order. For <code>m = 257</code> first drop the leading byte of each half, which is always
+zero: ours are 33 bytes, theirs 32, so 66 bytes become 64. This was derived from the formats and not yet
+tried on a real document (T-318). The first two rows are open decisions of the project owner
+(<a href="DECISIONS.html">DECISIONS.md</a> D-284).</p>
+<h2 id="dstu-90412020"><a class="header" href="#dstu-90412020">DSTU 9041:2020</a></h2>
+<p>No other implementation is available to compare with, so this compares the standard’s text with its own
+worked examples (annex Г).</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Point</th><th>Text</th><th>Examples</th><th>dstu-core</th></tr>
+</thead>
+<tbody>
+<tr><td>Key-wrap input, <code>l(p)</code> 256 and 512</td><td><code>M'</code> (clause 11 step 14)</td><td><code>M' || 0^l</code>, one block more</td><td>the examples</td></tr>
+<tr><td>Key-wrap padding, <code>l(p)</code> 384</td><td>DSTU 7624 §15.4</td><td>Г.2: a padding that fits no clause</td><td>the text (D-241)</td></tr>
+<tr><td>Reason for a refusal</td><td>“invalid ciphertext” and “invalid hash value” differ</td><td>the same</td><td>one error, so that a caller learns nothing about which check failed</td></tr>
+<tr><td><code>r = p - 1</code>; a point outside the subgroup of <code>P</code></td><td>not excluded by clause 12</td><td>-</td><td>refused (D-248)</td></tr>
+<tr><td>Hash function</td><td>any, named by <code>i_H</code></td><td>Kupyna-256</td><td>Kupyna-256 only</td></tr>
+</tbody>
+</table>
+</div>
+<p><code>crypto_box*</code> is a format of this library on top of clause 11, not an exchange format of the standard.</p>
 
                     </main>
 

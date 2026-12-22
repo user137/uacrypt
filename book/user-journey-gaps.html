@@ -35,10 +35,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-9687565a.js";
+            window.path_to_searchindex_js = "searchindex-4910c4cf.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-beb5549c.js"></script>
+        <script src="toc-29b37263.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -182,11 +182,70 @@
                     <main>
                         <h1 id="persona-based-user-journey-gap-analysis"><a class="header" href="#persona-based-user-journey-gap-analysis">Persona-based user-journey gap analysis</a></h1>
 <blockquote>
-<p><strong>Snapshot, not current state (note added 2026-12-04).</strong> The version numbers and “as of” cells
-below stop at mid-2026 (v0.3.8). Current release state: <code>README.md</code> and <code>docs/CHANGELOG.md</code>.
-Since then: a non-programmer persona got its own step-by-step guide (<code>docs/getting-started.md</code>,
-<code>docs/getting-started-uk.md</code>), and a winget package is in review (<code>docs/TASKS.md</code> T-295).</p>
+<p><strong>Read the 2026-12-22 update first.</strong> It is the current picture (<code>master</code> before 0.10.0). The
+persona sections after it are the original walk-through; their version numbers and “as of” cells
+stop at mid-2026 (v0.3.8).</p>
 </blockquote>
+<h2 id="update-2026-12-22-three-journeys-walked-again-t-343"><a class="header" href="#update-2026-12-22-three-journeys-walked-again-t-343">Update 2026-12-22: three journeys walked again (T-343)</a></h2>
+<p>Three read-only reviewers each walked one persona’s journey in this project’s niche: people who
+need the Ukrainian standard, Diia and qualified signature (KEP) documents, state-sector users.
+Their main claims were re-checked by hand, the CLI ones by running the binary.</p>
+<p><strong>The finding all three share:</strong> in this niche “sign” and “check a signature” mean a KEP, which this
+project does not do. Nothing said so where people decide, and the phrase “the curve Diia uses” hinted
+the opposite. Reading real qualified signatures is T-318, T-319 and T-322, held by the owner; the wording
+is fixed (T-345).</p>
+<h3 id="non-programmer-with-the-uacrypt-program"><a class="header" href="#non-programmer-with-the-uacrypt-program">Non-programmer with the <code>uacrypt</code> program</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Job</th><th>State</th><th>Gap</th></tr>
+</thead>
+<tbody>
+<tr><td>Lock a file with a passphrase, open it again</td><td>have</td><td>a folder must be zipped first (now in the guides)</td></tr>
+<tr><td>Send a file to one person by their public key</td><td>have</td><td>none</td></tr>
+<tr><td>Sign a file for a state body</td><td>not this project</td><td>said in the guides, <code>--help</code> and <code>docs/CLI.md</code> (T-345)</td></tr>
+<tr><td>Check a <code>.p7s</code>/<code>.asice</code> they were sent</td><td>not this project</td><td>the errors blamed a passphrase or an old version; now they name the file and the guides say where to check it (T-346)</td></tr>
+<tr><td>Use their KEP key (<code>Key-6.dat</code>)</td><td>not this project</td><td>the error suggested <code>key-import</code>; now it says not supported (T-346)</td></tr>
+<tr><td>Compare a download with a site’s SHA-256</td><td>partly</td><td><code>hash</code> is Kupyna-256 and never matches it; now in the guides</td></tr>
+<tr><td>Understand an error</td><td>partly</td><td>messages are English only; the guides explain about 15 (T-350)</td></tr>
+<tr><td>Install</td><td>partly</td><td>an archive to unpack; winget is T-295</td></tr>
+</tbody>
+</table>
+</div>
+<h3 id="rust-developer-with-dstu-core"><a class="header" href="#rust-developer-with-dstu-core">Rust developer with <code>dstu-core</code></a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Job</th><th>State</th><th>Gap</th></tr>
+</thead>
+<tbody>
+<tr><td>Encrypt, hash, sign between their own systems</td><td>have</td><td>none</td></tr>
+<tr><td>Pick the right module</td><td>have since T-345</td><td>the docs.rs front page had no job table, and the README taught the 256-bit box</td></tr>
+<tr><td>Encrypt a large file</td><td>have since T-345</td><td>the codec’s rules were in a private module docs.rs does not show; now on <code>FileEncryptor</code>, with a full example</td></tr>
+<tr><td>Check a real Ukrainian signature</td><td>missing</td><td>T-318, T-319, T-322 (held)</td></tr>
+<tr><td>Read a key file made by <code>uacrypt</code></td><td>have since T-348</td><td>the format was private to <code>uacrypt</code>; now <code>dstu_core::key_line</code></td></tr>
+<tr><td>Seal to a public key on <code>no_std</code></td><td>missing</td><td><code>crypto_box*</code> needs <code>std</code>; no user has asked, not filed</td></tr>
+</tbody>
+</table>
+</div>
+<h3 id="developer-in-another-language"><a class="header" href="#developer-in-another-language">Developer in another language</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Job</th><th>State</th><th>Gap</th></tr>
+</thead>
+<tbody>
+<tr><td>Install</td><td>Python, Node.js, Ruby: have</td><td>PHP, Java, .NET, Go, C++ are not in a registry (T-164). Python: Linux ARM64 and Alpine wheels and an sdist come with the next release (T-351); an Intel Mac builds the sdist</td></tr>
+<tr><td>Exchange encrypted files with <code>uacrypt</code></td><td>have</td><td>none</td></tr>
+<tr><td>Use one key in <code>uacrypt</code> and in a binding</td><td>have since T-348</td><td>raw bytes here, a text line there; now each binding reads and writes the line</td></tr>
+<tr><td>Use one box key in both</td><td>partly</td><td><code>box-keygen</code> defaults to 384, the unsuffixed functions are 256; now in each README (T-345)</td></tr>
+<tr><td>Save a key, use a passphrase file, stream to a public key, hash then sign</td><td>have since T-349</td><td>the functions existed, no example showed them; now the keys-and-files example of each binding</td></tr>
+<tr><td>Catch an error by its category</td><td>have since T-347</td><td>Node.js gave no <code>code</code> for a box or passphrase file cut inside its prefix</td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>Ruled out, not proposed again:</strong> post-quantum DSTU (D-08), and the paths
+<code>docs/ecosystem-integration.md</code> rejects (D-265).</p>
 <p>Requested 2026-07-25, written 2026-07-26 (<code>docs/TASKS.md</code> T-114). Distinct from the two gap analyses
 that already exist: <code>docs/release-readiness.md</code> is organized by <em>construction</em> (is this mode of
 operation current/safe), and <code>docs/dstu-crypto-project.md</code>’s “Concrete API shape” table is organized
@@ -300,7 +359,7 @@ no real linked-artifact measurement behind it (see that row) - not yet a fully c
 <tr><td>Pick profile</td><td>Decide <code>fused</code> vs <code>small-tables</code> for their flash budget</td><td><code>docs/resource-profiles.md</code> “Which one do I need?” sizing table, by target family and typical flash size</td><td>none</td></tr>
 <tr><td>Configure features</td><td>Know the exact Cargo invocation</td><td><code>docs/resource-profiles.md</code> “How to build each” section gives the literal <code>cargo build --no-default-features --features small-tables</code> commands</td><td>none</td></tr>
 <tr><td>Cross-compile to a real target</td><td>Build (even just build, not flash) for <code>thumbv7em-none-eabihf</code> (STM32) or an Xtensa/RISC-V ESP32 target</td><td><strong>Closed 2026-07-26, see <code>docs/TASKS.md</code> T-116.</strong> All 4 <code>no_std</code>/<code>alloc</code>/<code>small-tables</code> combinations, both dev and release profiles, now build clean for <code>thumbv7em-none-eabihf</code> (STM32 Cortex-M) and <code>riscv32imc-unknown-none-elf</code> (ESP32-C3-class RISC-V), both installed via plain <code>rustup target add</code></td><td>Xtensa (the <em>other</em> ESP32 family) needs a custom toolchain (<code>espup</code>, not plain <code>rustup</code>) and was not attempted - a smaller, separately-flaggable remaining gap, not the sharp one this row used to describe</td></tr>
-<tr><td>Verify flash size</td><td>Confirm the ~86 KB / ~6.1 KB table numbers translate to a real linked binary on their target</td><td>T-116 also produced a real <code>thumbv7em-none-eabihf</code> release-profile <code>.rlib</code> size (1.4 MB <code>fused</code> / 1.2 MB <code>small-tables</code>) alongside <code>docs/resource-profiles.md</code>’s existing source-constant-derived table</td><td><strong>Still open, explicitly</strong> - an <code>.rlib</code> isn’t a linked, dead-code-eliminated firmware image, so this isn’t the same number a real flashed binary would show. Closing this fully needs an actual firmware binary crate (entry point, panic handler, <code>memory.x</code>) that doesn’t exist in this repo - flagged as a further candidate, not self-assigned</td></tr>
+<tr><td>Verify flash size</td><td>Confirm the ~86 KB / ~6.1 KB table numbers translate to a real linked binary on their target</td><td><code>docs/resource-profiles.md</code>’s source-derived table and T-116’s <code>.rlib</code> sizes. A linked firmware crate exists since D-156 (<code>firmware/qemu-stm32-smoketest</code>, run by <code>cargo xtask qemu-stm32</code>)</td><td>Its linked size has not been measured and recorded</td></tr>
 <tr><td>Ship</td><td>Flash and run on real hardware</td><td>Phase 4 (T-55/T-56), explicitly post-MVP</td><td>Correctly out of scope, not a gap against this roadmap</td></tr>
 </tbody>
 </table>
@@ -337,7 +396,7 @@ build-from-source only.</p>
 <tr><td>Discover</td><td>Find out a binding exists for their language</td><td><code>README.md</code>’s language-bindings section (T-162); <code>docs/bindings-strategy.md</code></td><td>none</td></tr>
 <tr><td>Pick language</td><td>Confirm the binding covers what they need (<code>crypto_secretstream</code>, signing, etc.)</td><td>Each <code>bindings/&lt;lang&gt;/README.md</code> carries the same provisional-status banner (T-112) and documents its wrapped surface</td><td>none</td></tr>
 <tr><td>Install</td><td><code>pip install</code>/<code>npm install</code>/<code>gem install</code>/<code>composer require</code>/<code>nuget install</code>/a Maven dependency/<code>go get</code>/vcpkg — the normal registry path for their language</td><td><strong>Partially closed.</strong> Python (<code>pip install dstu-core</code>), Node.js (<code>npm install dstu-core</code>), and Ruby (<code>gem install dstu_core</code>) are live registries since T-164/D-194 - same closure persona 2’s crates.io gap got. PHP/.NET/Java/Go/C++ remain build-from-source only, still gated on a separate owner request per registry (Packagist/NuGet/Maven Central/pkg.go.dev/vcpkg each need their own setup)</td><td><strong>Real gap, narrower than before</strong>: 5 of 8 languages still have no registry presence; a developer in one of those 5 finds nothing on their normal discovery path and has to know to look at GitHub</td></tr>
-<tr><td>Run the API</td><td>Call <code>crypto_*</code> functions idiomatically from their own language</td><td><code>bindings/&lt;lang&gt;/examples/</code> plus each binding’s <code>README.md</code> show real usage (standard binding steps, step 7)</td><td>none, once installed</td></tr>
+<tr><td>Run the API</td><td>Call <code>crypto_*</code> functions idiomatically from their own language</td><td><code>bindings/&lt;lang&gt;/examples/</code> plus each binding’s <code>README.md</code> show real usage (standard binding steps, step 7)</td><td>Several jobs have no example, see the 2026-12-22 update (T-349)</td></tr>
 <tr><td>Verify</td><td>Confirm the binding does what it claims, on their own machine</td><td>Each binding’s local test suite covers all three categories (correctness/rejection/misuse, D-64/D-65) against the shared official vectors (standard binding steps, step 6)</td><td>none</td></tr>
 <tr><td>Ship</td><td>Depend on a stable, versioned release for their own downstream users</td><td>Python/Node.js/Ruby consumers can now depend on a stable, versioned PyPI/npm/RubyGems release (same closure as persona 2’s crates.io gap). PHP/.NET/Java/Go/C++ consumers still cannot</td><td>Same root cause as “Install” above for the remaining five — not a separate gap</td></tr>
 </tbody>

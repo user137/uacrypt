@@ -35,10 +35,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-9687565a.js";
+            window.path_to_searchindex_js = "searchindex-4910c4cf.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-beb5549c.js"></script>
+        <script src="toc-29b37263.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -291,10 +291,8 @@ that its cryptanalysis maturity is lower than this project’s classical DSTU pr
 <p>Goal: cover libsodium’s functionality with equivalents built on Ukrainian
 algorithms, with a similar API. <strong>Revised 2026-07-23</strong> (<code>docs/DECISIONS.md</code> D-05/D-41): the paragraph
 below describing Kalyna+Kupyna encrypt-then-MAC as the AEAD approach was this project’s original
-reading, since superseded by a provisional working hypothesis — Kalyna-alone CCM does come
-“out of the box” after all, per two independent implementations (cryptonite, Bouncy Castle) and
-<code>hazmat::kalyna_ccm</code>’s dual-oracle-verified construction. Both readings are unconfirmed against the
-primary DSTU 7624:2014 text; kept below for the historical record, not deleted, per <code>CLAUDE.md</code>’s
+reading. The text of DSTU 7624:2014 (draft edition) refutes it: §12 and §13 define GCM and CCM on
+Kalyna alone (T-234, D-204, D-205, D-284). Kept below for the historical record, not deleted, per <code>CLAUDE.md</code>’s
 “never silently deprecate” rule — see D-05 for the full reasoning.</p>
 <p>DSTU 7624 (Kalyna) was originally read as requiring combining the cipher with DSTU 7564 (Kupyna) on
 different keys to get confidentiality + integrity — that is, AEAD doesn’t come “out of the box”
@@ -313,19 +311,16 @@ in practice during implementation.</li>
 a missing API wrapper):</strong></p>
 <ul>
 <li><code>crypto_secretbox</code> (symmetric AEAD) → <strong>Done</strong> (T-37, <code>docs/DECISIONS.md</code> D-51),
-<strong>provisionally</strong>, over Kalyna-alone GCM (<code>hazmat::kalyna_gcm::Kalyna256_256Gcm</code>
+over Kalyna-alone GCM (<code>hazmat::kalyna_gcm::Kalyna256_256Gcm</code>
 specifically — a single fixed variant, not all five — <code>docs/DECISIONS.md</code>
 D-51/D-47), not the encrypt-then-MAC construction originally described here.
 Migrated from an earlier Kalyna-CCM construction (255-byte cap, D-41) to
 Kalyna-GCM 2026-07-25 (roadmap Step 3 item 1, <code>docs/DECISIONS.md</code> D-63), which
 removes that cap entirely — <code>dstu_core::crypto_secretbox::seal</code> no longer has
-a <code>MessageTooLong</code> error at all. Inherits <code>hazmat::kalyna_gcm</code>’s own
-not-primary-text-confirmed status (D-56, dual-oracle-cited via UAPKI + Bouncy
-Castle vectors in the meantime). The original encrypt-then-MAC framing
-(Kalyna in an encryption mode + a separate Kupyna-based MAC, different keys)
-remains a live alternative if the primary text ends up requiring it; not
-chosen over GCM for any reason beyond “no primary text yet to decide between
-them.”</li>
+a <code>MessageTooLong</code> error at all. The mode follows §12 of the
+standard’s text (D-204, D-282). The original encrypt-then-MAC framing (Kalyna
+in an encryption mode + a separate Kupyna-based MAC, different keys) is not
+something the text requires.</li>
 <li><code>crypto_auth</code> / <code>crypto_onetimeauth</code> (MAC) → HMAC based on Kupyna, or a
 CMAC-like mode of Kalyna itself (the standard has message-authentication
 modes — the exact mode name should be checked against the full DSTU text).</li>
@@ -409,9 +404,10 @@ need <code>std</code> unconditionally, same reason <code>crypto_secretbox</code>
 <tr><td><code>crypto_secretbox</code></td><td><code>dstu_core::crypto_secretbox</code> (<code>seal</code>/<code>open</code>/<code>SecretKey</code>), over <code>hazmat::kalyna_gcm::Kalyna256_256Gcm</code></td><td><strong>Implemented, provisional</strong> — single fixed Kalyna-GCM variant (not all five), internal nonce, combined <code>nonce||ciphertext||tag</code> output, no caller-facing AAD (the nonce is passed as <code>kalyna_gcm</code>’s AAD internally, to bind it into the tag — D-63). Migrated 2026-07-25 from an earlier Kalyna-CCM construction, removing its 255-byte message cap entirely. Still not primary-text-confirmed (inherits D-56). See D-51/D-63 in <code>docs/DECISIONS.md</code>.</td></tr>
 <tr><td><code>crypto_auth</code>/<code>crypto_onetimeauth</code></td><td><code>dstu_core::crypto_auth</code> (<code>auth</code>/<code>verify</code>/<code>Key</code>, over <code>hazmat::kupyna_kmac::Kupyna256Kmac</code> only) + <code>hazmat::kupyna_kmac</code> (<code>Kupyna256Kmac</code>/<code>Kupyna384Kmac</code>/<code>Kupyna512Kmac</code>, all three sizes)</td><td><strong>Implemented, provisional</strong> — Kupyna-based KMAC, both UAPKI’s and Bouncy Castle’s constructions read and cross-checked byte-for-byte on all three sizes, not confirmed against the primary DSTU 7564:2014 text. High-level wrapper added <code>docs/TASKS.md</code> T-105/<code>docs/DECISIONS.md</code> D-66: only the 256-bit size is exposed (D-47’s “delete the knob”), key is an opaque <code>Zeroize</code>-on-drop <code>Key</code> type, which also forecloses <code>WrongKeyLength</code> at this layer. See D-44/D-66 in <code>docs/DECISIONS.md</code>.</td></tr>
 <tr><td><code>crypto_kdf</code></td><td><code>dstu_core::crypto_kdf</code> (<code>MasterKey::derive_subkey</code>, over <code>hazmat::kupyna_kdf::Kupyna256Kdf</code> only) + <code>hazmat::kupyna_kdf</code> (<code>Kupyna256Kdf</code>/<code>Kupyna384Kdf</code>/<code>Kupyna512Kdf</code>, all three sizes)</td><td><strong>Implemented</strong> — modeled after libsodium’s <code>crypto_kdf_derive_from_key</code> shape over <code>hazmat::kupyna_kmac</code>, not full RFC 5869 HKDF. No DSTU standard or reference implementation exists for this construction, so unlike the rest of this table’s “provisional” rows, there is no oracle vector at all, ever. High-level wrapper added <code>docs/TASKS.md</code> T-105/<code>docs/DECISIONS.md</code> D-66, same “delete the knob” / opaque <code>Zeroize</code>-on-drop key shape as <code>crypto_auth</code> above. See D-45/D-66 in <code>docs/DECISIONS.md</code>.</td></tr>
-<tr><td><code>crypto_kx</code></td><td><em>(future construction over <code>hazmat::dstu4145</code>/<code>dstu9041</code>)</em></td><td>Both curve implementations now exist (<code>l(p)=256</code>/163-bit only) — this construction itself still not designed or started.</td></tr>
+<tr><td><code>crypto_kx</code></td><td><em>(future construction over <code>hazmat::dstu4145</code>/<code>dstu9041</code>)</em></td><td>Both curve implementations now exist — this construction itself still not designed or started.</td></tr>
 <tr><td><code>crypto_secretstream</code></td><td><code>dstu_core::crypto_secretstream</code> (<code>PushState</code>/<code>PullState</code>/<code>Key</code>/<code>Tag</code>), over <code>hazmat::kalyna_gcm::Kalyna256_256Gcm</code> + <code>hazmat::kupyna_kmac::Kupyna256Kmac</code></td><td><strong>Implemented, provisional</strong> (<code>docs/TASKS.md</code> T-40/T-70, <code>docs/DECISIONS.md</code> D-68) — a from-scratch tag-per-chunk framing (full <code>MESSAGE</code>/<code>PUSH</code>/<code>REKEY</code>/<code>FINAL</code> set, libsodium’s <code>crypto_secretstream_xchacha20poly1305</code> shape per D-47’s tie-breaker since no DSTU streaming-AEAD standard exists), not the Strumok/Kalyna-CTR sketch this table originally guessed. Caller-buffer, <code>no_std</code>-capable API (per-item <code>std</code> gating). No oracle vector exists for this construction, ever (same posture as <code>crypto_kdf</code>, D-45) — verified by property/tamper/misuse tests only. Inherits <code>hazmat::kalyna_gcm</code>’s D-56 not-primary-confirmed status. <code>uacrypt encrypt</code>/<code>decrypt</code> rewired onto it the same session, a breaking wire-format change from the prior <code>crypto_secretbox</code>-backed blob format. The stream-file format (D-208) is one codec, <code>FileEncryptor</code>/<code>FileDecryptor</code> (<code>next_len</code>/<code>feed</code>/<code>finish</code>, <code>FileError</code>), also in the C ABI, that uacrypt and all 8 bindings drive (T-284, D-235).</td></tr>
 <tr><td><code>crypto_pwhash</code></td><td><code>dstu_core::crypto_pwhash</code> (<code>hash_password</code>/<code>verify_password</code>/<code>Strength</code>)</td><td><strong>Done</strong> (T-71, D-49/D-50) — not DSTU, plain Argon2id over the <code>argon2</code> crate, dedicated <code>pwhash</code> feature (off by default). <code>Strength::{Interactive,Moderate,Sensitive}</code> mirror libsodium’s own <code>OPSLIMIT</code>/<code>MEMLIMIT_*</code> presets exactly, cited to its C source. <code>derive_key</code> (libsodium’s <code>crypto_pwhash</code> key derivation, byte-identical to it) backs <code>uacrypt encrypt --passphrase</code> (T-262, D-219); <code>crypto_pwhash::passphrase_file</code> (<code>seal_stream</code>, <code>Header::parse</code>/<code>open_stream</code>) is that file format, shared by <code>uacrypt</code>, the C ABI and all 8 bindings (T-269, D-240). <code>verify_password</code> accepts only argon2id/argon2i v=19 within the Sensitive preset’s memory and work, checked before any allocation (T-272, D-222).</td></tr>
+<tr><td><em>(no libsodium equivalent — key files)</em></td><td><code>dstu_core::key_line</code> (<code>encode</code>/<code>decode</code>/<code>decode_any</code>/<code>KeyKind</code>)</td><td><strong>Done</strong> (T-348, D-285) — the text line <code>uacrypt</code> keeps a key in, also in capi and all eight bindings.</td></tr>
 <tr><td><code>randombytes</code></td><td><code>dstu_core::randombytes::randombytes_buf</code></td><td><strong>Done</strong> (T-72, D-48) — <code>std</code>-gated over an optional <code>getrandom</code> dependency, absent from <code>no_std</code>/<code>alloc</code>/<code>small-tables</code> builds.</td></tr>
 </tbody>
 </table>

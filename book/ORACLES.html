@@ -35,10 +35,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-9687565a.js";
+            window.path_to_searchindex_js = "searchindex-4910c4cf.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-beb5549c.js"></script>
+        <script src="toc-29b37263.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -308,15 +308,9 @@ bytes), run by <code>tests/kalyna_kw_p.rs</code> (T-253). The annex is the only 
 no padded KW, and UAPKI’s differs from the text when <code>|M| + l/2</code> is aligned (D-241).</li>
 </ul>
 </li>
-<li><strong>Pseudocode:</strong> <code>docs/pseudocode/kalyna.md</code> — transcribed from the paper below, cross-checked
-against the reference C oracle. Its k=2l key-schedule branch (originally ambiguous from the
-paper’s own notation) is read as a word-rotation rather than arithmetic addition, corroborated
-by <code>bouncycastle-java</code>’s <code>DSTU7624Engine.java</code> — <strong>note this is not a second independent
-reading</strong>: that file’s own header credits Oliynykov’s C code as its source, so it’s a faithful
-port, not an independent implementation (same is true of <code>DSTU7564Digest.java</code> for Kupyna
-below). See the “Correction on provenance” note in <code>docs/pseudocode/kalyna.md</code> for why this
-still has some value (rules out a C-specific transcription slip) without being the strong
-cross-check it was first described as.</li>
+<li><strong>Pseudocode:</strong> <code>docs/pseudocode/kalyna.md</code> - from clause 6 of the standard’s text (T-352, D-284).
+<code>bouncycastle-java</code>’s <code>DSTU7624Engine.java</code> credits Oliynykov’s C code as its source, so it is a
+port, not a second independent reading (the same holds for <code>DSTU7564Digest.java</code> below).</li>
 <li><strong>Highest-trust source: <code>docs/papers/Kalyna.pdf</code></strong>, Appendix B — “A New Encryption Standard of
 Ukraine: The Kalyna Block Cipher” (Oliynykov et al.), the designers’ own published paper.
 Ranks above the reference-implementation oracles below: it’s the formal specification itself,
@@ -441,13 +435,8 @@ vectors, which confirms D-44.</li>
 shows).</li>
 </ul>
 </li>
-<li><strong>Pseudocode:</strong> <code>docs/pseudocode/kupyna.md</code> — transcribed from the paper below, cross-checked
-against the reference C oracle; one extraction gap (the IV formula) resolved from the oracle
-and flagged as such. Additionally checked (2026-07-21) against
-<code>bouncycastle-java/.../DSTU7564Digest.java</code> — same structure confirmed (<code>state[0] = blockSize</code>
-for the IV; <code>P</code>/<code>Q</code> constant-addition and the fused S-box/shift/mix T-tables match), but this is
-the same “not independent” caveat as Kalyna: that file’s header also credits Oliynykov’s
-<code>Kupyna-reference</code> C code as its source. Treat as corroboration of a faithful port, not a second
+<li><strong>Pseudocode:</strong> <code>docs/pseudocode/kupyna.md</code> - from clauses 5-8 of the standard’s text (T-352, D-284).
+<code>bouncycastle-java</code>’s <code>DSTU7564Digest.java</code> also credits Oliynykov’s C code: a port, not a second
 independent reading.</li>
 <li><strong>Highest-trust source: <code>docs/papers/Kupyna.pdf</code></strong>, Appendix B — “A New Standard of Ukraine:
 The Kupyna Hash Function” (Oliynykov et al.), same standing as the Kalyna paper above.
@@ -480,9 +469,7 @@ unlike Kalyna’s ~1.3–1.9x gap) — see <code>docs/PERFORMANCE.md</code>’s 
 </ul>
 <h3 id="strumok-dstu-8845"><a class="header" href="#strumok-dstu-8845">Strumok (DSTU 8845)</a></h3>
 <ul>
-<li><strong>Pseudocode:</strong> <code>docs/pseudocode/strumok.md</code> — transcribed from <code>Strumok.pdf</code>, cross-checked
-structurally against the outspace oracle; one FSM-update ambiguity in the paper’s extraction
-resolved from the oracle and flagged as such.</li>
+<li><strong>Pseudocode:</strong> <code>docs/pseudocode/strumok.md</code> - from clause 7 of the standard’s text (T-352, D-284).</li>
 <li><strong>No test vectors in <code>docs/papers/</code>.</strong> Checked directly (not assumed): <code>docs/papers/Strumok.pdf</code>
 (the designers’ paper, Gorbenko/Kuznetsov et al.) gives the full algorithmic description but
 contains zero test vectors (confirmed by scanning for hex runs of 16+ characters — the only hit
@@ -641,8 +628,8 @@ independently repeats the same “scalar times the wrong operand” slip as §1.
 independently-phrased sections making the same mistake reads as a genuine authorial error, not
 a transcription artifact, though that inference isn’t itself a citable confirmation). Four
 further gaps this source cannot answer (no <code>l_max(p)</code> formula, no concrete curve parameters, no
-KIVREP definition beyond its acronym, no hash-identifier/user-group registry) are recorded in
-the pseudocode doc’s own “Open gaps” section.</li>
+KIVREP definition beyond its acronym, no hash-identifier/user-group registry) were
+recorded in the pseudocode doc then; the primary text has since answered them (T-174, T-176).</li>
 <li>Ivanov/Kuznetsov et al., ITCE 2020 №1 (<code>itce.vntu.edu.ua</code>, downloaded and extracted cleanly —
 English abstract intact) — topically adjacent but not this algorithm: it’s about base-point
 selection algorithms for Edwards curves in the context of the <strong>DSTU 4145-2002 signature</strong>
@@ -675,7 +662,7 @@ genuinely 36 pages total, not the 40 the store listing states — page 36 is the
 finishing Додаток Г.3’s <code>l(p)=512</code> decryption steps and then Додаток Д’s bibliography.</strong> Table
 В.4’s curve parameters for <code>l(p)=768</code> exist, but no fourth worked example was ever published for
 it — this is not a purchasing gap (there are no more pages to buy), it’s a permanent absence of a
-vector oracle for that security level. See <code>docs/pseudocode/dstu9041.md</code>’s “Open gaps”/
+vector oracle for that security level. See <code>docs/pseudocode/dstu9041.md</code>’s “Limits of the source”/
 “Implementation status” sections and <code>docs/TASKS.md</code> T-182.</li>
 </ul>
 <h3 id="argon2id-crypto_pwhash-not-dstu"><a class="header" href="#argon2id-crypto_pwhash-not-dstu">Argon2id (<code>crypto_pwhash</code>, not DSTU)</a></h3>
@@ -687,7 +674,8 @@ throwaway venv (T-262, D-219). The three cases (ASCII, Ukrainian UTF-8, empty pa
 <code>crates/dstu-core/tests/vectors/pwhash/derive_key.json</code>, with the generator’s source named in the
 file; they are also the shared cross-language vectors for T-269. Its sibling
 <code>pwhash/passphrase_file.json</code> is a compat pin, not an oracle: files written by the released 0.6.0
-<code>uacrypt</code> plus byte edits, for the D-219 header, which is this project’s own format (D-240).</p>
+<code>uacrypt</code> plus byte edits, for the D-219 header, which is this project’s own format (D-240). So is
+<code>key-line/lines.json</code>, computed outside the Rust code (T-348, D-285).</p>
 <p><code>verify_password</code>‘s accept/reject cases (T-272, D-222) are in
 <code>crates/dstu-core/tests/vectors/pwhash/verify.json</code>: accepted hashes come from libsodium
 (PyNaCl 1.6.2, <code>crypto_pwhash_str</code> for argon2id and argon2i) and from the reference C
@@ -764,7 +752,7 @@ correct implementation silently.</p>
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                             </a>
 
-                            <a rel="next prefetch" href="resource-profiles.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                            <a rel="next prefetch" href="test-catalog.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                             </a>
 
@@ -778,7 +766,7 @@ correct implementation silently.</p>
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                     </a>
 
-                    <a rel="next prefetch" href="resource-profiles.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                    <a rel="next prefetch" href="test-catalog.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                     </a>
             </nav>

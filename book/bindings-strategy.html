@@ -35,10 +35,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-9687565a.js";
+            window.path_to_searchindex_js = "searchindex-4910c4cf.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-beb5549c.js"></script>
+        <script src="toc-29b37263.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -385,8 +385,7 @@ separate suite that runs one language’s output against another’s.</li>
 (“encrypt a file,” “hash a string,” “sign/verify a message”), comment-light, in an <code>examples/</code>
 directory.</li>
 <li><strong>The same provisional-status banner</strong> the root README/crate docs already carry (T-112) — a
-binding that omits “Kalyna modes not primary-text-confirmed / Strumok vectors UAPKI-attributed”
-would be less honest than the Rust crate it wraps.</li>
+binding that omits “pre-release, not independently audited” would be less honest than the Rust crate it wraps.</li>
 <li><strong>A <code>cargo xtask</code> subcommand</strong>, not a one-off shell/PowerShell script (D-12 — <code>xtask</code> is the single
 cross-platform QA entry point) — wired into CI the same way every other target already is.</li>
 <li><strong>Build/test only, never publish</strong>, until publishing that specific registry is separately,
@@ -550,9 +549,10 @@ exactly <code>next_len()</code> bytes per <code>feed</code>, calls <code>finish(
 chunks from the caller’s buffer by offset (T-276); its errors are the core’s messages.
 Every sink write is checked (T-274), and a source read error is an error, never end of input (T-314). Java’s sink follows <code>java.io</code>’s filter-stream
 convention: <code>complete()</code> flushes, <code>close()</code> closes the sink without finalizing (T-275).
-- <strong>The <code>uacrypt</code> interop test must convert its raw key first</strong> (since 0.5.0, T-256/D-212):
-<code>uacrypt encrypt</code>/<code>decrypt --key</code> read typed key files only, so the test writes the
-binding’s raw 32-byte key, runs <code>uacrypt key-import --kind symmetric --in &lt;raw&gt; --out       &lt;typed&gt;</code>, and passes the typed file to <code>uacrypt</code>. The binding’s own API keeps raw keys.</li>
+- <strong>The <code>uacrypt</code> interop test writes its key file with the binding’s own key-line encoder</strong>
+(T-348): <code>uacrypt encrypt</code>/<code>decrypt --key</code> read typed key files only.
+- <strong>The suite runs every example</strong> (T-349), and <code>uacrypt</code> must accept the files <code>keys_and_files</code>
+makes: its own round trip would not notice a wrong hash or a wrong key file.</li>
 <li><input disabled="" type="checkbox"> Prebuilt-artifact packaging for the target platform(s) (D-116) — build/local-install only,
 no registry publish.</li>
 <li><input disabled="" type="checkbox"> <code>cargo xtask</code> subcommand + CI wiring (D-12).</li>
@@ -1084,7 +1084,7 @@ fresh-<code>GEM_HOME</code> install bar Python/Node’s own step 4 used: <code>r
 and a full <code>SecretStreamWriter</code>/<code>Reader</code> round-trip all pass against the <em>installed</em> gem. Same
 advisor pass also caught and fixed five real correctness gaps in steps 2/3 before they could ship
 (gemspec <code>files</code> glob, missing <code>binmode</code>, the binary-string encoding contract, <code>is_finalized</code> →
-<code>finalized?</code>, <code>ArgumentError</code> → <code>IOError</code> for write-after-close) - see D-136 for the full list.</li>
+<code>finalized?</code>, <code>ArgumentError</code> → <code>IOError</code> for write-after-close, reversed in T-353 for the shared API) - see D-136 for the full list.</li>
 <li>Step 5: <strong>Done 2026-08-02, see D-137.</strong> <code>cargo xtask ruby</code> (mirrors <code>python()</code>/<code>nodejs()</code>) +
 <code>.github/workflows/bindings-ruby.yml</code> (mirrors the same shape: <code>test</code> matrix + <code>supply-chain</code>).
 <code>rubocop</code> (deferred from step 3) wired in here, matching where Python’s own <code>ruff</code> landed - 63
