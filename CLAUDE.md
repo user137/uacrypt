@@ -211,9 +211,8 @@ Algorithms in scope:
   PHP/.NET/Java/Go/C++ are not yet published to their own registries (Packagist/NuGet/Maven
   Central/pkg.go.dev/vcpkg) — separately owner-gated per registry, `docs/TASKS.md` T-164.
   `dstu-core`/`uacrypt` themselves have been on crates.io since v0.3.0 (T-17).
-- Do not reimplement DSTU 4145 signatures in the native core — for Java/.NET, wrap/integrate
-  Bouncy Castle (mature, `DSTU4145Signer`, decades in production, continuous external audit); for
-  Rust, port with Bouncy Castle as a second verification oracle.
+- DSTU 4145 lives in the Rust core, and every binding calls it; Bouncy Castle is only a verification
+  oracle (D-115).
 
 ## Explicitly out of scope
 

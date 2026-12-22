@@ -11340,7 +11340,7 @@ step 7.
 5b. **T-344** (M-L, done 2026-12-22): audit of the existing tests for ones that pass
    without checking what they claim; mutation testing first, then QA, security and senior-dev
    reviewers.
-5b1. **T-353** (M): the weak spots T-344 left. **T-352** (M-L, done 2026-12-22): the core read against the text of the standards; two owner decisions left (D-284).
+5b1. **T-353** (M): the weak spots T-344 left. **T-352** (M-L, done 2026-12-22): the core read against the text of the standards; its two DSTU 4145 questions are closed (D-286, D-287).
 5c. **T-339** (M): Kupyna-384 `generichash` in the core, the C ABI and all eight bindings, so
    `sign431_digest` is usable (owner, 2026-12-12: the full fix, not a patch, before the release).
 5d. **T-340** (M; done 2026-12-22): wipe secret temporaries in DSTU 4145 (all curves) and the same pattern in
@@ -11349,12 +11349,11 @@ step 7.
 5f. **T-342** (S; done 2026-12-22): BC-native signature cases for the m=431 generator; the Menezes-Qu citation.
 6. **T-334 (b)** (L, owner decision first): hybrid post-quantum `crypto_box`, from its draft.
    If the owner's decision is not ready, the release goes ahead without it.
-6a. **Two owner decisions on DSTU 4145** (T-352, D-284), before step 7: the order of `r` and `s` in a
-   signature, and whether an empty message is refused. Both change the API or the format, so they are
-   cheaper before the release than after it.
-7. **Release 0.10.0** (bindings 0.7.0) with everything above. **Bump the Python version before the tag:**
-   0.6.0 is live on PyPI, and an unbumped tag would add today's ARM64, Alpine and source files to it
-   beside the old wheels (T-351). Same flow as 0.9.0: green CI on
+6a. **DSTU 4145 as the standard says** (T-352; done 2026-12-22): a signature is `S || R` (D-286), and an empty
+   message is refused (D-287).
+7. **Release 0.10.0** (bindings 0.7.0) with everything above. The Python version is already 0.7.0 (2026-12-22):
+   0.6.0 is live on PyPI, and a tag with it would have added today's ARM64, Alpine and source files
+   beside the old wheels (T-351). The other bindings still say 0.6.0. Same flow as 0.9.0: green CI on
    all three OSes, tag, three environment approvals, live registry pages, `registry-smoke`.
    Bump the files the 0.9.0 release commit touched plus `bindings/ruby/Gemfile.lock`, and the
    gh-pages version marker. With it, name `uacrypt-windows-aarch64.zip` in `docs/CLI.md` and both
