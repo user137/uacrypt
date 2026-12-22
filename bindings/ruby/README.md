@@ -9,8 +9,8 @@ signatures in this library's own byte format. They do not read `.p7s`/`.asice` f
 or KEP key files (Key-6.dat, .jks, .pfx), and the library has no state-expertise conclusion.
 
 **Working with the `uacrypt` program:** `uacrypt box-keygen` makes `box384` keys, while this
-binding's unsuffixed box functions use the smaller 256 curve. `uacrypt` key files are a text line, not
-the raw bytes used here: see
+binding's unsuffixed box functions use the smaller 256 curve. `uacrypt` key files are a line of
+text, not the raw bytes used here: `DstuCore.key_line_encode` and `DstuCore.key_line_decode` convert between them. See
 [Key files](https://github.com/user137/uacrypt/blob/master/docs/CLI.md#key-files).
 
 ## Installing
@@ -94,6 +94,7 @@ raise unless DstuCore.secretbox_open(key, sealed) == "a message worth protecting
 | `crypto_sign` | `sign_keygen`, `sign_verifying_key`, `sign_message`, `sign_verify`, `sign_digest`, `sign_verify_digest` | DSTU 4145 `m=163` digital signatures (deprecated: about 80-bit security, use the `m=257` row below for new keys), deterministic nonce (no RNG dependency). `examples/sign.rb`. |
 | `crypto_sign257` | `sign257_keygen`, `sign257_verifying_key`, `sign257_message`, `sign257_verify`, `sign257_digest`, `sign257_verify_digest` | `m=257` sibling of `crypto_sign` (T-199/T-204) — the curve Diia's qualified signatures use (the curve only, not the file format). `examples/sign257.rb`. |
 | `crypto_sign431` | `sign431_keygen`, `sign431_verifying_key`, `sign431_message`, `sign431_verify`, `sign431_digest`, `sign431_verify_digest` | `m=431` sibling of `crypto_sign257` (T-338) — about 192-bit security, Kupyna-384 digest; tools built for Diia's `m=257` signatures do not verify it. `examples/sign431.rb`. |
+| `key_line` | `DstuCore.key_line_encode`, `DstuCore.key_line_decode` | A key as the line of text `uacrypt` keeps in its key files, and back (T-348). The kind is a name, e.g. `box384-public`; a damaged line, or one of another kind, is refused. |
 | `crypto_pwhash` | `pwhash_hash_password`, `pwhash_verify_password`, `pwhash_derive_key`, `PWHASH_INTERACTIVE`/`PWHASH_MODERATE`/`PWHASH_SENSITIVE`, `SecretStreamEncryptor.for_passphrase`, `SecretStreamDecryptor.for_passphrase` | Argon2id (the one deliberately non-DSTU component, D-49/D-50). `pwhash_derive_key` equals libsodium's `crypto_pwhash`. `SecretStreamEncryptor.for_passphrase`/`SecretStreamDecryptor.for_passphrase` write and read the files `uacrypt encrypt --passphrase` makes (D-219/D-240); each runs Argon2id at 256 MiB once. `examples/password_hashing.rb`. |
 | `crypto_auth` | `auth_keygen`, `auth`, `auth_verify` | Keyed message authentication (Kupyna-KMAC). `examples/misc.rb`. |
 | `crypto_kdf` | `kdf_keygen`, `kdf_derive_subkey` | Deterministic subkey derivation. `examples/misc.rb`. |

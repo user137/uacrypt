@@ -87,13 +87,14 @@ func TestSecretstreamInteropWithUacryptCli(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer key.Close()
-	rawKeyPath := filepath.Join(tempDir, "key.bin")
-	if err := os.WriteFile(rawKeyPath, key.Bytes(), 0o600); err != nil {
+	keyLine, err := EncodeKeyLine("symmetric", key.Bytes())
+	if err != nil {
 		t.Fatal(err)
 	}
-	// uacrypt reads typed key files (D-212): convert the raw key once.
 	keyPath := filepath.Join(tempDir, "key.txt")
-	runUacrypt(t, uacrypt, "key-import", "--kind", "symmetric", "--in", rawKeyPath, "--out", keyPath)
+	if err := os.WriteFile(keyPath, keyLine, 0o600); err != nil {
+		t.Fatal(err)
+	}
 	plaintext, err := RandomBytes(8*1024*2 + 555)
 	if err != nil {
 		t.Fatal(err)

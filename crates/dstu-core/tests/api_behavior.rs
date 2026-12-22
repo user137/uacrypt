@@ -11,7 +11,7 @@ use dstu_core::{
     crypto_auth, crypto_box, crypto_box384, crypto_box512,
     crypto_generichash::{self, Kupyna256, Kupyna384, Kupyna512},
     crypto_kdf, crypto_pwhash, crypto_secretbox, crypto_secretstream, crypto_sign, crypto_sign257,
-    crypto_sign431, crypto_stream, randombytes, selftest,
+    crypto_sign431, crypto_stream, key_line, randombytes, selftest,
 };
 use std::collections::HashMap;
 
@@ -393,6 +393,21 @@ fn call(op: &str, a: &[Arg]) -> Outcome {
             }
             other => panic!("op {other} is only in binding-layer cases"),
         },
+        "key_line" => {
+            let name = std::str::from_utf8(bytes(&a[0])).expect("utf-8 kind");
+            let kind = key_line::KeyKind::from_name(name).ok_or(Category::Argument)?;
+            match rest {
+                "encode" => match key_line::encode(kind, bytes(&a[1])) {
+                    Ok(line) => Ok(Out::Bytes(line.as_bytes().to_vec())),
+                    Err(_) => Err(Category::Argument),
+                },
+                "decode" => {
+                    let key = crypto(key_line::decode(kind, bytes(&a[1])))?;
+                    Ok(Out::Bytes(key.as_bytes().to_vec()))
+                }
+                other => panic!("unknown op {other}"),
+            }
+        }
         "randombytes" => {
             let n = usize::try_from(int(&a[0])).map_err(|_| Category::Argument)?;
             let mut buf = vec![0u8; n];

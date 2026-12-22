@@ -14,6 +14,7 @@ mod crypto_box;
 mod error;
 mod generichash;
 mod kdf;
+mod key_line;
 mod pwhash;
 mod randombytes;
 mod secretbox;
@@ -106,6 +107,8 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     module.define_singleton_method("stream_encrypt", function!(stream::stream_encrypt, 2))?;
     module.define_singleton_method("stream_decrypt", function!(stream::stream_decrypt, 2))?;
 
+    module.define_singleton_method("key_line_encode", function!(key_line::key_line_encode, 2))?;
+    module.define_singleton_method("key_line_decode", function!(key_line::key_line_decode, 2))?;
     module.define_singleton_method(
         "pwhash_hash_password",
         function!(pwhash::pwhash_hash_password, 2),

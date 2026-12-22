@@ -63,8 +63,12 @@ func statusError(status C.DstuStatus) error {
 		return &CryptoError{"passphrase file names Argon2 parameters this build does not accept"}
 	case C.DSTU_ERR_OUT_OF_MEMORY:
 		return &CryptoError{"not enough memory for Argon2"}
+	case C.DSTU_ERR_BAD_KEY_LINE:
+		return &CryptoError{"not a key line, or a damaged one"}
+	case C.DSTU_ERR_WRONG_KEY_KIND:
+		return &CryptoError{"the line holds a key of another kind"}
 	case C.DSTU_ERR_INVALID_ARGUMENT:
-		return &ArgumentError{"an enum argument is outside its valid range (e.g. an unknown pwhash strength)"}
+		return &ArgumentError{"an enum argument is outside its valid range (e.g. an unknown pwhash strength or key kind)"}
 	default: // ErrBufferTooSmall, ErrNullPointer, ErrInvalidLength, ErrPanic
 		return &InternalError{status}
 	}

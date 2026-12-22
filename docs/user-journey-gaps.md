@@ -36,7 +36,7 @@ is fixed (T-345).
 | Pick the right module | have since T-345 | the docs.rs front page had no job table, and the README taught the 256-bit box |
 | Encrypt a large file | have since T-345 | the codec's rules were in a private module docs.rs does not show; now on `FileEncryptor`, with a full example |
 | Check a real Ukrainian signature | missing | T-318, T-319, T-322 (held) |
-| Read a key file made by `uacrypt` | missing | T-348 |
+| Read a key file made by `uacrypt` | have since T-348 | the format was private to `uacrypt`; now `dstu_core::key_line` |
 | Seal to a public key on `no_std` | missing | `crypto_box*` needs `std`; no user has asked, not filed |
 
 ### Developer in another language
@@ -45,7 +45,7 @@ is fixed (T-345).
 |---|---|---|
 | Install | Python, Node.js, Ruby: have | PHP, Java, .NET, Go, C++ are not in a registry (T-164); no Python wheel for Linux ARM64, Alpine or Intel Macs, and no sdist (T-351) |
 | Exchange encrypted files with `uacrypt` | have | none |
-| Use one key in `uacrypt` and in a binding | missing | raw bytes here, a text line there; `key-import` covers one direction and not `m=431` (T-348) |
+| Use one key in `uacrypt` and in a binding | have since T-348 | raw bytes here, a text line there; now each binding reads and writes the line |
 | Use one box key in both | partly | `box-keygen` defaults to 384, the unsuffixed functions are 256; now in each README (T-345) |
 | Save a key, use a passphrase file, stream to a public key, hash then sign | partly | the functions exist, no example shows them (T-349) |
 | Catch an error by its category | have since T-347 | Node.js gave no `code` for a box or passphrase file cut inside its prefix |

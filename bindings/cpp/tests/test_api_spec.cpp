@@ -280,7 +280,8 @@ const std::set<std::string> &CompiledNames() {
       DSTU_FN(Kupyna384Hasher::Update), DSTU_FN(Kupyna384Hasher::Finalize),
       DSTU_FN(GenericHash512), DSTU_TYPE(Kupyna512Hasher),
       DSTU_FN(Kupyna512Hasher::Update), DSTU_FN(Kupyna512Hasher::Finalize), DSTU_FN(KdfMasterKey::Generate),
-      DSTU_FN(KdfMasterKey::DeriveSubkey), DSTU_FN(HashPassword), DSTU_FN(VerifyPassword), DSTU_FN(DeriveKey),
+      DSTU_FN(KdfMasterKey::DeriveSubkey), DSTU_FN(EncodeKeyLine), DSTU_FN(DecodeKeyLine),
+      DSTU_FN(HashPassword), DSTU_FN(VerifyPassword), DSTU_FN(DeriveKey),
       DSTU_FN(RandomBytes), DSTU_FN(SecretboxKey::Generate), DSTU_FN(SecretboxKey::Seal),
       DSTU_FN(SecretboxKey::Open), DSTU_FN(SelfTest), DSTU_FN(SigningKey::Generate),
       DSTU_FN(SigningKey::VerifyingKey), DSTU_FN(SigningKey::Sign), DSTU_FN(SigningKey::SignDigest),
@@ -536,6 +537,11 @@ std::map<std::string, Op> Ops() {
        [b](const Value &, const std::vector<Value> &a) {
          return Value(dstu::KdfMasterKey::FromBytes(b(a[0])).DeriveSubkey(static_cast<std::uint64_t>(AsInt(a[1])), b(a[2])));
        }},
+
+      {"key_line.encode",
+       [b](const Value &, const std::vector<Value> &a) { return Value(dstu::EncodeKeyLine(AsString(a[0]), b(a[1]))); }},
+      {"key_line.decode",
+       [b](const Value &, const std::vector<Value> &a) { return Value(dstu::DecodeKeyLine(AsString(a[0]), b(a[1]))); }},
 
       {"pwhash.hash_password",
        [b](const Value &, const std::vector<Value> &a) {

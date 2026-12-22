@@ -11,8 +11,8 @@ signatures in this library's own byte format. They do not read `.p7s`/`.asice` f
 or KEP key files (Key-6.dat, .jks, .pfx), and the library has no state-expertise conclusion.
 
 **Working with the `uacrypt` program:** `uacrypt box-keygen` makes `box384` keys, while this
-binding's unsuffixed box functions use the smaller 256 curve. `uacrypt` key files are a text line, not
-the raw bytes used here: see
+binding's unsuffixed box functions use the smaller 256 curve. `uacrypt` key files are a line of
+text, not the raw bytes used here: `EncodeKeyLine` and `DecodeKeyLine` convert between them. See
 [Key files](https://github.com/user137/uacrypt/blob/master/docs/CLI.md#key-files).
 
 Like `bindings/dotnet`/`bindings/go`, `dstu` has no Cargo workspace of its own — there is no Rust
@@ -61,6 +61,7 @@ bidirectional `uacrypt` CLI interop.
 | `SigningKey`, `VerifyingKey` | `Generate`, `FromBytes`, `Bytes`, `Sign`, `SignDigest`, `VerifyingKey`, `Verify`, `VerifyDigest` | DSTU 4145 `m=163` digital signatures (deprecated: about 80-bit security, use the `m=257` row below for new keys), deterministic nonce (no RNG dependency). `examples/sign.cpp`. |
 | `SigningKey257`, `VerifyingKey257` | Same members as `SigningKey`/`VerifyingKey` | `m=257` sibling of `crypto_sign` (T-199/T-204) — the curve Diia's qualified signatures use (the curve only, not the file format). Distinct type, untagged (curve dispatch stays a `uacrypt`-layer concern, D-118). `examples/sign257.cpp`. |
 | `SigningKey431`, `VerifyingKey431` | Same members as `SigningKey`/`VerifyingKey` | `m=431` sibling of `crypto_sign257` (T-338) — about 192-bit security, Kupyna-384 digest; tools built for Diia's `m=257` signatures do not verify it. Distinct type, untagged (curve dispatch stays a `uacrypt`-layer concern, D-118). `examples/sign431.cpp`. |
+| `EncodeKeyLine`, `DecodeKeyLine` | | A key as the line of text `uacrypt` keeps in its key files, and back (T-348). The kind is a name, e.g. `box384-public`; a damaged line, or one of another kind, is refused. |
 | `HashPassword`, `VerifyPassword`, `DeriveKey`, `SecretStreamEncryptor::ForPassphrase`, `SecretStreamDecryptor::ForPassphrase` | `PwhashStrength::{kInteractive,kModerate,kSensitive}` | Argon2id (the one deliberately non-DSTU component, D-49/D-50). `DeriveKey` equals libsodium's `crypto_pwhash`. The `ForPassphrase` streams write and read the files `uacrypt encrypt --passphrase` makes (D-219/D-240); each runs Argon2id at 256 MiB once, on the calling thread. `examples/password_hashing.cpp`. |
 | `AuthKey` | `Generate`, `FromBytes`, `Bytes`, `Compute`, `Verify` | Keyed message authentication (Kupyna-KMAC). `examples/misc.cpp`. |
 | `KdfMasterKey` | `Generate`, `FromBytes`, `Bytes`, `DeriveSubkey` | Deterministic subkey derivation. `examples/misc.cpp`. |

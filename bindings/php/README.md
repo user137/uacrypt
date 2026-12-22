@@ -13,8 +13,8 @@ signatures in this library's own byte format. They do not read `.p7s`/`.asice` f
 or KEP key files (Key-6.dat, .jks, .pfx), and the library has no state-expertise conclusion.
 
 **Working with the `uacrypt` program:** `uacrypt box-keygen` makes `box384` keys, while this
-binding's unsuffixed box functions use the smaller 256 curve. `uacrypt` key files are a text line, not
-the raw bytes used here: see
+binding's unsuffixed box functions use the smaller 256 curve. `uacrypt` key files are a line of
+text, not the raw bytes used here: `dstu_core_key_line_encode` and `dstu_core_key_line_decode` convert between them. See
 [Key files](https://github.com/user137/uacrypt/blob/master/docs/CLI.md#key-files).
 
 ## Building (from source)
@@ -79,6 +79,7 @@ assert(dstu_core_secretbox_open($key, $sealed) === 'a message worth protecting')
 | `crypto_sign` | `dstu_core_sign_keygen`, `_verifying_key`, `_message`, `_verify`, `_digest`, `_verify_digest` | DSTU 4145 `m=163` digital signatures (deprecated: about 80-bit security, use the `m=257` row below for new keys), deterministic nonce (no RNG dependency). `examples/sign.php`. |
 | `crypto_sign257` | `dstu_core_sign257_keygen`, `_verifying_key`, `_message`, `_verify`, `_digest`, `_verify_digest` | `m=257` sibling of `crypto_sign` (T-199/T-204) — the curve Diia's qualified signatures use (the curve only, not the file format). `examples/sign257.php`. |
 | `crypto_sign431` | `dstu_core_sign431_keygen`, `_verifying_key`, `_message`, `_verify`, `_digest`, `_verify_digest` | `m=431` sibling of `crypto_sign257` (T-338) — about 192-bit security, Kupyna-384 digest; tools built for Diia's `m=257` signatures do not verify it. `examples/sign431.php`. |
+| `key_line` | `dstu_core_key_line_encode`, `dstu_core_key_line_decode` | A key as the line of text `uacrypt` keeps in its key files, and back (T-348). The kind is a name, e.g. `box384-public`; a damaged line, or one of another kind, is refused. |
 | `crypto_pwhash` | `dstu_core_pwhash_hash_password`, `_verify_password`, `_derive_key`, `DSTU_CORE_PWHASH_INTERACTIVE`/`_MODERATE`/`_SENSITIVE`, `DstuCoreSecretStreamEncryptor::forPassphrase`, `DstuCoreSecretStreamDecryptor::forPassphrase` | Argon2id (the one deliberately non-DSTU component, D-49/D-50). `dstu_core_pwhash_derive_key` equals libsodium's `crypto_pwhash`. The `forPassphrase` writer/reader write and read the files `uacrypt encrypt --passphrase` makes (D-219/D-240); each runs Argon2id at 256 MiB once. `examples/password-hashing.php`. |
 | `crypto_auth` | `dstu_core_auth_keygen`, `dstu_core_auth`, `_auth_verify` | Keyed message authentication (Kupyna-KMAC). `examples/misc.php`. |
 | `crypto_kdf` | `dstu_core_kdf_keygen`, `_derive_subkey` | Deterministic subkey derivation. `examples/misc.php`. |

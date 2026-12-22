@@ -9,8 +9,8 @@ signatures in this library's own byte format. They do not read `.p7s`/`.asice` f
 or KEP key files (Key-6.dat, .jks, .pfx), and the library has no state-expertise conclusion.
 
 **Working with the `uacrypt` program:** `uacrypt box-keygen` makes `box384` keys, while this
-binding's unsuffixed box functions use the smaller 256 curve. `uacrypt` key files are a text line, not
-the raw bytes used here: see
+binding's unsuffixed box functions use the smaller 256 curve. `uacrypt` key files are a line of
+text, not the raw bytes used here: `keyLineEncode` and `keyLineDecode` convert between them. See
 [Key files](https://github.com/user137/uacrypt/blob/master/docs/CLI.md#key-files).
 
 ## Installing
@@ -74,6 +74,7 @@ console.log(dstu.secretboxOpen(key, sealed).toString()); // "a message worth pro
 | `crypto_sign` | `signKeygen`, `signVerifyingKey`, `signMessage`, `signVerify` | DSTU 4145 `m=163` digital signatures (deprecated: about 80-bit security, use the `m=257` row below for new keys), deterministic nonce (no RNG dependency). `examples/sign.js`. |
 | `crypto_sign257` | `sign257Keygen`, `sign257VerifyingKey`, `sign257Message`, `sign257Verify` | `m=257` sibling of `crypto_sign` (T-199/T-204) — the curve Diia's qualified signatures use (the curve only, not the file format). `examples/sign257.js`. |
 | `crypto_sign431` | `sign431Keygen`, `sign431VerifyingKey`, `sign431Message`, `sign431Verify` | `m=431` sibling of `crypto_sign257` (T-338) — about 192-bit security, Kupyna-384 digest; tools built for Diia's `m=257` signatures do not verify it. `examples/sign431.js`. |
+| `key_line` | `keyLineEncode`, `keyLineDecode` | A key as the line of text `uacrypt` keeps in its key files, and back (T-348). The kind is a name, e.g. `box384-public`; a damaged line, or one of another kind, is refused. |
 | `crypto_pwhash` | `pwhashHashPassword`, `pwhashVerifyPassword`, `pwhashDeriveKey`, `PWHASH_INTERACTIVE`/`PWHASH_MODERATE`/`PWHASH_SENSITIVE`, `SecretStreamEncryptor.forPassphrase`, `SecretStreamDecryptor.forPassphrase` | Argon2id (the one deliberately non-DSTU component, D-49/D-50). `pwhashDeriveKey` equals libsodium's `crypto_pwhash`. `SecretStreamEncryptor.forPassphrase`/`SecretStreamDecryptor.forPassphrase` write and read the files `uacrypt encrypt --passphrase` makes (D-219/D-240); each runs Argon2id at 256 MiB once, synchronously on the calling thread like `pwhashHashPassword`. `examples/password-hashing.js`. |
 | `crypto_auth` | `authKeygen`, `auth`, `authVerify` | Keyed message authentication (Kupyna-KMAC). `examples/misc.js`. |
 | `crypto_kdf` | `kdfKeygen`, `kdfDeriveSubkey` | Deterministic subkey derivation. `subkeyId` is a plain non-negative `number`, not `BigInt`. `examples/misc.js`. |

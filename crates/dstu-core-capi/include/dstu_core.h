@@ -120,6 +120,12 @@
 #define DSTU_KDF_SUBKEY_BYTES 32
 
 /**
+ * A buffer of this size holds any key line, and any raw key read from one. A file longer than this
+ * is no key file.
+ */
+#define DSTU_KEY_LINE_MAX_BYTES 256
+
+/**
  * Salt length for `dstu_pwhash_derive_key` - libsodium's `crypto_pwhash_SALTBYTES`.
  */
 #define DSTU_PWHASH_SALTBYTES 16
@@ -331,6 +337,14 @@ typedef enum {
    * Argon2 could not allocate its memory (256 MiB for `DSTU_PWHASH_MODERATE`).
    */
   DSTU_ERR_OUT_OF_MEMORY = 19,
+  /**
+   * Key line (T-348): the text is not a key line, or one that was mistyped, cut or edited.
+   */
+  DSTU_ERR_BAD_KEY_LINE = 20,
+  /**
+   * Key line: a valid line, of another kind than the caller asked for.
+   */
+  DSTU_ERR_WRONG_KEY_KIND = 21,
 } DstuStatus;
 
 /**
@@ -1312,6 +1326,56 @@ void dstu_kdf_derive_subkey(const DstuKdfMasterKey *key,
                             uint64_t subkey_id,
                             const uint8_t *context,
                             uint8_t *out);
+
+/**
+ * Writes the key line for a raw key, a final `\n` included, to `out` and its length to `*out_len`.
+ * No NUL is added. A key file of `uacrypt` is exactly these bytes, and a line of a secret kind is as
+ * secret as the key.
+ *
+ * `kind` is the kind's name, as `uacrypt key-import --kind` takes it: `symmetric` (a
+ * `dstu_secretstream` key), or `sign163`, `sign257`, `sign431`, `box256`, `box384`, `box512` followed
+ * by `-secret` or `-public`. The key's length is checked against the kind; the key itself is not, and
+ * a key of another kind with the same length cannot be noticed.
+ *
+ * Returns `DSTU_OK`, `DSTU_ERR_INVALID_ARGUMENT` (an unknown `kind`, or overlapping buffers),
+ * `DSTU_ERR_INVALID_LENGTH` (not this kind's key length), `DSTU_ERR_BUFFER_TOO_SMALL`
+ * (`DSTU_KEY_LINE_MAX_BYTES` is always enough), or `DSTU_ERR_NULL_POINTER`. Nothing is written on
+ * failure.
+ *
+ * # Safety
+ *
+ * `kind` must be NULL or a valid NUL-terminated string; `key` valid for reads of `key_len` bytes
+ * when non-null and `key_len > 0`; `out` NULL or valid for writes of `out_cap` bytes; `out_len` NULL
+ * or valid for a write.
+ */
+
+DstuStatus dstu_key_line_encode(const char *kind,
+                                const uint8_t *key,
+                                size_t key_len,
+                                uint8_t *out,
+                                size_t out_cap,
+                                size_t *out_len);
+
+/**
+ * Reads a key line that must hold a key of kind `expected_kind` (see `dstu_key_line_encode`), writes
+ * the raw key to `out` and its length to `*out_len`. The line may end with `\n`, `\r\n` or nothing.
+ *
+ * Returns `DSTU_OK`, `DSTU_ERR_BAD_KEY_LINE` (not a key line, or a damaged one),
+ * `DSTU_ERR_WRONG_KEY_KIND` (a valid line of another kind), or, as `dstu_key_line_encode`,
+ * `DSTU_ERR_INVALID_ARGUMENT`, `DSTU_ERR_BUFFER_TOO_SMALL` and `DSTU_ERR_NULL_POINTER`. Nothing is
+ * written on failure. The key is not validated: that is the key constructor's job.
+ *
+ * # Safety
+ *
+ * As for `dstu_key_line_encode`, with `line` in place of `key`.
+ */
+
+DstuStatus dstu_key_line_decode(const char *expected_kind,
+                                const uint8_t *line,
+                                size_t line_len,
+                                uint8_t *out,
+                                size_t out_cap,
+                                size_t *out_len);
 
 /**
  * Hashes `password` into a NUL-terminated PHC string written to `out` (a caller-owned buffer of

@@ -61,4 +61,8 @@ pub enum DstuStatus {
     DSTU_ERR_UNSUPPORTED_PARAMS = 18,
     /// Argon2 could not allocate its memory (256 MiB for `DSTU_PWHASH_MODERATE`).
     DSTU_ERR_OUT_OF_MEMORY = 19,
+    /// Key line (T-348): the text is not a key line, or one that was mistyped, cut or edited.
+    DSTU_ERR_BAD_KEY_LINE = 20,
+    /// Key line: a valid line, of another kind than the caller asked for.
+    DSTU_ERR_WRONG_KEY_KIND = 21,
 }

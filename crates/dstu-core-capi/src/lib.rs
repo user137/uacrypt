@@ -61,6 +61,7 @@ pub mod crypto_box;
 pub mod error;
 pub mod generichash;
 pub mod kdf;
+pub mod key_line;
 pub mod pwhash;
 pub mod randombytes;
 pub mod secretbox;

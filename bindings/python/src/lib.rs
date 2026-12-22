@@ -20,6 +20,7 @@ mod crypto_box;
 mod error;
 mod generichash;
 mod kdf;
+mod key_line;
 mod pwhash;
 mod randombytes;
 mod secretbox;
@@ -112,6 +113,9 @@ fn _dstu_core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(sign431::sign431_verify, m)?)?;
     m.add_function(wrap_pyfunction!(sign431::sign431_digest, m)?)?;
     m.add_function(wrap_pyfunction!(sign431::sign431_verify_digest, m)?)?;
+
+    m.add_function(wrap_pyfunction!(key_line::key_line_encode, m)?)?;
+    m.add_function(wrap_pyfunction!(key_line::key_line_decode, m)?)?;
 
     m.add_function(wrap_pyfunction!(pwhash::pwhash_hash_password, m)?)?;
     m.add_function(wrap_pyfunction!(pwhash::pwhash_verify_password, m)?)?;

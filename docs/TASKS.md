@@ -11138,11 +11138,10 @@ bounds"; picked items 1-2 now, item 3 as a draft (D-274). Facts and module map:
 - [x] **T-347** (S, from T-343; done 2026-12-22) **Node.js: `ERR_DSTU_CRYPTO` for an input cut inside its
   box or passphrase prefix.** It was a plain `Error`, against `docs/api-spec.md`. The file example
   uses `pipeline`, so it waits for the file and reports a failed read.
-- [ ] **T-348** (M, from T-343; approved by the owner 2026-12-22, before 0.10.0) **One key in `uacrypt` and in the library.** A key
-  file is a text line (D-212), the library and bindings take raw bytes; `key-import` covers one
-  direction, wants a curve byte for m=257 public keys, and refuses m=431 (D-280). Recommended: move the
-  key-line codec into `dstu-core` and expose `to_key_line`/`from_key_line` in capi and the bindings, as T-269
-  did for the passphrase file, instead of a `key-export` that writes raw secrets.
+- [x] **T-348** (M, done 2026-12-22; from T-343; approved by the owner) **One key in `uacrypt` and in the
+  library.** The key line of D-212 is now `dstu_core::key_line`, with the C ABI and all eight bindings;
+  `docs/DECISIONS.md` D-285. `uacrypt` uses it too, and no byte of the format changed. `key-import` still
+  refuses `m=431` (D-280): no raw `m=431` file was ever written.
 - [ ] **T-349** (S-M, from T-343; after T-348, which changes the first example) **Binding examples for
   the missing jobs**, all eight: save and load a key, a passphrase file, streaming to a public key,
   hash a large file then `sign257_digest`; the file example must not hold the file in memory.

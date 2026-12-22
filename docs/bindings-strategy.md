@@ -385,10 +385,8 @@ retroactively the same day it was added, see that entry.)
          chunks from the caller's buffer by offset (T-276); its errors are the core's messages.
          Every sink write is checked (T-274), and a source read error is an error, never end of input (T-314). Java's sink follows `java.io`'s filter-stream
          convention: `complete()` flushes, `close()` closes the sink without finalizing (T-275).
-       - **The `uacrypt` interop test must convert its raw key first** (since 0.5.0, T-256/D-212):
-         `uacrypt encrypt`/`decrypt --key` read typed key files only, so the test writes the
-         binding's raw 32-byte key, runs `uacrypt key-import --kind symmetric --in <raw> --out
-         <typed>`, and passes the typed file to `uacrypt`. The binding's own API keeps raw keys.
+       - **The `uacrypt` interop test writes its key file with the binding's own key-line encoder**
+         (T-348): `uacrypt encrypt`/`decrypt --key` read typed key files only.
 4. [ ] Prebuilt-artifact packaging for the target platform(s) (D-116) — build/local-install only,
        no registry publish.
 5. [ ] `cargo xtask` subcommand + CI wiring (D-12).

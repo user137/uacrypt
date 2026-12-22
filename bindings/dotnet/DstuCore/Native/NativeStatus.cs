@@ -38,7 +38,7 @@ internal static class NativeStatus
             case DstuStatus.ErrInvalidKey:
                 throw new ArgumentException("invalid key material (e.g. a DSTU 4145 scalar that is zero or >= the curve order)");
             case DstuStatus.ErrInvalidArgument:
-                throw new ArgumentException("an enum argument is outside its valid range (e.g. an unknown pwhash strength)");
+                throw new ArgumentException("an enum argument is outside its valid range (e.g. an unknown pwhash strength or key kind)");
             case DstuStatus.ErrUnsupportedVersion:
                 throw new DstuException("sealed blob has an unsupported format version - written by an older or newer release");
             case DstuStatus.ErrChunkTooLarge:
@@ -51,6 +51,10 @@ internal static class NativeStatus
                 throw new DstuException("passphrase file names Argon2 parameters this build does not accept");
             case DstuStatus.ErrOutOfMemory:
                 throw new DstuException("not enough memory for Argon2");
+            case DstuStatus.ErrBadKeyLine:
+                throw new DstuException("not a key line, or a damaged one");
+            case DstuStatus.ErrWrongKeyKind:
+                throw new DstuException("the line holds a key of another kind");
             case DstuStatus.ErrBufferTooSmall:
             case DstuStatus.ErrNullPointer:
             case DstuStatus.ErrInvalidLength:

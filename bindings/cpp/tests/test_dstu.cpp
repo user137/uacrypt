@@ -807,7 +807,6 @@ void TestUacryptInterop() {
   std::error_code stale;
   fs::remove_all(dir, stale);
   fs::create_directories(dir);
-  fs::path rawKeyPath = dir / "key.bin";
   fs::path keyPath = dir / "key.txt";
   fs::path plainPath = dir / "plain.bin";
   fs::path cppEncPath = dir / "cpp.enc";
@@ -815,15 +814,11 @@ void TestUacryptInterop() {
   fs::path cliDecPath = dir / "cli.dec";
 
   auto key = dstu::SecretstreamKey::Generate();
-  auto keyBytes = key.Bytes();
+  const auto keyLine = dstu::EncodeKeyLine("symmetric", key.Bytes());
   {
-    std::ofstream f(rawKeyPath, std::ios::binary);
-    f.write(reinterpret_cast<const char *>(keyBytes.data()), static_cast<std::streamsize>(keyBytes.size()));
+    std::ofstream f(keyPath, std::ios::binary);
+    f.write(reinterpret_cast<const char *>(keyLine.data()), static_cast<std::streamsize>(keyLine.size()));
   }
-  // uacrypt reads typed key files (D-212): convert the raw key once.
-  std::string importCmd = "\"" DSTU_UACRYPT_EXE "\" key-import --kind symmetric --in \"" + rawKeyPath.string() +
-                          "\" --out \"" + keyPath.string() + "\"";
-  CHECK(RunCommand(importCmd) == 0, "uacrypt.exe key-import should convert the raw key");
   const std::string plaintext = "real uacrypt.exe interop, both directions";
   {
     std::ofstream f(plainPath, std::ios::binary);
@@ -1410,6 +1405,15 @@ std::vector<std::uint8_t> OpenPassphraseFile(const std::vector<std::uint8_t> &pa
   return dec.ReadAll();
 }
 
+// The shared cases (test_api_spec.cpp) cover the rest; a NUL is this binding's own trap, because the C
+// side stops reading the kind there.
+void TestKeyLineKindWithNul() {
+  const std::string kind("symmetric\0x", 11);
+  const std::vector<std::uint8_t> key(32);
+  CHECK(Throws<dstu::ArgumentError>([&] { dstu::EncodeKeyLine(kind, key); }), "a kind with a NUL should be refused");
+  CHECK(Throws<dstu::ArgumentError>([&] { dstu::DecodeKeyLine(kind, key); }), "a kind with a NUL should be refused");
+}
+
 void TestPassphraseFile() {
   const std::string text = ReadText(DSTU_PASSPHRASE_FILE_VECTORS);
   CHECK(!text.empty(), "the passphrase-file vectors should be readable");
@@ -1674,7 +1678,8 @@ int main() {
     TestPwhash();
     TestPwhashSharedVerifyVectors();
     TestBoxStream();
-    TestPassphraseFile();
+    TestKeyLineKindWithNul();
+  TestPassphraseFile();
     TestDeriveKey();
     TestClassicalSecurityBits();
 #ifdef DSTU_UACRYPT_EXE

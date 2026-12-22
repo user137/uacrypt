@@ -14008,7 +14008,8 @@ error flag over every digit and tests it once. The check is compared with
 `zeroize::Zeroizing`. Branches depend only on public data: file length, prefix, separator
 positions. Errors never echo file content.
 
-**Decision 4 - supersedes D-186 Decision 1's file tag.** Verifying-key files no longer start with
+**Decision 4 - supersedes D-186 Decision 1's file tag (amended by D-285: the library can read and
+write the line too).** Verifying-key files no longer start with
 a curve byte; the prefix names the curve, and `verify` still takes both curves. The library stays
 untagged, as D-186 decided. `CliError::SignVerifyUnsupportedCurve` and `smoke_verify_key_tag.rs`
 are removed; the adversarial-key-file cases moved to `smoke_typed_keys.rs`.
@@ -17167,7 +17168,8 @@ subkey 0, `2^32 + 16` random bytes gave 16. Java's `pull` cut the tag byte to 8 
 random size ended the Ruby or PHP process. Go, C++, .NET: use after close (T-344).
 
 **Rule for bindings.** A number is used exactly as given or refused, in one helper per binding. Ruby
-converts `1.5` to `1` everywhere by its own convention; that is left.
+converts `1.5` to `1` everywhere by its own convention; that was left
+at first, and is refused since T-353, because `0.5` as a strength chose the weakest preset.
 
 **Rejected.** One document per layer (a weakness crosses layers); generating the map from test names
 (a name is not evidence); whole-crate mutation runs as a gate (hours per run; targeted breaks find the
@@ -17210,3 +17212,40 @@ named breaks each turn annex Д red.
 
 **What reading cannot show.** The 7624 and 7564 texts are draft editions. Whether the final ones differ is
 not known.
+
+## D-285: The key line of `uacrypt` moves into the library, the C ABI and the bindings (T-348, 2026-12-22)
+
+**Context.** A `uacrypt` key file is a line of text (D-212); the library and the bindings knew only raw
+bytes. A user of both had `key-import` for one direction and nothing for the other. T-269 had the same
+gap for passphrase files and closed it by moving the format into the core.
+
+**Decision.**
+- `dstu_core::key_line` (`no_std`, fixed buffers): `encode(kind, key)`, `decode(expected kind, line)`,
+  `decode_any(line)`. The format does not change by a byte. `uacrypt` uses it and keeps only the reading of
+  files and its own wording of errors.
+- **The reader names the kind it expects.** Many kinds have the same length, so a decoder that returned
+  bytes and a kind would leave the check to each caller, and the mistake D-212 removed would come back.
+  `decode_any` is for a program that takes several kinds, as `uacrypt sign` does; the bindings do not
+  have it.
+- **`encode` cannot check the kind.** Raw bytes carry none: 32 bytes of a box secret key encoded as
+  `symmetric` give a valid line. Only the length is checked, and the documentation says so.
+- A kind is its name (`box384-public`), the same string in `key-import --kind`, the C ABI and the eight
+  bindings. An unknown name is an `argument` error on the first run. Thirteen constants in each language
+  would add nothing but another list to keep in step.
+- Errors: `argument` for an unknown kind or a raw key of another length; `crypto` for a line that is
+  damaged, or of another kind. Two new C statuses, `DSTU_ERR_BAD_KEY_LINE` and `DSTU_ERR_WRONG_KEY_KIND`.
+  No error shows any text of the line.
+- The line goes in and out as bytes, not as a string: a string of a secret key cannot be wiped in most of
+  these languages.
+- Decoding does not validate the key. The key type's constructor does, as with raw bytes.
+
+**Changes.** D-186 and D-212 Decision 4 said the library stays untagged. That still holds for every
+`from_bytes`/`to_bytes`; the line is a separate, optional form. D-212 rejected a public encoder in the
+`uacrypt` crate; this one is in `dstu-core`.
+
+**Verified.** `tests/vectors/key-line/lines.json`: the 13 lines computed outside the code (D-212, T-297,
+T-338) and 30 edits of them with the reason each must be refused, read by the core and the C ABI. The
+13 lines and the main refusals are also cases of `behavior.json`, so every binding runs them. `smoke_typed_keys.rs` passes unchanged. A fuzz target checks that a key has one form.
+
+**Rejected.** `uacrypt key-export` (writes raw secrets to a file and helps no program); PEM or PKCS#8
+(no registered identifiers for these keys, D-265).

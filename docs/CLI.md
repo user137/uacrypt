@@ -505,6 +505,9 @@ key `00 01 .. 1f` as a box public key is:
 uacrypt-box256-public:000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f:4614d28c
 ```
 
+Programs read and write the same line with `dstu_core::key_line` in Rust, `dstu_key_line_encode` and
+`dstu_key_line_decode` in C, and the key-line functions of each language binding.
+
 A command given a key of another kind stops before doing any work and names both kinds and the
 command that makes the right one (exit 3). A key file is at most a few hundred bytes; a larger
 file is refused without being read whole. The lower-level commands (`kalyna-*`, `strumok-crypt`,

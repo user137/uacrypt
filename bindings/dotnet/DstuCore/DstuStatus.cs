@@ -27,6 +27,8 @@ internal enum DstuStatus
     ErrTrailingData = 17,
     ErrUnsupportedParams = 18,
     ErrOutOfMemory = 19,
+    ErrBadKeyLine = 20,
+    ErrWrongKeyKind = 21,
 }
 
 /// <summary>Argon2id cost preset - mirrors <c>DstuPwhashStrength</c> in <c>dstu_core.h</c>, and

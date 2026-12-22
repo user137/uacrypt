@@ -781,6 +781,30 @@ static void test_box384(void) {
   dstu_box384_secretkey_free(secret);
 }
 
+/* T-348: a key made here goes into the line `uacrypt` reads, and back; the shared vectors run in
+ * tests/ffi_key_line.rs. */
+static void test_key_line(void) {
+  uint8_t key[32];
+  memset(key, 0x42, sizeof key);
+  uint8_t line[DSTU_KEY_LINE_MAX_BYTES];
+  size_t line_len = 0;
+  CHECK(dstu_key_line_encode("symmetric", key, sizeof key, line, sizeof line, &line_len) == DSTU_OK,
+        "key_line_encode should succeed");
+  CHECK(line_len == 24 + 1 + 64 + 1 + 8 + 1 && memcmp(line, "UACRYPT-SECRET-SYMMETRIC:4242", 29) == 0 &&
+            line[line_len - 1] == '\n',
+        "key_line_encode should write the whole line");
+  uint8_t raw[DSTU_KEY_LINE_MAX_BYTES];
+  size_t raw_len = 0;
+  CHECK(dstu_key_line_decode("symmetric", line, line_len, raw, sizeof raw, &raw_len) == DSTU_OK && raw_len == 32 &&
+            memcmp(raw, key, 32) == 0,
+        "key_line_decode should give the key back");
+  CHECK(dstu_key_line_decode("box256-secret", line, line_len, raw, sizeof raw, &raw_len) == DSTU_ERR_WRONG_KEY_KIND,
+        "key_line_decode should refuse a key of another kind");
+  line[30] ^= 1;
+  CHECK(dstu_key_line_decode("symmetric", line, line_len, raw, sizeof raw, &raw_len) == DSTU_ERR_BAD_KEY_LINE,
+        "key_line_decode should refuse a changed line");
+}
+
 static void test_null_misuse(void) {
   CHECK(dstu_auth_key_generate(NULL) == DSTU_ERR_NULL_POINTER, "auth_key_generate(NULL) should be rejected");
   CHECK(dstu_sign_verifying_key(NULL) == NULL, "sign_verifying_key(NULL) should return NULL, not crash");
@@ -812,6 +836,7 @@ int main(void) {
   test_box();
   test_box512();
   test_box384();
+  test_key_line();
   test_null_misuse();
 
   if (failures == 0) {

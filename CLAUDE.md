@@ -79,7 +79,7 @@ canonical source (`docs/TASKS.md`/`docs/DECISIONS.md`) — this section states c
   - `kalyna_kw_p` — DSTU 7624 KW with padding (T-253, D-243), strict constant-time unwrap.
   - Kalyna/Kupyna share S-box/MDS tables (`hazmat::tables`); Strumok's `T` substitution reuses them
     too (D-13).
-  - `cargo fuzz`: 29 targets (`xtask/src/main.rs` `FUZZ_TARGETS`; the `open`/`verify` ones check the
+  - `cargo fuzz`: 30 targets (`xtask/src/main.rs` `FUZZ_TARGETS`; the `open`/`verify` ones check the
     negative property, T-223), all in `rust.yml`'s `fuzz-smoke` matrix on every push.
 - `crypto_*` (high-level, misuse-resistant, zero-config — D-09's second layer, D-47's "delete the
   knob" applied throughout: one fixed construction/variant per module, no caller-facing nonce/IV/
@@ -121,6 +121,7 @@ canonical source (`docs/TASKS.md`/`docs/DECISIONS.md`) — this section states c
     keys 64 bytes) are the `l(p)=384`/`512` siblings, same shape, seed fixed at 32 bytes. Each is a
     distinct type in capi and every binding (512: T-204; 384: T-297).
   - `randombytes::randombytes_buf` — `std`-gated `getrandom` wrapper (T-72/D-48).
+- `key_line` — `uacrypt`'s key-file line (T-348/D-285), in capi and all bindings.
 - `selftest` — `std`-gated (`selftest` feature, off by default) runtime KAT self-check: `run()`
   re-verifies one official vector per primitive (Kalyna-128/128, Kupyna-256, Strumok-256, DSTU
   4145's Annex B.1) against the live compiled build, embedded via `include_str!`. Built so every
@@ -154,8 +155,8 @@ tables are derived in full by unit tests from the shared S-box/MDS and `g(z)` (T
 No C/cryptonite harness — tried and dropped, see `docs/TASKS.md`/`docs/ORACLES.md` for why.
 
 The concrete module-by-module API surface lives in `docs/dstu-crypto-project.md` "Concrete API
-shape", tracked as a checklist in `docs/TASKS.md`. Read `docs/dstu-crypto-project.md` before
-planning any implementation work — it is the source of truth for scope/architecture.
+shape", tracked as a checklist in `docs/TASKS.md`. Read it before planning any
+implementation work — it is the source of truth for scope/architecture.
 
 ## What this project is
 

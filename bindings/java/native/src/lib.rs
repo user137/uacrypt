@@ -26,6 +26,7 @@ mod box512;
 mod crypto_box;
 mod generichash;
 mod kdf;
+mod key_line;
 mod pwhash;
 mod randombytes;
 mod secretbox;

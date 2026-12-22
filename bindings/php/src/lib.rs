@@ -25,6 +25,7 @@ mod crypto_box;
 mod error;
 mod generichash;
 mod kdf;
+mod key_line;
 mod pwhash;
 mod randombytes;
 mod secretbox;
@@ -329,6 +330,7 @@ pub fn module(module: ModuleBuilder) -> ModuleBuilder {
     let module = sign431::register(module);
     let module = auth::register(module);
     let module = kdf::register(module);
+    let module = key_line::register(module);
     let module = generichash::register(module);
     let module = stream::register(module);
     let module = pwhash::register(module);

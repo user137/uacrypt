@@ -53,6 +53,7 @@ pub mod crypto_sign431;
 #[cfg(feature = "std")]
 pub mod crypto_stream;
 pub mod hazmat;
+pub mod key_line;
 #[cfg(any(feature = "std", feature = "getrandom"))]
 pub mod randombytes;
 #[cfg(feature = "selftest")]

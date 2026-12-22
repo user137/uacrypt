@@ -418,6 +418,14 @@ internal static partial class NativeMethods
         byte[] header, byte[] passphrase, nuint passphraseLen, out FileDecryptorHandle handle);
 
     [LibraryImport(LibName)]
+    internal static partial DstuStatus dstu_key_line_encode(
+        byte[] kind, byte[] key, nuint keyLen, byte[] output, nuint outputCap, out nuint outputLen);
+
+    [LibraryImport(LibName)]
+    internal static partial DstuStatus dstu_key_line_decode(
+        byte[] expectedKind, byte[] line, nuint lineLen, byte[] output, nuint outputCap, out nuint outputLen);
+
+    [LibraryImport(LibName)]
     internal static partial DstuStatus dstu_pwhash_derive_key(
         byte[] password, nuint passwordLen, byte[] salt, PwhashStrength strength, byte[] keyOut);
 

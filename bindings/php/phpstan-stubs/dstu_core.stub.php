@@ -183,6 +183,10 @@ function dstu_core_sign431_verify(string $verifying_key, string $message, string
 function dstu_core_sign431_digest(string $signing_key, string $digest): string {}
 function dstu_core_sign431_verify_digest(string $verifying_key, string $digest, string $signature): bool {}
 
+// --- key_line ---
+function dstu_core_key_line_encode(string $kind, string $key): string {}
+function dstu_core_key_line_decode(string $expected_kind, string $line): string {}
+
 // --- crypto_pwhash ---
 const DSTU_CORE_PWHASH_INTERACTIVE = 0;
 const DSTU_CORE_PWHASH_MODERATE = 1;

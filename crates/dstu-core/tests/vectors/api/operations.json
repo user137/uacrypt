@@ -514,6 +514,39 @@
       }
     },
     {
+      "id": "key_line.encode",
+      "errors": [
+        "argument"
+      ],
+      "names": {
+        "python": "key_line_encode",
+        "nodejs": "keyLineEncode",
+        "ruby": "key_line_encode",
+        "php": "dstu_core_key_line_encode",
+        "java": "KeyLine.encode",
+        "dotnet": "KeyLine.Encode",
+        "go": "EncodeKeyLine",
+        "cpp": "EncodeKeyLine"
+      }
+    },
+    {
+      "id": "key_line.decode",
+      "errors": [
+        "argument",
+        "crypto"
+      ],
+      "names": {
+        "python": "key_line_decode",
+        "nodejs": "keyLineDecode",
+        "ruby": "key_line_decode",
+        "php": "dstu_core_key_line_decode",
+        "java": "KeyLine.decode",
+        "dotnet": "KeyLine.Decode",
+        "go": "DecodeKeyLine",
+        "cpp": "DecodeKeyLine"
+      }
+    },
+    {
       "id": "randombytes.buf",
       "errors": [
         "argument"

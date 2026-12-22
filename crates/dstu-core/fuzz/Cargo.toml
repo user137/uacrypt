@@ -93,6 +93,13 @@ doc = false
 bench = false
 
 [[bin]]
+name = "key_line"
+path = "fuzz_targets/key_line.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
 name = "crypto_secretstream_file"
 path = "fuzz_targets/crypto_secretstream_file.rs"
 test = false

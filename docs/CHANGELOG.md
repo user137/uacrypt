@@ -9,6 +9,10 @@ All notable changes to this project are documented in this file. Format follows
 
 - `dstu_core::crypto_pwhash::passphrase_file::open_stream(header, passphrase)`: opens a
   passphrase file in one call, checking the passphrase before the header.
+- A program can read and write the key files of `uacrypt`: `dstu_core::key_line`,
+  `dstu_key_line_encode` and `dstu_key_line_decode` in the C ABI, `key_line_encode` and
+  `key_line_decode` (in each language's own naming) in all eight bindings. The caller names the kind it
+  expects, and a damaged line or a key of another kind is refused. The file format is the same.
 - DSTU 4145 signatures on the `m=431` curve, about 192-bit security: `dstu_core::crypto_sign431`,
   `dstu_sign431_*` in the C ABI, `sign431_*` (in each language's own naming) in all eight bindings,
   and `uacrypt sign-keygen431`. The message digest is Kupyna-384, so `sign_digest` takes 48 bytes;

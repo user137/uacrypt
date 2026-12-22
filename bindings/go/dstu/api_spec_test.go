@@ -295,6 +295,13 @@ func specOps(t *testing.T) map[string]specOp {
 			return k.DeriveSubkey(uint64(asInt(t, a[0])), b(a[1]))
 		}),
 
+		"key_line.encode": func(t *testing.T, _ any, a []any) (any, error) {
+			return EncodeKeyLine(asString(t, a[0]), b(a[1]))
+		},
+		"key_line.decode": func(t *testing.T, _ any, a []any) (any, error) {
+			return DecodeKeyLine(asString(t, a[0]), b(a[1]))
+		},
+
 		"pwhash.hash_password": func(t *testing.T, _ any, a []any) (any, error) {
 			return HashPassword(b(a[0]), PwhashStrength(asInt(t, a[1])))
 		},

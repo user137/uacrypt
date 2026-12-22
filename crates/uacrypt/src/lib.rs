@@ -54,7 +54,7 @@ use dstu_core::hazmat::kalyna_xts::{
 };
 use dstu_core::hazmat::kupyna::{Kupyna256Hasher, Kupyna384Hasher, Kupyna512Hasher};
 use dstu_core::hazmat::strumok::{Strumok256, Strumok512};
-pub use keyfile::KeyKind;
+pub use dstu_core::key_line::KeyKind;
 use std::collections::HashMap;
 use std::fmt;
 use std::path::PathBuf;
@@ -365,7 +365,7 @@ impl fmt::Display for CliError {
                 f,
                 "{} is a uacrypt {} - refusing to replace a key file, even with --force; delete it yourself if you really mean to",
                 path.display(),
-                kind.label()
+                keyfile::label(*kind)
             ),
             CliError::OutputUncheckable { path, message } => write!(
                 f,
@@ -590,7 +590,7 @@ impl fmt::Display for CliError {
                 f,
                 "{} starts like a {} but is not a well-formed key line (`{}:<{} hex digits>:<8 hex digits>`)",
                 path.display(),
-                kind.label(),
+                keyfile::label(*kind),
                 kind.prefix(),
                 2 * kind.key_len()
             ),
@@ -598,7 +598,7 @@ impl fmt::Display for CliError {
                 f,
                 "{} is damaged: its check value does not match the {} it holds (edited or mistyped?)",
                 path.display(),
-                kind.label()
+                keyfile::label(*kind)
             ),
             CliError::KeyKindMismatch {
                 path,
@@ -606,12 +606,12 @@ impl fmt::Display for CliError {
                 found,
                 expected,
             } => {
-                let wanted: Vec<&str> = expected.iter().map(|k| k.label()).collect();
+                let wanted: Vec<&str> = expected.iter().map(|k| keyfile::label(*k)).collect();
                 write!(
                     f,
                     "{} is a {}, but {command} needs a {} - {}",
                     path.display(),
-                    found.label(),
+                    keyfile::label(*found),
                     wanted.join(" or a "),
                     keyfile::wrong_kind_hint(expected)
                 )
@@ -620,7 +620,7 @@ impl fmt::Display for CliError {
                 f,
                 "{} starts with curve byte 0x{byte:02x}, but a raw {} file starts with 0x{:02x} - check --kind",
                 path.display(),
-                kind.label(),
+                keyfile::label(*kind),
                 if *kind == KeyKind::Sign163Public {
                     dstu_core::crypto_sign::CurveId::M163.to_byte()
                 } else {
@@ -638,7 +638,7 @@ impl fmt::Display for CliError {
                 f,
                 "uacrypt 0.4 and older never wrote {} keys, so there is nothing to import - make one with `{}`",
                 kind.name(),
-                kind.made_by()
+                keyfile::made_by(*kind)
             ),
             CliError::BoxKeyInvalid => write!(
                 f,
@@ -1124,7 +1124,7 @@ impl ArgScanner {
             .values
             .get("--kind")
             .ok_or(CliError::MissingFlag("kind"))?;
-        KeyKind::parse_name(v).ok_or_else(|| CliError::UnknownKeyKind {
+        KeyKind::from_name(v).ok_or_else(|| CliError::UnknownKeyKind {
             value: v.clone(),
             suggestion: suggest(v, KEY_KINDS.iter().copied()),
         })
@@ -3119,12 +3119,13 @@ fn parse_check_line(line: &[u8]) -> Option<CheckEntry> {
     if !is_printable_path(path) {
         return None;
     }
-    let mut lower = [0u8; 64];
-    for (out, c) in lower.iter_mut().zip(hex) {
-        *out = c.to_ascii_lowercase();
-    }
     let mut digest = [0u8; 32];
-    (keyfile::decode_hex(&lower, &mut digest) == 1).then(|| CheckEntry {
+    for (byte, pair) in digest.iter_mut().zip(hex.chunks_exact(2)) {
+        let high = char::from(pair[0]).to_digit(16)?;
+        let low = char::from(pair[1]).to_digit(16)?;
+        *byte = u8::try_from(high << 4 | low).ok()?;
+    }
+    Some(CheckEntry {
         digest,
         path: path.to_string(),
     })
@@ -3505,7 +3506,7 @@ pub fn run_key_import_command(args: &KeyImportArgs) -> Result<(), CliError> {
         .unwrap_or_default();
     eprintln!(
         "wrote {} to {} (check {}){public_note}",
-        kind.label(),
+        keyfile::label(kind),
         destination.display(),
         keyfile::check_hex(kind, key)
     );
@@ -6214,6 +6215,7 @@ pub fn run(args: &[String]) -> Result<(), CliError> {
 mod tests {
     use super::*;
     use dstu_core::hazmat::kupyna::{Kupyna256, Kupyna512};
+    use dstu_core::key_line::decode_any;
 
     #[test]
     fn variant_parse_roundtrips_known_names() {
@@ -6745,8 +6747,8 @@ mod tests {
         run_keygen_command(&args).expect("keygen should succeed");
 
         let key_text = std::fs::read(dir.file("key.bin")).expect("read generated key");
-        let (kind, key_bytes) = keyfile::decode(&key_text).expect("a typed key line");
-        assert_eq!((kind, key_bytes.len()), (KeyKind::Symmetric, 32));
+        let key = decode_any(&key_text).expect("a typed key line");
+        assert_eq!((key.kind(), key.as_bytes().len()), (KeyKind::Symmetric, 32));
 
         // The generated key is a real, usable crypto_secretstream key, not just 32 arbitrary
         // bytes - round-trip it through encrypt/decrypt to prove it, rather than only checking
@@ -6823,7 +6825,7 @@ mod tests {
         run(&args).expect("keygen dispatch should succeed");
         let key_text = std::fs::read(dir.file("key.bin")).expect("read");
         assert_eq!(
-            keyfile::decode(&key_text).map(|(kind, _)| kind),
+            decode_any(&key_text).map(|key| key.kind()),
             Ok(KeyKind::Symmetric)
         );
     }
@@ -8725,8 +8727,11 @@ mod tests {
         let sig_bytes = std::fs::read(dir.file("msg.sig")).expect("read signature");
         assert_eq!(sig_bytes.len(), 42);
         let key_text = std::fs::read(dir.file("verifying.key")).expect("read verifying key");
-        let (kind, key_bytes) = keyfile::decode(&key_text).expect("a typed key line");
-        assert_eq!((kind, key_bytes.len()), (KeyKind::Sign163Public, 42));
+        let key = decode_any(&key_text).expect("a typed key line");
+        assert_eq!(
+            (key.kind(), key.as_bytes().len()),
+            (KeyKind::Sign163Public, 42)
+        );
 
         run_verify_command(&VerifyArgs {
             key_path: dir.file("verifying.key"),
@@ -8770,8 +8775,11 @@ mod tests {
         let sig_bytes = std::fs::read(dir.file("msg.sig")).expect("read signature");
         assert_eq!(sig_bytes.len(), 66);
         let key_text = std::fs::read(dir.file("verifying.key")).expect("read verifying key");
-        let (kind, key_bytes) = keyfile::decode(&key_text).expect("a typed key line");
-        assert_eq!((kind, key_bytes.len()), (KeyKind::Sign257Public, 66));
+        let key = decode_any(&key_text).expect("a typed key line");
+        assert_eq!(
+            (key.kind(), key.as_bytes().len()),
+            (KeyKind::Sign257Public, 66)
+        );
 
         run_verify_command(&VerifyArgs {
             key_path: dir.file("verifying.key"),
@@ -9438,7 +9446,7 @@ mod tests {
         assert_eq!(sealed_bytes[0], dstu_core::crypto_box::FORMAT_VERSION);
         let pub_text = std::fs::read(dir.file("box.pub")).expect("read public key");
         assert_eq!(
-            keyfile::decode(&pub_text).map(|(kind, _)| kind),
+            decode_any(&pub_text).map(|key| key.kind()),
             Ok(KeyKind::Box256Public)
         );
 
@@ -10663,8 +10671,10 @@ mod tests {
         assert!(BIT_VARIANTS.iter().all(|v| HashBits::parse(v).is_some()));
         assert_eq!(
             KEY_KINDS.to_vec(),
-            KeyKind::names()
-                .filter(|n| KeyKind::parse_name(n).and_then(raw_key_layout).is_some())
+            KeyKind::ALL
+                .into_iter()
+                .map(KeyKind::name)
+                .filter(|n| KeyKind::from_name(n).and_then(raw_key_layout).is_some())
                 .collect::<Vec<_>>()
         );
         for c in COMMANDS.iter().chain(HAZMAT_COMMANDS) {

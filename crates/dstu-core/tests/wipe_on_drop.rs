@@ -24,6 +24,7 @@ use dstu_core::{
         kupyna::{Kupyna256Hasher, Kupyna384Hasher, Kupyna512Hasher},
         strumok::{Strumok256, Strumok512},
     },
+    key_line::{decode, encode, KeyKind},
 };
 
 /// Bytes with no repeat inside any eight, as a real key has.
@@ -247,4 +248,12 @@ fn every_cipher_and_hash_state_is_wiped_on_drop() {
     let mut h512 = Kupyna512Hasher::new();
     h512.update(&secret::<200>());
     wiped("Kupyna512Hasher", h512, 20);
+}
+
+#[test]
+fn both_forms_of_a_key_line_are_wiped_on_drop() {
+    let line = encode(KeyKind::Sign431Secret, &secret::<54>()).expect("54 bytes");
+    let raw = decode(KeyKind::Sign431Secret, line.as_bytes()).expect("own line");
+    wiped("key_line::RawKey", raw, 6);
+    wiped("key_line::KeyLine", line, 8);
 }

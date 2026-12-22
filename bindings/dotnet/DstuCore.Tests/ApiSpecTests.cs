@@ -119,6 +119,8 @@ public sealed class ApiSpecTests
         ["kdf.derive_subkey"] = (_, a) => { using var k = KdfMasterKey.FromBytes(B(a[0])); return k.DeriveSubkey((ulong)(long)a[1]!, B(a[2])); },
 
         ["pwhash.hash_password"] = (_, a) => Pwhash.HashPassword(B(a[0]), (PwhashStrength)(int)(long)a[1]!),
+        ["key_line.encode"] = (_, a) => KeyLine.Encode((string)a[0]!, B(a[1])),
+        ["key_line.decode"] = (_, a) => KeyLine.Decode((string)a[0]!, B(a[1])),
         ["pwhash.verify_password"] = (_, a) => Pwhash.VerifyPassword(B(a[0]), (string)a[1]!),
         ["pwhash.derive_key"] = (_, a) => Pwhash.DeriveKey(B(a[0]), B(a[1]), (PwhashStrength)(int)(long)a[2]!),
 

@@ -16,6 +16,7 @@
 #include "constants.hpp"
 #include "generichash.hpp"
 #include "kdf.hpp"
+#include "key_line.hpp"
 #include "memzero.hpp"
 #include "pwhash.hpp"
 #include "randombytes.hpp"

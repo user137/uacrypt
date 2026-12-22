@@ -385,7 +385,7 @@ fn fuzz() -> bool {
 /// `.github/workflows/rust.yml`'s `fuzz-smoke` matrix (T-98) - no single source of truth cargo
 /// exposes for "every fuzz target name" short of parsing that file. Used on both platforms
 /// (`fuzz_targets` below and `fuzz_windows_msvc` further down).
-const FUZZ_TARGETS: [&str; 29] = [
+const FUZZ_TARGETS: [&str; 30] = [
     "kupyna",
     "kalyna",
     "kalyna_ccm",
@@ -415,6 +415,7 @@ const FUZZ_TARGETS: [&str; 29] = [
     "kupyna_kdf",
     "dstu4145",
     "dstu9041",
+    "key_line",
 ];
 
 #[cfg(not(windows))]

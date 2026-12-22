@@ -87,8 +87,12 @@ inline void CheckStatus(DstuStatus status) {
       throw CryptoError("passphrase file names Argon2 parameters this build does not accept");
     case DSTU_ERR_OUT_OF_MEMORY:
       throw CryptoError("not enough memory for Argon2");
+    case DSTU_ERR_BAD_KEY_LINE:
+      throw CryptoError("not a key line, or a damaged one");
+    case DSTU_ERR_WRONG_KEY_KIND:
+      throw CryptoError("the line holds a key of another kind");
     case DSTU_ERR_INVALID_ARGUMENT:
-      throw ArgumentError("an enum argument is outside its valid range (e.g. an unknown pwhash strength)");
+      throw ArgumentError("an enum argument is outside its valid range (e.g. an unknown pwhash strength or key kind)");
     default:  // DSTU_ERR_BUFFER_TOO_SMALL, DSTU_ERR_NULL_POINTER, DSTU_ERR_INVALID_LENGTH, DSTU_ERR_PANIC
       throw InternalError(status);
   }
