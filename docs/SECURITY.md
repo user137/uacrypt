@@ -92,10 +92,11 @@ hardness itself, no curve size helps.
 unaffected, but its key comes from the elliptic-curve step.
 
 **Binary fields.** DSTU 4145 works over `GF(2^m)`. The Weil descent (GHS) attack can break some
-binary curves whose degree `m` is composite. 163, 257 and 431 are prime, and Menezes and Qu showed
-that the GHS attack fails for binary curves of prime degree in the range used in practice, which
-includes all three ("Analysis of the Weil Descent Attack of Gaudry, Hess and Smart", CT-RSA 2001,
-LNCS 2020; checked against the abstract and citing papers, not the full text). Index-calculus approaches
+binary curves whose degree `m` is composite. 163, 257 and 431 are prime, and the attack is proven
+to fail for all cryptographically interesting curves over `GF(2^N)` with `N` in [160, 600] prime:
+Menezes and Qu ("Analysis of the Weil Descent Attack of Gaudry, Hess and Smart", CT-RSA 2001,
+LNCS 2020), with the range as stated by Maurer, Menezes and Teske (LMS J. Comput. Math. 5, 2002,
+section 1), which was read; the 2001 paper itself was not. Index-calculus approaches
 through summation polynomials claim subexponential cost for binary curves under heuristic
 assumptions that are disputed, and none is practical at these sizes. Still, binary curves have
 drawn more structural attacks than prime-field ones. Separately, and without giving a security

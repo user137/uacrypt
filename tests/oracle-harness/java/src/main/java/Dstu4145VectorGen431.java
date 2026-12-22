@@ -4,11 +4,13 @@ import java.util.Random;
 
 import org.bouncycastle.crypto.params.ECDomainParameters;
 import org.bouncycastle.crypto.params.ECPrivateKeyParameters;
+import org.bouncycastle.crypto.params.ECPublicKeyParameters;
 import org.bouncycastle.crypto.params.ParametersWithRandom;
 import org.bouncycastle.crypto.signers.DSTU4145Signer;
 import org.bouncycastle.math.ec.ECCurve;
 import org.bouncycastle.math.ec.ECFieldElement;
 import org.bouncycastle.math.ec.ECPoint;
+import org.bouncycastle.util.Arrays;
 import org.bouncycastle.util.BigIntegers;
 
 /**
@@ -103,33 +105,24 @@ public final class Dstu4145VectorGen431 {
         out.setLength(out.length() - 2);
         out.append("\n  ],\n");
 
-        // "signature_cases": tests dstu_core::hazmat::dstu4145::signature431's post-hash logic
-        // (curve/scalar composition) directly against BC's own field/point arithmetic, bypassing
-        // BC's own hash2FieldElement (whose pre-reversed-input convention is a known, separately
-        // handled quirk for m=163, docs/pseudocode/dstu4145.md - not touched here). `h` is chosen
-        // as a random field element directly rather than derived from a "message" - since
-        // signature431::hash_to_field(h.to_be_bytes()) == h exactly for any already-valid field
-        // element (no reversal, no truncation needed when the input is already a full 54-byte
-        // field-element encoding), this exercises the same code path a real hash digest would,
-        // without needing BC's hash2FieldElement at all.
-        BigInteger n = N;
+        // "signature_cases": BC's own DSTU4145Signer signs each one (T-342, see signWithBc), so r
+        // and s are never this file's own formula. `h` is a random field element, not a message
+        // digest: signature431::hash_to_field(h.to_be_bytes()) == h for any valid field element, so
+        // it takes the path a real digest does.
+        ECDomainParameters domain = new ECDomainParameters(curve, g, N);
         out.append("  \"signature_cases\": [\n");
         for (int i = 0; i < SIGNATURE_CASE_COUNT; i++) {
             BigInteger d = randomScalar(rnd);
             BigInteger e = randomScalar(rnd);
             BigInteger hInt = randomFieldElement(rnd, curve);
-            ECFieldElement h = curve.fromBigInteger(hInt);
 
             ECPoint q = g.multiply(d).normalize();
             ECFieldElement qxNeg = q.getAffineXCoord();
             ECFieldElement qyNeg = qxNeg.add(q.getAffineYCoord()); // negate: (x, x+y)
 
-            ECPoint fePoint = g.multiply(e).normalize();
-            ECFieldElement fe = fePoint.getAffineXCoord();
-            ECFieldElement y = h.multiply(fe);
-            // truncate(y, n.bit_length() - 1), derived from n, never from m (the T-199 bug class).
-            BigInteger r = y.toBigInteger().and(BigInteger.ONE.shiftLeft(n.bitLength() - 1).subtract(ONE));
-            BigInteger s = r.multiply(d).add(e).mod(n);
+            BigInteger[] rs = signWithBc(domain, d, e, hInt);
+            BigInteger r = rs[0];
+            BigInteger s = rs[1];
 
             out.append("    { \"d\": \"").append(hex(d))
                 .append("\", \"e\": \"").append(hex(e))
@@ -217,6 +210,35 @@ public final class Dstu4145VectorGen431 {
             .append("\", \"r\": \"").append(hex(wantR))
             .append("\", \"s\": \"").append(hex(wantS))
             .append("\" }\n");
+    }
+
+    /**
+     * (r, s) of the field element h under key d and nonce e, from BC's DSTU4145Signer. The signer
+     * draws its nonce below 2^(bitLength(n) - 1), so it cannot be handed a larger e; it signs with
+     * (n - d, n - e) then, which gives (r, n - s): -eG has eG's x-coordinate, and
+     * r(n - d) + (n - e) = -(rd + e) mod n. BC's verifier checks the result under the real key.
+     */
+    private static BigInteger[] signWithBc(ECDomainParameters domain, BigInteger d, BigInteger e, BigInteger h) {
+        int nonceBits = N.bitLength() - 1;
+        boolean negate = e.bitLength() > nonceBits;
+        BigInteger signD = negate ? N.subtract(d) : d;
+        BigInteger signE = negate ? N.subtract(e) : e;
+        // The signer reverses the hash it is given (docs/pseudocode/dstu4145.md).
+        byte[] hash = Arrays.reverse(BigIntegers.asUnsignedByteArray(54, h));
+
+        DSTU4145Signer signer = new DSTU4145Signer();
+        signer.init(true, new ParametersWithRandom(new ECPrivateKeyParameters(signD, domain),
+            new FixedRandom(BigIntegers.asUnsignedByteArray((nonceBits + 7) / 8, signE))));
+        BigInteger[] rs = signer.generateSignature(hash);
+        if (negate) {
+            rs[1] = N.subtract(rs[1]);
+        }
+
+        signer.init(false, new ECPublicKeyParameters(domain.getG().multiply(d).negate(), domain));
+        if (!signer.verifySignature(hash, rs[0], rs[1])) {
+            throw new IllegalStateException("BC does not verify its own signature");
+        }
+        return rs;
     }
 
     /** Hands out the given bytes in order, as BC's own test TestRandomData does. */

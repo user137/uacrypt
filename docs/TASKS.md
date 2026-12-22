@@ -11220,13 +11220,19 @@ bounds"; picked items 1-2 now, item 3 as a draft (D-274). Facts and module map:
   every curve, plus the missing x86_64 rows for `scalar*::Scalar::add`. Exact counts from the real
   asm, per D-229.
 
-- [ ] **T-342** (S, from the T-338 security review 2026-12-12) **Oracle and citation tightening
+- [x] **T-342** (S, from the T-338 security review 2026-12-12) **Oracle and citation tightening
   for m=431.** (1) `Dstu4145VectorGen431`'s 20 `signature_cases` use a signing formula the
   generator re-implements; only the `test431` KAT goes through BC's `DSTU4145Signer`. Drive the
   cases through the signer with a fixed `k` (as the KAT does), so every case is BC-native; same
   for the m=257 generator if it has the same shape. (2) `docs/SECURITY.md` says Menezes-Qu cover
   degree 431; re-read the paper's abstract (prime N in [160, 600]) and cite the exact range, or
   narrow the sentence.
+  **Done 2026-12-22.** (1) Both generators (m=431 and m=257) take every `signature_cases` `(r, s)`
+  from BC's `DSTU4145Signer`, and BC's verifier accepts it under the real key. The signer draws
+  its nonce below `2^(bitLength(n)-1)`; a larger `e` is signed as `(n-d, n-e)`, which gives
+  `(r, n-s)`. Regenerated files are byte-identical to the committed ones, so the old formula was
+  right and no vector changed. (2) The 2001 abstract gives no range; it is stated in the
+  introduction of Maurer, Menezes and Teske (2002), now cited in `docs/SECURITY.md`.
 
 ## Plan after 0.9.0 (2026-12-12, owner: "plan them all, except T-318 for now")
 
@@ -11263,7 +11269,7 @@ step 7.
 5d. **T-340** (M): wipe secret temporaries in DSTU 4145 (all curves) and the same pattern in
    `dstu9041`.
 5e. **T-341** (S-M): hazmat canonical-input preconditions and asm-check coverage of the ladder.
-5f. **T-342** (S): BC-native signature cases for the m=431 generator; the Menezes-Qu citation.
+5f. **T-342** (S; done 2026-12-22): BC-native signature cases for the m=431 generator; the Menezes-Qu citation.
 6. **T-334 (b)** (L, owner decision first): hybrid post-quantum `crypto_box`, from its draft.
    If the owner's decision is not ready, the release goes ahead without it.
 7. **Release 0.10.0** (bindings 0.7.0) with everything above. Same flow as 0.9.0: green CI on
