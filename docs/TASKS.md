@@ -11138,7 +11138,7 @@ bounds"; picked items 1-2 now, item 3 as a draft (D-274). Facts and module map:
 - [x] **T-347** (S, from T-343; done 2026-12-22) **Node.js: `ERR_DSTU_CRYPTO` for an input cut inside its
   box or passphrase prefix.** It was a plain `Error`, against `docs/api-spec.md`. The file example
   uses `pipeline`, so it waits for the file and reports a failed read.
-- [ ] **T-348** (M, from T-343; owner decision first) **One key in `uacrypt` and in the library.** A key
+- [ ] **T-348** (M, from T-343; approved by the owner 2026-12-22, before 0.10.0) **One key in `uacrypt` and in the library.** A key
   file is a text line (D-212), the library and bindings take raw bytes; `key-import` covers one
   direction, wants a curve byte for m=257 public keys, and refuses m=431 (D-280). Recommended: move the
   key-line codec into `dstu-core` and expose `to_key_line`/`from_key_line` in capi and the bindings, as T-269
@@ -11148,8 +11148,9 @@ bounds"; picked items 1-2 now, item 3 as a draft (D-274). Facts and module map:
   hash a large file then `sign257_digest`; the file example must not hold the file in memory.
 - [ ] **T-350** (M, from T-343; postponed by the owner 2026-12-22, not in this wave) **Ukrainian messages in `uacrypt`.** The guide
   explains about 15 of them. Open: how the language is chosen, and that scripts match English text today.
-- [ ] **T-351** (S-M, from T-343; CI change, owner) **Python wheels for Linux ARM64, Alpine and Intel
-  Macs, and an sdist.** Today `pip install` fails there.
+- [ ] **T-351** (S-M, from T-343; CI change approved by the owner 2026-12-22, before 0.10.0) **Python
+  wheels for Linux ARM64 and Alpine, and an sdist.** Today `pip install` fails there. No wheel for
+  Intel Macs (owner): the sdist covers them, with a Rust toolchain.
 
 - [x] **T-343** (M, done 2026-12-22; owner request 2026-12-12; first task of the post-T-338 wave; run only when
   the owner says go, it spends tokens) **What a real user wants vs. what we have, from three
@@ -11287,7 +11288,7 @@ step 7.
    the release.
 5. **T-338** (box part S, signature part L): the box default goes to E384/1; the `m=431`
    signature curve comes as an option, the default stays `m=257` (owner).
-5a. **T-343** (M; done 2026-12-22, with T-345, T-346, T-347; T-348 to T-351 filed, T-348 needs the owner, T-350 is postponed): three read-only persona agents (Rust developer,
+5a. **T-343** (M; done 2026-12-22, with T-345, T-346, T-347; T-348 to T-351 filed: T-348, T-349 and T-351 go before the release, T-350 is postponed): three read-only persona agents (Rust developer,
    binding developer, non-programmer CLI user) on what a real user in this niche wants vs. what
    we have; result updates `docs/user-journey-gaps.md` and becomes tasks the owner picks.
 5b. **T-344** (M-L, run on the owner's word): audit of the existing tests for ones that pass
