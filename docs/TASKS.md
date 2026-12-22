@@ -11184,8 +11184,8 @@ bounds"; picked items 1-2 now, item 3 as a draft (D-274). Facts and module map:
 
 - [ ] **T-353** (M, the rest of T-344's findings; none is a known way to break the library) **Weak
   spots left in the tests.** By area:
-  - Constant time: `asm-check` rows for DSTU 9041 `Point::scalar_multiply`, `gf2m_wide::poly_mul_wide`
-    and the scalar `multiply` functions that have none.
+  - Constant time, done 2026-12-22: 72 `asm-check` rows for DSTU 9041 `Point::scalar_multiply`,
+    `gf2m_wide::poly_mul_wide` and the scalar `multiply` functions, each seen red on a secret branch.
   - Core, done 2026-12-22: degenerate `r` of DSTU 9041 with a genuine `t`; the `kalyna_*` and `dstu9041`
     fuzz targets compare the round trip, `dstu4145` covers `m=431`; the Kani comments of `fp256` claim
     only the bound; `signature257` against Bouncy Castle with a 32-byte digest.
