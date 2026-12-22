@@ -366,6 +366,7 @@ fn a_nonzero_block_after_the_message_is_rejected() {
 /// cover it, so nothing else in `M'` tells the two apart (T-352).
 #[cfg_attr(miri, ignore = "slow ladder under Miri, docs/TASKS.md T-100")]
 #[test]
+#[cfg_attr(miri, ignore = "slow ladder under Miri, docs/TASKS.md T-100")]
 fn an_unknown_hash_identifier_is_rejected() {
     let q = base_point().scalar_multiply(&private_key_e());
     let mut c = encrypt(&message(), MESSAGE_BITS, q, &epsilon()).expect("valid inputs");

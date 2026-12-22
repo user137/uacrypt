@@ -56,8 +56,8 @@ code above, not independent re-derivations from the spec. `DSTU4145Signer.java` 
 comment and reads as Bouncy Castle's own implementation — genuinely independent of the C oracles
 here. Matters for how much weight to give a Kalyna/Kupyna "the two oracles agree" observation
 (same lineage, corroborates faithful porting — not a second independent reading) versus a DSTU
-4145 one (actually independent). See the "Correction on provenance" note in
-`../docs/pseudocode/kalyna.md` for where this mattered in practice.
+4145 one (actually independent). It mattered for
+Kalyna's key schedule until the standard's text settled it (`../docs/DECISIONS.md` D-284).
 
 ## Cryptonite (PrivatBank, BSD-2-Clause)
 

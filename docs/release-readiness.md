@@ -27,13 +27,13 @@ non-primary sources agreeing mode-for-mode (this project's own already-vendored 
 ten-mode self-test list, and Ukrainian Wikipedia's independently-sourced ten-mode table for the
 "Калина (шифр)" article — see `docs/DECISIONS.md` D-05's 2026-07-24 revision for the full table and
 sourcing caveats), on top of D-41's existing UAPKI+Bouncy-Castle reference-implementation evidence.
-**This is still not a reading of the priced primary DSTU 7624:2014 text** — it remains unpurchased,
+**(Superseded: the draft text was read, T-234 and D-284, and confirms Kalyna-alone.)** At the time
+this was not a reading of the priced primary DSTU 7624:2014 text — it remained unpurchased,
 and this decision is explicitly provisional, to be revised again (not silently) if that text is
 ever acquired and contradicts it. The practical effect: what was a hard blocker is now a "build
 against this working hypothesis" situation:
 
-- `hazmat::kalyna_ccm` (D-41) is unchanged — still dual-oracle-verified, still not
-  primary-text-confirmed, but now also matches the standard's own official mode list per both
+- `hazmat::kalyna_ccm` (D-41; follows §13 of the text since D-205) also matches the standard's own official mode list per both
   sources above (mode #8, "Вироблення імітовставки і гамування").
 - **Updated 2026-09-16 (D-197)**: Strumok's vector set — UAPKI-attributed, plus (D-104)
   independently confirmed against two state-sourced supplementary vectors from Держспецзв'язку/
@@ -49,8 +49,7 @@ against this working hypothesis" situation:
   (`SecretboxError::MessageTooLong` was removed, not left dormant) — GCM encodes no length into its
   construction the way CCM's header did. This does not make `uacrypt encrypt`/`decrypt` streaming:
   `--in` is still read whole into memory, so a large file now means a correspondingly large buffer
-  rather than a rejection. Still provisional (inherits `hazmat::kalyna_gcm`'s D-56
-  not-primary-confirmed status). One security-relevant detail the migration surfaced: unlike CCM,
+  rather than a rejection. The mode follows §12 of the text (D-204, D-282). One security-relevant detail the migration surfaced: unlike CCM,
   DSTU Kalyna-GCM's tag does not cover the IV/nonce at all (D-56 divergence 3) — for a
   self-contained `nonce || ciphertext || tag` blob that would have silently regressed
   tamper-evidence on the nonce prefix, so `seal`/`open` now pass the nonce itself as `kalyna_gcm`'s
@@ -67,18 +66,12 @@ against this working hypothesis" situation:
   `uacrypt encrypt`/`decrypt` were rewired onto it the same session (breaking wire-format change
   from the old `crypto_secretbox`-backed blob format, called out explicitly, acceptable pre-1.0).
   `crypto_secretbox` itself is unchanged and not removed - still the whole-buffer primitive for
-  small/one-shot messages, still inherits `hazmat::kalyna_gcm`'s D-56 not-primary-confirmed status,
-  same as `crypto_secretstream` does. `hazmat::kalyna_ccm`'s own 255-byte plaintext/AAD cap (D-41)
+  small/one-shot messages. `hazmat::kalyna_ccm`'s own 255-byte plaintext/AAD cap (D-41)
   remains real and unrelated - neither `crypto_secretbox` nor `crypto_secretstream` uses it.
 
-A release billed as "current, safe modes" still cannot honestly ship on top of an
-assumption-adopted, non-primary-confirmed construction without saying so exactly as loudly as
-`docs/DECISIONS.md`/`docs/TASKS.md` already do internally — closing that gap fully still needs either (a)
-acquiring the primary DSTU 7624:2014/8845:2019 texts and re-verifying against them, or (b) shipping
-1.0 with the provisional status stated prominently in the public API/docs. (a) got meaningfully
-cheaper to consider today (two new corroborating sources, no purchase) but hasn't happened; (b) is
-what D-47 names as a reusable fallback rather than an ad hoc one. The choice between "keep looking
-for the primary text" and "ship on the current assumption" remains the owner's to make explicitly.
+This was the headline gap: the modes rested on an assumption. It is closed as far as the draft editions
+of DSTU 7624 and 7564 and the published DSTU 8845 reach (T-234, D-197, D-284). What a release still has to
+say aloud: the final 7624 and 7564 editions were not compared, and nobody has audited the code.
 
 ## What's actually done (the solid part)
 
@@ -480,7 +473,8 @@ In rough dependency order:
    DSTU 7624:2014 text. Acquiring that text (or another authoritative source) and confirming or
    revising against it remains open and would upgrade this from "assumption" to "confirmed" —
    `crypto_secretbox` (T-37, migrated to Kalyna-GCM 2026-07-25 by D-63) is built against it,
-   inheriting the same provisional status, not a resolution of it.
+   inheriting the same provisional status, not a resolution of it. **Superseded: the draft text was
+   read and confirms it (T-234, D-204-D-206, D-284).**
 2. **Done 2026-09-16, see `docs/DECISIONS.md` D-197 - Strumok's provenance gap (D-15/D-16) is
    closed.** The primary DSTU 8845:2019 text was obtained (a genuine library scan via the National
    Library of Ukraine's EDD service), and all 8 official worked examples (Додаток Д) confirmed
@@ -491,7 +485,7 @@ In rough dependency order:
 3. **Build the missing constructions**: `crypto_auth` (T-38, D-44), `crypto_kdf` (T-39, D-45), and
    `crypto_secretbox` (T-37, D-51) all done, none blocked on external material — the Kalyna-alone
    working hypothesis (only CCM/GCM/KW eligible, per D-47, see the headline finding) is what
-   `crypto_secretbox` is built against, inheriting its provisional status.
+   `crypto_secretbox` is built against; the text has since confirmed it (D-204).
    **Updated 2026-07-25 (T-99/D-63)**: `hazmat::kalyna_gcm` (D-56) and `hazmat::kalyna_kw` (D-55) -
    the two constructions this step originally meant by "missing" for `crypto_secretstream` - are
    both built at the `hazmat` level, and `crypto_secretbox` itself has now migrated onto

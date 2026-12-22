@@ -434,8 +434,8 @@ comparable to all five other in-scope algorithms combined" framing, not just a p
     independently-phrased sections making the same mistake reads as a genuine authorial error, not
     a transcription artifact, though that inference isn't itself a citable confirmation). Four
     further gaps this source cannot answer (no `l_max(p)` formula, no concrete curve parameters, no
-    KIVREP definition beyond its acronym, no hash-identifier/user-group registry) are recorded in
-    the pseudocode doc's own "Open gaps" section.
+    KIVREP definition beyond its acronym, no hash-identifier/user-group registry) were
+    recorded in the pseudocode doc then; the primary text has since answered them (T-174, T-176).
   - Ivanov/Kuznetsov et al., ITCE 2020 №1 (`itce.vntu.edu.ua`, downloaded and extracted cleanly —
     English abstract intact) — topically adjacent but not this algorithm: it's about base-point
     selection algorithms for Edwards curves in the context of the **DSTU 4145-2002 signature**
@@ -466,7 +466,7 @@ comparable to all five other in-scope algorithms combined" framing, not just a p
   finishing Додаток Г.3's `l(p)=512` decryption steps and then Додаток Д's bibliography.** Table
   В.4's curve parameters for `l(p)=768` exist, but no fourth worked example was ever published for
   it — this is not a purchasing gap (there are no more pages to buy), it's a permanent absence of a
-  vector oracle for that security level. See `docs/pseudocode/dstu9041.md`'s "Open gaps"/
+  vector oracle for that security level. See `docs/pseudocode/dstu9041.md`'s "Limits of the source"/
   "Implementation status" sections and `docs/TASKS.md` T-182.
 
 ### Argon2id (`crypto_pwhash`, not DSTU)

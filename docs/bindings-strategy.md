@@ -215,8 +215,7 @@ this is the template every phase below instantiates:
   ("encrypt a file," "hash a string," "sign/verify a message"), comment-light, in an `examples/`
   directory.
 - **The same provisional-status banner** the root README/crate docs already carry (T-112) — a
-  binding that omits "Kalyna modes not primary-text-confirmed / Strumok vectors UAPKI-attributed"
-  would be less honest than the Rust crate it wraps.
+  binding that omits "pre-release, not independently audited" would be less honest than the Rust crate it wraps.
 - **A `cargo xtask` subcommand**, not a one-off shell/PowerShell script (D-12 — `xtask` is the single
   cross-platform QA entry point) — wired into CI the same way every other target already is.
 - **Build/test only, never publish**, until publishing that specific registry is separately,

@@ -374,6 +374,7 @@ fn negated_r_is_rejected_under_an_even_private_key() {
 /// Clause 12 step 10: a hash identifier outside the ones in use is refused. The hash does not
 /// cover it, so nothing else in `M'` tells the two apart (T-352).
 #[test]
+#[cfg_attr(miri, ignore = "slow ladder under Miri, docs/TASKS.md T-100")]
 fn an_unknown_hash_identifier_is_rejected() {
     let kappa: [u8; 32] = decode_hex_vec(extract(EXAMPLE_VECTOR, "kappa_kw_key_hex"))
         .try_into()

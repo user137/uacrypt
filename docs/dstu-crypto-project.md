@@ -108,10 +108,8 @@ that its cryptanalysis maturity is lower than this project's classical DSTU prim
 Goal: cover libsodium's functionality with equivalents built on Ukrainian
 algorithms, with a similar API. **Revised 2026-07-23** (`docs/DECISIONS.md` D-05/D-41): the paragraph
 below describing Kalyna+Kupyna encrypt-then-MAC as the AEAD approach was this project's original
-reading, since superseded by a provisional working hypothesis — Kalyna-alone CCM does come
-"out of the box" after all, per two independent implementations (cryptonite, Bouncy Castle) and
-`hazmat::kalyna_ccm`'s dual-oracle-verified construction. Both readings are unconfirmed against the
-primary DSTU 7624:2014 text; kept below for the historical record, not deleted, per `CLAUDE.md`'s
+reading. The text of DSTU 7624:2014 (draft edition) refutes it: §12 and §13 define GCM and CCM on
+Kalyna alone (T-234, D-204, D-205, D-284). Kept below for the historical record, not deleted, per `CLAUDE.md`'s
 "never silently deprecate" rule — see D-05 for the full reasoning.
 
 DSTU 7624 (Kalyna) was originally read as requiring combining the cipher with DSTU 7564 (Kupyna) on
@@ -132,19 +130,16 @@ designed, not a ready-made primitive from the standard.
 a missing API wrapper):**
 
 - `crypto_secretbox` (symmetric AEAD) → **Done** (T-37, `docs/DECISIONS.md` D-51),
-  **provisionally**, over Kalyna-alone GCM (`hazmat::kalyna_gcm::Kalyna256_256Gcm`
+  over Kalyna-alone GCM (`hazmat::kalyna_gcm::Kalyna256_256Gcm`
   specifically — a single fixed variant, not all five — `docs/DECISIONS.md`
   D-51/D-47), not the encrypt-then-MAC construction originally described here.
   Migrated from an earlier Kalyna-CCM construction (255-byte cap, D-41) to
   Kalyna-GCM 2026-07-25 (roadmap Step 3 item 1, `docs/DECISIONS.md` D-63), which
   removes that cap entirely — `dstu_core::crypto_secretbox::seal` no longer has
-  a `MessageTooLong` error at all. Inherits `hazmat::kalyna_gcm`'s own
-  not-primary-text-confirmed status (D-56, dual-oracle-cited via UAPKI + Bouncy
-  Castle vectors in the meantime). The original encrypt-then-MAC framing
-  (Kalyna in an encryption mode + a separate Kupyna-based MAC, different keys)
-  remains a live alternative if the primary text ends up requiring it; not
-  chosen over GCM for any reason beyond "no primary text yet to decide between
-  them."
+  a `MessageTooLong` error at all. The mode follows §12 of the
+  standard's text (D-204, D-282). The original encrypt-then-MAC framing (Kalyna
+  in an encryption mode + a separate Kupyna-based MAC, different keys) is not
+  something the text requires.
 - `crypto_auth` / `crypto_onetimeauth` (MAC) → HMAC based on Kupyna, or a
   CMAC-like mode of Kalyna itself (the standard has message-authentication
   modes — the exact mode name should be checked against the full DSTU text).

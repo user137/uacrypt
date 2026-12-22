@@ -4,8 +4,7 @@
 primitive in this project, stated precisely rather than reusing another entry's wording.**
 `docs/dstu-crypto-project.md`'s own libsodium API mapping says `crypto_kdf` "needs to be constructed
 from existing primitives" since "there's no separate national KDF standard" - unlike Kupyna-KMAC
-(`docs/pseudocode/kupyna-kmac.md`), which DSTU 7564:2014 itself defines (even though this project
-hasn't read that definition directly), there is no DSTU text, UAPKI code, or Bouncy Castle code that
+(`docs/pseudocode/kupyna-kmac.md`), which DSTU 7564:2014 defines in annex В, there is no DSTU text, UAPKI code, or Bouncy Castle code that
 specifies "a KDF using Kupyna" - because nobody has built one before this. There is therefore no
 byte-for-byte oracle vector to verify against, anywhere. What follows is a design decision, not a
 transcription, and its testing is limited to what property tests (determinism, distinctness) can
