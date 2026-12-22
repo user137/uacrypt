@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-c90a0884.js";
+            window.path_to_searchindex_js = "searchindex-0ea04acf.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-29b37263.js"></script>
@@ -12787,11 +12787,9 @@ The reviewer read that code on x86-64 at O3: no conditional jump except one fixe
 build and rows for the <code>poly_mul_wide_hw</code> functions.</p>
 </li>
 <li>
-<p><input disabled="" type="checkbox"> <strong>T-357</strong> (S-M; found in T-356, 2026-12-23; owner decision, best before 0.10.0) <strong>The other C functions that
-return nothing for a NULL or an overlap.</strong> <code>dstu_auth</code>, <code>dstu_kdf_derive_subkey</code>, <code>dstu_generichash_*</code> (3),
-<code>dstu_kupyna*_hasher_update</code> (3) and the key exporters (<code>*_bytes</code>) return nothing in that
-case, as the header says. Proposal: a <code>DstuStatus</code> with
-<code>DSTU_MUST_USE</code>, as D-288 did for signing, at least for the first four groups.</p>
+<p><input disabled="" type="checkbox" checked=""> <strong>T-357</strong> (S-M; done 2026-12-23, D-289) <strong>The other C functions that returned nothing for a NULL or an
+overlap.</strong> All 25 return a <code>DstuStatus</code> with <code>DSTU_MUST_USE</code>, and <code>cargo xtask capi</code> refuses a new <code>void</code>
+function that is not <code>dstu_*_free</code> or <code>dstu_memzero</code>.</p>
 </li>
 <li>
 <p><input disabled="" type="checkbox" checked=""> <strong>T-356</strong> (S; done 2026-12-23, D-288) <strong>C signing functions that could fail without saying so.</strong>
@@ -16958,7 +16956,7 @@ A hole in the map that could be a vulnerability is not listed here; it is handle
 <tr><td>A bit length overflows</td><td>190, 131</td><td><code>src/hazmat/mod.rs::checked_bit_len_refuses_lengths_whose_bit_count_overflows</code></td></tr>
 <tr><td>Endless loop or panic on a zero or degenerate value</td><td>835, 834, 369, 248; ZeroInverse</td><td><code>core/dstu9041_field.rs::invert_of_zero_is_zero_and_does_not_panic</code>, <code>core/dstu4145_curve.rs::verify_combine_handles_mid_loop_infinity</code>, <code>core/crypto_sign.rs::from_bytes_rejects_zero_scalar</code></td></tr>
 <tr><td>Out-of-bounds read or write, use after free</td><td>119, 121, 122, 125, 126, 129, 787, 416</td><td><code>capi/ffi_overlap.rs::overlapping_codec_feed_is_refused</code>, <code>capi/ffi_secretstream_file.rs::undersized_buffers_and_wrong_lengths_are_rejected_before_any_work</code>, <code>core/randombytes.rs::does_not_touch_bytes_outside_the_given_buffer</code>. Safe Rust elsewhere; <code>cargo miri test</code> and the ASan job of <code>rust.yml</code> cover the rest</td></tr>
-<tr><td>Null pointer at the C boundary</td><td>476</td><td><code>capi/ffi_tests.rs::null_handles_are_rejected_or_return_safe_defaults</code>, <code>capi/ffi_passphrase_file.rs::null_pointers_are_refused</code>, <code>capi/ffi_overlap.rs::refused_signing_is_reported</code></td></tr>
+<tr><td>Null pointer at the C boundary</td><td>476</td><td><code>capi/ffi_tests.rs::null_handles_are_rejected_or_return_safe_defaults</code>, <code>capi/ffi_passphrase_file.rs::null_pointers_are_refused</code>, <code>capi/ffi_overlap.rs::refused_signing_is_reported</code>, <code>capi/ffi_refused_calls.rs::key_exporters_write_the_key_or_report_null</code></td></tr>
 <tr><td>An impossible size aborts the host process</td><td>248, 755, 770</td><td><code>py/test_randombytes.py::test_an_impossible_size_is_a_value_error</code>, <code>ruby/randombytes_spec.rb::refuses a size no buffer can have with an ordinary error</code>, <code>php/RandombytesTest.php::testRefusesASizeNoBufferCanHave</code></td></tr>
 <tr><td>A number is rounded or cut on the way in</td><td>681, 195, 197, 704, 1287</td><td><code>api::pwhash: strength 256 is an argument error, not a wrapped preset</code>, <code>py/test_secretstream.py::test_a_number_out_of_range_is_an_argument_error</code>, <code>ruby/secretstream_spec.rb::refuses a tag that is not a whole number in range as an argument error</code>, <code>php/SecretstreamTest.php::testMisuseIsAValueError</code>, <code>java/SecretStreamTest.java::aTagOutsideAByteIsRefused</code>, <code>node/kdf.test.js::a subkeyId that is not a whole safe number is refused, not rounded to another id</code>, <code>node/pwhash.test.js::a strength that is not a whole number is refused, not taken as the weakest preset</code>, <code>node/secretstream.test.js::a tag that is not a whole byte is refused, not taken as MESSAGE</code>, <code>node/randombytes.test.js::a size that is not a whole number in range is refused, not wrapped or rounded</code>, <code>go/randombytes_test.go::TestRandomBytesNegativeLengthIsRejected</code></td></tr>
 <tr><td>Use after close, dispose or finalize</td><td>672, 416</td><td><code>go/closed_handle_test.go::TestEveryUseOfAClosedHandleIsRefused</code>, <code>net/DisposedHandleTests.cs::TheReflectionFindsTheHandles</code>, <code>api::generichash: a finalized kupyna256 hasher refuses update</code>, <code>py/test_secretstream.py::test_write_after_close_is_rejected</code></td></tr>
@@ -35369,6 +35367,9 @@ status and message, nulls, undersized buffers, failed state. Each binding: the s
 large write vs many small, trailing data never yields <code>Final</code>; Java and PHP add the T-274/T-275
 regressions.</p>
 <h2 id="d-236-the-c-abi-refuses-overlapping-input-and-output-buffers-t-244-2026-10-11"><a class="header" href="#d-236-the-c-abi-refuses-overlapping-input-and-output-buffers-t-244-2026-10-11">D-236: The C ABI refuses overlapping input and output buffers (T-244, 2026-10-11)</a></h2>
+<blockquote>
+<p>Superseded in part by D-289 (2026-12-23): the <code>void</code> functions named here return a <code>DstuStatus</code> now.</p>
+</blockquote>
 <p><strong>Decision (owner, 2026-10-11, of three options).</strong> Every capi function that takes both an input
 and an output buffer checks, before forming any slice, whether they share a byte
 (<code>util::overlaps</code>, an address comparison that never dereferences). A function returning
@@ -37131,9 +37132,26 @@ therefore stays silent, and the documentation says so.</p>
 the one decided.</p>
 <p><strong>Verified.</strong> <code>refused_signing*_is_reported</code> in <code>ffi_overlap.rs</code> for the three curves; returning
 <code>DSTU_OK</code> in place of either error turns all three red. <code>cargo xtask capi</code> compiles
-<code>c-tests/ignored_status.c</code> once as it is, and once per function with its status dropped, which must fail; an
-empty macro turns that red. It has to be a real compilation: GCC does not report this in C with
+<code>c-tests/ignored_status.c</code> once as it is, without a warning, and once with every status dropped, when each
+call must be warned about; an empty macro turns that red. It has to be a real compilation: GCC does not report this in C with
 <code>-fsyntax-only</code>. The header diff alone would not notice an empty macro.</p>
+<h2 id="d-289-no-c-function-fails-without-saying-so-2026-12-23"><a class="header" href="#d-289-no-c-function-fails-without-saying-so-2026-12-23">D-289: no C function fails without saying so (2026-12-23)</a></h2>
+<p><strong>Context.</strong> T-357. D-288 covered signing. Twenty-five more functions returned nothing for a NULL or an
+overlap: <code>dstu_auth</code>, <code>dstu_kdf_derive_subkey</code>, <code>dstu_generichash_*</code>, <code>dstu_kupyna*_hasher_update</code> (also
+after the finalize) and the functions that copy a key out.</p>
+<p><strong>Decision</strong> (owner, 2026-12-23). All of them return a <code>DstuStatus</code> with <code>DSTU_MUST_USE</code>, and so do the three
+<code>dstu_kupyna*_hasher_finalize</code>, which had a status already but no mark. A function may be
+<code>void</code> only if it has no result: <code>dstu_*_free</code> and <code>dstu_memzero</code>; <code>cargo xtask capi</code> checks the header for
+that. This replaces the <code>void</code> half of the T-244 rule: overlap is now always <code>DSTU_ERR_INVALID_ARGUMENT</code>.
+For a finalized hasher a NULL is reported first (argument before state, <code>docs/api-spec.md</code>).</p>
+<p><strong>Bindings.</strong> Go, .NET and C++ check the status. The Go methods without an error result panic, as they do
+after <code>Close</code>; their arguments are checked before the call, so that is a defect in the binding, not in the
+caller’s program. No binding’s API changed.</p>
+<p><strong>Verified.</strong> <code>ffi_refused_calls.rs</code>: <code>DSTU_OK</code> in place of each of the three errors turns it red.
+The key exporters also give back the key that went in. <code>c-tests/ignored_status.c</code> has all 34 functions, compiled as
+C11 and as C++17; <code>cargo xtask capi</code> fails when one of them loses <code>#[must_use]</code>, when the header marks a
+function that the file does not list, and on a new <code>void</code> function. It cannot tell that a new function
+with a status should have been marked.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="changelog"><a class="header" href="#changelog">Changelog</a></h1>
 <p>All notable changes to this project are documented in this file. Format follows
@@ -37230,9 +37248,12 @@ empty one fails with an argument error, and <code>verify</code> returns false. I
 <code>sign_digest</code> gets only the hash and cannot see this: a caller that hashes the message itself checks it.</li>
 <li><strong>Breaking (C ABI):</strong> <code>dstu_sign_digest</code>, <code>dstu_sign257_digest</code> and <code>dstu_sign431_digest</code> return a
 <code>DstuStatus</code> too: <code>DSTU_ERR_NULL_POINTER</code> or <code>DSTU_ERR_INVALID_ARGUMENT</code> (overlap), where they used to
-return without signing and without saying so. GCC, Clang and C++17 warn when a program ignores the
-status of a signing function (<code>DSTU_MUST_USE</code> in the header; a <code>(void)</code> cast does not silence GCC).
-MSVC has no such warning for plain C, so check your calls there by hand.</li>
+return without signing and without saying so. So do <code>dstu_auth</code>, <code>dstu_kdf_derive_subkey</code>,
+<code>dstu_generichash_256</code>/<code>_384</code>/<code>_512</code>, <code>dstu_kupyna*_hasher_update</code> (<code>DSTU_ERR_FINALIZED</code> after the
+finalize) and every function that copies a key out (<code>dstu_*_bytes</code>). Only <code>dstu_*_free</code> and
+<code>dstu_memzero</code> still return nothing. GCC, Clang and C++17 warn when a program ignores the status of
+these functions, <code>dstu_kupyna*_hasher_finalize</code> or <code>dstu_sign*</code> (<code>DSTU_MUST_USE</code> in the header; a <code>(void)</code> cast does not silence
+GCC). MSVC has no such warning for plain C, so check your calls there by hand.</li>
 <li><code>uacrypt box-keygen</code> makes an E384/1 (<code>l(p)=384</code>, about 192-bit) key, at the level NSA’s CNSA
 suite set with P-384; up to 0.9.0 it made an E256/1 key. <strong>Upgrade note:</strong> a script that needs
 an E256/1 key calls the new <code>box-keygen256</code>. Existing keys of every curve keep working:

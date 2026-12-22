@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-c90a0884.js";
+            window.path_to_searchindex_js = "searchindex-0ea04acf.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-29b37263.js"></script>
@@ -11755,11 +11755,9 @@ The reviewer read that code on x86-64 at O3: no conditional jump except one fixe
 build and rows for the <code>poly_mul_wide_hw</code> functions.</p>
 </li>
 <li>
-<p><input disabled="" type="checkbox"> <strong>T-357</strong> (S-M; found in T-356, 2026-12-23; owner decision, best before 0.10.0) <strong>The other C functions that
-return nothing for a NULL or an overlap.</strong> <code>dstu_auth</code>, <code>dstu_kdf_derive_subkey</code>, <code>dstu_generichash_*</code> (3),
-<code>dstu_kupyna*_hasher_update</code> (3) and the key exporters (<code>*_bytes</code>) return nothing in that
-case, as the header says. Proposal: a <code>DstuStatus</code> with
-<code>DSTU_MUST_USE</code>, as D-288 did for signing, at least for the first four groups.</p>
+<p><input disabled="" type="checkbox" checked=""> <strong>T-357</strong> (S-M; done 2026-12-23, D-289) <strong>The other C functions that returned nothing for a NULL or an
+overlap.</strong> All 25 return a <code>DstuStatus</code> with <code>DSTU_MUST_USE</code>, and <code>cargo xtask capi</code> refuses a new <code>void</code>
+function that is not <code>dstu_*_free</code> or <code>dstu_memzero</code>.</p>
 </li>
 <li>
 <p><input disabled="" type="checkbox" checked=""> <strong>T-356</strong> (S; done 2026-12-23, D-288) <strong>C signing functions that could fail without saying so.</strong>
