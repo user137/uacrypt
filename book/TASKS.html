@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-36dba718.js";
+            window.path_to_searchindex_js = "searchindex-90d8dda5.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-29b37263.js"></script>
@@ -11749,10 +11749,16 @@ push. No wheel for Intel Macs (owner): the sdist covers them, with a Rust toolch
 </ul>
 </li>
 <li>
-<p><input disabled="" type="checkbox"> <strong>T-359</strong> (S; found by <code>canary</code> on 2026-12-22) <strong><code>asm-check</code> with Rust 1.100.1: one jump in
-<code>scalar::Scalar::reduce_wide_bytes</code>, where 2 are expected</strong> (x86-64 and ARM64, O3, both table profiles). The
-daily run stays red until it is settled. Read the new assembly first (D-229), then change the row and
-<code>AUDITED_RUSTC</code>.</p>
+<p><input disabled="" type="checkbox" checked=""> <strong>T-360</strong> (S; 2026-12-23) <strong>macOS checks run once a day and before a release, not on every push.</strong> Nine
+workflows: <code>rust.yml</code> and <code>bindings-*.yml</code>; D-291. The first daily run is the first proof of the schedule.</p>
+</li>
+<li>
+<p><input disabled="" type="checkbox" checked=""> <strong>T-359</strong> (S; found by <code>canary</code> on 2026-12-22, done 2026-12-23) <strong><code>asm-check</code> with <code>zeroize</code> 1.9.2.</strong> The
+cause was the dependency that <code>canary</code> updates, not the compiler: the counts are the same on Rust 1.99.0 and
+1.100.0. <code>zeroize</code> 1.9.2 is in all seven lockfiles, and nine rows changed: <code>scalar::Scalar::reduce_wide_bytes</code>
+2 to 1 on x86-64 and ARM64 (the loop over 8 bits is unrolled), <code>scalar::Scalar::multiply</code> 3 to 12 on RV32 at
+O3 (one loop became six), and the three DSTU 9041 ladders 6 to 12 on both 32-bit targets at <code>s</code> (six more
+wiping loops). Every jump was read in both table profiles: a counter or an address against a fixed end.</p>
 </li>
 <li>
 <p><input disabled="" type="checkbox"> <strong>T-354</strong> (S; from the independent review of 2026-12-22) <strong><code>asm-check</code> builds only without <code>std</code></strong>, so it never
