@@ -575,7 +575,7 @@
 <a href=#575 id=575 data-nosnippet>575</a>    <span class="comment">// Last use of the derived key schedule - clear it rather than leave it for whatever the
 <a href=#576 id=576 data-nosnippet>576</a>    // stack slot holds next (see docs/SECURITY.md's Zeroize/ZeroizeOnDrop hard constraint, docs/DECISIONS.md
 <a href=#577 id=577 data-nosnippet>577</a>    // D-20). A plain overwrite could be optimized away as a dead store since the array is about to
-<a href=#578 id=578 data-nosnippet>578</a>    // go out of scope anyway; `zeroize()` uses a volatile write specifically to prevent that.
+<a href=#578 id=578 data-nosnippet>578</a>    // go out of scope anyway; `zeroize()` exists specifically to prevent that.
 <a href=#579 id=579 data-nosnippet>579</a>    </span>round_keys.zeroize();
 <a href=#580 id=580 data-nosnippet>580</a>    out
 <a href=#581 id=581 data-nosnippet>581</a>}
