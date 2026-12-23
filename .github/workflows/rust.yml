@@ -187,11 +187,8 @@ jobs:
     name: uacrypt streaming-boundedness proof (${{ matrix.os }}, D-42/T-200)
     # Matrixed across all three OSes on purpose, not just the dev machine this was written on
     # (Windows): the memory-sampling harness (`crates/uacrypt/tests/support/mod.rs`) has a
-    # genuinely different implementation per platform (`/proc/<pid>/status` on Linux, the
-    # kernel's own peak counter on Windows, a `ps -o rss=`-polling shell watcher on
-    # macOS) - only the Windows path was empirically verified locally before this job existed, so
-    # this is the first real confirmation the Linux/macOS paths work at all, not just that they
-    # compile.
+    # genuinely different implementation per platform (`wait4` on Linux and macOS, whose units differ,
+    # and the process counters on Windows; T-355).
     strategy:
       fail-fast: false
       matrix:
