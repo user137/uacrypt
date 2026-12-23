@@ -53,7 +53,8 @@ jobs:
 
           No push was involved, so the likely cause is drift: a new Rust stable/nightly, a runner
           image change (\`ubuntu-latest\`, \`windows-latest\`...), or a new RUSTSEC advisory. See D-266
-          for the 2026-11 precedent."
+          for the 2026-11 precedent. If only macOS jobs are cancelled with no steps run, GitHub had no
+          macOS machine free (D-291): rerun them."
               if [ -n "$open_issue" ]; then
                 gh issue comment "$open_issue" --body "$body"
               else

@@ -16571,7 +16571,7 @@ The retrospective of D-266 (owner: "write, plan the wave, implement"). Tasks T-3
   toolchain of the `uacrypt` binaries and the crates.io sources. The Python wheels (maturin-action,
   manylinux container) and the Ruby gems (rb-sys-dock) get rustc inside their containers - known gap.
 - **T-324, weekly runs.** `rust.yml` and the eight `bindings-*.yml` run every Sunday 04:00-04:40
-  UTC. A failed scheduled run of those (and `miri`) opens or comments one issue per workflow,
+  UTC (daily since D-291). A failed scheduled run of those (and `miri`) opens or comments one issue per workflow,
   label `scheduled-failure`, via `scheduled-failure.yml` (`workflow_run`); a green scheduled run
   closes it. Reason: GitHub mails only the last cron editor about a failed scheduled run.
   Scheduled and push runs get separate concurrency groups in `rust.yml`/`miri.yml` (both
@@ -17355,3 +17355,22 @@ them accepts nothing and reads nothing that was not written.
 **Verified.** `cargo xtask capi` reads the header and refuses an unmarked status or `verify`, and compiles
 `c-tests/ignored_status.c` with all 98. The first run found eight unread results in our own C examples and
 tests, two of them the stream encryption and decryption in `examples/misc.c`.
+
+## D-291: macOS checks run once a day, not on every push (2026-12-23)
+
+**Context.** T-360. From 2026-12-20 to 22, 23 of 29 failed CI jobs were macOS jobs that GitHub cancelled before
+the first step: no machine was assigned. Pushes were red for that reason alone, which hides a real failure.
+
+**Decision** (owner left it to the recommendation). `rust.yml` and the eight `bindings-*.yml` run daily at
+04:00-04:40 UTC instead of weekly, and the macOS cells of their matrices run only there and on
+`workflow_dispatch`. Linux and Windows still run on every push and pull request. `release.yml` and
+`registry-smoke.yml` keep macOS.
+
+**Before a release tag** a green macOS run on the code being tagged is required, as for Miri (D-232): the last
+daily run if no code changed since, else start each workflow with
+`gh workflow run <name>.yml --ref master`.
+
+**Cost.** A macOS-only defect shows up to a day after the push, and the daily run repeats every job of those
+workflows, not only macOS.
+
+**Rejected:** a gate in `release.yml`. A tag cannot be moved, and a missing macOS machine would block the release.

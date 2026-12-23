@@ -11153,6 +11153,8 @@ bounds"; picked items 1-2 now, item 3 as a draft (D-274). Facts and module map:
   and ARM64) and the sdist; `bindings-python.yml` builds, installs and self-tests the same five on every
   push. No wheel for Intel Macs (owner): the sdist covers them, with a Rust toolchain.
   - [x] First CI run read (2026-12-22, `7dd9d03d`): the four Linux wheels and the sdist built and passed their self-test.
+- [x] **T-360** (S; 2026-12-23) **macOS checks run once a day and before a release, not on every push.** Nine
+  workflows: `rust.yml` and `bindings-*.yml`; D-291. The first daily run is the first proof of the schedule.
 - [ ] **T-359** (S; found by `canary` on 2026-12-22) **`asm-check` with `zeroize` 1.9.2: one jump in
   `scalar::Scalar::reduce_wide_bytes`, where 2 are expected** (x86-64 and ARM64, O3, both table profiles). The
   cause is the dependency that `canary` updates, not the compiler: Rust 1.99.0 and 1.100.0 both give 2 with
