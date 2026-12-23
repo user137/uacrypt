@@ -17379,3 +17379,18 @@ reported as before. An open issue stays open until a green run. The run itself s
 still catches a macOS check that never ran.
 
 **Rejected:** a gate in `release.yml`. A tag cannot be moved, and a missing macOS machine would block the release.
+
+## D-292: `asm-check` also reads the hosted build (2026-12-23)
+
+**Context.** T-354. `asm-check` built every cell with `--no-default-features`, but the hardware carry-less
+multiplication of D-184 exists only under `std`. It is what a PC runs for the secret scalar of DSTU
+4145 and for GCM, and nothing guarded it.
+
+**Decision.** A third profile, `std`: x86-64 and ARM64 at `opt-level` 3, the only targets that have the hardware
+path. ARM64 is built for `aarch64-unknown-linux-gnu`, because `aarch64-unknown-none` has no `std`. All rows of
+the two targets apply, and 22 more pin `poly_mul_wide_hw` and its callers. Read at rustc 1.99.0, the same at
+1.100.0: `poly_mul_wide_hw` has no jump, except the outer loop counter of `Gf2m512`; `multiply` branches on the
+CPU features and, in the software path of DSTU 4145, on the bit counter.
+
+**Limits.** `std` with `small-tables` is not built: the hardware path does not depend on that feature. The asm of
+Windows and macOS is not read; the same source and code generator are, for Linux.

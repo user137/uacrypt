@@ -10,7 +10,8 @@
 //! every rustc release. The exceptions are [`EXACT_JUMPS`], `gf2m` `multiply` (D-230) and
 //! the DSTU 4145 ladder, its `cswap` and the nonce reduction (T-341), and
 //! [`SMALL_TABLES_EXACT_JUMPS`], the `small-tables` build where `gf_mul` is production code (T-312,
-//! D-259); every cell is built in both profiles. A failure after a rustc bump names the version
+//! D-259); every cell is built in both profiles. A third profile, `std` ([`STD_CELLS`], T-354), is what a
+//! hosted x86-64 or ARM64 build runs, with the hardware multiplication. A failure after a rustc bump names the version
 //! change ([`AUDITED_RUSTC`]): read the asm; a row may only be dropped once its new jump has been
 //! read and is public.
 use std::path::PathBuf;
@@ -22,6 +23,8 @@ const X86_64: &str = "x86_64-unknown-linux-gnu";
 const AARCH64: &str = "aarch64-unknown-none";
 const THUMB: &str = "thumbv7em-none-eabihf";
 const RISCV32: &str = "riscv32imc-unknown-none-elf";
+/// Built only for the `std` profile: [`AARCH64`] has no `std`. Its rows are still keyed [`AARCH64`].
+const AARCH64_STD: &str = "aarch64-unknown-linux-gnu";
 
 /// D-227: the 32-bit targets also at `s`/`z`, where the outliner and `__multi3` calls appear.
 const CELLS: [(&str, Arch, &str); 8] = [
@@ -383,6 +386,35 @@ const EXACT_JUMPS: &[(&str, &str, &str, u32)] = &[
     (RISCV32, "z", "scalar::Scalar::multiply", 7),
 ];
 
+/// The `std` profile (T-354), whose `multiply` picks `PCLMULQDQ`/`PMULL` at run time (T-198). Read at rustc
+/// 1.99.0. A count here replaces the [`EXACT_JUMPS`] one of the same symbol. The four jumps of a DSTU 4145
+/// `multiply` are three on the cached CPU features and the counter of the software loop; the three of a
+/// `Gf2m*` one are on the CPU features. `Gf2m512` keeps the counter of its outer loop, up to 8.
+const STD_EXACT_JUMPS: &[(&str, &str, &str, u32)] = &[
+    (X86_64, "3", "gf2m163::FieldElement::multiply", 4),
+    (X86_64, "3", "gf2m257::FieldElement::multiply", 4),
+    (X86_64, "3", "gf2m431::FieldElement::multiply", 4),
+    (X86_64, "3", "gf2m163::poly_mul_wide_hw", 0),
+    (X86_64, "3", "gf2m257::poly_mul_wide_hw", 0),
+    (X86_64, "3", "gf2m431::poly_mul_wide_hw", 0),
+    (X86_64, "3", "gf2m_wide::Gf2m128::multiply", 3),
+    (X86_64, "3", "gf2m_wide::Gf2m256::multiply", 3),
+    (X86_64, "3", "gf2m_wide::Gf2m128::poly_mul_wide_hw", 0),
+    (X86_64, "3", "gf2m_wide::Gf2m256::poly_mul_wide_hw", 0),
+    (X86_64, "3", "gf2m_wide::Gf2m512::poly_mul_wide_hw", 1),
+    (AARCH64, "3", "gf2m163::FieldElement::multiply", 4),
+    (AARCH64, "3", "gf2m257::FieldElement::multiply", 4),
+    (AARCH64, "3", "gf2m431::FieldElement::multiply", 4),
+    (AARCH64, "3", "gf2m163::poly_mul_wide_hw", 0),
+    (AARCH64, "3", "gf2m257::poly_mul_wide_hw", 0),
+    (AARCH64, "3", "gf2m431::poly_mul_wide_hw", 0),
+    (AARCH64, "3", "gf2m_wide::Gf2m128::multiply", 3),
+    (AARCH64, "3", "gf2m_wide::Gf2m256::multiply", 3),
+    (AARCH64, "3", "gf2m_wide::Gf2m128::poly_mul_wide_hw", 0),
+    (AARCH64, "3", "gf2m_wide::Gf2m256::poly_mul_wide_hw", 0),
+    (AARCH64, "3", "gf2m_wide::Gf2m512::poly_mul_wide_hw", 1),
+];
+
 /// Default-profile counts of the two T-341 rows that differ there: at `opt-level` `z` the
 /// `small-tables` build keeps the bounds check of the public bit index (`scalar[20 - i / 8]`).
 const DEFAULT_EXACT_JUMPS: &[(&str, &str, &str, u32)] = &[
@@ -456,6 +488,7 @@ const SMALL_TABLES_EXACT_JUMPS: &[(&str, &str, &str, u32)] = &[
 enum Profile {
     Default,
     SmallTables,
+    Std,
 }
 
 impl Profile {
@@ -463,8 +496,38 @@ impl Profile {
         match self {
             Profile::Default => "default",
             Profile::SmallTables => "small-tables",
+            Profile::Std => "std",
         }
     }
+
+    /// The target to build for the cells whose rows are keyed `target`.
+    fn build_target(self, target: &'static str) -> &'static str {
+        if self == Profile::Std && target == AARCH64 {
+            AARCH64_STD
+        } else {
+            target
+        }
+    }
+}
+
+/// Hosted builds: the two architectures with a hardware carry-less multiplication, at Cargo's default.
+const STD_CELLS: [(&str, Arch, &str); 2] =
+    [(X86_64, Arch::X86_64, "3"), (AARCH64, Arch::Aarch64, "3")];
+
+/// Every build the check reads: both table profiles in every cell, then the hosted ones.
+fn all_cells() -> Vec<(&'static str, Arch, &'static str, Profile)> {
+    let with = |cells: &[(&'static str, Arch, &'static str)], profile| {
+        cells
+            .iter()
+            .map(|&(target, arch, opt)| (target, arch, opt, profile))
+            .collect::<Vec<_>>()
+    };
+    [
+        with(&CELLS, Profile::Default),
+        with(&CELLS, Profile::SmallTables),
+        with(&STD_CELLS, Profile::Std),
+    ]
+    .concat()
 }
 
 const OUTLINED: &str = "OUTLINED_FUNCTION_*";
@@ -503,11 +566,13 @@ pub(crate) fn run() -> bool {
             ))
         }
     };
-    for (target, _, _) in CELLS {
+    let cells = all_cells();
+    for &(target, _, _, profile) in &cells {
+        let target = profile.build_target(target);
         if !installed.lines().any(|t| t.trim() == target) {
             return crate::skip(&format!(
                 "xtask: asm-check: target {target} not installed - skipping.\n  install with: \
-                 rustup target add {X86_64} {AARCH64} {THUMB} {RISCV32}"
+                 rustup target add {X86_64} {AARCH64} {AARCH64_STD} {THUMB} {RISCV32}"
             ));
         }
     }
@@ -521,20 +586,19 @@ pub(crate) fn run() -> bool {
 
     let mut failures = Vec::new();
     let mut tool_errors = Vec::new();
-    for profile in [Profile::Default, Profile::SmallTables] {
-        for (target, arch, opt) in CELLS {
-            let result = build(target, opt, profile).and_then(|path| {
-                std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))
-            });
-            let cell = format!("{target} {opt} {}", profile.name());
-            match result {
-                Ok(asm) => failures.extend(
-                    check_cell(&asm, target, arch, opt, profile)
-                        .into_iter()
-                        .map(|f| format!("{cell}: {f}")),
-                ),
-                Err(e) => tool_errors.push(format!("{cell}: {e}")),
-            }
+    for &(target, arch, opt, profile) in &cells {
+        let build_target = profile.build_target(target);
+        let result = build(build_target, opt, profile).and_then(|path| {
+            std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))
+        });
+        let cell = format!("{build_target} {opt} {}", profile.name());
+        match result {
+            Ok(asm) => failures.extend(
+                check_cell(&asm, target, arch, opt, profile)
+                    .into_iter()
+                    .map(|f| format!("{cell}: {f}")),
+            ),
+            Err(e) => tool_errors.push(format!("{cell}: {e}")),
         }
     }
     if !tool_errors.is_empty() {
@@ -545,15 +609,16 @@ pub(crate) fn run() -> bool {
             "asm-check: TOOL ERROR in {} of {} cells - those were not checked at all; this is a \
              build/tooling problem, not a constant-time finding (T-325)",
             tool_errors.len(),
-            2 * CELLS.len()
+            cells.len()
         );
     }
     if failures.is_empty() && tool_errors.is_empty() {
         println!(
-            "asm-check: {} zero-jump rows, {} + {} small-tables exact-count rows and the hard rules hold (rustc {rustc})",
+            "asm-check: {} zero-jump rows, {} + {} small-tables + {} std exact-count rows and the hard rules hold (rustc {rustc})",
             ZERO_JUMPS.len(),
             EXACT_JUMPS.len() + DEFAULT_EXACT_JUMPS.len(),
-            SMALL_TABLES_EXACT_JUMPS.len()
+            SMALL_TABLES_EXACT_JUMPS.len(),
+            STD_EXACT_JUMPS.len()
         );
         return true;
     }
@@ -580,7 +645,7 @@ fn output(base: &str, args: &[&str]) -> Result<String, String> {
     Ok(String::from_utf8_lossy(&out.stdout).into_owned())
 }
 
-/// D-225's recipe. Each `opt-level` and profile has its own target dir so the sixteen builds stay
+/// D-225's recipe. Each `opt-level` and profile has its own target dir so the builds stay
 /// cached. A fresh build does not rewrite the `.s`, so deleting it would lose it; instead the `.s`
 /// is the one beside the `libdstu_core-<hash>.rmeta` that Cargo's own `compiler-artifact` message
 /// names for this very build (emitted for a cached build too), so a leftover from an older rustc
@@ -592,6 +657,7 @@ fn build(target: &str, opt: &str, profile: Profile) -> Result<PathBuf, String> {
             format!("opt-{opt}-small-tables"),
             &["--features", "small-tables"],
         ),
+        Profile::Std => (format!("opt-{opt}-std"), &["--features", "std"]),
     };
     let dir = PathBuf::from("target").join("asm-check").join(dir_name);
     println!(
@@ -700,6 +766,7 @@ fn check_cell(asm: &str, target: &str, arch: Arch, opt: &str, profile: Profile) 
     let profile_rows: &[(&str, &str, &str, u32)] = match profile {
         Profile::Default => DEFAULT_EXACT_JUMPS,
         Profile::SmallTables => SMALL_TABLES_EXACT_JUMPS,
+        Profile::Std => STD_EXACT_JUMPS,
     };
     let rows = ZERO_JUMPS
         .iter()
@@ -711,8 +778,14 @@ fn check_cell(asm: &str, target: &str, arch: Arch, opt: &str, profile: Profile) 
             Err(e) => failures.push(e),
         }
     }
+    let replaced = |row: &(&str, &str, &str, u32)| {
+        profile_rows
+            .iter()
+            .any(|p| (p.0, p.1, p.2) == (row.0, row.1, row.2))
+    };
     let exact = EXACT_JUMPS
         .iter()
+        .filter(|row| !replaced(row))
         .chain(profile_rows)
         .filter(|(t, o, _, _)| *t == target && *o == opt);
     for (_, _, spec, expected) in exact {
@@ -865,7 +938,7 @@ fn classify(arch: Arch, insn: &Insn, outlined: bool) -> Result<Kind, String> {
             "br" => Some(Kind::Indirect),
             "cbz" | "cbnz" | "tbz" | "tbnz" => Some(Kind::Conditional),
             "bic" | "bics" | "bfi" | "bfxil" | "bfm" | "bfc" | "bsl" | "bit" | "bif" | "tbl"
-            | "tbx" => Some(Kind::NotBranch),
+            | "tbx" | "brk" => Some(Kind::NotBranch),
             _ if m
                 .strip_prefix("b.")
                 .is_some_and(|cc| ARM_CONDITIONS.contains(&cc)) =>
@@ -1035,9 +1108,9 @@ fn find_one<'f, 'a>(functions: &'f [Function<'a>], spec: &str) -> Result<&'f Fun
 #[cfg(test)]
 mod tests {
     use super::{
-        carry_shapes, check_cell, classify, dstu_core_artifact, exact_jumps_failure, find_one,
-        in_carry_scope, json_string_array, jumps, mul_calls, parse, symbol_matches, Arch, Function,
-        Insn, Kind, Profile, X86_64,
+        all_cells, carry_shapes, check_cell, classify, dstu_core_artifact, exact_jumps_failure,
+        find_one, in_carry_scope, json_string_array, jumps, mul_calls, parse, symbol_matches, Arch,
+        Function, Insn, Kind, Profile, AARCH64, AARCH64_STD, X86_64,
     };
     use std::path::PathBuf;
 
@@ -1262,6 +1335,7 @@ mod tests {
             "bic\tx0, x1, x2",
             "bfxil\tx0, x1, #0, #8",
             "tbl\tv0.16b, {v1.16b}, v2.16b",
+            "brk\t#0x1",
         ] {
             assert_eq!(kind(Arch::Aarch64, line), Kind::NotBranch, "{line}");
         }
@@ -1376,6 +1450,40 @@ mod tests {
         let default = check_cell(asm, X86_64, Arch::X86_64, "3", Profile::Default);
         assert!(default.iter().all(|f| !f.contains("gf_mul")), "{default:?}");
         assert!(default.iter().any(|f| f.contains("fp256")));
+    }
+
+    #[test]
+    fn std_checks_the_hardware_multiply_and_replaces_only_its_dispatcher() {
+        let symbol = "_RNvMs0_NtC7gf2m16312FieldElement8multiply";
+        let jumps = "\tje\t.LBB0_1\n".repeat(4);
+        let asm = format!("\t.type\t{symbol},@function\n{symbol}:\n{jumps}\tretq\n.Lfunc_end0:\n");
+        let about = |profile, spec: &str| -> Vec<String> {
+            check_cell(&asm, X86_64, Arch::X86_64, "3", profile)
+                .into_iter()
+                .filter(|f| f.contains(spec))
+                .collect()
+        };
+        let multiply = "gf2m163::FieldElement::multiply";
+        assert!(about(Profile::Std, multiply).is_empty());
+        assert_eq!(about(Profile::Default, multiply).len(), 1);
+        assert_eq!(about(Profile::Std, "gf2m163::poly_mul_wide_hw").len(), 1);
+        assert!(about(Profile::Default, "poly_mul_wide_hw").is_empty());
+        assert_eq!(
+            about(Profile::Std, "curve163::Point::scalar_multiply").len(),
+            1
+        );
+        assert_eq!(about(Profile::Std, "fp256::FieldElement::invert").len(), 1);
+    }
+
+    #[test]
+    fn std_cells_build_for_a_target_that_has_std() {
+        let std_targets: Vec<&str> = all_cells()
+            .into_iter()
+            .filter(|c| c.3 == Profile::Std)
+            .map(|c| c.3.build_target(c.0))
+            .collect();
+        assert_eq!(std_targets, [X86_64, AARCH64_STD]);
+        assert_eq!(Profile::Default.build_target(AARCH64), AARCH64);
     }
 
     #[test]

@@ -180,7 +180,8 @@ attack closes the gap to the full round count for either cipher.
     (`crypto_box`/`crypto_box512`, every platform). All 17 mask sites in `hazmat` now use the
     barrier, and each was read in asm on x86_64, thumbv7em, riscv32imc and aarch64. `cargo xtask
     asm-check` keeps watching the functions in its own list, DSTU 9041's `Point::scalar_multiply`,
-    `gf2m_wide::poly_mul_wide` and `scalar*::multiply` among them, not every caller of them.
+    `gf2m_wide::poly_mul_wide`, `scalar*::multiply` and the hardware multiply of a hosted build (D-292)
+    among them, not every caller of them.
   - **One documented exception: `tables::gf_mul`** (`small-tables` only, T-312, `docs/DECISIONS.md`
     D-259). Its two masks have no barrier: one cost 5x of that profile's throughput (Kupyna-256
     3.8 -> 0.7 MB/s). They compile to masks today, and `cargo xtask asm-check` pins exact jump

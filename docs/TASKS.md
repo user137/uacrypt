@@ -11163,10 +11163,10 @@ bounds"; picked items 1-2 now, item 3 as a draft (D-274). Facts and module map:
   2 to 1 on x86-64 and ARM64 (the loop over 8 bits is unrolled), `scalar::Scalar::multiply` 3 to 12 on RV32 at
   O3 (one loop became six), and the three DSTU 9041 ladders 6 to 12 on both 32-bit targets at `s` (six more
   wiping loops). Every jump was read in both table profiles: a counter or an address against a fixed end.
-- [ ] **T-354** (S; from the independent review of 2026-12-22) **`asm-check` builds only without `std`**, so it never
-  sees the hardware multiplication (PCLMULQDQ, PMULL) that a hosted x86-64 or ARM64 build uses for DSTU 4145.
-  The reviewer read that code on x86-64 at O3: no conditional jump except one fixed loop counter. Add a `std`
-  build and rows for the `poly_mul_wide_hw` functions.
+- [x] **T-354** (S; from the independent review of 2026-12-22, done 2026-12-23, D-292) **`asm-check` built only
+  without `std`**, so it never saw the hardware multiplication (PCLMULQDQ, PMULL) of a hosted x86-64 or ARM64
+  build. A third profile, `std`, now builds both at O3 with 22 rows of its own, and every other row of those two
+  targets holds there too. Every jump in the hardware path was read: a loop counter or the CPU features.
 - [x] **T-358** (S; done 2026-12-23, D-290) **Ignoring any C status or `verify` is a compiler warning.** All 98 such
   functions carry `DSTU_MUST_USE`, and `cargo xtask capi` refuses an unmarked one.
 - [x] **T-357** (S-M; done 2026-12-23, D-289) **The other C functions that returned nothing for a NULL or an
