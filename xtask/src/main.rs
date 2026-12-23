@@ -1782,7 +1782,7 @@ fn qemu_stm32() -> bool {
 /// optimizations and this check needs a genuinely large file (hundreds of MiB) to make "peak RSS
 /// stayed far below `--in`'s size" a meaningful claim rather than noise. `--release` alone brought
 /// the same four tests down to under 10 seconds total. `--test-threads=1` avoids several
-/// hundred-MiB fixture files and their sampler subprocesses running concurrently and competing for
+/// hundred-MiB fixture files and their processes running concurrently and competing for
 /// the same memory this check is trying to measure precisely.
 fn streaming_bounded() -> bool {
     run(

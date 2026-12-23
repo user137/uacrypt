@@ -113,13 +113,9 @@ pub fn write_large_file(path: &std::path::Path, len: usize) {
 /// Spawns the real `uacrypt` binary the same way [`uacrypt`] does, and returns its peak resident
 /// memory in bytes, as the OS reports it, alongside the normal [`Run`] result.
 ///
-/// - Windows: the kernel's own peak counter, read once after the process has ended.
-/// - Linux: a background thread re-reads the `VmRSS:` line of `/proc/<pid>/status` every 5 ms.
-/// - macOS: a watcher process runs `ps -o rss=` in a loop until the process is gone.
-///
-/// `None` means no sample landed before the process exited (Linux, macOS): callers must treat that
-/// as "not measured", never as "measured zero".
-pub fn uacrypt_with_peak_rss<I, S>(args: I) -> (Run, Option<u64>)
+/// The number is the kernel's own peak for the whole life of the process, read once after it has
+/// ended, so a fast command cannot end before a first sample (T-355).
+pub fn uacrypt_with_peak_rss<I, S>(args: I) -> (Run, u64)
 where
     I: IntoIterator<Item = S>,
     S: AsRef<OsStr>,
@@ -138,7 +134,7 @@ pub fn uacrypt_with_peak_rss_stdio<I, S>(
     args: I,
     stdin_path: &std::path::Path,
     stdout_path: &std::path::Path,
-) -> (Run, Option<u64>)
+) -> (Run, u64)
 where
     I: IntoIterator<Item = S>,
     S: AsRef<OsStr>,
@@ -151,45 +147,91 @@ where
     peak_rss_of(command)
 }
 
-fn peak_rss_of(mut command: Command) -> (Run, Option<u64>) {
+#[cfg(windows)]
+fn peak_rss_of(mut command: Command) -> (Run, u64) {
+    use std::os::windows::io::AsHandle;
+
     let child = command
         .stderr(std::process::Stdio::piped())
         .spawn()
         .expect("spawn the real uacrypt binary");
-    #[cfg(not(target_os = "windows"))]
-    let peak = std::sync::Arc::new(std::sync::atomic::AtomicU64::new(0));
-    #[cfg(not(target_os = "windows"))]
-    let sampler = spawn_rss_sampler(child.id(), std::sync::Arc::clone(&peak));
-
-    #[cfg(target_os = "windows")]
-    let process = {
-        use std::os::windows::io::AsHandle;
-        child
-            .as_handle()
-            .try_clone_to_owned()
-            .expect("duplicate the process handle")
-    };
+    let process = child
+        .as_handle()
+        .try_clone_to_owned()
+        .expect("duplicate the process handle");
     let output = child
         .wait_with_output()
         .expect("wait for uacrypt subprocess");
-    #[cfg(target_os = "windows")]
-    let peak_bytes = peak_working_set(&process);
-    #[cfg(not(target_os = "windows"))]
-    let peak_bytes = {
-        let _ = sampler.join();
-        peak.load(std::sync::atomic::Ordering::Relaxed)
-    };
+    let peak = peak_working_set(&process);
+    assert_ne!(peak, 0, "the kernel reported no memory for the process");
     let run = Run {
         code: output.status.code(),
         stdout: String::from_utf8_lossy(&output.stdout).into_owned(),
         stderr: String::from_utf8_lossy(&output.stderr).into_owned(),
     };
-    (run, (peak_bytes != 0).then_some(peak_bytes))
+    (run, peak)
 }
 
-/// The peak the kernel counted for the whole life of the process. An open handle keeps it readable
-/// after the exit, so a fast command cannot end before the first sample.
-#[cfg(target_os = "windows")]
+/// `wait4` is the wait that also returns the peak, so the pipes are read here and not by
+/// `wait_with_output`, which would reap the process first.
+#[cfg(unix)]
+#[allow(clippy::zombie_processes)] // reaped by `wait4`, which the lint does not know
+fn peak_rss_of(mut command: Command) -> (Run, u64) {
+    use std::io::Read;
+
+    let mut child = command
+        .stderr(std::process::Stdio::piped())
+        .spawn()
+        .expect("spawn the real uacrypt binary");
+    let mut stderr_pipe = child.stderr.take().expect("stderr is piped");
+    let stderr = std::thread::spawn(move || {
+        let mut bytes = Vec::new();
+        stderr_pipe.read_to_end(&mut bytes).expect("read stderr");
+        bytes
+    });
+    let mut stdout = Vec::new();
+    if let Some(mut pipe) = child.stdout.take() {
+        pipe.read_to_end(&mut stdout).expect("read stdout");
+    }
+    let stderr = stderr.join().expect("stderr reader");
+    let (status, peak) = wait_with_peak(&child);
+    assert_ne!(peak, 0, "the kernel reported no memory for the process");
+    let run = Run {
+        code: status.code(),
+        stdout: String::from_utf8_lossy(&stdout).into_owned(),
+        stderr: String::from_utf8_lossy(&stderr).into_owned(),
+    };
+    (run, peak)
+}
+
+/// Reaps `child` and returns its exit status and peak resident memory in bytes. On Linux the peak
+/// also covers the moment before `exec`, when the child still shares this test process's memory:
+/// it can read a few MiB high, never low.
+#[cfg(unix)]
+fn wait_with_peak(child: &std::process::Child) -> (std::process::ExitStatus, u64) {
+    use std::os::unix::process::ExitStatusExt;
+
+    let pid = libc::pid_t::try_from(child.id()).expect("a pid fits pid_t");
+    let mut status = 0;
+    // SAFETY: all-zero is a valid value of this plain C struct of integers.
+    let mut usage: libc::rusage = unsafe { std::mem::zeroed() };
+    loop {
+        // SAFETY: both pointers are to live, writable values of the types `wait4` expects.
+        let reaped = unsafe { libc::wait4(pid, &raw mut status, 0, &raw mut usage) };
+        if reaped == pid {
+            break;
+        }
+        let error = std::io::Error::last_os_error();
+        assert_eq!(error.kind(), std::io::ErrorKind::Interrupted, "{error}");
+    }
+    let max_rss = u64::try_from(usage.ru_maxrss).expect("a size is not negative");
+    // macOS counts bytes, the other systems KiB.
+    let unit = if cfg!(target_os = "macos") { 1 } else { 1024 };
+    (std::process::ExitStatus::from_raw(status), max_rss * unit)
+}
+
+/// An open handle keeps the counter readable after the exit.
+#[cfg(windows)]
 fn peak_working_set(process: &std::os::windows::io::OwnedHandle) -> u64 {
     use std::os::windows::io::AsRawHandle;
     use windows_sys::Win32::System::ProcessStatus::{
@@ -203,74 +245,6 @@ fn peak_working_set(process: &std::os::windows::io::OwnedHandle) -> u64 {
     let ok = unsafe { K32GetProcessMemoryInfo(process.as_raw_handle(), &mut counters, size) };
     assert_ne!(ok, 0, "{}", std::io::Error::last_os_error());
     counters.PeakWorkingSetSize as u64
-}
-
-#[cfg(target_os = "linux")]
-fn spawn_rss_sampler(
-    pid: u32,
-    peak: std::sync::Arc<std::sync::atomic::AtomicU64>,
-) -> std::thread::JoinHandle<()> {
-    use std::sync::atomic::Ordering;
-    use std::time::Duration;
-
-    std::thread::spawn(move || {
-        let path = format!("/proc/{pid}/status");
-        // Stops on its own once /proc/<pid> is gone (the process exited and was reaped) - no
-        // separate stop signal needed, same self-terminating shape as the macOS watcher.
-        while let Ok(text) = std::fs::read_to_string(&path) {
-            if let Some(kb) = parse_proc_status_vm_rss_kb(&text) {
-                peak.fetch_max(kb.saturating_mul(1024), Ordering::Relaxed);
-            }
-            std::thread::sleep(Duration::from_millis(5));
-        }
-    })
-}
-
-#[cfg(target_os = "linux")]
-fn parse_proc_status_vm_rss_kb(status_text: &str) -> Option<u64> {
-    for line in status_text.lines() {
-        if let Some(rest) = line.strip_prefix("VmRSS:") {
-            return rest.split_whitespace().next()?.parse().ok();
-        }
-    }
-    None
-}
-
-#[cfg(target_os = "macos")]
-fn spawn_rss_sampler(
-    pid: u32,
-    peak: std::sync::Arc<std::sync::atomic::AtomicU64>,
-) -> std::thread::JoinHandle<()> {
-    use std::io::{BufRead, BufReader};
-    use std::process::Stdio;
-    use std::sync::atomic::Ordering;
-
-    let mut watcher = {
-        let script = format!(
-            "while kill -0 {pid} 2>/dev/null; do ps -o rss= -p {pid} 2>/dev/null; sleep 0.02; done"
-        );
-        Command::new("sh")
-            .args(["-c", &script])
-            .stdout(Stdio::piped())
-            .spawn()
-            .expect("spawn ps RSS watcher")
-    };
-
-    let stdout = watcher.stdout.take().expect("watcher stdout is piped");
-    std::thread::spawn(move || {
-        let lines = BufReader::new(stdout).lines();
-        for line in lines.map_while(Result::ok) {
-            if let Ok(value) = line.trim().parse::<u64>() {
-                let bytes = value.saturating_mul(1024); // `ps -o rss=` reports KB
-                peak.fetch_max(bytes, Ordering::Relaxed);
-            }
-        }
-        // The watcher self-terminates once the target process is gone (kill -0
-        // failing), which is what closed its stdout and ended the loop above - this is a safety
-        // net for the rare case it didn't, not the expected path.
-        let _ = watcher.kill();
-        let _ = watcher.wait();
-    })
 }
 
 /// A typed key line (`docs/CLI.md` "Key files", D-212) built independently of `uacrypt`'s own

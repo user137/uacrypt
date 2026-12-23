@@ -11173,10 +11173,10 @@ bounds"; picked items 1-2 now, item 3 as a draft (D-274). Facts and module map:
 - [x] **T-356** (S; done 2026-12-23, D-288) **C signing functions that could fail without saying so.**
   `dstu_sign*_digest` return a `DstuStatus`, and ignoring the status of any of the six signing functions is a
   compiler warning.
-- [ ] **T-355** (S) **The peak-memory test on macOS can miss a fast command.** `peak_rss_of` starts a `ps` watcher
-  there, as it did on Windows, where the command ended before the first sample on a hosted runner. Windows
-  now reads the kernel's own counter after the exit. Read the first macOS run, and do the same there if it
-  fails (`wait4` gives `ru_maxrss`).
+- [ ] **T-355** (S; fixed 2026-12-23, open until a green macOS run) **The peak-memory test on macOS can miss a fast
+  command.** The first daily run (51315473115) failed so: `verify` ended before the `ps` watcher read it once.
+  Linux had the same race with its `/proc` thread. Both now take the peak from `wait4` after the exit, as
+  Windows does from its own counter, and the samplers are gone. All 8 tests pass on Windows and on the Pi.
 - [x] **T-352** (M-L, done 2026-12-22; owner request after D-282, confirmed for before 0.10.0) **Read the core against the text
   of the standards, clause by clause.** Result: `docs/DECISIONS.md` D-284. DSTU 7624, 7564 and 8845 hold;
   two defects in `hazmat::dstu9041` fixed; two differences from DSTU 4145, both now as the text says:
