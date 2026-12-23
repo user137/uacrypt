@@ -17373,4 +17373,9 @@ daily run if no code changed since, else start each workflow with
 **Cost.** A macOS-only defect shows up to a day after the push, and the daily run repeats every job of those
 workflows, not only macOS.
 
+**No issue for a missing machine** (T-361). `scheduled-failure.yml` opens no issue if every job that is not green is a
+macOS job cancelled before a machine took it. Any other failed job, or a job list that cannot be read, is
+reported as before. An open issue stays open until a green run. The run itself stays red, so the rule above
+still catches a macOS check that never ran.
+
 **Rejected:** a gate in `release.yml`. A tag cannot be moved, and a missing macOS machine would block the release.

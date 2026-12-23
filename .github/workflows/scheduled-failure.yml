@@ -4,7 +4,8 @@ name: scheduled-failure
 # D-267). GitHub mails only the last editor of a cron about a failed scheduled run, and the Actions
 # list is read only after a push - the 0.8.0 tag waited a month while four jobs broke unseen
 # (D-266). A later green scheduled run of the same workflow closes its issue. `canary` keeps its
-# own 3-in-a-row reporter (D-196) and is not listed here.
+# own 3-in-a-row reporter (D-196) and is not listed here. A run where the only fault is that GitHub
+# had no macOS machine is not reported (D-291).
 on:
   workflow_run:
     workflows:
@@ -28,6 +29,7 @@ jobs:
     if: github.event.workflow_run.event == 'schedule'
     runs-on: ubuntu-latest
     permissions:
+      actions: read
       issues: write
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -37,6 +39,7 @@ jobs:
       CONCLUSION: ${{ github.event.workflow_run.conclusion }}
       RUN_URL: ${{ github.event.workflow_run.html_url }}
       HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+      JOBS_API: repos/${{ github.repository }}/actions/runs/${{ github.event.workflow_run.id }}/attempts/${{ github.event.workflow_run.run_attempt }}/jobs?per_page=100
     steps:
       - name: Open, update or close the workflow's issue
         shell: bash
@@ -47,14 +50,27 @@ jobs:
             --description "A scheduled CI run failed (T-324)" >/dev/null 2>&1 || true
           open_issue="$(gh issue list --label "$LABEL" --state open --search "\"$title\" in:title" \
             --json number,title --jq "[.[] | select(.title == \"$title\")][0].number // \"\"")"
+          # One line per job that is not green: `no-machine` for a macOS job cancelled before any
+          # machine took it, `failed` for all else. An unreadable list is reported as a failure.
+          if [ "$CONCLUSION" = failure ]; then
+            bad_jobs="$(gh api --paginate "$JOBS_API" --jq '.jobs[]
+              | select(.conclusion | IN("success", "skipped", "neutral") | not)
+              | if .conclusion == "cancelled" and (.runner_name // "") == ""
+                  and any(.labels[]; startswith("macos"))
+                then "no-machine" else "failed" end')" || bad_jobs=unreadable
+            if [ "$(sort -u <<<"$bad_jobs")" = no-machine ]; then
+              echo "::notice::$WORKFLOW: GitHub had no macOS machine free, nothing else failed: $RUN_URL"
+              exit 0
+            fi
+          fi
           case "$CONCLUSION" in
             failure|timed_out|startup_failure)
               body="Scheduled run of \`$WORKFLOW\` ended \`$CONCLUSION\` on \`${HEAD_SHA:0:7}\`: $RUN_URL
 
           No push was involved, so the likely cause is drift: a new Rust stable/nightly, a runner
           image change (\`ubuntu-latest\`, \`windows-latest\`...), or a new RUSTSEC advisory. See D-266
-          for the 2026-11 precedent. If only macOS jobs are cancelled with no steps run, GitHub had no
-          macOS machine free (D-291): rerun them."
+          for the 2026-11 precedent. A macOS job cancelled with no steps run had no machine (D-291):
+          it is not the cause."
               if [ -n "$open_issue" ]; then
                 gh issue comment "$open_issue" --body "$body"
               else
