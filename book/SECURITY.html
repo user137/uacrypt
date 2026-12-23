@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-ae5adb96.js";
+            window.path_to_searchindex_js = "searchindex-ce53a58c.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-29b37263.js"></script>
@@ -355,7 +355,8 @@ It branched on operand bits in <code>gf2m163</code>/<code>gf2m257</code>’s sof
 four checked targets. It also branched on <code>a+b &gt;= p</code> in <code>fp256</code>/<code>fp512</code> add and reduction
 (<code>crypto_box</code>/<code>crypto_box512</code>, every platform). All 17 mask sites in <code>hazmat</code> now use the
 barrier, and each was read in asm on x86_64, thumbv7em, riscv32imc and aarch64. <code>cargo xtask asm-check</code> keeps watching the functions in its own list, DSTU 9041’s <code>Point::scalar_multiply</code>,
-<code>gf2m_wide::poly_mul_wide</code> and <code>scalar*::multiply</code> among them, not every caller of them.</li>
+<code>gf2m_wide::poly_mul_wide</code>, <code>scalar*::multiply</code> and the hardware multiply of a hosted build (D-292)
+among them, not every caller of them.</li>
 <li><strong>One documented exception: <code>tables::gf_mul</code></strong> (<code>small-tables</code> only, T-312, <code>docs/DECISIONS.md</code>
 D-259). Its two masks have no barrier: one cost 5x of that profile’s throughput (Kupyna-256
 3.8 -&gt; 0.7 MB/s). They compile to masks today, and <code>cargo xtask asm-check</code> pins exact jump

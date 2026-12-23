@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-ae5adb96.js";
+            window.path_to_searchindex_js = "searchindex-ce53a58c.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-29b37263.js"></script>
@@ -12797,10 +12797,10 @@ O3 (one loop became six), and the three DSTU 9041 ladders 6 to 12 on both 32-bit
 wiping loops). Every jump was read in both table profiles: a counter or an address against a fixed end.</p>
 </li>
 <li>
-<p><input disabled="" type="checkbox"> <strong>T-354</strong> (S; from the independent review of 2026-12-22) <strong><code>asm-check</code> builds only without <code>std</code></strong>, so it never
-sees the hardware multiplication (PCLMULQDQ, PMULL) that a hosted x86-64 or ARM64 build uses for DSTU 4145.
-The reviewer read that code on x86-64 at O3: no conditional jump except one fixed loop counter. Add a <code>std</code>
-build and rows for the <code>poly_mul_wide_hw</code> functions.</p>
+<p><input disabled="" type="checkbox" checked=""> <strong>T-354</strong> (S; from the independent review of 2026-12-22, done 2026-12-23, D-292) <strong><code>asm-check</code> built only
+without <code>std</code></strong>, so it never saw the hardware multiplication (PCLMULQDQ, PMULL) of a hosted x86-64 or ARM64
+build. A third profile, <code>std</code>, now builds both at O3 with 22 rows of its own, and every other row of those two
+targets holds there too. Every jump in the hardware path was read: a loop counter or the CPU features.</p>
 </li>
 <li>
 <p><input disabled="" type="checkbox" checked=""> <strong>T-358</strong> (S; done 2026-12-23, D-290) <strong>Ignoring any C status or <code>verify</code> is a compiler warning.</strong> All 98 such
@@ -12817,10 +12817,11 @@ function that is not <code>dstu_*_free</code> or <code>dstu_memzero</code>.</p>
 compiler warning.</p>
 </li>
 <li>
-<p><input disabled="" type="checkbox"> <strong>T-355</strong> (S; fixed 2026-12-23, open until a green macOS run) <strong>The peak-memory test on macOS can miss a fast
+<p><input disabled="" type="checkbox" checked=""> <strong>T-355</strong> (S; done 2026-12-23) <strong>The peak-memory test on macOS can miss a fast
 command.</strong> The first daily run (51315473115) failed so: <code>verify</code> ended before the <code>ps</code> watcher read it once.
 Linux had the same race with its <code>/proc</code> thread. Both now take the peak from <code>wait4</code> after the exit, as
-Windows does from its own counter, and the samplers are gone. All 8 tests pass on Windows and on the Pi.</p>
+Windows does from its own counter, and the samplers are gone. All 8 tests pass on
+Windows, on the Pi and on macOS (51386104792).</p>
 </li>
 <li>
 <p><input disabled="" type="checkbox" checked=""> <strong>T-352</strong> (M-L, done 2026-12-22; owner request after D-282, confirmed for before 0.10.0) <strong>Read the core against the text
@@ -16205,7 +16206,8 @@ It branched on operand bits in <code>gf2m163</code>/<code>gf2m257</code>’s sof
 four checked targets. It also branched on <code>a+b &gt;= p</code> in <code>fp256</code>/<code>fp512</code> add and reduction
 (<code>crypto_box</code>/<code>crypto_box512</code>, every platform). All 17 mask sites in <code>hazmat</code> now use the
 barrier, and each was read in asm on x86_64, thumbv7em, riscv32imc and aarch64. <code>cargo xtask asm-check</code> keeps watching the functions in its own list, DSTU 9041’s <code>Point::scalar_multiply</code>,
-<code>gf2m_wide::poly_mul_wide</code> and <code>scalar*::multiply</code> among them, not every caller of them.</li>
+<code>gf2m_wide::poly_mul_wide</code>, <code>scalar*::multiply</code> and the hardware multiply of a hosted build (D-292)
+among them, not every caller of them.</li>
 <li><strong>One documented exception: <code>tables::gf_mul</code></strong> (<code>small-tables</code> only, T-312, <code>docs/DECISIONS.md</code>
 D-259). Its two masks have no barrier: one cost 5x of that profile’s throughput (Kupyna-256
 3.8 -&gt; 0.7 MB/s). They compile to masks today, and <code>cargo xtask asm-check</code> pins exact jump
@@ -37200,6 +37202,17 @@ macOS job cancelled before a machine took it. Any other failed job, or a job lis
 reported as before. An open issue stays open until a green run. The run itself stays red, so the rule above
 still catches a macOS check that never ran.</p>
 <p><strong>Rejected:</strong> a gate in <code>release.yml</code>. A tag cannot be moved, and a missing macOS machine would block the release.</p>
+<h2 id="d-292-asm-check-also-reads-the-hosted-build-2026-12-23"><a class="header" href="#d-292-asm-check-also-reads-the-hosted-build-2026-12-23">D-292: <code>asm-check</code> also reads the hosted build (2026-12-23)</a></h2>
+<p><strong>Context.</strong> T-354. <code>asm-check</code> built every cell with <code>--no-default-features</code>, but the hardware carry-less
+multiplication of D-184 exists only under <code>std</code>. It is what a PC runs for the secret scalar of DSTU
+4145 and for GCM, and nothing guarded it.</p>
+<p><strong>Decision.</strong> A third profile, <code>std</code>: x86-64 and ARM64 at <code>opt-level</code> 3, the only targets that have the hardware
+path. ARM64 is built for <code>aarch64-unknown-linux-gnu</code>, because <code>aarch64-unknown-none</code> has no <code>std</code>. All rows of
+the two targets apply, and 22 more pin <code>poly_mul_wide_hw</code> and its callers. Read at rustc 1.99.0, the same at
+1.100.0: <code>poly_mul_wide_hw</code> has no jump, except the outer loop counter of <code>Gf2m512</code>; <code>multiply</code> branches on the
+CPU features and, in the software path of DSTU 4145, on the bit counter.</p>
+<p><strong>Limits.</strong> <code>std</code> with <code>small-tables</code> is not built: the hardware path does not depend on that feature. The asm of
+Windows and macOS is not read; the same source and code generator are, for Linux.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="changelog"><a class="header" href="#changelog">Changelog</a></h1>
 <p>All notable changes to this project are documented in this file. Format follows

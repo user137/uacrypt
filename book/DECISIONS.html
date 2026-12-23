@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-ae5adb96.js";
+            window.path_to_searchindex_js = "searchindex-ce53a58c.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-29b37263.js"></script>
@@ -16044,6 +16044,17 @@ macOS job cancelled before a machine took it. Any other failed job, or a job lis
 reported as before. An open issue stays open until a green run. The run itself stays red, so the rule above
 still catches a macOS check that never ran.</p>
 <p><strong>Rejected:</strong> a gate in <code>release.yml</code>. A tag cannot be moved, and a missing macOS machine would block the release.</p>
+<h2 id="d-292-asm-check-also-reads-the-hosted-build-2026-12-23"><a class="header" href="#d-292-asm-check-also-reads-the-hosted-build-2026-12-23">D-292: <code>asm-check</code> also reads the hosted build (2026-12-23)</a></h2>
+<p><strong>Context.</strong> T-354. <code>asm-check</code> built every cell with <code>--no-default-features</code>, but the hardware carry-less
+multiplication of D-184 exists only under <code>std</code>. It is what a PC runs for the secret scalar of DSTU
+4145 and for GCM, and nothing guarded it.</p>
+<p><strong>Decision.</strong> A third profile, <code>std</code>: x86-64 and ARM64 at <code>opt-level</code> 3, the only targets that have the hardware
+path. ARM64 is built for <code>aarch64-unknown-linux-gnu</code>, because <code>aarch64-unknown-none</code> has no <code>std</code>. All rows of
+the two targets apply, and 22 more pin <code>poly_mul_wide_hw</code> and its callers. Read at rustc 1.99.0, the same at
+1.100.0: <code>poly_mul_wide_hw</code> has no jump, except the outer loop counter of <code>Gf2m512</code>; <code>multiply</code> branches on the
+CPU features and, in the software path of DSTU 4145, on the bit counter.</p>
+<p><strong>Limits.</strong> <code>std</code> with <code>small-tables</code> is not built: the hardware path does not depend on that feature. The asm of
+Windows and macOS is not read; the same source and code generator are, for Linux.</p>
 
                     </main>
 

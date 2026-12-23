@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-ae5adb96.js";
+            window.path_to_searchindex_js = "searchindex-ce53a58c.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-29b37263.js"></script>
@@ -11765,10 +11765,10 @@ O3 (one loop became six), and the three DSTU 9041 ladders 6 to 12 on both 32-bit
 wiping loops). Every jump was read in both table profiles: a counter or an address against a fixed end.</p>
 </li>
 <li>
-<p><input disabled="" type="checkbox"> <strong>T-354</strong> (S; from the independent review of 2026-12-22) <strong><code>asm-check</code> builds only without <code>std</code></strong>, so it never
-sees the hardware multiplication (PCLMULQDQ, PMULL) that a hosted x86-64 or ARM64 build uses for DSTU 4145.
-The reviewer read that code on x86-64 at O3: no conditional jump except one fixed loop counter. Add a <code>std</code>
-build and rows for the <code>poly_mul_wide_hw</code> functions.</p>
+<p><input disabled="" type="checkbox" checked=""> <strong>T-354</strong> (S; from the independent review of 2026-12-22, done 2026-12-23, D-292) <strong><code>asm-check</code> built only
+without <code>std</code></strong>, so it never saw the hardware multiplication (PCLMULQDQ, PMULL) of a hosted x86-64 or ARM64
+build. A third profile, <code>std</code>, now builds both at O3 with 22 rows of its own, and every other row of those two
+targets holds there too. Every jump in the hardware path was read: a loop counter or the CPU features.</p>
 </li>
 <li>
 <p><input disabled="" type="checkbox" checked=""> <strong>T-358</strong> (S; done 2026-12-23, D-290) <strong>Ignoring any C status or <code>verify</code> is a compiler warning.</strong> All 98 such
@@ -11785,10 +11785,11 @@ function that is not <code>dstu_*_free</code> or <code>dstu_memzero</code>.</p>
 compiler warning.</p>
 </li>
 <li>
-<p><input disabled="" type="checkbox"> <strong>T-355</strong> (S; fixed 2026-12-23, open until a green macOS run) <strong>The peak-memory test on macOS can miss a fast
+<p><input disabled="" type="checkbox" checked=""> <strong>T-355</strong> (S; done 2026-12-23) <strong>The peak-memory test on macOS can miss a fast
 command.</strong> The first daily run (51315473115) failed so: <code>verify</code> ended before the <code>ps</code> watcher read it once.
 Linux had the same race with its <code>/proc</code> thread. Both now take the peak from <code>wait4</code> after the exit, as
-Windows does from its own counter, and the samplers are gone. All 8 tests pass on Windows and on the Pi.</p>
+Windows does from its own counter, and the samplers are gone. All 8 tests pass on
+Windows, on the Pi and on macOS (51386104792).</p>
 </li>
 <li>
 <p><input disabled="" type="checkbox" checked=""> <strong>T-352</strong> (M-L, done 2026-12-22; owner request after D-282, confirmed for before 0.10.0) <strong>Read the core against the text
