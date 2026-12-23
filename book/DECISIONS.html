@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-90d8dda5.js";
+            window.path_to_searchindex_js = "searchindex-ae5adb96.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-29b37263.js"></script>
@@ -16039,6 +16039,10 @@ daily run if no code changed since, else start each workflow with
 <code>gh workflow run &lt;name&gt;.yml --ref master</code>.</p>
 <p><strong>Cost.</strong> A macOS-only defect shows up to a day after the push, and the daily run repeats every job of those
 workflows, not only macOS.</p>
+<p><strong>No issue for a missing machine</strong> (T-361). <code>scheduled-failure.yml</code> opens no issue if every job that is not green is a
+macOS job cancelled before a machine took it. Any other failed job, or a job list that cannot be read, is
+reported as before. An open issue stays open until a green run. The run itself stays red, so the rule above
+still catches a macOS check that never ran.</p>
 <p><strong>Rejected:</strong> a gate in <code>release.yml</code>. A tag cannot be moved, and a missing macOS machine would block the release.</p>
 
                     </main>

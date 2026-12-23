@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-90d8dda5.js";
+            window.path_to_searchindex_js = "searchindex-ae5adb96.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-29b37263.js"></script>
@@ -11749,6 +11749,10 @@ push. No wheel for Intel Macs (owner): the sdist covers them, with a Rust toolch
 </ul>
 </li>
 <li>
+<p><input disabled="" type="checkbox" checked=""> <strong>T-361</strong> (S; 2026-12-23) <strong>No issue when GitHub had no macOS machine.</strong> The first daily run opened six, five
+for that reason alone. <code>scheduled-failure.yml</code> now reads the jobs of the failed run (D-291).</p>
+</li>
+<li>
 <p><input disabled="" type="checkbox" checked=""> <strong>T-360</strong> (S; 2026-12-23) <strong>macOS checks run once a day and before a release, not on every push.</strong> Nine
 workflows: <code>rust.yml</code> and <code>bindings-*.yml</code>; D-291. The first daily run is the first proof of the schedule.</p>
 </li>
@@ -11781,10 +11785,10 @@ function that is not <code>dstu_*_free</code> or <code>dstu_memzero</code>.</p>
 compiler warning.</p>
 </li>
 <li>
-<p><input disabled="" type="checkbox"> <strong>T-355</strong> (S) <strong>The peak-memory test on macOS can miss a fast command.</strong> <code>peak_rss_of</code> starts a <code>ps</code> watcher
-there, as it did on Windows, where the command ended before the first sample on a hosted runner. Windows
-now reads the kernel’s own counter after the exit. Read the first macOS run, and do the same there if it
-fails (<code>wait4</code> gives <code>ru_maxrss</code>).</p>
+<p><input disabled="" type="checkbox"> <strong>T-355</strong> (S; fixed 2026-12-23, open until a green macOS run) <strong>The peak-memory test on macOS can miss a fast
+command.</strong> The first daily run (51315473115) failed so: <code>verify</code> ended before the <code>ps</code> watcher read it once.
+Linux had the same race with its <code>/proc</code> thread. Both now take the peak from <code>wait4</code> after the exit, as
+Windows does from its own counter, and the samplers are gone. All 8 tests pass on Windows and on the Pi.</p>
 </li>
 <li>
 <p><input disabled="" type="checkbox" checked=""> <strong>T-352</strong> (M-L, done 2026-12-22; owner request after D-282, confirmed for before 0.10.0) <strong>Read the core against the text
