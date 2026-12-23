@@ -11155,12 +11155,12 @@ bounds"; picked items 1-2 now, item 3 as a draft (D-274). Facts and module map:
   - [x] First CI run read (2026-12-22, `7dd9d03d`): the four Linux wheels and the sdist built and passed their self-test.
 - [x] **T-360** (S; 2026-12-23) **macOS checks run once a day and before a release, not on every push.** Nine
   workflows: `rust.yml` and `bindings-*.yml`; D-291. The first daily run is the first proof of the schedule.
-- [ ] **T-359** (S; found by `canary` on 2026-12-22) **`asm-check` with `zeroize` 1.9.2: one jump in
-  `scalar::Scalar::reduce_wide_bytes`, where 2 are expected** (x86-64 and ARM64, O3, both table profiles). The
-  cause is the dependency that `canary` updates, not the compiler: Rust 1.99.0 and 1.100.0 both give 2 with
-  1.9.0 and 1 with 1.9.2 on x86-64. Read there: the loop over the 8 bits is unrolled, the jump left compares
-  the byte counter with 32, and the result's working copy is still zeroed at the end. Left: read ARM64, take
-  `zeroize` 1.9.2 into `Cargo.lock`, change the two rows' count to 1 (a lockfile change, so the owner's word).
+- [x] **T-359** (S; found by `canary` on 2026-12-22, done 2026-12-23) **`asm-check` with `zeroize` 1.9.2.** The
+  cause was the dependency that `canary` updates, not the compiler: the counts are the same on Rust 1.99.0 and
+  1.100.0. `zeroize` 1.9.2 is in all seven lockfiles, and nine rows changed: `scalar::Scalar::reduce_wide_bytes`
+  2 to 1 on x86-64 and ARM64 (the loop over 8 bits is unrolled), `scalar::Scalar::multiply` 3 to 12 on RV32 at
+  O3 (one loop became six), and the three DSTU 9041 ladders 6 to 12 on both 32-bit targets at `s` (six more
+  wiping loops). Every jump was read in both table profiles: a counter or an address against a fixed end.
 - [ ] **T-354** (S; from the independent review of 2026-12-22) **`asm-check` builds only without `std`**, so it never
   sees the hardware multiplication (PCLMULQDQ, PMULL) that a hosted x86-64 or ARM64 build uses for DSTU 4145.
   The reviewer read that code on x86-64 at O3: no conditional jump except one fixed loop counter. Add a `std`

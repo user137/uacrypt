@@ -575,7 +575,7 @@ fn encrypt_generic<const NB: usize, const NR: usize>(
     // Last use of the derived key schedule - clear it rather than leave it for whatever the
     // stack slot holds next (see docs/SECURITY.md's Zeroize/ZeroizeOnDrop hard constraint, docs/DECISIONS.md
     // D-20). A plain overwrite could be optimized away as a dead store since the array is about to
-    // go out of scope anyway; `zeroize()` uses a volatile write specifically to prevent that.
+    // go out of scope anyway; `zeroize()` exists specifically to prevent that.
     round_keys.zeroize();
     out
 }

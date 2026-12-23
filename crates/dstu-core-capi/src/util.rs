@@ -107,8 +107,9 @@ pub unsafe extern "C" fn dstu_memzero(buf: *mut core::ffi::c_void, len: usize) {
         if buf.is_null() || len == 0 {
             return;
         }
-        // T-244(a): `zeroize`'s volatile writes, which no optimizer (cross-language LTO included)
-        // may drop; a plain `write_bytes` plus a compiler fence does not guarantee that.
+        // T-244(a): `zeroize`'s volatile writes or assembly barrier (from 1.9.2), which no optimizer
+        // (cross-language LTO included) may drop; a plain `write_bytes` plus a compiler fence does not
+        // guarantee that.
         zeroize::Zeroize::zeroize(unsafe { std::slice::from_raw_parts_mut(buf.cast::<u8>(), len) });
     });
 }

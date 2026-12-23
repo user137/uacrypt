@@ -224,6 +224,8 @@ const ZERO_JUMPS: &[(&str, &str, &str)] = &[
 /// check, and whether the result is the point at infinity.
 /// T-353 (rustc 1.99.0) adds the DSTU 9041 ladder, `poly_mul_wide` of the GCM fields and the product of
 /// two DSTU 4145 scalars. Every jump there was read: each compares a loop counter with a constant.
+/// T-359 (`zeroize` 1.9.2, the same counts at rustc 1.99.0 and 1.100.0) changed nine rows. Every jump there
+/// was read: a loop counter or an address against a fixed end, in the arithmetic or in the wiping loops.
 const EXACT_JUMPS: &[(&str, &str, &str, u32)] = &[
     (X86_64, "3", "gf2m163::FieldElement::multiply", 1),
     (X86_64, "3", "gf2m257::FieldElement::multiply", 1),
@@ -252,13 +254,13 @@ const EXACT_JUMPS: &[(&str, &str, &str, u32)] = &[
     (X86_64, "3", "curve163::Point::scalar_multiply", 3),
     (X86_64, "3", "curve257::Point::scalar_multiply", 4),
     (X86_64, "3", "curve431::Point::scalar_multiply", 4),
-    (X86_64, "3", "scalar::Scalar::reduce_wide_bytes", 2),
+    (X86_64, "3", "scalar::Scalar::reduce_wide_bytes", 1),
     (X86_64, "3", "scalar257::Scalar::reduce_wide_bytes", 2),
     (X86_64, "3", "scalar431::Scalar::reduce_wide_bytes", 2),
     (AARCH64, "3", "curve163::Point::scalar_multiply", 3),
     (AARCH64, "3", "curve257::Point::scalar_multiply", 3),
     (AARCH64, "3", "curve431::Point::scalar_multiply", 4),
-    (AARCH64, "3", "scalar::Scalar::reduce_wide_bytes", 2),
+    (AARCH64, "3", "scalar::Scalar::reduce_wide_bytes", 1),
     (AARCH64, "3", "scalar257::Scalar::reduce_wide_bytes", 2),
     (AARCH64, "3", "scalar431::Scalar::reduce_wide_bytes", 2),
     (THUMB, "3", "curve163::Point::scalar_multiply", 3),
@@ -337,9 +339,9 @@ const EXACT_JUMPS: &[(&str, &str, &str, u32)] = &[
     (THUMB, "s", "gf2m_wide::Gf2m128::poly_mul_wide", 8),
     (THUMB, "s", "gf2m_wide::Gf2m256::poly_mul_wide", 8),
     (THUMB, "s", "gf2m_wide::Gf2m512::poly_mul_wide", 8),
-    (THUMB, "s", "curve256::Point::scalar_multiply", 6),
-    (THUMB, "s", "curve384::Point::scalar_multiply", 6),
-    (THUMB, "s", "curve512::Point::scalar_multiply", 6),
+    (THUMB, "s", "curve256::Point::scalar_multiply", 12),
+    (THUMB, "s", "curve384::Point::scalar_multiply", 12),
+    (THUMB, "s", "curve512::Point::scalar_multiply", 12),
     (THUMB, "s", "scalar257::Scalar::multiply", 7),
     (THUMB, "s", "scalar431::Scalar::multiply", 7),
     (THUMB, "s", "scalar::Scalar::multiply", 7),
@@ -360,13 +362,13 @@ const EXACT_JUMPS: &[(&str, &str, &str, u32)] = &[
     (RISCV32, "3", "curve512::Point::scalar_multiply", 2),
     (RISCV32, "3", "scalar257::Scalar::multiply", 4),
     (RISCV32, "3", "scalar431::Scalar::multiply", 4),
-    (RISCV32, "3", "scalar::Scalar::multiply", 3),
+    (RISCV32, "3", "scalar::Scalar::multiply", 12),
     (RISCV32, "s", "gf2m_wide::Gf2m128::poly_mul_wide", 8),
     (RISCV32, "s", "gf2m_wide::Gf2m256::poly_mul_wide", 8),
     (RISCV32, "s", "gf2m_wide::Gf2m512::poly_mul_wide", 8),
-    (RISCV32, "s", "curve256::Point::scalar_multiply", 6),
-    (RISCV32, "s", "curve384::Point::scalar_multiply", 6),
-    (RISCV32, "s", "curve512::Point::scalar_multiply", 6),
+    (RISCV32, "s", "curve256::Point::scalar_multiply", 12),
+    (RISCV32, "s", "curve384::Point::scalar_multiply", 12),
+    (RISCV32, "s", "curve512::Point::scalar_multiply", 12),
     (RISCV32, "s", "scalar257::Scalar::multiply", 8),
     (RISCV32, "s", "scalar431::Scalar::multiply", 8),
     (RISCV32, "s", "scalar::Scalar::multiply", 8),
@@ -560,8 +562,8 @@ pub(crate) fn run() -> bool {
     }
     if !failures.is_empty() && rustc != AUDITED_RUSTC {
         eprintln!(
-            "asm-check: rustc changed from {AUDITED_RUSTC} to {rustc}: read the failing symbols' \
-             asm before changing a row (D-229)"
+            "asm-check: rustc changed from {AUDITED_RUSTC} to {rustc}, or a dependency did (`zeroize` in \
+             T-359): read the failing symbols' asm before changing a row (D-229)"
         );
     }
     false
