@@ -18,6 +18,7 @@ file for your computer:
 | Your computer | File to download |
 |---|---|
 | Windows (most PCs and laptops) | `uacrypt-windows-x86_64.zip` |
+| Windows on an ARM processor (Snapdragon, for example) | `uacrypt-windows-aarch64.zip` |
 | Mac with an Apple chip (M1, M2, M3, M4...) | `uacrypt-macos-aarch64.tar.gz` |
 | Linux on an ordinary PC | `uacrypt-linux-x86_64.tar.gz` |
 

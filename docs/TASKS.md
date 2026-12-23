@@ -11372,11 +11372,11 @@ step 7.
    message is refused (D-287).
 7. **Release 0.10.0** (bindings 0.7.0) with everything above. The Python version is already 0.7.0 (2026-12-22):
    0.6.0 is live on PyPI, and a tag with it would have added today's ARM64, Alpine and source files
-   beside the old wheels (T-351). The other bindings still say 0.6.0. Same flow as 0.9.0: green CI on
+   beside the old wheels (T-351). The versions were raised on 2026-12-23. Same flow as 0.9.0: green CI on
    all three OSes, tag, three environment approvals, live registry pages, `registry-smoke`.
    Bump the files the 0.9.0 release commit touched plus `bindings/ruby/Gemfile.lock`, and the
-   gh-pages version marker. With it, name `uacrypt-windows-aarch64.zip` in `docs/CLI.md` and both
-   getting-started tables (T-337): not before, while no release carries it.
+   gh-pages version marker. The same commit names `uacrypt-windows-aarch64.zip` in `docs/CLI.md` and both
+   getting-started tables (T-337).
 8. **T-295** (owner/moderator wait): update microsoft/winget-pkgs#487847 in place to 0.10.0 with
    both the x64 and the arm64 installer; after it merges, check `winget install User137.uacrypt`
    on a clean Windows, then add the install line to README, `docs/CLI.md` and both

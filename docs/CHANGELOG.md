@@ -5,6 +5,10 @@ All notable changes to this project are documented in this file. Format follows
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-23
+
+- The Python, Node.js and Ruby packages are 0.7.0, built on `dstu-core` 0.10.0.
+
 ### Added
 
 - `dstu_core::crypto_pwhash::passphrase_file::open_stream(header, passphrase)`: opens a

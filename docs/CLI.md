@@ -6,7 +6,7 @@ Design rationale for each behaviour below is in `docs/DECISIONS.md`.
 
 - **Prebuilt binary** (no Rust needed): download the archive for your system from
   [GitHub Releases](https://github.com/user137/uacrypt/releases/latest) - `uacrypt-windows-x86_64.zip`,
-  `uacrypt-linux-x86_64.tar.gz` or `uacrypt-macos-aarch64.tar.gz` (Apple Silicon) - and unpack it.
+  `uacrypt-windows-aarch64.zip` (Windows on ARM), `uacrypt-linux-x86_64.tar.gz` or `uacrypt-macos-aarch64.tar.gz` (Apple Silicon) - and unpack it.
   It holds one program, `uacrypt` (`uacrypt.exe` on Windows); put it in a folder on your `PATH`, or
   run it from the folder you unpacked it into. It is a command-line program: run it from a terminal
   (PowerShell or Windows Terminal on Windows), not by double-clicking. If macOS refuses to open a

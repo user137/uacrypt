@@ -18,6 +18,7 @@
 | Ваш комп'ютер | Який файл завантажити |
 |---|---|
 | Windows (більшість ПК і ноутбуків) | `uacrypt-windows-x86_64.zip` |
+| Windows на процесорі ARM (наприклад, Snapdragon) | `uacrypt-windows-aarch64.zip` |
 | Mac із чипом Apple (M1, M2, M3, M4...) | `uacrypt-macos-aarch64.tar.gz` |
 | Linux на звичайному ПК | `uacrypt-linux-x86_64.tar.gz` |
 
