@@ -290,8 +290,8 @@ html[data-lang="uk"] [lang="en"]{display:none;}
   </div>
 
   <div class="status-note">
-    <!-- uacrypt-version: 0.9.0 -->
-    <p lang="en"><strong>v0.9.0.</strong> <code>dstu-core</code> is live on
+    <!-- uacrypt-version: 0.10.0 -->
+    <p lang="en"><strong>v0.10.0.</strong> <code>dstu-core</code> is live on
     <a href="https://pypi.org/project/dstu-core/">PyPI</a>,
     <a href="https://www.npmjs.com/package/dstu-core">npm</a>, and
     <a href="https://rubygems.org/gems/dstu_core">RubyGems</a> (Python/Node.js/Ruby bindings).
@@ -305,7 +305,7 @@ html[data-lang="uk"] [lang="en"]{display:none;}
     trusting a claim at face value. Not independently audited. Not a claim of resistance to
     hardware side-channel attacks (SPA/DPA) — that needs a separate, dedicated hardware audit this
     project hasn't had.</p>
-    <p lang="uk"><strong>v0.9.0.</strong> <code>dstu-core</code> живий на
+    <p lang="uk"><strong>v0.10.0.</strong> <code>dstu-core</code> живий на
     <a href="https://pypi.org/project/dstu-core/">PyPI</a>,
     <a href="https://www.npmjs.com/package/dstu-core">npm</a> і
     <a href="https://rubygems.org/gems/dstu_core">RubyGems</a> (Python/Node.js/Ruby-байндинги).
@@ -800,12 +800,12 @@ tar c docs | uacrypt encrypt --key key.bin --in - --out docs.tar.enc   # - is st
 uacrypt hash --in file.bin &gt; file.bin.kupyna256
 uacrypt hash --check file.bin.kupyna256
 
-uacrypt sign-keygen --out signing.key   # sign-keygen257: m=257, as Diia signatures use
+uacrypt sign-keygen --out signing.key   # m=257, as Diia signatures use
 uacrypt sign-pubkey --key signing.key --out verifying.key
 uacrypt sign         --key signing.key   --in message.bin --out message.bin.sig
 uacrypt verify       --key verifying.key --in message.bin --sig message.bin.sig
 
-uacrypt box-keygen --out box.key        # box-keygen384 / box-keygen512: larger curves
+uacrypt box-keygen --out box.key        # l(p)=384; box-keygen256 / box-keygen512: other curves
 uacrypt box-pubkey --key box.key --out box.pub
 uacrypt box-seal   --key box.pub  --in message.bin --out sealed.box
 uacrypt box-open   --key box.key  --in sealed.box   --out opened.bin
