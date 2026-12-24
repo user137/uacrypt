@@ -4,13 +4,18 @@ name: scheduled-failure
 # D-267). GitHub mails only the last editor of a cron about a failed scheduled run, and the Actions
 # list is read only after a push - the 0.8.0 tag waited a month while four jobs broke unseen
 # (D-266). A later green scheduled run of the same workflow closes its issue. `canary` keeps its
-# own 3-in-a-row reporter (D-196) and is not listed here. A run where the only fault is that GitHub
-# had no macOS machine is not reported (D-291).
+# own 3-in-a-row reporter (D-196) and is not listed here.
+#
+# A `macos` run that got no machine is started again, up to three times (T-362, D-293), and is reported
+# only by its last attempt; no machine at all is not reported (D-291). The retry waits for the new
+# attempt itself: whether a rerun by GITHUB_TOKEN fires `workflow_run` again is not documented, and
+# if it does, the actor check below skips that event.
 on:
   workflow_run:
     workflows:
       - rust
       - miri
+      - macos
       - bindings-cpp
       - bindings-dotnet
       - bindings-go
@@ -25,8 +30,61 @@ permissions:
   contents: read
 
 jobs:
+  retry-macos:
+    if: >-
+      github.event.workflow_run.name == 'macos'
+      && contains(fromJSON('["schedule", "workflow_dispatch"]'), github.event.workflow_run.event)
+      && github.event.workflow_run.conclusion != 'success'
+      && github.event.workflow_run.triggering_actor.login != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    permissions:
+      actions: write
+    outputs:
+      conclusion: ${{ steps.retry.outputs.conclusion }}
+      attempt: ${{ steps.retry.outputs.attempt }}
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      RUN: ${{ github.event.workflow_run.id }}
+      ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+      CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+    steps:
+      - name: Start the run again while it gets no machine
+        id: retry
+        shell: bash
+        run: |
+          set -euo pipefail
+          api="repos/$GH_REPO/actions/runs/$RUN"
+          for _ in 1 2 3; do
+            # No machine: cancelled with no runner after GitHub's own wait (15 minutes or more). A
+            # shorter wait means a person cancelled it, and that run stays cancelled.
+            bad_jobs="$(gh api "$api/attempts/$ATTEMPT/jobs?per_page=100" --jq '.jobs[]
+              | select(.conclusion | IN("success", "skipped", "neutral") | not)
+              | if .conclusion == "cancelled" and (.runner_name // "") == ""
+                  and ((.completed_at | fromdate) - (.created_at | fromdate)) >= 840
+                then "no-machine" else "failed" end')"
+            [ "$(sort -u <<<"$bad_jobs")" = no-machine ] || break
+            gh run rerun "$RUN" --failed
+            next=$((ATTEMPT + 1))
+            while :; do
+              sleep 60
+              # A failed query is one lost poll; `timeout-minutes` ends a lasting outage.
+              state="$(gh api "$api" --jq '"\(.run_attempt) \(.status) \(.conclusion)"')" || continue
+              read -r attempt status conclusion <<<"$state"
+              if [ "$attempt" -ge "$next" ] && [ "$status" = completed ]; then break; fi
+            done
+            ATTEMPT=$attempt CONCLUSION=$conclusion
+            echo "attempt $ATTEMPT: $CONCLUSION"
+          done
+          echo "attempt=$ATTEMPT" >>"$GITHUB_OUTPUT"
+          echo "conclusion=$CONCLUSION" >>"$GITHUB_OUTPUT"
+
   report:
-    if: github.event.workflow_run.event == 'schedule'
+    needs: retry-macos
+    if: >-
+      !cancelled() && github.event.workflow_run.event == 'schedule'
+      && github.event.workflow_run.triggering_actor.login != 'github-actions[bot]'
     runs-on: ubuntu-latest
     permissions:
       actions: read
@@ -36,10 +94,10 @@ jobs:
       GH_REPO: ${{ github.repository }}
       LABEL: scheduled-failure
       WORKFLOW: ${{ github.event.workflow_run.name }}
-      CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+      CONCLUSION: ${{ needs.retry-macos.outputs.conclusion || github.event.workflow_run.conclusion }}
       RUN_URL: ${{ github.event.workflow_run.html_url }}
       HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
-      JOBS_API: repos/${{ github.repository }}/actions/runs/${{ github.event.workflow_run.id }}/attempts/${{ github.event.workflow_run.run_attempt }}/jobs?per_page=100
+      JOBS_API: repos/${{ github.repository }}/actions/runs/${{ github.event.workflow_run.id }}/attempts/${{ needs.retry-macos.outputs.attempt || github.event.workflow_run.run_attempt }}/jobs?per_page=100
     steps:
       - name: Open, update or close the workflow's issue
         shell: bash

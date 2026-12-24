@@ -1,0 +1,181 @@
+name: macos
+
+# Every macOS check in one job, so a full check asks GitHub for one macOS machine, not eleven (T-362,
+# D-293): machines are scarce, and a job that gets none is cancelled after 15-25 minutes.
+# `scheduled-failure.yml` starts such a run again. Linux and Windows stay in `rust.yml` and
+# `bindings-*.yml`; a step added to one of their `test` jobs is added here too.
+#
+# One step per lane, each with `!cancelled()`, so a broken lane does not hide the ones after it.
+on:
+  schedule:
+    - cron: "7 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  macos:
+    name: core, C ABI and all bindings (macos-latest)
+    runs-on: macos-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      # The interop tests of the bindings need both; some skip silently without `uacrypt`.
+      - name: Build uacrypt and the C ABI
+        run: |
+          cargo build -p uacrypt --release
+          cargo build -p dstu-core-capi --release
+
+      - name: core - build and test
+        if: ${{ !cancelled() }}
+        run: |
+          cargo xtask build
+          cargo xtask test
+      - name: core - streaming-boundedness proof (D-42, T-200)
+        if: ${{ !cancelled() }}
+        run: cargo xtask streaming-bounded
+      - name: capi - header, C test harness, examples
+        if: ${{ !cancelled() }}
+        run: |
+          cargo install cbindgen --locked
+          cargo xtask capi
+
+      - name: C++
+        if: ${{ !cancelled() }}
+        run: cargo xtask cpp
+
+      - uses: actions/setup-go@v5
+        if: ${{ !cancelled() }}
+        with:
+          go-version-file: bindings/go/go.mod
+      - name: Go
+        if: ${{ !cancelled() }}
+        run: cargo xtask go
+
+      - uses: actions/setup-dotnet@v4
+        if: ${{ !cancelled() }}
+        with:
+          dotnet-version: "8.0.x"
+      # MemoryLeakTests run alone, in a fresh CLR host (T-213, see bindings-dotnet.yml).
+      - name: .NET
+        if: ${{ !cancelled() }}
+        working-directory: bindings/dotnet
+        run: |
+          dotnet format DstuCore/DstuCore.csproj --verify-no-changes
+          dotnet format DstuCore.Tests/DstuCore.Tests.csproj --verify-no-changes
+          dotnet build examples
+          cd DstuCore.Tests
+          dotnet test --filter "FullyQualifiedName~MemoryLeakTests" --logger "console;verbosity=detailed"
+          dotnet test --filter "FullyQualifiedName!~MemoryLeakTests" --logger "console;verbosity=detailed" 2>&1 | tee dotnet-test-output.txt
+          grep -q "InteropWithUacryptCli" dotnet-test-output.txt
+          cd ../DstuCore
+          dotnet pack -c Release -o ./nupkg
+
+      - uses: actions/setup-java@v4
+        if: ${{ !cancelled() }}
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Java
+        if: ${{ !cancelled() }}
+        working-directory: bindings/java
+        run: |
+          (cd native && cargo clippy --all-targets -- -D warnings && cargo build --release)
+          mvn verify
+          grep -q "Skipped: 0" target/surefire-reports/ua.dstucrypto.dstucore.SecretStreamTest.txt
+          mvn -q package -DskipTests
+
+      - uses: actions/setup-node@v4
+        if: ${{ !cancelled() }}
+        with:
+          node-version: "20"
+      - name: Node.js
+        if: ${{ !cancelled() }}
+        working-directory: bindings/nodejs
+        run: |
+          cargo clippy --all-targets -- -D warnings
+          npm install
+          npm run build
+          npm test 2>&1 | tee node-test-output.txt
+          if grep -q "not ok" node-test-output.txt; then
+            echo "::error::node --test reported a failure in its TAP output."
+            exit 1
+          fi
+          npm pack --dry-run
+          npm run lint
+
+      - uses: actions/setup-python@v5
+        if: ${{ !cancelled() }}
+        with:
+          python-version: "3.12"
+      # The tool versions are those of bindings-python.yml.
+      - name: Python
+        if: ${{ !cancelled() }}
+        working-directory: bindings/python
+        run: |
+          cargo clippy --all-targets -- -D warnings
+          python -m pip install --upgrade pip
+          pip install "maturin==1.14.1" "pytest==9.1.1" "ruff==0.16.1" "mypy==2.4.1"
+          maturin build --release --out dist
+          pip install --no-index --find-links dist dstu-core
+          pytest -ra | tee pytest-output.txt
+          if grep -q "^SKIPPED" pytest-output.txt; then
+            echo "::error::pytest skipped a test, most likely the uacrypt interop test."
+            exit 1
+          fi
+          ruff check .
+          ruff format --check .
+          python -m mypy.stubtest dstu_core._dstu_core
+          python -m mypy
+
+      - uses: ruby/setup-ruby@v1
+        if: ${{ !cancelled() }}
+        with:
+          ruby-version: "3.3"
+          bundler-cache: true
+          working-directory: bindings/ruby
+      - name: Ruby
+        if: ${{ !cancelled() }}
+        working-directory: bindings/ruby
+        run: |
+          cargo clippy --all-targets -- -D warnings
+          bundle exec rake compile
+          bundle exec rubocop
+          bundle exec rspec
+          gem build dstu_core.gemspec
+
+      - uses: shivammathur/setup-php@v2
+        if: ${{ !cancelled() }}
+        with:
+          php-version: "8.3"
+          extensions: mbstring, ctype, dom, filter, json, libxml, tokenizer, xmlwriter
+      # Nightly as in bindings-php.yml. PHP loads an extension by the `.so` suffix even on macOS, and
+      # Cargo writes `.dylib`, hence the copy (D-145).
+      - name: PHP
+        if: ${{ !cancelled() }}
+        working-directory: bindings/php
+        env:
+          RUSTUP_TOOLCHAIN: nightly
+        run: |
+          rustup toolchain install nightly --profile minimal --component clippy
+          cargo clippy --all-targets -- -D warnings
+          cargo build
+          curl -sSLf https://phar.phpunit.de/phpunit-11.phar -o phpunit.phar
+          curl -sSLf https://github.com/phpstan/phpstan/releases/latest/download/phpstan.phar -o phpstan.phar
+          curl -sSLf https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/releases/download/v3.95.31/php-cs-fixer.phar -o php-cs-fixer.phar
+          echo "4c4fb157a6adf633ef130abda3bf208c81918af941404bc169d16081fdfaea8d  php-cs-fixer.phar" | sha256sum -c -
+          cp target/debug/libdstu_core_php.dylib target/debug/libdstu_core_php.so
+          php -d extension="$PWD/target/debug/libdstu_core_php.so" phpunit.phar
+          php phpstan.phar analyse --no-progress --memory-limit=512M
+          php php-cs-fixer.phar check --show-progress=none

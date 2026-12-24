@@ -8,7 +8,7 @@ name: bindings-cpp
 #
 # No Windows GNU-forcing needed (unlike bindings-go.yml's cgo requirement, D-155) - `cargo xtask
 # cpp` branches on `target_env` the same way `xtask`'s own `capi()`/`capi_compile_msvc` already do
-# for the plain-C harness (rust.yml's `capi` job, same three-OS matrix): MSVC-hosted
+# for the plain-C harness (rust.yml's `capi` job): MSVC-hosted
 # `windows-latest` links against the MSVC-built `dstu_core_capi.dll.lib` via CMake's own default
 # Visual Studio generator, GNU-hosted dev machines get an explicit `-G "MinGW Makefiles"`.
 
@@ -16,11 +16,11 @@ on:
   push:
     branches: [main, master]
   pull_request:
-  # Daily run with no push, so runner-image/toolchain drift shows (T-324, D-267). macOS runs only here
-  # and on a manual start, not on a push or pull request (T-360, D-291);
+  # Weekly run with no push, so runner-image/toolchain drift shows (T-324, D-267). macOS runs in
+  # macos.yml (T-362, D-293);
   # scheduled-failure.yml reports a failure as an issue.
   schedule:
-    - cron: "5 4 * * *"
+    - cron: "5 4 * * 0"
   workflow_dispatch:
 
 permissions:
@@ -32,13 +32,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON((github.event_name == 'push' || github.event_name == 'pull_request') && '["ubuntu-latest", "windows-latest"]' || '["ubuntu-latest", "macos-latest", "windows-latest"]') }}
+        os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       # cmake ships preinstalled on all three GitHub-hosted runner images; a C++ compiler does too
-      # (MSVC on windows-latest, gcc on ubuntu-latest, Xcode Clang on macos-latest) - same
+      # (MSVC on windows-latest, gcc on ubuntu-latest, Xcode Clang in macos.yml) - same
       # "already there, no extra install step" posture rust.yml's own `capi` job relies on.
       - run: cargo xtask cpp
 

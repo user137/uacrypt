@@ -16571,7 +16571,7 @@ The retrospective of D-266 (owner: "write, plan the wave, implement"). Tasks T-3
   toolchain of the `uacrypt` binaries and the crates.io sources. The Python wheels (maturin-action,
   manylinux container) and the Ruby gems (rb-sys-dock) get rustc inside their containers - known gap.
 - **T-324, weekly runs.** `rust.yml` and the eight `bindings-*.yml` run every Sunday 04:00-04:40
-  UTC (daily since D-291). A failed scheduled run of those (and `miri`) opens or comments one issue per workflow,
+  UTC. A failed scheduled run of those (and `miri`) opens or comments one issue per workflow,
   label `scheduled-failure`, via `scheduled-failure.yml` (`workflow_run`); a green scheduled run
   closes it. Reason: GitHub mails only the last cron editor about a failed scheduled run.
   Scheduled and push runs get separate concurrency groups in `rust.yml`/`miri.yml` (both
@@ -17358,6 +17358,10 @@ tests, two of them the stream encryption and decryption in `examples/misc.c`.
 
 ## D-291: macOS checks run once a day, not on every push (2026-12-23)
 
+> **Changed by D-293:** the macOS cells are one job in `macos.yml`, and `rust.yml` and `bindings-*.yml` are
+> weekly again. Before a tag, the check is a green `macos` run. Still valid: no macOS on a push, no
+> issue for a missing machine.
+
 **Context.** T-360. From 2026-12-20 to 22, 23 of 29 failed CI jobs were macOS jobs that GitHub cancelled before
 the first step: no machine was assigned. Pushes were red for that reason alone, which hides a real failure.
 
@@ -17394,3 +17398,29 @@ CPU features and, in the software path of DSTU 4145, on the bit counter.
 
 **Limits.** `std` with `small-tables` is not built: the hardware path does not depend on that feature. The asm of
 Windows and macOS is not read; the same source and code generator are, for Linux.
+
+## D-293: every macOS check in one job, started again when it gets no machine (2026-12-24)
+
+**Context.** T-362. A full macOS check was 11 jobs: three in `rust.yml` and one in each `bindings-*.yml`. GitHub
+allows 5 macOS jobs at a time, on the Free, Pro and Team plans alike, but that limit is not the main cause. With
+only 3 queued, 2 got no machine (2026-12-23, 10:59 and 16:48 UTC), and with 5 queued, 3 got none (15:40). A job
+that gets none is cancelled after 15 to 25 minutes, so each extra job is one more chance to fail.
+
+**Decision** (owner: "optimize our CI for this").
+- `macos.yml` runs all of it in one job on one machine: core, streaming proof, C ABI, eight bindings, one step per
+  lane, each independent of the others. Daily at 04:07 UTC and on `workflow_dispatch`. The 11 jobs took about 30
+  minutes together on 2026-12-20.
+- `rust.yml` and `bindings-*.yml` have no macOS cells and run weekly again: they went daily only for macOS.
+- `scheduled-failure.yml` starts a `macos` run again, up to three times, if it was cancelled with no runner after at
+  least 14 minutes. A shorter wait is a person's cancel and stays cancelled. That job alone has `actions: write`.
+
+**Before a release tag:** a green `macos` run on the code being tagged. If code changed since the last one,
+`gh workflow run macos.yml --ref master`.
+
+**Cost.** The macOS steps are a copy of the steps in `rust.yml` and `bindings-*.yml`: a new step goes in both. A drift
+that only Linux or Windows shows waits up to a week, except what the daily `canary` and `miri` catch.
+
+**Rejected.** A paid plan: Pro and Team have the same macOS limit, and GitHub promises no faster start on any plan.
+Runs spread over the day: the runs of 2026-12-23 were minutes apart and still got no machine.
+A chain of `workflow_run` events for the retry: whether a rerun by `GITHUB_TOKEN` fires one is not documented,
+so the retry job waits for the result itself.

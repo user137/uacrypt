@@ -11153,10 +11153,14 @@ bounds"; picked items 1-2 now, item 3 as a draft (D-274). Facts and module map:
   and ARM64) and the sdist; `bindings-python.yml` builds, installs and self-tests the same five on every
   push. No wheel for Intel Macs (owner): the sdist covers them, with a Rust toolchain.
   - [x] First CI run read (2026-12-22, `7dd9d03d`): the four Linux wheels and the sdist built and passed their self-test.
+- [ ] **T-362** (S-M; owner request, code done 2026-12-24) **One macOS machine for a full check, not eleven.** `macos.yml` runs
+  every macOS check in one job, and `scheduled-failure.yml` starts it again when it got no machine; D-293.
+  - [ ] First green `macos` run read, with the step list compared to the jobs of 2026-12-20.
+  - [ ] First retry after a missing machine read on GitHub (tested only against stubs).
 - [x] **T-361** (S; 2026-12-23) **No issue when GitHub had no macOS machine.** The first daily run opened six, five
   for that reason alone. `scheduled-failure.yml` now reads the jobs of the failed run (D-291).
 - [x] **T-360** (S; 2026-12-23) **macOS checks run once a day and before a release, not on every push.** Nine
-  workflows: `rust.yml` and `bindings-*.yml`; D-291. The first daily run is the first proof of the schedule.
+  workflows: `rust.yml` and `bindings-*.yml`; D-291. One job in `macos.yml` since T-362.
 - [x] **T-359** (S; found by `canary` on 2026-12-22, done 2026-12-23) **`asm-check` with `zeroize` 1.9.2.** The
   cause was the dependency that `canary` updates, not the compiler: the counts are the same on Rust 1.99.0 and
   1.100.0. `zeroize` 1.9.2 is in all seven lockfiles, and nine rows changed: `scalar::Scalar::reduce_wide_bytes`

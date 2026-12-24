@@ -7,7 +7,7 @@ name: bindings-php
 # bindings-ruby.yml).
 #
 # Uses `shivammathur/setup-php` (a well-established community action) for the PHP install itself
-# on all three OSes, rather than hand-rolling windows.php.net/apt/brew downloads the way this
+# on every OS, rather than hand-rolling windows.php.net/apt/brew downloads the way this
 # project's own local dev machine needed (docs/DECISIONS.md D-145) - it configures `mbstring` and a
 # sane `php.ini` out of the box.
 #
@@ -31,11 +31,11 @@ on:
   push:
     branches: [main, master]
   pull_request:
-  # Daily run with no push, so runner-image/toolchain drift shows (T-324, D-267). macOS runs only here
-  # and on a manual start, not on a push or pull request (T-360, D-291);
+  # Weekly run with no push, so runner-image/toolchain drift shows (T-324, D-267). macOS runs in
+  # macos.yml (T-362, D-293);
   # scheduled-failure.yml reports a failure as an issue.
   schedule:
-    - cron: "30 4 * * *"
+    - cron: "30 4 * * 0"
   workflow_dispatch:
 
 permissions:
@@ -47,7 +47,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON((github.event_name == 'push' || github.event_name == 'pull_request') && '["ubuntu-latest", "windows-latest"]' || '["ubuntu-latest", "macos-latest", "windows-latest"]') }}
+        os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -110,13 +110,6 @@ jobs:
         run: |
           if [ "${{ matrix.os }}" = "windows-latest" ]; then
             echo "EXT_PATH=$(pwd)/target/debug/dstu_core_php.dll" >> "$GITHUB_ENV"
-          elif [ "${{ matrix.os }}" = "macos-latest" ]; then
-            # See docs/DECISIONS.md D-145 - PHP's own extension= loader conventionally expects a
-            # `.so` suffix even on macOS, unlike Cargo's own cdylib default (`.dylib`). This is the
-            # first real confirmation of that rename requirement, not assumed from a Windows-only
-            # dev machine.
-            cp target/debug/libdstu_core_php.dylib target/debug/libdstu_core_php.so
-            echo "EXT_PATH=$(pwd)/target/debug/libdstu_core_php.so" >> "$GITHUB_ENV"
           else
             echo "EXT_PATH=$(pwd)/target/debug/libdstu_core_php.so" >> "$GITHUB_ENV"
           fi

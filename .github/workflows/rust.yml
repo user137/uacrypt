@@ -4,11 +4,11 @@ on:
   push:
     branches: [main, master]
   pull_request:
-  # Daily run with no push, so runner-image/toolchain drift shows (T-324, D-267). macOS runs only here
-  # and on a manual start, not on a push or pull request (T-360, D-291);
+  # Weekly run with no push, so runner-image/toolchain drift shows (T-324, D-267). macOS runs in
+  # macos.yml (T-362, D-293);
   # scheduled-failure.yml reports a failure as an issue.
   schedule:
-    - cron: "0 4 * * *"
+    - cron: "0 4 * * 0"
   workflow_dispatch:
 
 # Workflow-level default: every job here only reads the repo (build/test/lint), so the least-
@@ -87,14 +87,13 @@ jobs:
     # for this no-OS-specific-code-path core, so repeating them here would add CI time for zero new
     # coverage - but `cargo test` runs real code (unsafe transmutes, byte-order/memory-layout
     # assumptions), which genuinely could differ by platform and had never actually been run on
-    # macOS or Windows via CI before this (docs/TASKS.md T-169, added 2026-08-03) - `capi`/
-    # `release`/every `bindings-*.yml` already matrix across all three OSes, this job closes the
-    # same gap for `dstu-core`/`uacrypt` themselves. `ubuntu-latest` is excluded since the `test`
+    # macOS or Windows via CI before this (docs/TASKS.md T-169, added 2026-08-03) - this job closes the
+    # gap for `dstu-core`/`uacrypt` themselves. `ubuntu-latest` is excluded since the `test`
     # job above already covers it in full.
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON((github.event_name == 'push' || github.event_name == 'pull_request') && '["windows-latest"]' || '["macos-latest", "windows-latest"]') }}
+        os: [windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -185,14 +184,14 @@ jobs:
 
   streaming-bounded:
     name: uacrypt streaming-boundedness proof (${{ matrix.os }}, D-42/T-200)
-    # Matrixed across all three OSes on purpose, not just the dev machine this was written on
+    # On every OS on purpose (macOS in macos.yml), not just the dev machine this was written on
     # (Windows): the memory-sampling harness (`crates/uacrypt/tests/support/mod.rs`) has a
     # genuinely different implementation per platform (`wait4` on Linux and macOS, whose units differ,
     # and the process counters on Windows; T-355).
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON((github.event_name == 'push' || github.event_name == 'pull_request') && '["ubuntu-latest", "windows-latest"]' || '["ubuntu-latest", "macos-latest", "windows-latest"]') }}
+        os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -219,7 +218,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON((github.event_name == 'push' || github.event_name == 'pull_request') && '["ubuntu-latest", "windows-latest"]' || '["ubuntu-latest", "macos-latest", "windows-latest"]') }}
+        os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -234,7 +233,7 @@ jobs:
     # makes sure a future refactor that exposes it from safe-looking code gets caught rather than
     # silently passing. Deliberately its own binary/job, not merged into `test_capi.c`'s
     # CHECK()/failures-counter harness above: under ASan a double-free aborts the process, which
-    # doesn't fit that shape and would break the `capi` job on all three OSes if combined into the
+    # doesn't fit that shape and would break the `capi` job on Windows and macOS if combined into the
     # same main(). Linux-only (ASan needs libasan; this project's own Windows dev machine has none
     # for its MinGW toolchain, confirmed 2026-08-31 - not locally verifiable there, CI is the first
     # real confirmation).
