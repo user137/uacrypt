@@ -17413,6 +17413,7 @@ that gets none is cancelled after 15 to 25 minutes, so each extra job is one mor
 - `rust.yml` and `bindings-*.yml` have no macOS cells and run weekly again: they went daily only for macOS.
 - `scheduled-failure.yml` starts a `macos` run again, up to three times, if it was cancelled with no runner after at
   least 14 minutes. A shorter wait is a person's cancel and stays cancelled. That job alone has `actions: write`.
+  (Since D-294 it reads GitHub's message on the job instead of the wait, and covers `release` too.)
 
 **Before a release tag:** a green `macos` run on the code being tagged. If code changed since the last one,
 `gh workflow run macos.yml --ref master`.
@@ -17424,3 +17425,26 @@ that only Linux or Windows shows waits up to a week, except what the daily `cana
 Runs spread over the day: the runs of 2026-12-23 were minutes apart and still got no machine.
 A chain of `workflow_run` events for the retry: whether a rerun by `GITHUB_TOKEN` fires one is not documented,
 so the retry job waits for the result itself.
+
+## D-294: the Windows gem is built with Rust 1.100.1, and a release without machines starts again (2026-12-24)
+
+**Context.** T-363. The first `v0.10.0` run (51604960011) published nothing. `load-ruby-gems` failed on all four
+Windows cells with a segmentation fault in `self_test`; five macOS jobs got no machine; crates.io refused the token.
+
+**Cause of the crash.** The gem was built with Rust 1.101.0, the last good one (0.6.0) with 1.100.1. In the 1.101
+build `magnus::Ruby::get` reads a native thread-local at `0x18(%rax)`; in the 1.100.1 build it calls `TlsGetValue`.
+The gem's relocation table lists those thread-local offsets as addresses (`HIGHLOW` at `87f6c` and `87f72`), so
+Windows adds the load shift to them: in the debugger the same instruction reads `0x53730018(%rax)`. The linker in
+rb-sys-dock's image is binutils 2.34. The crash comes before any `dstu-core` code runs.
+
+**Decision.**
+- `build-ruby-gems` sets the channel in its own checkout's `rust-toolchain.toml` to 1.100.1, for `x64-mingw-ucrt`
+  only. It goes away when the image has a newer binutils and `load-ruby-gems` passes without it.
+- `scheduled-failure.yml`'s `retry-macos` covers `release` too, by the same rule: only when every job that is not
+  green had no machine. One real failure stops it. "No machine" is now read from GitHub's own message on the job
+  ("not acquired by Runner"), not from D-293's 14-minute wait: a person who cancels a release after a long wait
+  must not see it start again. Only failed and cancelled jobs, and those that depend on them,
+  run again. The approvals of `pypi`, `npm` and `rubygems` stay; `publish-crates` has none, so a retry can reach it.
+
+**Rejected.** A pin for the whole repository: the other targets are not affected. No relocation of the DLL
+(`--disable-dynamicbase`): it breaks when the address is taken, and turns ASLR off.

@@ -6,16 +6,17 @@ name: scheduled-failure
 # (D-266). A later green scheduled run of the same workflow closes its issue. `canary` keeps its
 # own 3-in-a-row reporter (D-196) and is not listed here.
 #
-# A `macos` run that got no machine is started again, up to three times (T-362, D-293), and is reported
-# only by its last attempt; no machine at all is not reported (D-291). The retry waits for the new
-# attempt itself: whether a rerun by GITHUB_TOKEN fires `workflow_run` again is not documented, and
-# if it does, the actor check below skips that event.
+# A `macos` or `release` run that got no machine is started again, up to three times (T-362, D-293,
+# D-294); a scheduled `macos` run is reported only by its last attempt, and no machine at all is not
+# reported (D-291). The retry waits for the new attempt itself: whether a rerun by GITHUB_TOKEN fires
+# `workflow_run` again is not documented, and if it does, the actor check below skips that event.
 on:
   workflow_run:
     workflows:
       - rust
       - miri
       - macos
+      - release
       - bindings-cpp
       - bindings-dotnet
       - bindings-go
@@ -32,14 +33,15 @@ permissions:
 jobs:
   retry-macos:
     if: >-
-      github.event.workflow_run.name == 'macos'
-      && contains(fromJSON('["schedule", "workflow_dispatch"]'), github.event.workflow_run.event)
+      contains(fromJSON('["macos", "release"]'), github.event.workflow_run.name)
+      && contains(fromJSON('["schedule", "workflow_dispatch", "push"]'), github.event.workflow_run.event)
       && github.event.workflow_run.conclusion != 'success'
       && github.event.workflow_run.triggering_actor.login != 'github-actions[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 350
     permissions:
       actions: write
+      checks: read
     outputs:
       conclusion: ${{ steps.retry.outputs.conclusion }}
       attempt: ${{ steps.retry.outputs.attempt }}
@@ -57,14 +59,15 @@ jobs:
           set -euo pipefail
           api="repos/$GH_REPO/actions/runs/$RUN"
           for _ in 1 2 3; do
-            # No machine: cancelled with no runner after GitHub's own wait (15 minutes or more). A
-            # shorter wait means a person cancelled it, and that run stays cancelled.
+            # No machine: GitHub's own message on the job says so. A job that a person cancelled has
+            # another message, and that run stays cancelled.
             bad_jobs="$(gh api "$api/attempts/$ATTEMPT/jobs?per_page=100" --jq '.jobs[]
-              | select(.conclusion | IN("success", "skipped", "neutral") | not)
-              | if .conclusion == "cancelled" and (.runner_name // "") == ""
-                  and ((.completed_at | fromdate) - (.created_at | fromdate)) >= 840
-                then "no-machine" else "failed" end')"
-            [ "$(sort -u <<<"$bad_jobs")" = no-machine ] || break
+              | select(.conclusion | IN("success", "skipped", "neutral") | not) | .id')"
+            [ -n "$bad_jobs" ] || break
+            for job in $bad_jobs; do
+              gh api "repos/$GH_REPO/check-runs/$job/annotations" --jq '.[].message' >messages.txt
+              grep -q 'not acquired by Runner' messages.txt || break 2
+            done
             gh run rerun "$RUN" --failed
             next=$((ATTEMPT + 1))
             while :; do

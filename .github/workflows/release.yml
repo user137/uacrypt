@@ -314,6 +314,14 @@ jobs:
           ruby-version: "3.3"
           bundler-cache: true
           working-directory: bindings/ruby
+      # D-294: Rust 1.101 uses native thread-local storage on windows-gnu, and the image's linker
+      # (binutils 2.34) corrupts its offsets, so the gem crashes. The container takes its Rust from
+      # this file. Remove when the image has a newer binutils and `load-ruby-gems` is green without it.
+      - name: Build the Windows gem with Rust 1.100.1
+        if: matrix.platform == 'x64-mingw-ucrt'
+        run: |
+          sed -i 's/^channel = "stable"$/channel = "1.100.1"\ntargets = ["x86_64-pc-windows-gnu"]/' rust-toolchain.toml
+          grep -qx 'channel = "1.100.1"' rust-toolchain.toml
       - uses: oxidize-rb/actions/cross-gem@v1
         id: cross-gem
         with:
