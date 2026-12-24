@@ -11156,6 +11156,7 @@ bounds"; picked items 1-2 now, item 3 as a draft (D-274). Facts and module map:
 - [ ] **T-363** (S; from the first `v0.10.0` run, 2026-12-24) **The release run published nothing: fix and tag again.**
   The Windows gem is built with Rust 1.100.1, and a `release` run that got no machine starts again; D-294.
   - [ ] Green `release` dry run (`workflow_dispatch`) with the Windows gem loading on Ruby 3.1 to 3.4.
+  - [x] Rust 1.101's new clippy lint: `crypto_sign`'s `#[deprecated]` names the version, 0.9.0.
   - [ ] `v0.10.0` moved to the fixed commit and published. The owner renewed the crates.io token on 2026-12-24.
 - [x] **T-362** (S-M; owner request, done 2026-12-24) **One macOS machine for a full check, not eleven.** `macos.yml` runs
   every macOS check in one job, and `scheduled-failure.yml` starts it again when it got no machine; D-293.

@@ -152,7 +152,10 @@ pub use crate::crypto_sign257::EmptyMessage;
 
 /// A DSTU 4145 signature, `s || r` (21 bytes each, 42 total - `hazmat::dstu4145::signature`'s own
 /// byte convention).
-#[deprecated(note = "DSTU 4145 m=163 gives about 80-bit security; use crypto_sign257")]
+#[deprecated(
+    since = "0.9.0",
+    note = "DSTU 4145 m=163 gives about 80-bit security; use crypto_sign257"
+)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Signature {
     r: [u8; 21],
@@ -181,7 +184,10 @@ impl Signature {
 /// A DSTU 4145 private key. Signing needs no RNG (see the module doc) - only key generation from
 /// external entropy is the caller's concern, same posture as `hazmat::kalyna_ccm`'s nonce
 /// (`docs/DECISIONS.md` D-40): this module takes `d` as given rather than generating it.
-#[deprecated(note = "DSTU 4145 m=163 gives about 80-bit security; use crypto_sign257")]
+#[deprecated(
+    since = "0.9.0",
+    note = "DSTU 4145 m=163 gives about 80-bit security; use crypto_sign257"
+)]
 pub struct SigningKey(Scalar);
 
 impl Drop for SigningKey {
@@ -192,7 +198,10 @@ impl Drop for SigningKey {
 
 /// A DSTU 4145 public key `Q = -d*G` (`hazmat::dstu4145::signature`'s module doc / `docs/DECISIONS.md`
 /// D-25's follow-up entry on the sign convention).
-#[deprecated(note = "DSTU 4145 m=163 gives about 80-bit security; use crypto_sign257")]
+#[deprecated(
+    since = "0.9.0",
+    note = "DSTU 4145 m=163 gives about 80-bit security; use crypto_sign257"
+)]
 #[derive(Clone, Copy)]
 pub struct VerifyingKey(Point);
 
