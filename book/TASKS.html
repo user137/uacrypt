@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-48e8d972.js";
+            window.path_to_searchindex_js = "searchindex-51bb8ce3.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-29b37263.js"></script>
@@ -11749,12 +11749,20 @@ push. No wheel for Intel Macs (owner): the sdist covers them, with a Rust toolch
 </ul>
 </li>
 <li>
+<p><input disabled="" type="checkbox"> <strong>T-362</strong> (S-M; owner request, code done 2026-12-24) <strong>One macOS machine for a full check, not eleven.</strong> <code>macos.yml</code> runs
+every macOS check in one job, and <code>scheduled-failure.yml</code> starts it again when it got no machine; D-293.</p>
+<ul>
+<li><input disabled="" type="checkbox"> First green <code>macos</code> run read, with the step list compared to the jobs of 2026-12-20.</li>
+<li><input disabled="" type="checkbox"> First retry after a missing machine read on GitHub (tested only against stubs).</li>
+</ul>
+</li>
+<li>
 <p><input disabled="" type="checkbox" checked=""> <strong>T-361</strong> (S; 2026-12-23) <strong>No issue when GitHub had no macOS machine.</strong> The first daily run opened six, five
 for that reason alone. <code>scheduled-failure.yml</code> now reads the jobs of the failed run (D-291).</p>
 </li>
 <li>
 <p><input disabled="" type="checkbox" checked=""> <strong>T-360</strong> (S; 2026-12-23) <strong>macOS checks run once a day and before a release, not on every push.</strong> Nine
-workflows: <code>rust.yml</code> and <code>bindings-*.yml</code>; D-291. The first daily run is the first proof of the schedule.</p>
+workflows: <code>rust.yml</code> and <code>bindings-*.yml</code>; D-291. One job in <code>macos.yml</code> since T-362.</p>
 </li>
 <li>
 <p><input disabled="" type="checkbox" checked=""> <strong>T-359</strong> (S; found by <code>canary</code> on 2026-12-22, done 2026-12-23) <strong><code>asm-check</code> with <code>zeroize</code> 1.9.2.</strong> The

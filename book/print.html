@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-48e8d972.js";
+            window.path_to_searchindex_js = "searchindex-51bb8ce3.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-29b37263.js"></script>
@@ -12783,12 +12783,20 @@ push. No wheel for Intel Macs (owner): the sdist covers them, with a Rust toolch
 </ul>
 </li>
 <li>
+<p><input disabled="" type="checkbox"> <strong>T-362</strong> (S-M; owner request, code done 2026-12-24) <strong>One macOS machine for a full check, not eleven.</strong> <code>macos.yml</code> runs
+every macOS check in one job, and <code>scheduled-failure.yml</code> starts it again when it got no machine; D-293.</p>
+<ul>
+<li><input disabled="" type="checkbox"> First green <code>macos</code> run read, with the step list compared to the jobs of 2026-12-20.</li>
+<li><input disabled="" type="checkbox"> First retry after a missing machine read on GitHub (tested only against stubs).</li>
+</ul>
+</li>
+<li>
 <p><input disabled="" type="checkbox" checked=""> <strong>T-361</strong> (S; 2026-12-23) <strong>No issue when GitHub had no macOS machine.</strong> The first daily run opened six, five
 for that reason alone. <code>scheduled-failure.yml</code> now reads the jobs of the failed run (D-291).</p>
 </li>
 <li>
 <p><input disabled="" type="checkbox" checked=""> <strong>T-360</strong> (S; 2026-12-23) <strong>macOS checks run once a day and before a release, not on every push.</strong> Nine
-workflows: <code>rust.yml</code> and <code>bindings-*.yml</code>; D-291. The first daily run is the first proof of the schedule.</p>
+workflows: <code>rust.yml</code> and <code>bindings-*.yml</code>; D-291. One job in <code>macos.yml</code> since T-362.</p>
 </li>
 <li>
 <p><input disabled="" type="checkbox" checked=""> <strong>T-359</strong> (S; found by <code>canary</code> on 2026-12-22, done 2026-12-23) <strong><code>asm-check</code> with <code>zeroize</code> 1.9.2.</strong> The
@@ -36486,7 +36494,7 @@ it; each host-toolchain job prints <code>rustc -vV</code>. Scope, stated rather 
 toolchain of the <code>uacrypt</code> binaries and the crates.io sources. The Python wheels (maturin-action,
 manylinux container) and the Ruby gems (rb-sys-dock) get rustc inside their containers - known gap.</li>
 <li><strong>T-324, weekly runs.</strong> <code>rust.yml</code> and the eight <code>bindings-*.yml</code> run every Sunday 04:00-04:40
-UTC (daily since D-291). A failed scheduled run of those (and <code>miri</code>) opens or comments one issue per workflow,
+UTC. A failed scheduled run of those (and <code>miri</code>) opens or comments one issue per workflow,
 label <code>scheduled-failure</code>, via <code>scheduled-failure.yml</code> (<code>workflow_run</code>); a green scheduled run
 closes it. Reason: GitHub mails only the last cron editor about a failed scheduled run.
 Scheduled and push runs get separate concurrency groups in <code>rust.yml</code>/<code>miri.yml</code> (both
@@ -37188,6 +37196,11 @@ them accepts nothing and reads nothing that was not written.</p>
 <code>c-tests/ignored_status.c</code> with all 98. The first run found eight unread results in our own C examples and
 tests, two of them the stream encryption and decryption in <code>examples/misc.c</code>.</p>
 <h2 id="d-291-macos-checks-run-once-a-day-not-on-every-push-2026-12-23"><a class="header" href="#d-291-macos-checks-run-once-a-day-not-on-every-push-2026-12-23">D-291: macOS checks run once a day, not on every push (2026-12-23)</a></h2>
+<blockquote>
+<p><strong>Changed by D-293:</strong> the macOS cells are one job in <code>macos.yml</code>, and <code>rust.yml</code> and <code>bindings-*.yml</code> are
+weekly again. Before a tag, the check is a green <code>macos</code> run. Still valid: no macOS on a push, no
+issue for a missing machine.</p>
+</blockquote>
 <p><strong>Context.</strong> T-360. From 2026-12-20 to 22, 23 of 29 failed CI jobs were macOS jobs that GitHub cancelled before
 the first step: no machine was assigned. Pushes were red for that reason alone, which hides a real failure.</p>
 <p><strong>Decision</strong> (owner left it to the recommendation). <code>rust.yml</code> and the eight <code>bindings-*.yml</code> run daily at
@@ -37215,6 +37228,28 @@ the two targets apply, and 22 more pin <code>poly_mul_wide_hw</code> and its cal
 CPU features and, in the software path of DSTU 4145, on the bit counter.</p>
 <p><strong>Limits.</strong> <code>std</code> with <code>small-tables</code> is not built: the hardware path does not depend on that feature. The asm of
 Windows and macOS is not read; the same source and code generator are, for Linux.</p>
+<h2 id="d-293-every-macos-check-in-one-job-started-again-when-it-gets-no-machine-2026-12-24"><a class="header" href="#d-293-every-macos-check-in-one-job-started-again-when-it-gets-no-machine-2026-12-24">D-293: every macOS check in one job, started again when it gets no machine (2026-12-24)</a></h2>
+<p><strong>Context.</strong> T-362. A full macOS check was 11 jobs: three in <code>rust.yml</code> and one in each <code>bindings-*.yml</code>. GitHub
+allows 5 macOS jobs at a time, on the Free, Pro and Team plans alike, but that limit is not the main cause. With
+only 3 queued, 2 got no machine (2026-12-23, 10:59 and 16:48 UTC), and with 5 queued, 3 got none (15:40). A job
+that gets none is cancelled after 15 to 25 minutes, so each extra job is one more chance to fail.</p>
+<p><strong>Decision</strong> (owner: “optimize our CI for this”).</p>
+<ul>
+<li><code>macos.yml</code> runs all of it in one job on one machine: core, streaming proof, C ABI, eight bindings, one step per
+lane, each independent of the others. Daily at 04:07 UTC and on <code>workflow_dispatch</code>. The 11 jobs took about 30
+minutes together on 2026-12-20.</li>
+<li><code>rust.yml</code> and <code>bindings-*.yml</code> have no macOS cells and run weekly again: they went daily only for macOS.</li>
+<li><code>scheduled-failure.yml</code> starts a <code>macos</code> run again, up to three times, if it was cancelled with no runner after at
+least 14 minutes. A shorter wait is a person’s cancel and stays cancelled. That job alone has <code>actions: write</code>.</li>
+</ul>
+<p><strong>Before a release tag:</strong> a green <code>macos</code> run on the code being tagged. If code changed since the last one,
+<code>gh workflow run macos.yml --ref master</code>.</p>
+<p><strong>Cost.</strong> The macOS steps are a copy of the steps in <code>rust.yml</code> and <code>bindings-*.yml</code>: a new step goes in both. A drift
+that only Linux or Windows shows waits up to a week, except what the daily <code>canary</code> and <code>miri</code> catch.</p>
+<p><strong>Rejected.</strong> A paid plan: Pro and Team have the same macOS limit, and GitHub promises no faster start on any plan.
+Runs spread over the day: the runs of 2026-12-23 were minutes apart and still got no machine.
+A chain of <code>workflow_run</code> events for the retry: whether a rerun by <code>GITHUB_TOKEN</code> fires one is not documented,
+so the retry job waits for the result itself.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="changelog"><a class="header" href="#changelog">Changelog</a></h1>
 <p>All notable changes to this project are documented in this file. Format follows
