@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-ce53a58c.js";
+            window.path_to_searchindex_js = "searchindex-48e8d972.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-29b37263.js"></script>
@@ -195,7 +195,7 @@
 encryption) — in the spirit of <strong>libsodium</strong>: hard, safe defaults, hard to misuse, rather than
 OpenSSL’s flexible-but-easy-to-misconfigure API. Ships as a Rust crate (<code>dstu-core</code>), a CLI
 (<code>uacrypt</code>), and bindings for eight languages.</p>
-<!-- uacrypt-version: 0.9.0 -->
+<!-- uacrypt-version: 0.10.0 -->
 <p><strong>Pre-1.0. Not audited. Not a claim of side-channel resistance.</strong> <code>dstu-core</code>/<code>uacrypt</code> are on
 <a href="https://crates.io/crates/dstu-core">crates.io</a>; the Python, Node.js, and Ruby bindings are on
 <a href="https://pypi.org/project/dstu-core/">PyPI</a>/<a href="https://www.npmjs.com/package/dstu-core">npm</a>/
@@ -315,6 +315,7 @@ file for your computer:</p>
 </thead>
 <tbody>
 <tr><td>Windows (most PCs and laptops)</td><td><code>uacrypt-windows-x86_64.zip</code></td></tr>
+<tr><td>Windows on an ARM processor (Snapdragon, for example)</td><td><code>uacrypt-windows-aarch64.zip</code></td></tr>
 <tr><td>Mac with an Apple chip (M1, M2, M3, M4…)</td><td><code>uacrypt-macos-aarch64.tar.gz</code></td></tr>
 <tr><td>Linux on an ordinary PC</td><td><code>uacrypt-linux-x86_64.tar.gz</code></td></tr>
 </tbody>
@@ -472,6 +473,7 @@ cloud folder, and encrypt a backup copy with a passphrase: <code>encrypt --passp
 </thead>
 <tbody>
 <tr><td>Windows (більшість ПК і ноутбуків)</td><td><code>uacrypt-windows-x86_64.zip</code></td></tr>
+<tr><td>Windows на процесорі ARM (наприклад, Snapdragon)</td><td><code>uacrypt-windows-aarch64.zip</code></td></tr>
 <tr><td>Mac із чипом Apple (M1, M2, M3, M4…)</td><td><code>uacrypt-macos-aarch64.tar.gz</code></td></tr>
 <tr><td>Linux на звичайному ПК</td><td><code>uacrypt-linux-x86_64.tar.gz</code></td></tr>
 </tbody>
@@ -617,7 +619,7 @@ cloud folder, and encrypt a backup copy with a passphrase: <code>encrypt --passp
 <ul>
 <li><strong>Prebuilt binary</strong> (no Rust needed): download the archive for your system from
 <a href="https://github.com/user137/uacrypt/releases/latest">GitHub Releases</a> - <code>uacrypt-windows-x86_64.zip</code>,
-<code>uacrypt-linux-x86_64.tar.gz</code> or <code>uacrypt-macos-aarch64.tar.gz</code> (Apple Silicon) - and unpack it.
+<code>uacrypt-windows-aarch64.zip</code> (Windows on ARM), <code>uacrypt-linux-x86_64.tar.gz</code> or <code>uacrypt-macos-aarch64.tar.gz</code> (Apple Silicon) - and unpack it.
 It holds one program, <code>uacrypt</code> (<code>uacrypt.exe</code> on Windows); put it in a folder on your <code>PATH</code>, or
 run it from the folder you unpacked it into. It is a command-line program: run it from a terminal
 (PowerShell or Windows Terminal on Windows), not by double-clicking. If macOS refuses to open a
@@ -5931,7 +5933,7 @@ mdBook for the existing <code>docs/*.md</code> corpus, plus a mandatory <code>ca
 encryption) — in the spirit of <strong>libsodium</strong>: hard, safe defaults, hard to misuse, rather than
 OpenSSL’s flexible-but-easy-to-misconfigure API. Ships as a Rust crate (<code>dstu-core</code>), a CLI
 (<code>uacrypt</code>), and bindings for eight languages.</p>
-<!-- uacrypt-version: 0.9.0 -->
+<!-- uacrypt-version: 0.10.0 -->
 <p><strong>Pre-1.0. Not audited. Not a claim of side-channel resistance.</strong> <code>dstu-core</code>/<code>uacrypt</code> are on
 <a href="https://crates.io/crates/dstu-core">crates.io</a>; the Python, Node.js, and Ruby bindings are on
 <a href="https://pypi.org/project/dstu-core/">PyPI</a>/<a href="https://www.npmjs.com/package/dstu-core">npm</a>/
@@ -13046,11 +13048,11 @@ message is refused (D-287).</p>
 <li>
 <p><strong>Release 0.10.0</strong> (bindings 0.7.0) with everything above. The Python version is already 0.7.0 (2026-12-22):
 0.6.0 is live on PyPI, and a tag with it would have added today’s ARM64, Alpine and source files
-beside the old wheels (T-351). The other bindings still say 0.6.0. Same flow as 0.9.0: green CI on
+beside the old wheels (T-351). The versions were raised on 2026-12-23. Same flow as 0.9.0: green CI on
 all three OSes, tag, three environment approvals, live registry pages, <code>registry-smoke</code>.
 Bump the files the 0.9.0 release commit touched plus <code>bindings/ruby/Gemfile.lock</code>, and the
-gh-pages version marker. With it, name <code>uacrypt-windows-aarch64.zip</code> in <code>docs/CLI.md</code> and both
-getting-started tables (T-337): not before, while no release carries it.</p>
+gh-pages version marker. The same commit names <code>uacrypt-windows-aarch64.zip</code> in <code>docs/CLI.md</code> and both
+getting-started tables (T-337).</p>
 </li>
 <li>
 <p><strong>T-295</strong> (owner/moderator wait): update microsoft/winget-pkgs#487847 in place to 0.10.0 with
@@ -33094,7 +33096,7 @@ transcludes the whole README via `# uacrypt</p>
 encryption) — in the spirit of <strong>libsodium</strong>: hard, safe defaults, hard to misuse, rather than
 OpenSSL’s flexible-but-easy-to-misconfigure API. Ships as a Rust crate (<code>dstu-core</code>), a CLI
 (<code>uacrypt</code>), and bindings for eight languages.</p>
-<!-- uacrypt-version: 0.9.0 -->
+<!-- uacrypt-version: 0.10.0 -->
 <p><strong>Pre-1.0. Not audited. Not a claim of side-channel resistance.</strong> <code>dstu-core</code>/<code>uacrypt</code> are on
 <a href="https://crates.io/crates/dstu-core">crates.io</a>; the Python, Node.js, and Ruby bindings are on
 <a href="https://pypi.org/project/dstu-core/">PyPI</a>/<a href="https://www.npmjs.com/package/dstu-core">npm</a>/
@@ -37218,6 +37220,10 @@ Windows and macOS is not read; the same source and code generator are, for Linux
 <p>All notable changes to this project are documented in this file. Format follows
 <a href="https://keepachangelog.com/en/1.1.0/">Keep a Changelog</a>.</p>
 <h2 id="unreleased"><a class="header" href="#unreleased">[Unreleased]</a></h2>
+<h2 id="0100---2026-12-23"><a class="header" href="#0100---2026-12-23">[0.10.0] - 2026-12-23</a></h2>
+<ul>
+<li>The Python, Node.js and Ruby packages are 0.7.0, built on <code>dstu-core</code> 0.10.0.</li>
+</ul>
 <h3 id="added"><a class="header" href="#added">Added</a></h3>
 <ul>
 <li><code>dstu_core::crypto_pwhash::passphrase_file::open_stream(header, passphrase)</code>: opens a
