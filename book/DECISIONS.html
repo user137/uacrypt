@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-51bb8ce3.js";
+            window.path_to_searchindex_js = "searchindex-ce0cde69.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-29b37263.js"></script>
@@ -16072,7 +16072,8 @@ lane, each independent of the others. Daily at 04:07 UTC and on <code>workflow_d
 minutes together on 2026-12-20.</li>
 <li><code>rust.yml</code> and <code>bindings-*.yml</code> have no macOS cells and run weekly again: they went daily only for macOS.</li>
 <li><code>scheduled-failure.yml</code> starts a <code>macos</code> run again, up to three times, if it was cancelled with no runner after at
-least 14 minutes. A shorter wait is a person’s cancel and stays cancelled. That job alone has <code>actions: write</code>.</li>
+least 14 minutes. A shorter wait is a person’s cancel and stays cancelled. That job alone has <code>actions: write</code>.
+(Since D-294 it reads GitHub’s message on the job instead of the wait, and covers <code>release</code> too.)</li>
 </ul>
 <p><strong>Before a release tag:</strong> a green <code>macos</code> run on the code being tagged. If code changed since the last one,
 <code>gh workflow run macos.yml --ref master</code>.</p>
@@ -16082,6 +16083,26 @@ that only Linux or Windows shows waits up to a week, except what the daily <code
 Runs spread over the day: the runs of 2026-12-23 were minutes apart and still got no machine.
 A chain of <code>workflow_run</code> events for the retry: whether a rerun by <code>GITHUB_TOKEN</code> fires one is not documented,
 so the retry job waits for the result itself.</p>
+<h2 id="d-294-the-windows-gem-is-built-with-rust-11001-and-a-release-without-machines-starts-again-2026-12-24"><a class="header" href="#d-294-the-windows-gem-is-built-with-rust-11001-and-a-release-without-machines-starts-again-2026-12-24">D-294: the Windows gem is built with Rust 1.100.1, and a release without machines starts again (2026-12-24)</a></h2>
+<p><strong>Context.</strong> T-363. The first <code>v0.10.0</code> run (51604960011) published nothing. <code>load-ruby-gems</code> failed on all four
+Windows cells with a segmentation fault in <code>self_test</code>; five macOS jobs got no machine; crates.io refused the token.</p>
+<p><strong>Cause of the crash.</strong> The gem was built with Rust 1.101.0, the last good one (0.6.0) with 1.100.1. In the 1.101
+build <code>magnus::Ruby::get</code> reads a native thread-local at <code>0x18(%rax)</code>; in the 1.100.1 build it calls <code>TlsGetValue</code>.
+The gem’s relocation table lists those thread-local offsets as addresses (<code>HIGHLOW</code> at <code>87f6c</code> and <code>87f72</code>), so
+Windows adds the load shift to them: in the debugger the same instruction reads <code>0x53730018(%rax)</code>. The linker in
+rb-sys-dock’s image is binutils 2.34. The crash comes before any <code>dstu-core</code> code runs.</p>
+<p><strong>Decision.</strong></p>
+<ul>
+<li><code>build-ruby-gems</code> sets the channel in its own checkout’s <code>rust-toolchain.toml</code> to 1.100.1, for <code>x64-mingw-ucrt</code>
+only. It goes away when the image has a newer binutils and <code>load-ruby-gems</code> passes without it.</li>
+<li><code>scheduled-failure.yml</code>’s <code>retry-macos</code> covers <code>release</code> too, by the same rule: only when every job that is not
+green had no machine. One real failure stops it. “No machine” is now read from GitHub’s own message on the job
+(“not acquired by Runner”), not from D-293’s 14-minute wait: a person who cancels a release after a long wait
+must not see it start again. Only failed and cancelled jobs, and those that depend on them,
+run again. The approvals of <code>pypi</code>, <code>npm</code> and <code>rubygems</code> stay; <code>publish-crates</code> has none, so a retry can reach it.</li>
+</ul>
+<p><strong>Rejected.</strong> A pin for the whole repository: the other targets are not affected. No relocation of the DLL
+(<code>--disable-dynamicbase</code>): it breaks when the address is taken, and turns ASLR off.</p>
 
                     </main>
 

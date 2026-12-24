@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-51bb8ce3.js";
+            window.path_to_searchindex_js = "searchindex-ce0cde69.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-29b37263.js"></script>
@@ -11749,11 +11749,20 @@ push. No wheel for Intel Macs (owner): the sdist covers them, with a Rust toolch
 </ul>
 </li>
 <li>
-<p><input disabled="" type="checkbox"> <strong>T-362</strong> (S-M; owner request, code done 2026-12-24) <strong>One macOS machine for a full check, not eleven.</strong> <code>macos.yml</code> runs
+<p><input disabled="" type="checkbox"> <strong>T-363</strong> (S; from the first <code>v0.10.0</code> run, 2026-12-24) <strong>The release run published nothing: fix and tag again.</strong>
+The Windows gem is built with Rust 1.100.1, and a <code>release</code> run that got no machine starts again; D-294.</p>
+<ul>
+<li><input disabled="" type="checkbox"> Green <code>release</code> dry run (<code>workflow_dispatch</code>) with the Windows gem loading on Ruby 3.1 to 3.4.</li>
+<li><input disabled="" type="checkbox"> <code>v0.10.0</code> moved to the fixed commit and published. The owner renewed the crates.io token on 2026-12-24.</li>
+</ul>
+</li>
+<li>
+<p><input disabled="" type="checkbox" checked=""> <strong>T-362</strong> (S-M; owner request, done 2026-12-24) <strong>One macOS machine for a full check, not eleven.</strong> <code>macos.yml</code> runs
 every macOS check in one job, and <code>scheduled-failure.yml</code> starts it again when it got no machine; D-293.</p>
 <ul>
-<li><input disabled="" type="checkbox"> First green <code>macos</code> run read, with the step list compared to the jobs of 2026-12-20.</li>
-<li><input disabled="" type="checkbox"> First retry after a missing machine read on GitHub (tested only against stubs).</li>
+<li><input disabled="" type="checkbox" checked=""> First green <code>macos</code> run (51554278444, third attempt): 28 minutes, all lanes, with the same test counts per
+lane as the separate jobs had.</li>
+<li><input disabled="" type="checkbox" checked=""> First retry on GitHub: attempts 1 and 2 got no machine (“capacity constraints”), the third started by itself.</li>
 </ul>
 </li>
 <li>
