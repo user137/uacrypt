@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-edd8a846.js";
+            window.path_to_searchindex_js = "searchindex-c65f64de.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-29b37263.js"></script>
@@ -12783,12 +12783,15 @@ push. No wheel for Intel Macs (owner): the sdist covers them, with a Rust toolch
 </ul>
 </li>
 <li>
-<p><input disabled="" type="checkbox"> <strong>T-363</strong> (S; from the first <code>v0.10.0</code> run, 2026-12-24) <strong>The release run published nothing: fix and tag again.</strong>
+<p><input disabled="" type="checkbox" checked=""> <strong>T-363</strong> (S; from the first <code>v0.10.0</code> run, done 2026-12-25) <strong>The release run published nothing: fix and tag again.</strong>
 The Windows gem is built with Rust 1.100.1, and a <code>release</code> run that got no machine starts again; D-294.</p>
 <ul>
-<li><input disabled="" type="checkbox"> Green <code>release</code> dry run (<code>workflow_dispatch</code>) with the Windows gem loading on Ruby 3.1 to 3.4.</li>
+<li><input disabled="" type="checkbox" checked=""> Green <code>release</code> dry run (51623091817, attempt 4) with the Windows gem loading on Ruby 3.1 to 3.4.</li>
 <li><input disabled="" type="checkbox" checked=""> Rust 1.101’s new clippy lint: <code>crypto_sign</code>’s <code>#[deprecated]</code> names the version, 0.9.0.</li>
-<li><input disabled="" type="checkbox"> <code>v0.10.0</code> moved to the fixed commit and published. The owner renewed the crates.io token on 2026-12-24.</li>
+<li><input disabled="" type="checkbox" checked=""> <code>v0.10.0</code> moved to <code>4fdd9955</code> and published (run 51648976592): crates.io and the GitHub Release 0.10.0; PyPI,
+npm and RubyGems 0.7.0. The owner renewed the crates.io token on 2026-12-24. One macOS job got no machine in
+four attempts: three automatic reruns, and a fifth attempt started by hand.
+<code>registry-smoke</code> (51830503194) installed and ran all four packages on Linux, macOS and Windows.</li>
 </ul>
 </li>
 <li>
