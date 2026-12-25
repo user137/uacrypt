@@ -11153,11 +11153,14 @@ bounds"; picked items 1-2 now, item 3 as a draft (D-274). Facts and module map:
   and ARM64) and the sdist; `bindings-python.yml` builds, installs and self-tests the same five on every
   push. No wheel for Intel Macs (owner): the sdist covers them, with a Rust toolchain.
   - [x] First CI run read (2026-12-22, `7dd9d03d`): the four Linux wheels and the sdist built and passed their self-test.
-- [ ] **T-363** (S; from the first `v0.10.0` run, 2026-12-24) **The release run published nothing: fix and tag again.**
+- [x] **T-363** (S; from the first `v0.10.0` run, done 2026-12-25) **The release run published nothing: fix and tag again.**
   The Windows gem is built with Rust 1.100.1, and a `release` run that got no machine starts again; D-294.
-  - [ ] Green `release` dry run (`workflow_dispatch`) with the Windows gem loading on Ruby 3.1 to 3.4.
+  - [x] Green `release` dry run (51623091817, attempt 4) with the Windows gem loading on Ruby 3.1 to 3.4.
   - [x] Rust 1.101's new clippy lint: `crypto_sign`'s `#[deprecated]` names the version, 0.9.0.
-  - [ ] `v0.10.0` moved to the fixed commit and published. The owner renewed the crates.io token on 2026-12-24.
+  - [x] `v0.10.0` moved to `4fdd9955` and published (run 51648976592): crates.io and the GitHub Release 0.10.0; PyPI,
+    npm and RubyGems 0.7.0. The owner renewed the crates.io token on 2026-12-24. One macOS job got no machine in
+    four attempts: three automatic reruns, and a fifth attempt started by hand.
+    `registry-smoke` (51830503194) installed and ran all four packages on Linux, macOS and Windows.
 - [x] **T-362** (S-M; owner request, done 2026-12-24) **One macOS machine for a full check, not eleven.** `macos.yml` runs
   every macOS check in one job, and `scheduled-failure.yml` starts it again when it got no machine; D-293.
   - [x] First green `macos` run (51554278444, third attempt): 28 minutes, all lanes, with the same test counts per
